@@ -23,6 +23,8 @@ from tests.architecture.ast_rules import (
 
 BACKEND = Path(__file__).resolve().parents[2]
 IDENTITY = SourceTree(BACKEND / "apps" / "identity", "apps.identity")
+# SPEC-04 design.md §3.3: its domain/ is pure as well (the credential cipher, T-INT-05).
+INTEGRATIONS = SourceTree(BACKEND / "apps" / "integrations", "apps.integrations")
 FORBIDDEN_MODULES = ("apps.tenancy", "apps.audit")
 IMPURE_PACKAGES = frozenset({"django", "rest_framework", "httpx", "jwt"})
 
@@ -72,6 +74,12 @@ def test_identity_does_not_import_tenancy_or_audit() -> None:
 def test_domain_has_no_django_imports() -> None:
     assert "apps/identity/domain/audit_events.py" in {s.path for s in iter_sources([IDENTITY])}
     assert impure_domain_imports(IDENTITY) == set()
+
+
+def test_integrations_domain_has_no_django_imports() -> None:
+    paths = {s.path for s in iter_sources([INTEGRATIONS])}
+    assert "apps/integrations/domain/credential_cipher.py" in paths
+    assert impure_domain_imports(INTEGRATIONS) == set()
 
 
 @pytest.mark.parametrize(
