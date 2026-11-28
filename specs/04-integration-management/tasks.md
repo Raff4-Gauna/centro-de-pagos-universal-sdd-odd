@@ -95,8 +95,8 @@ Donde el diseño y el código de `main`, o el orden real, difieren, manda esta t
 | T-INT-01 | App `integrations` + `Integration` + migración 0001 | AC-INT-28 (constraint), AC-INT-29 (índice), AC-INT-38 (índice), AC-INT-41 (unicidad) | DB | `apps/integrations/{apps,models/integration}.py`, `migrations/0001_integration.py`, `config/settings/base.py` | — | backend-dev | L | Sí | ✅ | #167 · fc7687d |
 | T-INT-02 | `CredentialSet` + migración 0002 con FK compuesta | — (RN-INT-06, RN-INT-13) | DB | `models/credential_set.py`, `migrations/0002_credential_set.py` | T-INT-01 | backend-dev | M | Sí | ✅ | #168 · 278890f |
 | T-INT-03 | `BranchLink` + migración 0003 con FK compuestas | AC-INT-34 (constraint), AC-INT-43 (constraint) | DB | `models/branch_link.py`, `migrations/0003_branch_link.py` | T-INT-02 | backend-dev | M | Sí | ✅ | #169 · bf70b87 |
-| T-INT-04 | `CashRegister` + migración 0004 con FK compuesta al vínculo | AC-INT-19 (constraint) | DB | `models/cash_register.py`, `migrations/0004_cash_register.py` | T-INT-03 | backend-dev | M | Sí | 🟡 | PR #171, rama `task/T-INT-04-cash-register` |
-| T-INT-05 | Cifrado AES-256-GCM y llavero (dominio, ADR-0003) | AC-INT-44 (cifrado) | Dominio | `apps/integrations/keyring.py`, `domain/credential_cipher.py` | T-INT-01 | backend-dev | L | Sí | ☐ | — |
+| T-INT-04 | `CashRegister` + migración 0004 con FK compuesta al vínculo | AC-INT-19 (constraint) | DB | `models/cash_register.py`, `migrations/0004_cash_register.py` | T-INT-03 | backend-dev | M | Sí | ✅ | #171 · 92443d2 |
+| T-INT-05 | Cifrado AES-256-GCM y llavero (dominio, ADR-0003) | AC-INT-44 (cifrado) | Dominio | `apps/integrations/keyring.py`, `domain/credential_cipher.py` | T-INT-01 | backend-dev | L | Sí | 🔄 | rama `task/T-INT-05-credential-cipher` |
 | T-INT-06 | Llavero en settings, system checks y `integrations_generate_key` | AC-INT-08 | Base | `config/settings/{env,base,test,prod}.py`, `apps/integrations/checks.py`, `management/commands/integrations_generate_key.py`, `env.example`, `infra/docker-compose.ci.yml` | T-INT-02, T-INT-05 | backend-dev | M | Sí | ☐ | — |
 | T-INT-07 | Matriz de permisos y catálogo de auditoría | AC-INT-11 (matriz), AC-INT-21 (matriz), AC-INT-23 (catálogo) | Dominio | `domain/{permissions,audit_events}.py`, `services/audit.py` | T-INT-01 | backend-dev | M | Sí | ☐ | — |
 | T-INT-08 | Máquinas de estado, nombres y claves externas | AC-INT-25 (decisión), AC-INT-28 (normalización), AC-INT-43 (transiciones) | Dominio | `domain/{lifecycle,names,external_keys}.py` | T-INT-01 | backend-dev | M | Sí | ☐ | — |
@@ -295,7 +295,8 @@ suspendida, resultado de la prueba, cuenta ya conectada) → en cada tarea de UI
   `test_AC_INT_43_second_link_same_pair_is_rejected` (también con el primero inactivo),
   `test_Q_432_store_ref_unique_per_integration`, `test_RN_INT_23_store_origin_none_has_no_ref`.
 - **Desvío aceptado (#169):** ~506 líneas contra ~200 de una M; una sola migración de la serie y ningún archivo pasa
-  de 400.
+  de 400. Además: los nombres de las FK compuestas (`branch_link_branch_same_org`, `branch_link_integration_same_org`)
+  no están en §5.1, y `store_origin` no tiene default (lo acota `branch_link_store_origin_valid` y lo fija el servicio).
 
 ### T-INT-04 — `CashRegister` + migración 0004 con FK compuesta al vínculo
 - **AC:** AC-INT-19 (constraint). RN-INT-12, RN-INT-13; Q-413 a) (supuesto). **Zona roja:** sí. **Depende:** T-INT-03.
@@ -309,6 +310,8 @@ suspendida, resultado de la prueba, cuenta ya conectada) → en cada tarea de UI
 - **Pruebas:** `test_AC_INT_19_cash_register_mixing_organizations_is_rejected`,
   `test_AC_INT_19_cash_register_without_link_is_rejected`, `test_Q_413_active_name_unique_per_link`,
   `test_Q_413_provider_ref_unique_per_integration`. Ida y vuelta de 0001–0004.
+- **Desvío aceptado (#171):** ~519 líneas contra ~200 de una M (modelo 111, migración 130, tests 276); nombres
+  `cash_register_link_same_org` y `cash_register_org_link_active` fuera de §5.
 
 ### T-INT-05 — Cifrado AES-256-GCM y llavero (dominio, ADR-0003)
 - **AC:** AC-INT-44 (cifrado: lectura con la clave de la fila, cifrado con la activa). RNF-INT-02; ADR-0003 §1–§4.
@@ -874,8 +877,8 @@ por worklog (Carril O). Las líneas son las del momento de la revisión.
 | T-INT-01 | #167 | fc7687d | ✅ |
 | T-INT-02 | #168 | 278890f | ✅ |
 | T-INT-03 | #169 | bf70b87 | ✅ |
-| T-INT-04 | — | — | 🟡 |
-| T-INT-05 | — | — | ☐ |
+| T-INT-04 | #171 | 92443d2 | ✅ |
+| T-INT-05 | — | — | 🔄 |
 | T-INT-06 | — | — | ☐ |
 | T-INT-07 | — | — | ☐ |
 | T-INT-08 | — | — | ☐ |
