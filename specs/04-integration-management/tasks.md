@@ -96,7 +96,7 @@ Donde el diseño y el código de `main`, o el orden real, difieren, manda esta t
 | T-INT-02 | `CredentialSet` + migración 0002 con FK compuesta | — (RN-INT-06, RN-INT-13) | DB | `models/credential_set.py`, `migrations/0002_credential_set.py` | T-INT-01 | backend-dev | M | Sí | ✅ | #168 · 278890f |
 | T-INT-03 | `BranchLink` + migración 0003 con FK compuestas | AC-INT-34 (constraint), AC-INT-43 (constraint) | DB | `models/branch_link.py`, `migrations/0003_branch_link.py` | T-INT-02 | backend-dev | M | Sí | ✅ | #169 · bf70b87 |
 | T-INT-04 | `CashRegister` + migración 0004 con FK compuesta al vínculo | AC-INT-19 (constraint) | DB | `models/cash_register.py`, `migrations/0004_cash_register.py` | T-INT-03 | backend-dev | M | Sí | ✅ | #171 · 92443d2 |
-| T-INT-05 | Cifrado AES-256-GCM y llavero (dominio, ADR-0003) | AC-INT-44 (cifrado) | Dominio | `apps/integrations/keyring.py`, `domain/credential_cipher.py` | T-INT-01 | backend-dev | L | Sí | 🔄 | rama `task/T-INT-05-credential-cipher` |
+| T-INT-05 | Cifrado AES-256-GCM y llavero (dominio, ADR-0003) | AC-INT-44 (cifrado) | Dominio | `apps/integrations/keyring.py`, `domain/credential_cipher.py` | T-INT-01 | backend-dev | L | Sí | 🟡 | PR #172, rama `task/T-INT-05-credential-cipher` |
 | T-INT-06 | Llavero en settings, system checks y `integrations_generate_key` | AC-INT-08 | Base | `config/settings/{env,base,test,prod}.py`, `apps/integrations/checks.py`, `management/commands/integrations_generate_key.py`, `env.example`, `infra/docker-compose.ci.yml` | T-INT-02, T-INT-05 | backend-dev | M | Sí | ☐ | — |
 | T-INT-07 | Matriz de permisos y catálogo de auditoría | AC-INT-11 (matriz), AC-INT-21 (matriz), AC-INT-23 (catálogo) | Dominio | `domain/{permissions,audit_events}.py`, `services/audit.py` | T-INT-01 | backend-dev | M | Sí | ☐ | — |
 | T-INT-08 | Máquinas de estado, nombres y claves externas | AC-INT-25 (decisión), AC-INT-28 (normalización), AC-INT-43 (transiciones) | Dominio | `domain/{lifecycle,names,external_keys}.py` | T-INT-01 | backend-dev | M | Sí | ☐ | — |
@@ -878,7 +878,7 @@ por worklog (Carril O). Las líneas son las del momento de la revisión.
 | T-INT-02 | #168 | 278890f | ✅ |
 | T-INT-03 | #169 | bf70b87 | ✅ |
 | T-INT-04 | #171 | 92443d2 | ✅ |
-| T-INT-05 | — | — | 🔄 |
+| T-INT-05 | — | — | 🟡 |
 | T-INT-06 | — | — | ☐ |
 | T-INT-07 | — | — | ☐ |
 | T-INT-08 | — | — | ☐ |
