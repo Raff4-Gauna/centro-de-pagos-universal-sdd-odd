@@ -33,6 +33,13 @@ ORG_A, ORG_B = uuid.UUID(int=0xA), uuid.UUID(int=0xB)
 INTEGRATION_A, INTEGRATION_B = uuid.UUID(int=0xA1), uuid.UUID(int=0xB1)
 SECRETS = {"access_token": "fake-secret-access-1", "webhook_secret": "fake-secret-webhook-1"}
 
+
+def assert_no_chain(error: BaseException) -> None:
+    """Nothing chained: a JSONDecodeError keeps the plaintext, a UnicodeDecodeError its bytes."""
+    assert error.__cause__ is None
+    assert error.__context__ is None
+
+
 ONLY_K1 = Keyring("k1", {"k1": K1})
 K2_ACTIVE = Keyring("k2", {"k1": K1, "k2": K2})
 ONLY_K2 = Keyring("k2", {"k2": K2})
@@ -97,8 +104,7 @@ def test_RNF_INT_02_other_org_integration_or_key_id_fails(
         open_sealed(K2_ACTIVE, organization, integration, replace(sealed, key_id=key_id))
 
     assert str(raised.value) == "the credential set could not be decrypted"
-    assert raised.value.__cause__ is None
-    assert raised.value.__suppress_context__ is True
+    assert_no_chain(raised.value)
 
 
 @pytest.mark.parametrize(
@@ -117,21 +123,25 @@ def test_RNF_INT_02_tampered_blob_fails(tamper: object) -> None:
     sealed = seal(ONLY_K1, ORG_A, INTEGRATION_A, SECRETS)
     tampered = replace(sealed, blob=tamper(sealed.blob))  # type: ignore[operator]
 
-    with pytest.raises(CredentialDecryptError):
+    with pytest.raises(CredentialDecryptError) as raised:
         open_sealed(ONLY_K1, ORG_A, INTEGRATION_A, tampered)
+    assert_no_chain(raised.value)
 
 
 def test_RNF_INT_02_unknown_format_or_not_a_set_fails() -> None:
     sealed = seal(ONLY_K1, ORG_A, INTEGRATION_A, SECRETS)
-    with pytest.raises(CredentialDecryptError):
+    with pytest.raises(CredentialDecryptError) as raised:
         open_sealed(ONLY_K1, ORG_A, INTEGRATION_A, replace(sealed, format_version=2))
+    assert_no_chain(raised.value)
 
     # A well-authenticated plaintext that is not a mapping of text to text is still refused.
-    for plaintext in (b"[1]", b'{"a":1}', b"\xff", b"not json"):
+    plaintexts = (b"[1]", b'{"a":1}', b"null", b"\xff\xfe", b'{"k":"fake-secret-x"', b"not json")
+    for plaintext in plaintexts:
         nonce = bytes(12)
         blob = nonce + AESGCM(K1).encrypt(nonce, plaintext, aad(ORG_A, INTEGRATION_A, "k1"))
-        with pytest.raises(CredentialDecryptError):
+        with pytest.raises(CredentialDecryptError) as raised:
             open_sealed(ONLY_K1, ORG_A, INTEGRATION_A, Sealed(key_id="k1", blob=blob))
+        assert_no_chain(raised.value)
 
 
 def test_RNF_INT_02_unknown_key_id_raises_unavailable() -> None:
@@ -139,6 +149,7 @@ def test_RNF_INT_02_unknown_key_id_raises_unavailable() -> None:
 
     with pytest.raises(CredentialKeyUnavailable) as raised:
         open_sealed(ONLY_K2, ORG_A, INTEGRATION_A, sealed)
+    assert_no_chain(raised.value)
 
     assert raised.value.key_id == "k1"
     assert isinstance(raised.value, CredentialCipherError)

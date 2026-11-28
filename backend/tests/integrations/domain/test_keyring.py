@@ -61,6 +61,8 @@ def test_RNF_INT_02_keyring_parse_errors(raw: str, active: str, message: str) ->
         parse_keyring(raw, active)
 
     assert message in str(raised.value)
+    assert raised.value.__cause__ is None
+    assert raised.value.__context__ is None
     # A bad entry may be a key: the message never echoes key material.
     for secret in (b64(K1), b64(K2), b64(K1)[:20], b64(K2)[:20]):
         assert secret not in str(raised.value)

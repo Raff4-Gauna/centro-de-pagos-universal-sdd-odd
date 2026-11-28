@@ -116,20 +116,32 @@ def open_sealed(
     blob = bytes(sealed.blob)
     if sealed.format_version != FORMAT_VERSION or len(blob) < NONCE_BYTES + TAG_BYTES:
         raise CredentialDecryptError
-    try:
-        plaintext = AESGCM(key).decrypt(blob[:NONCE_BYTES], blob[NONCE_BYTES:], binding)
-    except InvalidTag:
-        raise CredentialDecryptError from None
-    return _secrets_of(plaintext)
-
-
-def _secrets_of(plaintext: bytes) -> dict[str, str]:
-    try:
-        secrets = json.loads(plaintext.decode("utf-8"))
-    except (UnicodeDecodeError, ValueError):
-        raise CredentialDecryptError from None
+    plaintext = _decrypt(key, blob, binding)
+    if plaintext is None:
+        raise CredentialDecryptError
+    secrets = _parse(plaintext)
     if not isinstance(secrets, dict) or not all(
         isinstance(name, str) and isinstance(value, str) for name, value in secrets.items()
     ):
         raise CredentialDecryptError
     return secrets
+
+
+# The failures are raised by the caller, outside any ``except``: ``from None`` would still leave
+# the original in ``__context__`` (a ``JSONDecodeError`` keeps the plaintext in ``.doc``, a
+# ``UnicodeDecodeError`` the bytes in ``.object``), and a traceback or an error report prints it.
+
+
+def _decrypt(key: bytes, blob: bytes, binding: bytes) -> bytes | None:
+    try:
+        return AESGCM(key).decrypt(blob[:NONCE_BYTES], blob[NONCE_BYTES:], binding)
+    except InvalidTag:
+        return None
+
+
+def _parse(plaintext: bytes) -> object:
+    """The decoded JSON, or ``None`` (never a valid set) when it is not UTF-8 JSON."""
+    try:
+        return json.loads(plaintext.decode("utf-8"))
+    except (UnicodeDecodeError, ValueError):
+        return None

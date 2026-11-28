@@ -86,13 +86,20 @@ class Keyring:
     __str__ = __repr__
 
 
+def _b64decode(text: str) -> bytes | None:
+    """``None`` when invalid; the caller raises outside the ``except`` (no chained context)."""
+    try:
+        return base64.b64decode(text + "=" * (-len(text) % 4), altchars=b"-_", validate=True)
+    except (binascii.Error, ValueError):
+        return None
+
+
 def _decode_key(key_id: str, text: str) -> bytes:
     if not _BASE64URL.fullmatch(text):
         raise KeyringError(f"key {key_id!r}: it is not base64url")
-    try:
-        key = base64.b64decode(text + "=" * (-len(text) % 4), altchars=b"-_", validate=True)
-    except (binascii.Error, ValueError):
-        raise KeyringError(f"key {key_id!r}: it is not base64url") from None
+    key = _b64decode(text)
+    if key is None:
+        raise KeyringError(f"key {key_id!r}: it is not base64url")
     if len(key) != KEY_BYTES:
         raise KeyringError(f"key {key_id!r}: it must decode to exactly {KEY_BYTES} bytes")
     return key
