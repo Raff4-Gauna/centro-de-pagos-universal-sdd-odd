@@ -96,8 +96,8 @@ Donde el diseño y el código de `main`, o el orden real, difieren, manda esta t
 | T-INT-02 | `CredentialSet` + migración 0002 con FK compuesta | — (RN-INT-06, RN-INT-13) | DB | `models/credential_set.py`, `migrations/0002_credential_set.py` | T-INT-01 | backend-dev | M | Sí | ✅ | #168 · 278890f |
 | T-INT-03 | `BranchLink` + migración 0003 con FK compuestas | AC-INT-34 (constraint), AC-INT-43 (constraint) | DB | `models/branch_link.py`, `migrations/0003_branch_link.py` | T-INT-02 | backend-dev | M | Sí | ✅ | #169 · bf70b87 |
 | T-INT-04 | `CashRegister` + migración 0004 con FK compuesta al vínculo | AC-INT-19 (constraint) | DB | `models/cash_register.py`, `migrations/0004_cash_register.py` | T-INT-03 | backend-dev | M | Sí | ✅ | #171 · 92443d2 |
-| T-INT-05 | Cifrado AES-256-GCM y llavero (dominio, ADR-0003) | AC-INT-44 (cifrado) | Dominio | `apps/integrations/keyring.py`, `domain/credential_cipher.py` | T-INT-01 | backend-dev | L | Sí | 🟡 | PR #172, rama `task/T-INT-05-credential-cipher` |
-| T-INT-06 | Llavero en settings, system checks y `integrations_generate_key` | AC-INT-08 | Base | `config/settings/{env,base,test,prod}.py`, `apps/integrations/checks.py`, `management/commands/integrations_generate_key.py`, `env.example`, `infra/docker-compose.ci.yml` | T-INT-02, T-INT-05 | backend-dev | M | Sí | ☐ | — |
+| T-INT-05 | Cifrado AES-256-GCM y llavero (dominio, ADR-0003) | AC-INT-44 (cifrado) | Dominio | `apps/integrations/keyring.py`, `domain/credential_cipher.py` | T-INT-01 | backend-dev | L | Sí | ✅ | #172 · 53798eb |
+| T-INT-06 | Llavero en settings, system checks y `integrations_generate_key` | AC-INT-08 | Base | `config/settings/{env,base,test,prod}.py`, `apps/integrations/checks.py`, `management/commands/integrations_generate_key.py`, `env.example`, `infra/docker-compose.ci.yml` | T-INT-02, T-INT-05 | backend-dev | M | Sí | 🔄 | rama `task/T-INT-06-keyring-settings` |
 | T-INT-07 | Matriz de permisos y catálogo de auditoría | AC-INT-11 (matriz), AC-INT-21 (matriz), AC-INT-23 (catálogo) | Dominio | `domain/{permissions,audit_events}.py`, `services/audit.py` | T-INT-01 | backend-dev | M | Sí | ☐ | — |
 | T-INT-08 | Máquinas de estado, nombres y claves externas | AC-INT-25 (decisión), AC-INT-28 (normalización), AC-INT-43 (transiciones) | Dominio | `domain/{lifecycle,names,external_keys}.py` | T-INT-01 | backend-dev | M | Sí | ☐ | — |
 | T-INT-09 | Decisión de la prueba de conexión (`decide_save` / `decide_manual_test`) | AC-INT-13, AC-INT-31, AC-INT-36, AC-INT-37, AC-INT-42, AC-INT-45 (decisión) | Dominio | `domain/{connection,errors}.py` | T-INT-01 | backend-dev | L | Sí | ☐ | — |
@@ -327,6 +327,8 @@ suspendida, resultado de la prueba, cuenta ya conectada) → en cada tarea de UI
   `test_RNF_INT_02_other_org_integration_or_key_id_fails` (parametrizado), `test_RNF_INT_02_nonce_differs_per_seal`,
   `test_RNF_INT_02_unknown_key_id_raises_unavailable`, `test_RNF_INT_02_plaintext_limit`,
   `test_RNF_INT_02_keyring_parse_errors` (parametrizado), `test_RN_INT_04_keyring_and_sealed_repr_have_no_bytes`.
+- **Desvío aceptado (#172):** ~592 líneas contra ~300 de una L (≈257 de código); `CredentialCipherError` y
+  `KeyringError` fuera de la ficha; test de arquitectura en `tests/architecture/`.
 
 ### T-INT-06 — Llavero en settings, system checks y `integrations_generate_key`
 - **AC:** AC-INT-08. RNF-INT-02; ADR-0003 §4. **Zona roja:** sí (settings, cifrado). **Depende:** T-INT-02, T-INT-05.
@@ -865,6 +867,12 @@ por worklog (Carril O). Las líneas son las del momento de la revisión.
   `integrations_credentialset_integration_id_…` sobre `integration_id`, la misma columna que ya indexa el único
   `credentialset_one_per_integration` (la FK compuesta `credentialset_integration_same_org` no crea índice). Se
   evalúa `db_index=False` en una migración futura (no bloqueante). `CashRegister.integration` ya lo aplica (T-INT-04).
+- **#172 (T-INT-05):** el test de pureza de `apps/integrations/domain/` quedó en
+  `backend/tests/architecture/test_identity_boundaries.py`; moverlo a un `test_integrations_boundaries.py` propio
+  (sugerido para T-INT-14).
+- **#172 (T-INT-05):** AC-INT-44 queda cubierto solo en parte (lectura con la clave de la fila y cifrado con la
+  activa) hasta T-INT-14, T-INT-15 y T-INT-31 (re-cifrado, `--check` y evento): el futuro `verification.md` no lo
+  marca ✔ antes de T-INT-31.
 
 ## Conciliación con git (generada, no editar a mano)
 
@@ -878,8 +886,8 @@ por worklog (Carril O). Las líneas son las del momento de la revisión.
 | T-INT-02 | #168 | 278890f | ✅ |
 | T-INT-03 | #169 | bf70b87 | ✅ |
 | T-INT-04 | #171 | 92443d2 | ✅ |
-| T-INT-05 | — | — | 🟡 |
-| T-INT-06 | — | — | ☐ |
+| T-INT-05 | #172 | 53798eb | ✅ |
+| T-INT-06 | — | — | 🔄 |
 | T-INT-07 | — | — | ☐ |
 | T-INT-08 | — | — | ☐ |
 | T-INT-09 | — | — | ☐ |
