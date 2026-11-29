@@ -101,8 +101,8 @@ Donde el diseño y el código de `main`, o el orden real, difieren, manda esta t
 | T-INT-06 | Llavero en settings, system checks y `integrations_generate_key` | AC-INT-08 | Base | `config/settings/{env,base,test,prod}.py`, `apps/integrations/checks.py`, `management/commands/integrations_generate_key.py`, `env.example`, `infra/docker-compose.ci.yml` | T-INT-02, T-INT-05 | backend-dev | M | Sí | ✅ | #173 · 97b80f7 |
 | T-INT-07 | Matriz de permisos y catálogo de auditoría | AC-INT-11 (matriz), AC-INT-21 (matriz), AC-INT-23 (catálogo) | Dominio | `domain/{permissions,audit_events}.py`, `services/audit.py` | T-INT-01 | backend-dev | M | Sí | ✅ | #175 · 079d8f3 |
 | T-INT-08 | Máquinas de estado, nombres y claves externas | AC-INT-25 (decisión), AC-INT-28 (normalización), AC-INT-43 (transiciones) | Dominio | `domain/{lifecycle,names,external_keys}.py` | T-INT-01 | backend-dev | M | Sí | ✅ | #176 · 3942cf5 |
-| T-INT-09 | Decisión de la prueba de conexión (`decide_save` / `decide_manual_test`) | AC-INT-13, AC-INT-31, AC-INT-36, AC-INT-37, AC-INT-42, AC-INT-45 (decisión) | Dominio | `domain/{connection,errors}.py` | T-INT-01 | backend-dev | L | Sí | 🟡 | PR #177, rama `task/T-INT-09-connection-decision` |
-| T-INT-10 | Desactivar y reactivar una integración inactiva (servicio) | AC-INT-25 (servicio), AC-INT-28 (reactivar), AC-INT-33 (reactivar sin juego), AC-INT-38 (desactivar) | Servicio | `services/integration_lifecycle.py`, `selectors/integrations.py`, `apps/integrations/errors.py` | T-INT-02, T-INT-07, T-INT-08 | backend-dev | M | Sí | ☐ | — |
+| T-INT-09 | Decisión de la prueba de conexión (`decide_save` / `decide_manual_test`) | AC-INT-13, AC-INT-31, AC-INT-36, AC-INT-37, AC-INT-42, AC-INT-45 (decisión) | Dominio | `domain/{connection,errors}.py` | T-INT-01 | backend-dev | L | Sí | ✅ | #177 · c4ee284 |
+| T-INT-10 | Desactivar y reactivar una integración inactiva (servicio) | AC-INT-25 (servicio), AC-INT-28 (reactivar), AC-INT-33 (reactivar sin juego), AC-INT-38 (desactivar) | Servicio | `services/integration_lifecycle.py`, `selectors/integrations.py`, `apps/integrations/errors.py` | T-INT-02, T-INT-07, T-INT-08 | backend-dev | M | Sí | 🔄 | rama `task/T-INT-10-integration-lifecycle` |
 | T-INT-11 | `PendingChargesPort` y desconectar (servicio) | AC-INT-25 (desconectar), AC-INT-33 (desconectar), AC-INT-38 (desconectar) | Servicio | `services/{ports,integration_lifecycle}.py`, `apps/integrations/checks.py`, `config/settings/base.py` | T-INT-04, T-INT-10 | backend-dev | L | Sí | ☐ | — |
 | T-INT-12 | Búsqueda por identificador de webhooks para SPEC-07 | AC-INT-41 (búsqueda) | Selector | `selectors/webhook_routing.py`, `models/integration.py`, `tests/architecture/allowlists.py` | T-INT-01 | backend-dev | S | Sí | ☐ | — |
 | T-INT-13 | Regenerar el identificador de webhooks (primera ruta del módulo) | AC-INT-10 (regenerar), AC-INT-11 (regenerar), AC-INT-12, AC-INT-17 (regenerar), AC-INT-22, AC-INT-41 (regenerar) | Servicio/API | `services/webhook_key.py`, `api/{urls,base,integration_actions}.py`, `config/urls.py`, `tests/cross_tenant/cases/integrations.py` | T-INT-07, T-INT-10, T-INT-12 | backend-dev | L | Sí | ☐ | — |
@@ -401,6 +401,8 @@ suspendida, resultado de la prueba, cuenta ya conectada) → en cada tarea de UI
   al crear), `test_AC_INT_37_other_account_on_replace_rejects`, `test_AC_INT_42_other_account_on_reactivate_rejects`,
   `test_AC_INT_36_connected_without_known_account_sets_it`, `test_AC_INT_45_unreachable_with_known_account_marks_unconfirmed`,
   `test_AC_INT_45_manual_other_account_keeps_unconfirmed`, `test_AC_INT_13_manual_outcomes` (parametrizado, Q-425).
+- **Desvío aceptado (#177):** ~522 líneas contra ~300 de una L (≈320 de tests); `IntegrationConnectionStatus` movido
+  a `domain/connection.py` (`models/integration.py` fuera de la ficha); motivos cerrados de §6.2 aún sin uso.
 
 ### T-INT-10 — Desactivar y reactivar una integración inactiva (servicio)
 - **AC:** AC-INT-25 (servicio), AC-INT-28 (reactivar con el nombre ocupado), AC-INT-38 (desactivar no libera la
@@ -899,6 +901,12 @@ por worklog (Carril O). Las líneas son las del momento de la revisión.
 - **#176 (T-INT-08):** una Caja renombrada conserva su POS (no hay `update_pos`), y crear otra con el nombre viejo
   reusa ese POS por `pos_key` y choca con `cash_register_unique_provider_ref` (`design.md §4.6`). T-INT-39 lo cubre
   con un test y con el texto de la UI que lo explica.
+- **#177 (T-INT-09):** el `reason` que viene del motor se guarda en `connection_reason varchar(48)` sin un tope de
+  largo en el dominio: acotarlo o validarlo en la traducción de T-INT-24/T-INT-28.
+- **#177 (T-INT-09):** el test de constraints solo recorre las decisiones `Save`; sumar las `Apply` cuando T-INT-28
+  escriba la fila real.
+- **#177 (T-INT-09):** AC-INT-13, 31, 36, 37, 42 y 45 quedan cubiertos en la decisión; el `409`, el estado
+  persistido tras el rollback y "nada guardado" llegan con los servicios: `verification.md` no los marca ✔ todavía.
 
 ## Conciliación con git (generada, no editar a mano)
 
@@ -916,8 +924,8 @@ por worklog (Carril O). Las líneas son las del momento de la revisión.
 | T-INT-06 | #173 | 97b80f7 | ✅ |
 | T-INT-07 | #175 | 079d8f3 | ✅ |
 | T-INT-08 | #176 | 3942cf5 | ✅ |
-| T-INT-09 | — | — | 🟡 |
-| T-INT-10 | — | — | ☐ |
+| T-INT-09 | #177 | c4ee284 | ✅ |
+| T-INT-10 | — | — | 🔄 |
 | T-INT-11 | — | — | ☐ |
 | T-INT-12 | — | — | ☐ |
 | T-INT-13 | — | — | ☐ |
