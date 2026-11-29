@@ -83,6 +83,7 @@ Donde el diseño y el código de `main`, o el orden real, difieren, manda esta t
 | `POST …/{acción}/` del ciclo de vida, de vínculos y de Cajas | Montadas en `api/urls.py` con `ViewSet.as_view({"post": ...})`, no con `@action` | La suite cross-tenant rechaza `initkwargs` que reemplacen la guarda (`classifier.py`); mismo ajuste que T-TEN-25 |
 | Test de rutas sin OAuth en la suite final (§9) | En `T-INT-13`, la primera tarea que agrega rutas; `T-INT-42` lo vuelve a correr sobre todas | Corre sobre todas las rutas registradas: conviene tenerlo desde la primera |
 | Un solo `apps/common/api/schema.py` sin cambios | `ENUM_NAME_OVERRIDES` suma los enums del módulo (`IntegrationStatusEnum`, `ConnectionStatusEnum`, `IntegrationsActionEnum`, …) en la tarea que los expone primero | Los `status` y `allowed_actions` de 04 chocarían con los nombres de enum de SPEC-02 (`schema.py`, comentario de `ENUM_NAME_OVERRIDES`) |
+| `pos_key(integration_id, branch_id, normalize_name(name))` (§4.6) | `pos_key` usa `name_key(name)`: el nombre recortado y en minúsculas (`domain/external_keys.py`, #176) | Las dos Cajas que la constraint de nombre hace chocar (" Caja 1 " y "caja 1") piden el mismo POS. La clave queda guardada en el proveedor: cambiarla después duplicaría POS, así que no se cambia sin migrar las referencias (antes de T-INT-39) |
 
 ## Resumen
 
@@ -99,8 +100,8 @@ Donde el diseño y el código de `main`, o el orden real, difieren, manda esta t
 | T-INT-05 | Cifrado AES-256-GCM y llavero (dominio, ADR-0003) | AC-INT-44 (cifrado) | Dominio | `apps/integrations/keyring.py`, `domain/credential_cipher.py` | T-INT-01 | backend-dev | L | Sí | ✅ | #172 · 53798eb |
 | T-INT-06 | Llavero en settings, system checks y `integrations_generate_key` | AC-INT-08 | Base | `config/settings/{env,base,test,prod}.py`, `apps/integrations/checks.py`, `management/commands/integrations_generate_key.py`, `env.example`, `infra/docker-compose.ci.yml` | T-INT-02, T-INT-05 | backend-dev | M | Sí | ✅ | #173 · 97b80f7 |
 | T-INT-07 | Matriz de permisos y catálogo de auditoría | AC-INT-11 (matriz), AC-INT-21 (matriz), AC-INT-23 (catálogo) | Dominio | `domain/{permissions,audit_events}.py`, `services/audit.py` | T-INT-01 | backend-dev | M | Sí | ✅ | #175 · 079d8f3 |
-| T-INT-08 | Máquinas de estado, nombres y claves externas | AC-INT-25 (decisión), AC-INT-28 (normalización), AC-INT-43 (transiciones) | Dominio | `domain/{lifecycle,names,external_keys}.py` | T-INT-01 | backend-dev | M | Sí | 🟡 | PR #176, rama `task/T-INT-08-state-machines` |
-| T-INT-09 | Decisión de la prueba de conexión (`decide_save` / `decide_manual_test`) | AC-INT-13, AC-INT-31, AC-INT-36, AC-INT-37, AC-INT-42, AC-INT-45 (decisión) | Dominio | `domain/{connection,errors}.py` | T-INT-01 | backend-dev | L | Sí | ☐ | — |
+| T-INT-08 | Máquinas de estado, nombres y claves externas | AC-INT-25 (decisión), AC-INT-28 (normalización), AC-INT-43 (transiciones) | Dominio | `domain/{lifecycle,names,external_keys}.py` | T-INT-01 | backend-dev | M | Sí | ✅ | #176 · 3942cf5 |
+| T-INT-09 | Decisión de la prueba de conexión (`decide_save` / `decide_manual_test`) | AC-INT-13, AC-INT-31, AC-INT-36, AC-INT-37, AC-INT-42, AC-INT-45 (decisión) | Dominio | `domain/{connection,errors}.py` | T-INT-01 | backend-dev | L | Sí | 🟡 | PR #177, rama `task/T-INT-09-connection-decision` |
 | T-INT-10 | Desactivar y reactivar una integración inactiva (servicio) | AC-INT-25 (servicio), AC-INT-28 (reactivar), AC-INT-33 (reactivar sin juego), AC-INT-38 (desactivar) | Servicio | `services/integration_lifecycle.py`, `selectors/integrations.py`, `apps/integrations/errors.py` | T-INT-02, T-INT-07, T-INT-08 | backend-dev | M | Sí | ☐ | — |
 | T-INT-11 | `PendingChargesPort` y desconectar (servicio) | AC-INT-25 (desconectar), AC-INT-33 (desconectar), AC-INT-38 (desconectar) | Servicio | `services/{ports,integration_lifecycle}.py`, `apps/integrations/checks.py`, `config/settings/base.py` | T-INT-04, T-INT-10 | backend-dev | L | Sí | ☐ | — |
 | T-INT-12 | Búsqueda por identificador de webhooks para SPEC-07 | AC-INT-41 (búsqueda) | Selector | `selectors/webhook_routing.py`, `models/integration.py`, `tests/architecture/allowlists.py` | T-INT-01 | backend-dev | S | Sí | ☐ | — |
@@ -382,8 +383,11 @@ suspendida, resultado de la prueba, cuenta ya conectada) → en cada tarea de UI
 - **Cambios:** tablas de `spec.sdd.md §10`; cada inválida → `InvalidTransition(entity, status, event)`; claves
   `"hub" + sha256(...)[:32]` estables (design §4.6). Sin Django.
 - **Pruebas:** `test_AC_INT_25_invalid_integration_transitions` (parametrizado por cada inválida de §10),
-  `test_AC_INT_43_link_reactivate_active_is_invalid`, `test_AC_INT_28_normalize_trims_and_casefolds`,
+  `test_AC_INT_43_link_reactivate_active_is_invalid`, `test_AC_INT_28_normalize_trims_and_lowercases`,
   `test_RN_INT_12_pos_key_stable_and_opaque`, `test_RN_INT_23_store_key_stable_and_opaque`.
+- **Desvío aceptado (#176):** ~479 líneas contra ~200 de una M (≈290 de tests); `CredentialsRequired` y dos eventos
+  de reactivación (spec §10, design §6.2/§4.3); `normalize_name` conserva mayúsculas y `name_key` usa `lower()`
+  (coincide con `Lower(name)` de la BD).
 
 ### T-INT-09 — Decisión de la prueba de conexión (`decide_save` / `decide_manual_test`)
 - **AC:** AC-INT-13, AC-INT-31, AC-INT-36, AC-INT-37, AC-INT-42, AC-INT-45 (decisión). RN-INT-10, 19, 21, 22; Q-406,
@@ -892,6 +896,9 @@ por worklog (Carril O). Las líneas son las del momento de la revisión.
   subirlos a `apps.common.audit` si un tercer módulo los necesita.
 - **#175 (T-INT-07):** AC-INT-11, AC-INT-21 y AC-INT-23 quedan cubiertos solo en parte (matriz y catálogo): el
   `verification.md` no los marca ✔ hasta que la API y los servicios los cubran.
+- **#176 (T-INT-08):** una Caja renombrada conserva su POS (no hay `update_pos`), y crear otra con el nombre viejo
+  reusa ese POS por `pos_key` y choca con `cash_register_unique_provider_ref` (`design.md §4.6`). T-INT-39 lo cubre
+  con un test y con el texto de la UI que lo explica.
 
 ## Conciliación con git (generada, no editar a mano)
 
@@ -908,8 +915,8 @@ por worklog (Carril O). Las líneas son las del momento de la revisión.
 | T-INT-05 | #172 | 53798eb | ✅ |
 | T-INT-06 | #173 | 97b80f7 | ✅ |
 | T-INT-07 | #175 | 079d8f3 | ✅ |
-| T-INT-08 | — | — | 🟡 |
-| T-INT-09 | — | — | ☐ |
+| T-INT-08 | #176 | 3942cf5 | ✅ |
+| T-INT-09 | — | — | 🟡 |
 | T-INT-10 | — | — | ☐ |
 | T-INT-11 | — | — | ☐ |
 | T-INT-12 | — | — | ☐ |

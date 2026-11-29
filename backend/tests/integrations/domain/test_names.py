@@ -18,7 +18,7 @@ from apps.integrations.domain.names import name_key, normalize_name
         ("   ", "", ""),
     ],
 )
-def test_AC_INT_28_normalize_trims_and_casefolds(raw: str, stored: str, key: str) -> None:
+def test_AC_INT_28_normalize_trims_and_lowercases(raw: str, stored: str, key: str) -> None:
     """The stored name is trimmed and keeps its case; two names compare in lower case (Q-426)."""
     assert normalize_name(raw) == stored
     assert name_key(raw) == key

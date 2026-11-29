@@ -43,6 +43,7 @@ from django.db.models import F, Q
 from django.db.models.functions import Lower
 
 from apps.common.tenancy.models import NoHardDeleteMixin, TenantModel
+from apps.integrations.domain.connection import IntegrationConnectionStatus
 from apps.integrations.domain.lifecycle import IntegrationStatus
 
 PROVIDER_CODE_MAX_LENGTH = 32
@@ -57,15 +58,6 @@ class IntegrationEnvironment(StrEnum):
 
     TEST = "test"
     PRODUCTION = "production"
-
-
-class IntegrationConnectionStatus(StrEnum):
-    """Result of the last connection check (RN-INT-21, Q-406)."""
-
-    UNVERIFIED = "unverified"
-    CONNECTED = "connected"
-    CONNECTION_ERROR = "connection_error"
-    CREDENTIALS_INVALID = "credentials_invalid"
 
 
 # The connection statuses without a ``reason``: nothing failed (RN-INT-21).
