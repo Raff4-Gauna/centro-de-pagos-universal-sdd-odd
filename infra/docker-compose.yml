@@ -45,6 +45,11 @@ x-backend-environment: &backend-environment
   FRONTEND_BASE_URL: ${FRONTEND_BASE_URL:-}
   # Who may run the operator's commands (--operator); without it none of them runs.
   PLATFORM_OPERATOR_EMAILS: ${PLATFORM_OPERATOR_EMAILS:-}
+  # SPEC-04 (ADR-0003 sec. 4): the keyring of the credential cipher. `:-`, not `:?`: the CI override
+  # interpolates this file with env.example, where they are empty, and sets its own. Empty, the
+  # backend, worker and beat refuse to start (Q-435); infra/README.md says how to make a key.
+  INTEGRATIONS_CREDENTIAL_KEYS: ${INTEGRATIONS_CREDENTIAL_KEYS:-}
+  INTEGRATIONS_CREDENTIAL_ACTIVE_KEY: ${INTEGRATIONS_CREDENTIAL_ACTIVE_KEY:-}
   # Feature flags (RF-PLT-19). On in the dev stack on purpose, like DJANGO_DEBUG: prod leaves it
   # off until login with Google is verified there (design.md §10 of SPEC-01).
   FEATURE_IDENTITY_GOOGLE_LOGIN: "true"

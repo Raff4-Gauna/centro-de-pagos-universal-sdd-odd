@@ -32,6 +32,11 @@ x-backend-environment: &backend-environment
   # Prod settings take only an https origin (SPEC-02 design.md §6), and env.example's is the dev
   # http one. A reserved, unresolvable name: the smoke never creates an invitation.
   FRONTEND_BASE_URL: https://hub.invalid
+  # Prod settings refuse a missing keyring and the synthetic one of the tests (ADR-0003 sec. 4):
+  # a fictitious key of 32 bytes 0x01, low-entropy on purpose, for a stack that never stores a
+  # credential.
+  INTEGRATIONS_CREDENTIAL_KEYS: ci:AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE
+  INTEGRATIONS_CREDENTIAL_ACTIVE_KEY: ci
 
 services:
   db:
