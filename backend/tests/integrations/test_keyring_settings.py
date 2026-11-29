@@ -9,6 +9,7 @@ before anything else; ``manage.py check`` is any other command, ``migrate`` incl
 from __future__ import annotations
 
 import base64
+import secrets
 
 import pytest
 from django.apps import apps
@@ -76,6 +77,53 @@ def test_RNF_INT_02_invalid_keyring_does_not_start(
     result = run_django(*SETUP, settings_module=PROD, values={**WITHOUT_KEYRING, **keyring})
 
     assert_refused(result, fragment)
+
+
+def repeated(byte: int) -> str:
+    return base64.urlsafe_b64encode(bytes([byte]) * 32).decode().rstrip("=")
+
+
+@pytest.mark.parametrize("byte", [0x00, 0x01, 0xFF])
+@pytest.mark.parametrize("active", [True, False], ids=["active", "inactive"])
+def test_Q_436_prod_rejects_a_key_of_one_repeated_byte(
+    run_django: RunDjango, byte: int, active: bool
+) -> None:
+    weak = f"weak-{byte:02x}:{repeated(byte)}"
+    keyring = (
+        {KEYS: weak, ACTIVE: f"weak-{byte:02x}"}
+        if active
+        else {KEYS: f"prod-1:{SENTINEL_KEY},{weak}", ACTIVE: "prod-1"}
+    )
+    result = run_django(*SETUP, settings_module=PROD, values={**WITHOUT_KEYRING, **keyring})
+
+    assert_refused(result, "a key made of one repeated byte is refused here (Q-436)")
+    # Neither the key nor its id is named.
+    assert repeated(byte) not in output_of(result)
+    assert f"weak-{byte:02x}" not in output_of(result)
+
+
+def test_Q_436_prod_accepts_a_random_key(run_django: RunDjango) -> None:
+    key = base64.urlsafe_b64encode(secrets.token_bytes(32)).decode().rstrip("=")
+    keyring = {KEYS: f"prod-2:{key}", ACTIVE: "prod-2"}
+    result = run_django(*SETUP, settings_module=PROD, values={**WITHOUT_KEYRING, **keyring})
+
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.splitlines()[-1] == "started"
+    assert key not in output_of(result)
+
+
+@pytest.mark.parametrize("byte", [0x00, 0x01, 0xFF])
+def test_Q_436_only_prod_refuses_a_repeated_byte(settings: SettingsWrapper, byte: int) -> None:
+    config = apps.get_app_config("integrations")
+    settings.INTEGRATIONS_CREDENTIAL_KEYS = SecretStr(f"weak:{repeated(byte)}")
+    settings.INTEGRATIONS_CREDENTIAL_ACTIVE_KEY = SecretStr("weak")
+    settings.INTEGRATIONS_REJECT_TEST_KEYRING = False
+    config.ready()  # dev and test take it
+    settings.INTEGRATIONS_REJECT_TEST_KEYRING = True
+    with pytest.raises(ImproperlyConfigured, match="one repeated byte") as raised:
+        config.ready()
+    assert raised.value.__context__ is None
+    assert repeated(byte) not in str(raised.value)
 
 
 @pytest.mark.parametrize(

@@ -7,7 +7,15 @@ not even start. It raises ``ImproperlyConfigured`` when:
 - the keyring is missing or invalid (``apps.integrations.keyring.parse_keyring``): the message
   names the variables and the id or position at fault, never a key;
 - ``INTEGRATIONS_REJECT_TEST_KEYRING`` is on (``prod.py``) and the keyring holds the reserved id
-  ``test`` or, under any id, the bytes of the synthetic keyring of ``config.settings.test``.
+  ``test`` or, under any id, the bytes of the synthetic keyring of ``config.settings.test``;
+- that same setting is on and, under any id, a key is one byte repeated 32 times (``0x00``,
+  ``0x01``, ``0xff``…): the fictitious keys of CI and of the tests' subprocesses, and the obvious
+  ones a person would type, never start in prod (Q-436).
+
+Both prod checks look at every key of the keyring, always, with ``hmac.compare_digest`` (a
+comparison of fixed length whose time does not depend on where the bytes differ) and accumulate
+the result without stopping at the first match: neither the answer nor its timing says which key,
+id or byte matched. The messages name the rule, never a key nor its id.
 
 ``config.settings.test`` sets that synthetic keyring itself, so the suite always starts. The only
 process that starts without a keyring is ``integrations_generate_key`` run through ``manage.py``,
@@ -51,14 +59,23 @@ def generating_a_key(argv: Sequence[str]) -> bool:
     )
 
 
+def _keys(keyring: Keyring) -> list[bytes]:
+    return [key for key_id in keyring.ids if (key := keyring.get(key_id)) is not None]
+
+
 def _holds_test_keyring(keyring: Keyring) -> bool:
-    if TEST_KEYRING_ACTIVE_ID in keyring.ids:
-        return True
-    found = False
-    for key_id in keyring.ids:
-        key = keyring.get(key_id)
+    found = TEST_KEYRING_ACTIVE_ID in keyring.ids
+    for key in _keys(keyring):
         # Every key compared, in constant time: neither the answer nor its timing names one.
-        found |= key is not None and hmac.compare_digest(key, TEST_KEYRING_KEY)
+        found |= hmac.compare_digest(key, TEST_KEYRING_KEY)
+    return found
+
+
+def _holds_repeated_byte_key(keyring: Keyring) -> bool:
+    """A key that is its own first byte 32 times (Q-436); every key, always compared."""
+    found = False
+    for key in _keys(keyring):
+        found |= hmac.compare_digest(key, key[:1] * len(key))
     return found
 
 
@@ -72,8 +89,16 @@ def require_keyring() -> None:
     if problem is not None:
         # Raised outside the except: the KeyringError is not even kept as __context__.
         raise ImproperlyConfigured(f"{_VARIABLES}: {problem}; {_HINT}")
-    if settings.INTEGRATIONS_REJECT_TEST_KEYRING and _holds_test_keyring(keyring):
+    if not settings.INTEGRATIONS_REJECT_TEST_KEYRING:
+        return
+    # Both computed before deciding: the order of the rules says nothing about the keys.
+    test_keyring, repeated_byte = _holds_test_keyring(keyring), _holds_repeated_byte_key(keyring)
+    if test_keyring:
         raise ImproperlyConfigured(
             f"{_VARIABLES}: the synthetic keyring of the tests (id {TEST_KEYRING_ACTIVE_ID!r} or "
             f"its key) is refused here; {_HINT}"
+        )
+    if repeated_byte:
+        raise ImproperlyConfigured(
+            f"{_VARIABLES}: a key made of one repeated byte is refused here (Q-436); {_HINT}"
         )
