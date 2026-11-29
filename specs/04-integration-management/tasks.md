@@ -98,8 +98,8 @@ Donde el diseño y el código de `main`, o el orden real, difieren, manda esta t
 | T-INT-04 | `CashRegister` + migración 0004 con FK compuesta al vínculo | AC-INT-19 (constraint) | DB | `models/cash_register.py`, `migrations/0004_cash_register.py` | T-INT-03 | backend-dev | M | Sí | ✅ | #171 · 92443d2 |
 | T-INT-05 | Cifrado AES-256-GCM y llavero (dominio, ADR-0003) | AC-INT-44 (cifrado) | Dominio | `apps/integrations/keyring.py`, `domain/credential_cipher.py` | T-INT-01 | backend-dev | L | Sí | ✅ | #172 · 53798eb |
 | T-INT-06 | Llavero en settings, system checks y `integrations_generate_key` | AC-INT-08 | Base | `config/settings/{env,base,test,prod}.py`, `apps/integrations/checks.py`, `management/commands/integrations_generate_key.py`, `env.example`, `infra/docker-compose.ci.yml` | T-INT-02, T-INT-05 | backend-dev | M | Sí | ✅ | #173 · 97b80f7 |
-| T-INT-07 | Matriz de permisos y catálogo de auditoría | AC-INT-11 (matriz), AC-INT-21 (matriz), AC-INT-23 (catálogo) | Dominio | `domain/{permissions,audit_events}.py`, `services/audit.py` | T-INT-01 | backend-dev | M | Sí | 🟡 | PR #175, rama `task/T-INT-07-permissions-audit` |
-| T-INT-08 | Máquinas de estado, nombres y claves externas | AC-INT-25 (decisión), AC-INT-28 (normalización), AC-INT-43 (transiciones) | Dominio | `domain/{lifecycle,names,external_keys}.py` | T-INT-01 | backend-dev | M | Sí | ☐ | — |
+| T-INT-07 | Matriz de permisos y catálogo de auditoría | AC-INT-11 (matriz), AC-INT-21 (matriz), AC-INT-23 (catálogo) | Dominio | `domain/{permissions,audit_events}.py`, `services/audit.py` | T-INT-01 | backend-dev | M | Sí | ✅ | #175 · 079d8f3 |
+| T-INT-08 | Máquinas de estado, nombres y claves externas | AC-INT-25 (decisión), AC-INT-28 (normalización), AC-INT-43 (transiciones) | Dominio | `domain/{lifecycle,names,external_keys}.py` | T-INT-01 | backend-dev | M | Sí | 🔄 | rama `task/T-INT-08-state-machines` |
 | T-INT-09 | Decisión de la prueba de conexión (`decide_save` / `decide_manual_test`) | AC-INT-13, AC-INT-31, AC-INT-36, AC-INT-37, AC-INT-42, AC-INT-45 (decisión) | Dominio | `domain/{connection,errors}.py` | T-INT-01 | backend-dev | L | Sí | ☐ | — |
 | T-INT-10 | Desactivar y reactivar una integración inactiva (servicio) | AC-INT-25 (servicio), AC-INT-28 (reactivar), AC-INT-33 (reactivar sin juego), AC-INT-38 (desactivar) | Servicio | `services/integration_lifecycle.py`, `selectors/integrations.py`, `apps/integrations/errors.py` | T-INT-02, T-INT-07, T-INT-08 | backend-dev | M | Sí | ☐ | — |
 | T-INT-11 | `PendingChargesPort` y desconectar (servicio) | AC-INT-25 (desconectar), AC-INT-33 (desconectar), AC-INT-38 (desconectar) | Servicio | `services/{ports,integration_lifecycle}.py`, `apps/integrations/checks.py`, `config/settings/base.py` | T-INT-04, T-INT-10 | backend-dev | L | Sí | ☐ | — |
@@ -369,6 +369,9 @@ suspendida, resultado de la prueba, cuenta ya conectada) → en cada tarea de UI
 - **Pruebas:** `test_AC_INT_11_operator_viewer_denied_integration_writes` y `test_AC_INT_21_links_and_cash_registers_matrix`
   (transcriben la tabla de `spec.sdd.md §4` 1.0.0 celda por celda, en `active` y `suspended`),
   `test_AC_INT_23_catalog_matches_rnf_int_03`, `test_RN_INT_08_actions_enum_equals_specs`.
+- **Desvío aceptado (#175):** ~595 líneas contra ~200 de una M (385 de tests); `record_event` exige el `*_id` de la
+  entidad en metadata (§6.4); `integration.provider_lookup` owner/admin READ según design §3.5; `services/__init__.py`
+  nuevo.
 
 ### T-INT-08 — Máquinas de estado, nombres y claves externas
 - **AC:** AC-INT-25 (decisión), AC-INT-28 (normalización), AC-INT-43 (transiciones del vínculo). RN-INT-18; Q-408,
@@ -880,6 +883,15 @@ por worklog (Carril O). Las líneas son las del momento de la revisión.
 - **#172 (T-INT-05):** AC-INT-44 queda cubierto solo en parte (lectura con la clave de la fila y cifrado con la
   activa) hasta T-INT-14, T-INT-15 y T-INT-31 (re-cifrado, `--check` y evento): el futuro `verification.md` no lo
   marca ✔ antes de T-INT-31.
+- **#175 (T-INT-07):** `transition.rejected` tiene que llevar en metadata el `*_id` de la entidad además de
+  `entity`/`entity_id` (a diferencia de SPEC-02, `record_event` lo exige); hacerlo explícito en T-INT-10 con un
+  docstring o un helper de rechazo.
+- **#175 (T-INT-07):** sumar la fila de `integration.provider_lookup` (Stores y POS del proveedor) a la tabla de
+  `spec.sdd.md §4`, con entrada en el Historial, en un PR de documentos.
+- **#175 (T-INT-07):** `audit_trigger`/`record_event` duplican ~30 líneas de `apps.tenancy.services.audit`:
+  subirlos a `apps.common.audit` si un tercer módulo los necesita.
+- **#175 (T-INT-07):** AC-INT-11, AC-INT-21 y AC-INT-23 quedan cubiertos solo en parte (matriz y catálogo): el
+  `verification.md` no los marca ✔ hasta que la API y los servicios los cubran.
 
 ## Conciliación con git (generada, no editar a mano)
 
@@ -895,8 +907,8 @@ por worklog (Carril O). Las líneas son las del momento de la revisión.
 | T-INT-04 | #171 | 92443d2 | ✅ |
 | T-INT-05 | #172 | 53798eb | ✅ |
 | T-INT-06 | #173 | 97b80f7 | ✅ |
-| T-INT-07 | — | — | 🟡 |
-| T-INT-08 | — | — | ☐ |
+| T-INT-07 | #175 | 079d8f3 | ✅ |
+| T-INT-08 | — | — | 🔄 |
 | T-INT-09 | — | — | ☐ |
 | T-INT-10 | — | — | ☐ |
 | T-INT-11 | — | — | ☐ |
