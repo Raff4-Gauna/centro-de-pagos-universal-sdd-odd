@@ -43,20 +43,13 @@ from django.db.models import F, Q
 from django.db.models.functions import Lower
 
 from apps.common.tenancy.models import NoHardDeleteMixin, TenantModel
+from apps.integrations.domain.lifecycle import IntegrationStatus
 
 PROVIDER_CODE_MAX_LENGTH = 32
 NAME_MAX_LENGTH = 120
 ACCOUNT_ID_MAX_LENGTH = 128
 WEBHOOK_ROUTE_KEY_MAX_LENGTH = 64
 WEBHOOK_ROUTE_KEY_BYTES = 32
-
-
-class IntegrationStatus(StrEnum):
-    """Activity status (Q-408)."""
-
-    ACTIVE = "active"
-    INACTIVE = "inactive"
-    DISCONNECTED = "disconnected"
 
 
 class IntegrationEnvironment(StrEnum):
