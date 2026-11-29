@@ -16,10 +16,27 @@
   `scripts/smoke_stack.py` sobre las imágenes `runtime`; ruff, format, mypy, tamaño de archivo, gitleaks.
 
 ## Qué se hizo
-(se completa al cerrar)
+- `apps/integrations/checks.py`: con `INTEGRATIONS_REJECT_TEST_KEYRING` (`prod`), `require_keyring()` rechaza además
+  toda clave que sea su primer byte repetido; compara cada clave con `hmac.compare_digest` y acumula sin cortar en la
+  primera, y calcula las dos reglas antes de decidir. El mensaje nombra la regla, nunca la clave ni su id.
+- `backend/tests/conftest.py`: el llavero por defecto de los subprocesos pasa de 32 bytes `0x00` a los bytes
+  100..131 (ni de test ni de un byte repetido).
+- `scripts/smoke_stack.py`: cada corrida pone una clave nueva (`secrets.token_bytes(32)`, base64url) en
+  `SMOKE_CREDENTIAL_KEY` de su propio entorno, que heredan los `docker compose`; nunca va en un argv ni se imprime.
+  `infra/docker-compose.ci.yml` arma `smoke:${SMOKE_CREDENTIAL_KEY:-}`: con `:-` y no `:?` porque el paso
+  "Compose override names these images" de `ci.yml` corre `config --images` sin esa variable; sin ella el llavero
+  queda `smoke:` solo y `backend`, `worker` y `beat` no arrancan, con el error que nombra las variables.
+- `scripts/tests/test_smoke_stack_wiring.py`: la lista de la biblioteca estándar suma `base64` y `secrets`, y la
+  expresión de los imports acepta dígitos (antes `base64` se leía como `base`).
+- Documentos: Q-436 en `clarifications.md`, dos filas en el historial de ADR-0003 y el texto de §4 (`ready()`, no
+  *system check*), `design.md §3.2` (`checks.py`), el comando copiable de `env.example` y T-INT-06 ✅ en `tasks.md`.
 
 ## Resultado
-(se completa al cerrar)
+Suite backend completa: 3535 en verde. `scripts/tests`: 934 en verde y uno que falla solo en el contenedor local
+(`test_AC_PLT_27_gitattributes_forces_lf_for_sh_and_dockerfile`: `git check-attr` no lee el worktree montado).
+`scripts/smoke_stack.py` sobre las imágenes `runtime`: `smoke passed`; `config --images` sin `SMOKE_CREDENTIAL_KEY`
+sigue resolviendo las dos imágenes. ruff, format, mypy y tamaño de archivo en verde. Sin cambios en
+`.github/workflows/`.
 
 ## Preguntas nuevas (Q-xxx)
 Q-436, decidida por el dueño (2026-11-28).
