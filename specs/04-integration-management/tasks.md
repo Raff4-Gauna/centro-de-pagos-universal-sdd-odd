@@ -349,6 +349,11 @@ suspendida, resultado de la prueba, cuenta ya conectada) → en cada tarea de UI
   `test_RNF_INT_02_missing_keyring_does_not_start`, `test_RNF_INT_02_prod_rejects_test_key_id_and_bytes`,
   `test_RNF_INT_02_generate_key_prints_once_and_never_logs`.
 - **DoD extra:** `python scripts/smoke_stack.py` en verde sobre las imágenes `runtime` del commit.
+- **Alcance ampliado (Q-435):** suma `apps/integrations/apps.py` (`ready()` rechaza sin llavero válido y deja pasar
+  solo `integrations_generate_key`), `backend/tests/config/test_AC_PLT_03_missing_required_var.py` (`VALID_PROD_ENV`
+  con un llavero sintético), `infra/docker-compose.yml` (las dos variables en `environment:`) y, si hace falta,
+  `backend/tests/conftest.py` y `scripts/tests/test_smoke_stack_wiring.py`. Además: `clarifications.md` (Q-435) y el
+  historial de ADR-0003. La constante del llavero sintético vive en `apps/integrations/keyring.py`.
 
 ### T-INT-07 — Matriz de permisos y catálogo de auditoría
 - **AC:** AC-INT-11 (matriz), AC-INT-21 (matriz), AC-INT-23 (catálogo). RN-INT-08, RN-INT-17, RN-INT-25; RNF-INT-03.
