@@ -130,7 +130,8 @@ apps/integrations/
 │                           cash_registers.py · throttling.py · representation.py
 │                           serializers/ (integrations.py · catalog.py · branch_links.py · cash_registers.py)
 ├── management/commands/    integrations_reencrypt_credentials.py · integrations_generate_key.py
-├── checks.py               system checks (llavero, flags, fake fuera de prod, puerto de cobros)
+├── checks.py               `require_keyring()` desde `ready()` (llavero, Q-435, Q-436); system checks (flags,
+│                           fake fuera de prod, puerto de cobros)
 ├── errors.py               excepciones API (§6.2)
 ├── migrations/             0001_integration · 0002_credential_set · 0003_branch_link · 0004_cash_register
 └── tests/                  domain/ · services/ · api/ · commands/ · security/
