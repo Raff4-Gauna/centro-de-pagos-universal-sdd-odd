@@ -235,7 +235,14 @@ class BffCredentialEnv(HubEnv):
     IDENTITY_BFF_CREDENTIALS: BffCredentials = Field(default_factory=list)
 
 
-class PlatformEnv(BffCredentialEnv):
+class CredentialKeyringEnv(HubEnv):
+    """ADR-0003 §4: loaded by ``base.py`` like the BFF one, parsed by ``apps.integrations``."""
+
+    INTEGRATIONS_CREDENTIAL_KEYS: SecretStr = SecretStr("")
+    INTEGRATIONS_CREDENTIAL_ACTIVE_KEY: SecretStr = SecretStr("")
+
+
+class PlatformEnv(BffCredentialEnv, CredentialKeyringEnv):
     """Platform variables, the ones ``env.example`` lists (AC-PLT-05)."""
 
     DJANGO_SECRET_KEY: Annotated[SecretStr, Field(min_length=1)]
@@ -330,6 +337,12 @@ def load_env[EnvT: HubEnv](env_class: type[EnvT]) -> EnvT:
 def load_bff_credentials() -> tuple[SecretStr, ...]:
     """``IDENTITY_BFF_CREDENTIALS``, still masked: a setting is rendered by error reports."""
     return tuple(load_env(BffCredentialEnv).IDENTITY_BFF_CREDENTIALS)
+
+
+def load_credential_keyring() -> tuple[SecretStr, SecretStr]:
+    """The keyring's two variables, still masked; invalid or missing is the app's to refuse."""
+    env = load_env(CredentialKeyringEnv)
+    return env.INTEGRATIONS_CREDENTIAL_KEYS, env.INTEGRATIONS_CREDENTIAL_ACTIVE_KEY
 
 
 def load_feature_flags(registry: Collection[str]) -> dict[str, bool]:

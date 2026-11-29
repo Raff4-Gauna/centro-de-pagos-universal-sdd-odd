@@ -132,6 +132,9 @@ PLATFORM_OPERATOR_EMAILS = tuple(_env.PLATFORM_OPERATOR_EMAILS)
 # Never the fake OIDC provider here (Q-122): apps.identity does not start with it, and
 # config.urls has no /dev-oidc/*. Set again, not only inherited from base.py, so it stays visible.
 IDENTITY_FAKE_OIDC_ALLOWED = False
+# The synthetic keyring of config.settings.test (its id or its bytes) never starts here
+# (ADR-0003 §4; apps.integrations.checks).
+INTEGRATIONS_REJECT_TEST_KEYRING = True
 
 # Drop the env object: it must not outlive the settings it fed (C-06).
 del _env

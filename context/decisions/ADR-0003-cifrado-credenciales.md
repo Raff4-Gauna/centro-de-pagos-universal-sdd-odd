@@ -151,3 +151,9 @@ Opción 1. Detalle de implementación en `specs/04-integration-management/design
     este mismo esquema; su renovación es otra spec.
   - Cuando SPEC-10 tenga el sink transaccional de auditoría, el evento del re-cifrado pasa a ser durable (mismo gate
     de producción que SPEC-02 §10).
+
+## Historial de cambios
+| Fecha | Cambio | Motivo |
+|---|---|---|
+| 2026-11-28 | §4: sin llavero válido el proceso no arranca (`IntegrationsConfig.ready()`, también gunicorn, Celery y `migrate`), con una sola excepción: `integrations_generate_key` en la línea de comandos (`manage.py`, `django-admin` o `python -m django`), que genera la primera clave | Q-435 a), decisión del dueño al implementar T-INT-06: sin la excepción, el comando que este ADR nombra no podría correr donde todavía no hay llavero |
+| 2026-11-28 | §4: el llavero sintético de test es una constante de `apps/integrations/keyring.py` (`TEST_KEYRING_*`), que `config.settings.test` importa y contra la que compara el chequeo de `prod`; no una constante de `config.settings.test` | Q-435, decisión del dueño: importar `config.settings.test` desde `prod` ejecutaría los settings de test |

@@ -25,16 +25,25 @@ BACKEND_DIR = Path(__file__).resolve().parents[1]
 PLATFORM_ENV_VARS = frozenset(PlatformEnv.model_fields)
 FEATURE_PREFIX = "FEATURE_"
 
+# No settings module but test starts without a valid keyring (ADR-0003 §4, Q-435): a subprocess
+# gets this synthetic one (32 zero bytes, neither the id nor the bytes of the test keyring, so prod
+# takes it) unless the test passes its own; an empty value unsets it.
+SUBPROCESS_KEYRING = {
+    "INTEGRATIONS_CREDENTIAL_KEYS": "subprocess:" + "A" * 43,
+    "INTEGRATIONS_CREDENTIAL_ACTIVE_KEY": "subprocess",
+}
+
 RunDjango = Callable[..., subprocess.CompletedProcess[str]]
 
 
 def django_env(settings_module: str, values: Mapping[str, str]) -> dict[str, str]:
-    """Parent env minus the platform/feature variables, plus ``values`` and the module."""
+    """Parent env minus the platform/feature variables, plus a keyring, ``values``, the module."""
     env = {
         key: value
         for key, value in os.environ.items()
         if key not in PLATFORM_ENV_VARS and not key.startswith(FEATURE_PREFIX)
     }
+    env.update(SUBPROCESS_KEYRING)
     env.update(values)
     env["DJANGO_SETTINGS_MODULE"] = settings_module
     # The child writes UTF-8 whatever the host console encoding is (Windows).

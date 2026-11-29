@@ -10,9 +10,11 @@ from __future__ import annotations
 
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import ec
+from pydantic import SecretStr
 
 from apps.common.feature_flags import REGISTRY as FEATURE_REGISTRY
 from apps.common.logging.setup import logging_config
+from apps.integrations.keyring import TEST_KEYRING_ACTIVE_ID, TEST_KEYRING_TEXT
 from config.settings.base import *  # noqa: F403
 from config.settings.base import CACHE_KEY_PREFIX, INSTALLED_APPS, REST_FRAMEWORK
 from config.settings.env import PlatformEnv, load_env, load_feature_flags
@@ -79,6 +81,11 @@ PLATFORM_OPERATOR_EMAILS = ("ops@hub.test",)
 # The fake OIDC provider may run here (Q-122), on the host of Django's test client.
 IDENTITY_FAKE_OIDC_ALLOWED = True
 IDENTITY_FAKE_OIDC_BASE_URL = "http://testserver"
+
+# The fixed synthetic keyring of the suite (ADR-0003 §4, Q-435), never the environment's: no CI
+# variable is needed and no developer key reaches a test. prod.py refuses it.
+INTEGRATIONS_CREDENTIAL_KEYS = SecretStr(TEST_KEYRING_TEXT)
+INTEGRATIONS_CREDENTIAL_ACTIVE_KEY = SecretStr(TEST_KEYRING_ACTIVE_ID)
 
 # Every audit event of the suite stays in memory, where the tests read it (design.md §9).
 AUDIT_SINK = "apps.common.audit.sinks.RecordingSink"

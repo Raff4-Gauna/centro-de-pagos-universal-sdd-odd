@@ -33,7 +33,7 @@ Las obligatorias usan `${VAR:?…}` y `up` se niega a arrancar nombrando la que 
 
 La primera vez, desde la raíz: `copy env.example .env` (PowerShell/cmd; `cp env.example .env` en bash). El ejemplo
 `env.example` (sin punto inicial, Q-048) está commiteado, tiene **solo** variables de plataforma con valores
-ficticios de desarrollo y alcanza para levantar el stack sin editar nada; el `.env` no se commitea nunca. Las claves
+ficticios de desarrollo y alcanza para levantar el stack editando solo el llavero (abajo); el `.env` no se commitea nunca. Las claves
 de los spikes de proveedores van aparte, en `spikes/.env` (ejemplo: `spikes/env.example`, solo placeholders
 `<ver .env: NOMBRE>`): ningún setting del Hub las lee y ningún contenedor las recibe (RN-PLT-04). El test
 `backend/tests/config/test_AC_PLT_05_env_example_parity.py` falla nombrando la variable si `env.example` y lo que
@@ -46,6 +46,7 @@ test también corra en el contenedor. Lo mínimo que tiene que tener el `.env`:
 | `DATABASE_URL` | la BD del backend, con el host **`db`** y los mismos datos que `POSTGRES_*` | `postgres://hub:hub@db:5432/hub` |
 | `REDIS_URL` | broker y caché, con el host **`redis`** | `redis://redis:6379/0` |
 | `DJANGO_SECRET_KEY` | firma de Django (cualquier valor largo en dev; nunca el de prod) | — |
+| `INTEGRATIONS_CREDENTIAL_KEYS`, `INTEGRATIONS_CREDENTIAL_ACTIVE_KEY` | llavero del cifrado de credenciales (ADR-0003 §4): `<id>:<clave>` y el id activo | `dev-1:<clave generada>` / `dev-1` |
 
 Opcionales (vacías = valor por defecto de `config/settings/env.py`): `DJANGO_ALLOWED_HOSTS` (tiene que incluir
 `localhost`, porque el healthcheck llama a `http://localhost:8000/readyz`, y `backend`, porque el BFF del servicio
@@ -54,6 +55,20 @@ Opcionales (vacías = valor por defecto de `config/settings/env.py`): `DJANGO_AL
 `API_THROTTLE_ANON_RATE`, `TRUSTED_PROXY_COUNT`. `DJANGO_SETTINGS_MODULE=config.settings.dev` y `DJANGO_DEBUG=true`
 los fija el Compose. Si la contraseña de `POSTGRES_PASSWORD` tiene caracteres especiales, en `DATABASE_URL` va
 percent-encoded.
+
+**Llavero (SPEC-04, ADR-0003 §4, Q-435).** Sin un llavero válido no arrancan `backend`, `worker` ni `beat`
+(tampoco `migrate`): el error nombra las variables, nunca un valor. `env.example` las trae vacías a propósito: cada
+persona genera su clave una vez y la guarda solo en su `.env`, nunca junto a un backup de la base. El único comando
+que arranca sin llavero es el que la genera, y la imprime una sola vez en `stdout`:
+
+```
+docker compose -f infra/docker-compose.yml --env-file .env run --rm --no-deps backend python manage.py integrations_generate_key
+```
+
+En el `.env`: `INTEGRATIONS_CREDENTIAL_KEYS=dev-1:<clave>` e `INTEGRATIONS_CREDENTIAL_ACTIVE_KEY=dev-1` (ids en
+minúsculas, dígitos y guiones; nunca `test`, que es el llavero sintético de los tests y `prod` rechaza). Perder la
+clave deja ilegibles las credenciales guardadas con ella: en dev, se recrea la base o se vuelven a cargar. La rotación
+sin downtime está en ADR-0003 §5.
 
 El servicio `frontend` recibe además las del BFF (`HUB_BFF_CREDENTIAL`, `HUB_APP_ORIGIN`, `HUB_TRUSTED_PROXY_HOPS`
 y `OPERATOR_CONTACT`, opcional); sin las dos primeras, las rutas de login mandan a `/login?error=internal_error`. Si el `.env` se editó en Windows y

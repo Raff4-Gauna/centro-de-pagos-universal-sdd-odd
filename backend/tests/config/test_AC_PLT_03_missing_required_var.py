@@ -29,6 +29,10 @@ VALID_PROD_ENV = {
     "DATABASE_URL": "postgres://sentinel_user:sentinel-db-pass@sentinel-db-host:5432/sentinel_db",
     "REDIS_URL": "redis://:sentinel-redis-pass@sentinel-redis-host:6379/0",
     "APP_VERSION": "sentinel-version",
+    # The credential keyring (ADR-0003 §4, Q-435): without it no settings module but test starts.
+    # The key is base64url text made of the sentinel itself (43 characters, 32 bytes).
+    "INTEGRATIONS_CREDENTIAL_KEYS": "sentinel-key:" + "sentinel" * 5 + "AAA",
+    "INTEGRATIONS_CREDENTIAL_ACTIVE_KEY": "sentinel-key",
 }
 
 # RN-PLT-02: required in prod, no default.

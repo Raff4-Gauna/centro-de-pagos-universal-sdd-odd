@@ -17,7 +17,7 @@ from pathlib import Path
 
 from apps.common.api.schema import spectacular_settings
 from apps.common.logging.setup import logging_config
-from config.settings.env import load_bff_credentials
+from config.settings.env import load_bff_credentials, load_credential_keyring
 
 BASE_DIR = Path(__file__).resolve().parents[2]
 
@@ -47,6 +47,12 @@ AUDIT_SINK = "apps.common.audit.sinks.StructlogAuditSink"
 # The BFF's credential (ADR-0004 §9), masked because error reports render settings and this name
 # does not match their filter (C-06).
 IDENTITY_BFF_CREDENTIALS = load_bff_credentials()
+
+# The keyring of the credential cipher (ADR-0003 §4), masked like the BFF credential. Parsed by
+# apps.integrations.keyring.get_keyring(); IntegrationsConfig.ready() refuses to start without a
+# valid one (Q-435). prod.py also refuses the synthetic keyring of config.settings.test.
+INTEGRATIONS_CREDENTIAL_KEYS, INTEGRATIONS_CREDENTIAL_ACTIVE_KEY = load_credential_keyring()
+INTEGRATIONS_REJECT_TEST_KEYRING = False
 
 # Refreshes per client IP and minute (apps.identity.api.throttles, T-IDA-14): a ceiling for made-up
 # session ids, generous so that many tabs or a NAT never meet it. Read on every request.

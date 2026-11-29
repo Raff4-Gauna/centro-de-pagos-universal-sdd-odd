@@ -9,8 +9,17 @@ one key, and the active id among them. Its ``repr`` names the ids, never a byte 
 ``INTEGRATIONS_CREDENTIAL_ACTIVE_KEY``. Repeated ids are rejected. A ``KeyringError`` names the id
 or the position of the bad entry and never echoes the entry: a malformed one may be a key.
 
-Stdlib only: reading the values from the settings, the system checks and the key generator are
-T-INT-06's.
+``get_keyring()``: the keyring of the settings (``INTEGRATIONS_CREDENTIAL_KEYS`` and
+``INTEGRATIONS_CREDENTIAL_ACTIVE_KEY``, ``SecretStr`` read by ``config.settings.env``), parsed on
+every call: settings do not change in a process and parsing is cheap, and no copy outlives the
+operation that asked for it. ``IntegrationsConfig.ready()`` already refused to start without a valid
+one (``checks.py``, Q-435).
+
+``TEST_KEYRING_*``: the fixed synthetic keyring of ``config.settings.test``, here and not in the
+settings module so that ``checks.py`` can compare against the same bytes in prod without importing
+the test settings (ADR-0003 §4, history). Built from a fixed pattern: no key text in the repo.
+
+Stdlib only, except ``get_keyring()``, which reads ``django.conf.settings`` when called.
 """
 
 from __future__ import annotations
@@ -25,6 +34,14 @@ from typing import Any, NoReturn
 KEY_BYTES = 32
 KEY_ID_PATTERN = re.compile(r"[a-z0-9-]{1,32}")
 _BASE64URL = re.compile(r"[A-Za-z0-9_-]+={0,2}")
+
+# The synthetic keyring of the suite (config.settings.test): reserved id and fixed bytes, both
+# refused in prod by checks.py.
+TEST_KEYRING_ACTIVE_ID = "test"
+TEST_KEYRING_KEY = bytes(range(KEY_BYTES))
+TEST_KEYRING_TEXT = (
+    f"{TEST_KEYRING_ACTIVE_ID}:{base64.urlsafe_b64encode(TEST_KEYRING_KEY).decode().rstrip('=')}"
+)
 
 
 class KeyringError(ValueError):
@@ -127,3 +144,13 @@ def parse_keyring(raw_keys: str, active_id: str) -> Keyring:
             raise KeyringError(f"key {key_id!r}: the id is repeated")
         keys[key_id] = _decode_key(key_id, text)
     return Keyring(active_id.strip(), keys)
+
+
+def get_keyring() -> Keyring:
+    """The settings' keyring; ``KeyringError`` if it is missing or invalid (never its values)."""
+    from django.conf import settings
+
+    return parse_keyring(
+        settings.INTEGRATIONS_CREDENTIAL_KEYS.get_secret_value(),
+        settings.INTEGRATIONS_CREDENTIAL_ACTIVE_KEY.get_secret_value(),
+    )
