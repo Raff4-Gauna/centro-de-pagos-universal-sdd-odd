@@ -32,11 +32,13 @@ x-backend-environment: &backend-environment
   # Prod settings take only an https origin (SPEC-02 design.md §6), and env.example's is the dev
   # http one. A reserved, unresolvable name: the smoke never creates an invitation.
   FRONTEND_BASE_URL: https://hub.invalid
-  # Prod settings refuse a missing keyring and the synthetic one of the tests (ADR-0003 sec. 4):
-  # a fictitious key of 32 bytes 0x01, low-entropy on purpose, for a stack that never stores a
-  # credential.
-  INTEGRATIONS_CREDENTIAL_KEYS: ci:AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE
-  INTEGRATIONS_CREDENTIAL_ACTIVE_KEY: ci
+  # Prod settings refuse a missing keyring, the synthetic one of the tests and any key of one
+  # repeated byte (ADR-0003 sec. 4, Q-436): scripts/smoke_stack.py puts a new random key in
+  # SMOKE_CREDENTIAL_KEY on every run. `:-`, not `:?`: the `build` job also runs `config --images`
+  # on this file without it (.github/workflows/ci.yml). Without it the keyring is `smoke:` alone and
+  # backend, worker and beat refuse to start, naming INTEGRATIONS_CREDENTIAL_KEYS in their log.
+  INTEGRATIONS_CREDENTIAL_KEYS: smoke:${SMOKE_CREDENTIAL_KEY:-}
+  INTEGRATIONS_CREDENTIAL_ACTIVE_KEY: smoke
 
 services:
   db:

@@ -85,9 +85,11 @@ Opción 1. Detalle de implementación en `specs/04-integration-management/design
    Se cargan una vez al arrancar con `pydantic-settings` como `SecretStr` (no salen en `repr` de settings ni en
    tracebacks) y se validan: si faltan, una clave no decodifica a 32 bytes, hay ids repetidos o el id activo no
    está, el proceso **no arranca** (`ImproperlyConfigured`) con ningún settings salvo `test`, que usa un llavero
-   sintético fijo, solo de test; un *system check* de `prod` rechaza el id reservado `test` **y también cualquier
-   clave cuyos bytes coincidan con los del llavero sintético de test**, aunque venga con otro id (compara contra la
-   constante de `config.settings.test`, sin loguear ninguna de las dos). En desarrollo cada persona genera su clave
+   sintético fijo, solo de test; en `prod`, `require_keyring()` (desde `IntegrationsConfig.ready()`, no un *system
+   check*: gunicorn y Celery no los corren) rechaza el id reservado `test`, **cualquier clave cuyos bytes coincidan
+   con los del llavero sintético de test**, aunque venga con otro id, **y cualquier clave de un solo byte repetido**
+   (Q-436). Compara todas las claves en tiempo constante contra la constante `TEST_KEYRING_*` de
+   `apps/integrations/keyring.py`, sin cortar en la primera y sin loguear ni nombrar ninguna. En desarrollo cada persona genera su clave
    con el comando de abajo y la pone en su `.env` (`env.example` trae solo los nombres). En producción la clave
    llega como secreto del orquestador (Docker secret o variable del servicio, a definir con el hosting, Q-065); nunca
    como argumento de línea de comando. Los nombres de las variables contienen `credential`, así que la redacción de
@@ -157,3 +159,5 @@ Opción 1. Detalle de implementación en `specs/04-integration-management/design
 |---|---|---|
 | 2026-11-28 | §4: sin llavero válido el proceso no arranca (`IntegrationsConfig.ready()`, también gunicorn, Celery y `migrate`), con una sola excepción: `integrations_generate_key` en la línea de comandos (`manage.py`, `django-admin` o `python -m django`), que genera la primera clave | Q-435 a), decisión del dueño al implementar T-INT-06: sin la excepción, el comando que este ADR nombra no podría correr donde todavía no hay llavero |
 | 2026-11-28 | §4: el llavero sintético de test es una constante de `apps/integrations/keyring.py` (`TEST_KEYRING_*`), que `config.settings.test` importa y contra la que compara el chequeo de `prod`; no una constante de `config.settings.test` | Q-435, decisión del dueño: importar `config.settings.test` desde `prod` ejecutaría los settings de test |
+| 2026-11-28 | §4: `prod` rechaza además toda clave de un solo byte repetido (`0x00`, `0x01`, `0xff`…), con cualquier id; el smoke de CI deja de fijar una clave y genera una aleatoria por corrida | Q-436 a), decisión del dueño en la revisión de T-INT-06 (#173): las claves ficticias de CI y de los tests no deben poder arrancar `prod`. Alternativa descartada: aceptar el riesgo |
+| 2026-11-28 | §4: el rechazo del llavero de test en `prod` lo hace `require_keyring()` desde `ready()`, no un *system check* | Corrección de texto en la revisión de #173: así quedó implementado (Q-435), y un *system check* no lo correrían gunicorn ni Celery |

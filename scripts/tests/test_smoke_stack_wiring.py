@@ -148,10 +148,11 @@ def test_AC_PLT_01_smoke_is_the_last_step_of_the_build_job() -> None:
 def test_AC_PLT_01_smoke_uses_only_the_standard_library(script: str) -> None:
     # The `build` job installs no Python environment: it runs on the runner's python3.
     source = (REPO_ROOT / "scripts" / script).read_text(encoding="utf-8")
-    imported = set(re.findall(r"^(?:from|import) ([a-z_]+)", source, flags=re.M))
+    imported = set(re.findall(r"^(?:from|import) ([a-z_][a-z0-9_]*)", source, flags=re.M))
     allowed = {
         "__future__",
         "argparse",
+        "base64",
         "collections",
         "dataclasses",
         "http",
@@ -159,6 +160,7 @@ def test_AC_PLT_01_smoke_uses_only_the_standard_library(script: str) -> None:
         "os",
         "pathlib",
         "re",
+        "secrets",
         "smoke_http",
         "smoke_leaks",
         "smoke_pages",

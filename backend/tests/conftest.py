@@ -8,6 +8,7 @@ the ones the test passes: no value from the developer's shell or the CI job leak
 
 from __future__ import annotations
 
+import base64
 import os
 import subprocess
 import sys
@@ -26,10 +27,11 @@ PLATFORM_ENV_VARS = frozenset(PlatformEnv.model_fields)
 FEATURE_PREFIX = "FEATURE_"
 
 # No settings module but test starts without a valid keyring (ADR-0003 §4, Q-435): a subprocess
-# gets this synthetic one (32 zero bytes, neither the id nor the bytes of the test keyring, so prod
-# takes it) unless the test passes its own; an empty value unsets it.
+# gets this synthetic one unless the test passes its own; an empty value unsets it. Bytes 100..131:
+# neither the id nor the bytes of the test keyring nor one repeated byte (Q-436), so prod takes it.
+_SUBPROCESS_KEY = base64.urlsafe_b64encode(bytes(range(100, 132))).decode().rstrip("=")
 SUBPROCESS_KEYRING = {
-    "INTEGRATIONS_CREDENTIAL_KEYS": "subprocess:" + "A" * 43,
+    "INTEGRATIONS_CREDENTIAL_KEYS": f"subprocess:{_SUBPROCESS_KEY}",
     "INTEGRATIONS_CREDENTIAL_ACTIVE_KEY": "subprocess",
 }
 

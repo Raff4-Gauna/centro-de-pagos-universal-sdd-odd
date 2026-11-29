@@ -22,6 +22,12 @@ Health bodies are compared whole, so a host, a version or a trace fails, and the
 printed. ``http_get`` follows no redirect, so a 301 from ``SECURE_SSL_REDIRECT`` is a failure; the
 only ones followed are those ``smoke_pages.py`` lists, once.
 
+The prod settings need a keyring that is neither public nor weak (ADR-0003 §4, Q-436): each run
+puts a new random key (32 bytes of ``secrets``, base64url) in ``SMOKE_CREDENTIAL_KEY`` of its own
+environment, where Compose interpolates it into ``infra/docker-compose.ci.yml``. It is never an
+argument of a command and never printed: the dump of a failure has ``ps`` and the logs, which do
+not carry the environment.
+
 ``down -v`` always runs, on Ctrl-C too, after printing the state and the last logs: the only trace
 a failed job leaves. The Compose project is its own (``hub-smoke``), so a run on a dev machine never
 removes the dev volumes; ``--compose-file`` and the two URLs are for when ports 8000 or 3000 are
@@ -35,9 +41,11 @@ installs no Python environment.
 from __future__ import annotations
 
 import argparse
+import base64
 import json
 import os
 import re
+import secrets
 import subprocess
 import sys
 import time
@@ -70,6 +78,10 @@ LOG_ATTEMPTS = 20
 LOG_PAUSE_SECONDS = 0.5
 TAIL_LINES = 5
 DUMP_LOG_LINES = "40"
+
+# Read by infra/docker-compose.ci.yml; a new value on every run (Q-436).
+CREDENTIAL_KEY_ENV = "SMOKE_CREDENTIAL_KEY"
+CREDENTIAL_KEY_BYTES = 32
 
 SMOKE_PATH = "/api/__smoke__"
 PROBLEM_CONTENT_TYPE = "application/problem+json"
@@ -283,6 +295,11 @@ def teardown(config: Config) -> int:
     return 0
 
 
+def new_credential_key() -> str:
+    raw = secrets.token_bytes(CREDENTIAL_KEY_BYTES)
+    return base64.urlsafe_b64encode(raw).decode("ascii").rstrip("=")
+
+
 def http_url(value: str) -> str:
     if not re.fullmatch(r"https?://[^/\s]+/?", value):
         raise argparse.ArgumentTypeError(f"not an http(s) origin: {value}")
@@ -307,6 +324,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     except SmokeError as error:
         report(error)
         return 2
+    # In the environment every compose command inherits, never in an argv.
+    os.environ[CREDENTIAL_KEY_ENV] = new_credential_key()
     status = 0
     try:
         run_checks(config)
