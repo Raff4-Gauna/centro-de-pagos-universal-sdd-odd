@@ -54,6 +54,11 @@ IDENTITY_BFF_CREDENTIALS = load_bff_credentials()
 INTEGRATIONS_CREDENTIAL_KEYS, INTEGRATIONS_CREDENTIAL_ACTIVE_KEY = load_credential_keyring()
 INTEGRATIONS_REJECT_TEST_KEYRING = False
 
+# The charges module's answer to "does this integration have pending charges?" before disconnecting
+# it (RN-INT-24, design.md §3.7). A fixed dotted path, not from the environment: SPEC-06 replaces
+# NoChargesModule with its own port; apps.integrations.checks refuses apps.charges without it.
+INTEGRATIONS_PENDING_CHARGES_PORT = "apps.integrations.services.ports.NoChargesModule"
+
 # Refreshes per client IP and minute (apps.identity.api.throttles, T-IDA-14): a ceiling for made-up
 # session ids, generous so that many tabs or a NAT never meet it. Read on every request.
 IDENTITY_REFRESH_IP_RATE = "60/min"

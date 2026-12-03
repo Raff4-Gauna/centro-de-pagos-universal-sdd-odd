@@ -21,6 +21,12 @@ id or byte matched. The messages name the rule, never a key nor its id.
 process that starts without a keyring is ``integrations_generate_key`` run through ``manage.py``,
 ``django-admin`` or ``python -m django`` (Q-435): it is how the first key of an environment is
 made. ``generating_a_key(argv)`` decides it from the command line only; nothing else is exempt.
+
+``check_pending_charges_port`` is a Django system check (``integrations.E001``, RN-INT-24,
+design.md §3.7): ``apps.charges`` installed while ``INTEGRATIONS_PENDING_CHARGES_PORT`` still names
+``NoChargesModule``. It registers itself when ``ready()`` imports this module. The processes that
+never run checks are covered by ``services.ports.get_pending_charges_port``, which refuses to hand
+out the port in that same case.
 """
 
 from __future__ import annotations
@@ -28,9 +34,12 @@ from __future__ import annotations
 import hmac
 from collections.abc import Sequence
 from pathlib import PurePath
-from typing import Final
+from typing import Any, Final
 
+from django.apps import AppConfig
 from django.conf import settings
+from django.core.checks import CheckMessage, register
+from django.core.checks import Error as CheckError
 from django.core.exceptions import ImproperlyConfigured
 
 from apps.integrations.keyring import (
@@ -40,6 +49,7 @@ from apps.integrations.keyring import (
     KeyringError,
     get_keyring,
 )
+from apps.integrations.services.ports import MISSING_CHARGES_PORT, charges_port_missing
 
 GENERATE_KEY_COMMAND: Final = "integrations_generate_key"
 # argv[0] of the Django entry points that dispatch argv[1] as a management command.
@@ -102,3 +112,13 @@ def require_keyring() -> None:
         raise ImproperlyConfigured(
             f"{_VARIABLES}: a key made of one repeated byte is refused here (Q-436); {_HINT}"
         )
+
+
+@register()
+def check_pending_charges_port(
+    app_configs: Sequence[AppConfig] | None, **kwargs: Any
+) -> list[CheckMessage]:
+    """``apps.charges`` without its own ``PendingChargesPort`` (RN-INT-24, design.md §3.7)."""
+    if not charges_port_missing():
+        return []
+    return [CheckError(MISSING_CHARGES_PORT, id="integrations.E001")]
