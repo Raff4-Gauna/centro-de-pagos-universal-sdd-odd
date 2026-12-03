@@ -28,10 +28,17 @@ fails (ADR-0002 §2):
 services keep it (design.md §11). The account id is the only data of the provider's account kept
 here (RNF-INT-10). An integration is never deleted (``NoHardDeleteMixin``, Q-408); its ``str`` and
 ``repr`` carry only the id, never the name nor the webhook route key (``C-16``).
+
+``Integration.objects.by_webhook_route_key(key)`` is the scope of webhook routing (design.md §5.2):
+the one row with that key, whatever its organization, read only (``scopes.ModelScope``;
+``allowlists.MODEL_SCOPES``), before the tenant is known. The architecture test allows it in
+``selectors/webhook_routing.py`` only (``allowlists.RESTRICTED_SCOPE_ALLOWLIST``). The scope keeps
+the SHA-256 of the key, not the key, so its ``repr`` cannot leak it.
 """
 
 from __future__ import annotations
 
+import hashlib
 import secrets
 import uuid
 from enum import StrEnum
@@ -43,6 +50,7 @@ from django.db.models import F, Q
 from django.db.models.functions import Lower
 
 from apps.common.tenancy.models import NoHardDeleteMixin, TenantModel
+from apps.common.tenancy.querysets import TenantQuerySet
 from apps.integrations.domain.connection import IntegrationConnectionStatus
 from apps.integrations.domain.lifecycle import IntegrationStatus
 
@@ -82,6 +90,17 @@ _CONNECTED = Q(connection_status=IntegrationConnectionStatus.CONNECTED.value)
 _WITHOUT_REASON = Q(connection_status__in=STATUSES_WITHOUT_REASON)
 
 
+class IntegrationQuerySet(TenantQuerySet["Integration"]):
+    def by_webhook_route_key(self, key: str) -> IntegrationQuerySet:
+        if not isinstance(key, str):
+            raise TypeError("by_webhook_route_key needs the key as a str")
+        digest = hashlib.sha256(key.encode()).hexdigest()
+        return self._model_scope("by_webhook_route_key", digest, webhook_route_key=key)
+
+
+IntegrationManager = models.Manager.from_queryset(IntegrationQuerySet)
+
+
 class Integration(NoHardDeleteMixin, TenantModel):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     provider_code = models.CharField(max_length=PROVIDER_CODE_MAX_LENGTH)
@@ -110,6 +129,8 @@ class Integration(NoHardDeleteMixin, TenantModel):
     updated_at = models.DateTimeField(auto_now=True)
     deactivated_at = models.DateTimeField(null=True, blank=True)
     disconnected_at = models.DateTimeField(null=True, blank=True)
+
+    objects: ClassVar[IntegrationManager] = IntegrationManager()
 
     class Meta:
         constraints: ClassVar[list[models.BaseConstraint]] = [
