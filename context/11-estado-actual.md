@@ -101,8 +101,9 @@ repetir esa verificación.
   5 no bloqueantes en el comentario del PR); re-ejecución de `zona-roja` y merge squash (`a3638d0`). Handoff: T-INT-10
   → ✅ en `tasks.md` de 04; `AGENTS.md` suma el "Protocolo de lectura" (y su puntero en "Leer antes de tocar nada");
   este tablero suma la nota de que los README pueden estar desactualizados.
-- **Patrón de drift esperado:** cada PR de tarea queda 🟡 en `tasks.md` al mergear; lo pasa a ✅ el PR siguiente
-  (tarea o handoff). `check_spec_state.py` lo reporta como drift hasta entonces.
+- **Drift transitorio tolerado (no es la norma):** el PR de una tarea no puede citar su propio SHA de merge, así que
+  su fila queda 🟡 hasta que el PR siguiente (tarea o handoff) la pasa a ✅. Sigue siendo drift para
+  `check_spec_state.py` y para `AGENTS.md`; se corrige en el primer PR posterior, nunca se deja acumular.
 - **Pendiente / dudas:** validación manual de la UI de 02 y `Verified` de 01 y 02; Q-229 (abierta, no bloquea); #67 y
   #68 (los mergea el dueño); Dependabot #179–#182 sin revisar; Q-220 todavía figura abierta en los textos de 02 y
   `context/07`; supuestos abiertos de 04 (Q-413, Q-414, Q-416, Q-417, Q-419, Q-422) y Q-420 (SPEC-11); Q-028

@@ -184,8 +184,8 @@ Los documentos de `specs/NN-modulo/` son grandes porque incluyen historia comple
 (revisiones, follow-ups, Q ya cerradas). Leerlos enteros no es necesario para
 implementar una tarea puntual.
 
-**Regla dura:** nunca uses `Read` sobre un archivo de más de ~20 KB sin antes
-localizar la sección exacta.
+**Regla dura:** nunca abras completo un archivo de más de ~20 KB sin antes
+localizar la sección exacta (con `grep` o equivalente, y leer con offset/limit).
 
 1. **Para implementar una tarea (`T-xx-NN`):**
    - `grep` el ID de la tarea en `tasks.md` → leer solo esa ficha (offset/limit).
@@ -198,7 +198,8 @@ localizar la sección exacta.
 
 2. **Módulos cerrados (`00-platform`, `01-identity-access`, `02-tenancy-rbac`):**
    se consideran **archivo histórico**. No se releen salvo que se reabra una
-   tarea específica de ese módulo. Si necesitás saber "qué se decidió", primero
+   tarea específica de ese módulo o haya que cerrar su verificación (siguen sin
+   `Verified`: AC-PLT-01, validación manual de 02, Q-108). Si necesitás saber "qué se decidió", primero
    mirá `context/11-estado-actual.md`; solo si no alcanza, `grep` puntual.
 
 3. **`propuesta/`, `context/legacy-source/`, notas de Payway/Clover:**
