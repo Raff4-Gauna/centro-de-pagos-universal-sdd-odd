@@ -936,7 +936,7 @@ por worklog (Carril O). Las líneas son las del momento de la revisión.
 | T-INT-08 | #176 | 3942cf5 | ✅ |
 | T-INT-09 | #177 | c4ee284 | ✅ |
 | T-INT-10 | #178 | a3638d0 | ✅ |
-| T-INT-11 | — | d55ab61 | 🟡 |
+| T-INT-11 | — | — | 🟡 |
 | T-INT-12 | — | — | ☐ |
 | T-INT-13 | — | — | ☐ |
 | T-INT-14 | — | — | ☐ |
