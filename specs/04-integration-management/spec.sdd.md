@@ -5,7 +5,7 @@ estado: Approved
 track: S
 version: 1.0.1
 depende_de: [SPEC-02, SPEC-03]
-actualizado: 2026-11-27
+actualizado: 2026-12-03
 ---
 
 # Módulo de Gestión de Integraciones
@@ -796,6 +796,6 @@ Se completa al generar `tasks.md`.
 
 ---
 **Hecho:** *Approved* 1.0.0 (2026-11-27, por el dueño): `design.md` y ADR-0003 (*Aceptado*); SPEC-03 0.3.0 con
-Q-421 y Q-428.
-**Pendiente:** Q-420 con SPEC-11; supuestos abiertos de §16.
-**Siguiente rol:** task-planner (`/tasks 04-integration-management`), con las tareas del motor (SPEC-03) antes.
+Q-421 y Q-428. 1.0.1 (2026-12-03): solo `design.md §10` (puerto de cobros como ruta fija). `tasks.md` listo (#166).
+**Pendiente:** Q-420 con SPEC-11; supuestos abiertos de §16; SPEC-03 *Approved* para `T-INT-20..52` (Q-433).
+**Siguiente rol:** backend-dev en `T-INT-12..19` (no usan el motor).

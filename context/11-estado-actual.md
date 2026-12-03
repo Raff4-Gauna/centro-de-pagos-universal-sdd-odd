@@ -21,7 +21,7 @@ fase: cierre de 01 y 02 (Q-108), verificados Con hallazgos; 00 con verificación
 | 01-identity-access | Approved 1.0.2 | 33 ✅ (33) | 33 de 33 tareas | Verificación conjunta **Con hallazgos** (#153): 38 ✔; Q-130 y Q-131 decididas; se cierra con 02 (Q-108) |
 | 02-tenancy-rbac | Approved 1.0.4 | 40 ✅ (40) | 40 de 40 tareas | Verificación conjunta **Con hallazgos** (#153): 40 ✔ (AC-TEN-17 cerrado por T-TEN-40, #155); falta la validación manual de la UI; Q-229 abierta, no bloquea |
 | 03-integrations-engine | Draft 0.3.0 | — | 0 % | Contrato del motor ajustado por 04 (esquema de campos, `ConnectionStatus`, `list_stores`); falta su diseño |
-| 04-integration-management | Approved 1.0.1 | 52 (11 ✅ · 8 ☐ · 33 ⛔ Q-433) | 11 de 52 tareas | `T-INT-01..11` mergeadas (#167 a #185); `T-INT-11..19` no usan el motor; `T-INT-20..52` esperan a las tareas de SPEC-03 (Q-433 a)); bloquea a 06 |
+| 04-integration-management | Approved 1.0.1 | 52 (11 ✅ · 8 ☐ · 33 ⛔ Q-433) | 11 de 52 tareas | `T-INT-01..11` mergeadas (#167 a #185); `T-INT-12..19` no usan el motor; `T-INT-20..52` esperan a las tareas de SPEC-03 (Q-433 a)); bloquea a 06 |
 | 05-mercadopago-adapter | Draft | — | 0 % | Depende del spike S-001 |
 | 06-charges | Draft | — | 0 % | Núcleo del dinero; hereda AC-CHG-18 de AC-TEN-28 (Q-244) |
 | 07–14 | Por redactar / Futuro | — | 0 % | Ver `specs/ROADMAP.md` |
@@ -64,7 +64,7 @@ fase: cierre de 01 y 02 (Q-108), verificados Con hallazgos; 00 con verificación
 3. **Llevar SPEC-03 a *Approved* con su `tasks.md`** (Q-433 a), decidida por el dueño el 2026-11-27:
    `/clarify` → `/design` confirmando `specs/04-integration-management/design.md §3.6` → *Approved* → `/tasks`); al
    tener las `T-ENG-NN`, reemplazar "SPEC-03 (sin *Approved*)" en `tasks.md` de 04 y pasar `T-INT-20..52` a ☐.
-   **En paralelo, seguir con `T-INT-11..19` de 04** (no usan el motor), según "Orden y paralelismo" de ese
+   **En paralelo, seguir con `T-INT-12..19` de 04** (no usan el motor), según "Orden y paralelismo" de ese
    `tasks.md`. **Próxima:** la siguiente de `T-INT-12..19` según ese orden (T-INT-13 abre la primera ruta del módulo).
 4. **Pendientes de 04 fuera de su lista:** una tarea de SPEC-02 que sume `integration_provider.list` a `allowed_actions`
    del detalle de la organización (Q-434 a), con entrada en el Historial de 02; la necesita `T-INT-43`), y alinear
