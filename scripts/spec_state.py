@@ -183,9 +183,10 @@ def git_commits(root: Path) -> dict[str, Commit]:
         sha, _, subject = record.partition("\x1f")
         pr_match = PR_RE.search(subject)
         pr = pr_match.group(1) if pr_match else ""
+        # git log runs newest first: a commit with a PR overwrites any earlier pick, so the oldest
+        # merge naming the task wins (a later docs or follow-up PR naming it does not replace it).
         for task_id in TASK_RE.findall(subject):
-            current = commits.get(task_id)
-            if current is None or (not current.pr and pr):
+            if pr or task_id not in commits:
                 commits[task_id] = Commit(sha=sha, pr=pr, subject=subject)
     return commits
 
