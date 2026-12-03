@@ -1,10 +1,11 @@
-"""Deactivate and reactivate an integration (RF-INT-06, RN-INT-14, 15, 18, Q-408, Q-426).
+"""Deactivate, reactivate and disconnect an integration (RF-INT-06, RN-INT-14, 15, 18, 24).
 
-``deactivate_integration(ctx, integration_id)`` and ``reactivate_integration(ctx, integration_id)``
-(an **inactive** one, which keeps its credentials). Who may call them (owner or admin,
-``integration.deactivate``/``reactivate``) is the route's ``ActionPermission`` (T-INT-33), as in
-SPEC-02's services. Disconnecting is T-INT-11; reactivating a disconnected one with a new
-credential set calls the provider and is T-INT-34.
+``deactivate_integration(ctx, integration_id)``, ``reactivate_integration(ctx, integration_id)``
+(an **inactive** one, which keeps its credentials) and ``disconnect_integration(ctx,
+integration_id)`` (Q-408). Who may call them (owner or admin, ``integration.deactivate``/
+``reactivate``/``disconnect``) is the route's ``ActionPermission`` (T-INT-33), as in SPEC-02's
+services. Reactivating a disconnected one with a new credential set calls the provider and is
+T-INT-34.
 
 Every write runs in one transaction (design.md §3.3): ``ensure_writable``
 (``organization_suspended`` if the organization is suspended, RN-INT-15), the integration
@@ -21,6 +22,15 @@ in the audit.
   validation_error`` with ``name``: ``taken``, without ``full_clean`` (Q-229) and without changes.
 - Reactivating a disconnected one without a new set is ``400 validation_error`` with
   ``credentials``: ``required`` (``CredentialsRequired``, spec §10), without changes nor events.
+- Disconnecting (design.md §4.5) locks the integration ``FOR UPDATE``, not ``FOR NO KEY UPDATE``:
+  it conflicts with the ``FOR KEY SHARE`` a new charge takes (SPEC-06), so the check of ``pending``
+  charges and the delete never interleave with one (RN-INT-24). It asks
+  ``services/ports.py::PendingChargesPort``; with ``pending`` charges it is ``409 pending_charges``
+  without changes nor events. Otherwise it deletes the credential set, sets ``disconnected``,
+  ``disconnected_at``, ``deactivated_at`` if it was active (an inactive one keeps its own), and the
+  connection back to ``unverified`` (Q-425) with no reason, check date nor unconfirmed account;
+  ``account_id`` stays, no longer reserved (``integration_account_reserved`` skips a disconnected
+  one, Q-423, Q-427). Links, registers and history do not change.
 - Any other event the state does not admit is ``409 invalid_transition``; ``transition.rejected`` is
   emitted **after** the transaction, so its rollback does not take the event (design.md §3.3).
 
@@ -36,9 +46,11 @@ import uuid
 
 from django.db import IntegrityError, transaction
 from django.utils import timezone
+from rest_framework import status
+from rest_framework.exceptions import APIException
 
 from apps.common.tenancy.context import TenantContext
-from apps.common.tenancy.locks import ensure_writable
+from apps.common.tenancy.locks import bounded_lock_wait, ensure_writable
 from apps.integrations.domain import lifecycle
 from apps.integrations.domain.audit_events import IntegrationsAuditAction
 from apps.integrations.domain.lifecycle import (
@@ -47,13 +59,36 @@ from apps.integrations.domain.lifecycle import (
     IntegrationEvent,
     decide_integration_event,
 )
-from apps.integrations.errors import InvalidTransition, credentials_required, name_taken
-from apps.integrations.models import Integration
+from apps.integrations.errors import (
+    InvalidTransition,
+    credentials_required,
+    integration_not_found,
+    name_taken,
+)
+from apps.integrations.models import CredentialSet, Integration
+from apps.integrations.models.integration import IntegrationConnectionStatus
 from apps.integrations.selectors.integrations import lock_integration
 from apps.integrations.services.audit import audit_trigger, record_event
+from apps.integrations.services.ports import get_pending_charges_port
 
 UNIQUE_ACTIVE_NAME = "integration_unique_active_name"
 _STATE_FIELDS = ["status", "deactivated_at", "updated_at"]
+_DISCONNECT_FIELDS = [
+    *_STATE_FIELDS,
+    "disconnected_at",
+    "connection_status",
+    "connection_reason",
+    "connection_checked_at",
+    "account_unconfirmed",
+]
+
+
+class PendingCharges(APIException):
+    """Disconnecting an integration with ``pending`` charges (RN-INT-24, design.md §6.2)."""
+
+    status_code = status.HTTP_409_CONFLICT
+    default_code = "pending_charges"
+    default_detail = "La integración tiene cobros pendientes."
 
 
 def _metadata(integration: Integration) -> dict[str, object]:
@@ -123,6 +158,52 @@ def reactivate_integration(ctx: TenantContext, integration_id: uuid.UUID) -> Int
     if isinstance(refusal, lifecycle.InvalidTransition):
         raise _rejected(ctx, integration, refusal)
     raise refusal
+
+
+@audit_trigger(IntegrationsAuditAction.INTEGRATION_DISCONNECTED)
+def disconnect_integration(ctx: TenantContext, integration_id: uuid.UUID) -> Integration:
+    """Deletes the credential set of an integration without ``pending`` charges (§4.5)."""
+    with transaction.atomic():
+        ensure_writable(ctx)
+        integration = _lock_for_disconnect(ctx, integration_id)
+        try:
+            target = decide_integration_event(integration.status, IntegrationEvent.DISCONNECT)
+        except lifecycle.InvalidTransition as error:
+            refused = error
+        else:
+            pending = get_pending_charges_port().has_pending_charges(ctx, integration.pk)
+            if not isinstance(pending, bool):
+                raise TypeError("PendingChargesPort.has_pending_charges must answer a bool")
+            if pending:
+                raise PendingCharges()  # nothing written yet: nothing to roll back
+            CredentialSet.objects.for_tenant(ctx).filter(integration_id=integration.pk).delete()
+            now = timezone.now()
+            if integration.deactivated_at is None:  # it was active
+                integration.deactivated_at = now
+            integration.status, integration.disconnected_at = target.value, now
+            integration.connection_status = IntegrationConnectionStatus.UNVERIFIED.value
+            integration.connection_reason = integration.connection_checked_at = None
+            integration.account_unconfirmed = False
+            # account_id stays (Q-427). A disconnected one takes no name nor account: no
+            # constraint of a valid row refuses it, and any IntegrityError is a bug.
+            integration.save(update_fields=_DISCONNECT_FIELDS)
+            record_event(
+                IntegrationsAuditAction.INTEGRATION_DISCONNECTED,
+                ctx=ctx,
+                metadata=_metadata(integration),
+            )
+            return integration
+    raise _rejected(ctx, integration, refused)
+
+
+def _lock_for_disconnect(ctx: TenantContext, integration_id: uuid.UUID) -> Integration:
+    """The row ``FOR UPDATE``: it waits for, and blocks, a new charge's ``FOR KEY SHARE`` (§4.5)."""
+    with bounded_lock_wait():
+        integrations = Integration.objects.for_tenant(ctx).select_for_update()
+        integration = integrations.filter(pk=integration_id).first()
+    if integration is None:
+        raise integration_not_found()
+    return integration
 
 
 def _rejected(
