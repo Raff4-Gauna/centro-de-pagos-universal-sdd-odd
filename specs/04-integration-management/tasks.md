@@ -104,7 +104,7 @@ Donde el diseño y el código de `main`, o el orden real, difieren, manda esta t
 | T-INT-09 | Decisión de la prueba de conexión (`decide_save` / `decide_manual_test`) | AC-INT-13, AC-INT-31, AC-INT-36, AC-INT-37, AC-INT-42, AC-INT-45 (decisión) | Dominio | `domain/{connection,errors}.py` | T-INT-01 | backend-dev | L | Sí | ✅ | #177 · c4ee284 |
 | T-INT-10 | Desactivar y reactivar una integración inactiva (servicio) | AC-INT-25 (servicio), AC-INT-28 (reactivar), AC-INT-33 (reactivar sin juego), AC-INT-38 (desactivar) | Servicio | `services/integration_lifecycle.py`, `selectors/integrations.py`, `apps/integrations/errors.py` | T-INT-02, T-INT-07, T-INT-08 | backend-dev | M | Sí | ✅ | #178 · a3638d0 |
 | T-INT-11 | `PendingChargesPort` y desconectar (servicio) | AC-INT-25 (desconectar), AC-INT-33 (desconectar), AC-INT-38 (desconectar) | Servicio | `services/{ports,integration_lifecycle}.py`, `apps/integrations/checks.py`, `config/settings/base.py` | T-INT-04, T-INT-10 | backend-dev | L | Sí | ✅ | #185 · 8838e5d |
-| T-INT-12 | Búsqueda por identificador de webhooks para SPEC-07 | AC-INT-41 (búsqueda) | Selector | `selectors/webhook_routing.py`, `models/integration.py`, `tests/architecture/allowlists.py` | T-INT-01 | backend-dev | S | Sí | ☐ | — |
+| T-INT-12 | Búsqueda por identificador de webhooks para SPEC-07 | AC-INT-41 (búsqueda) | Selector | `selectors/webhook_routing.py`, `models/integration.py`, `tests/architecture/{allowlists,test_restricted_scopes}.py` | T-INT-01 | backend-dev | S | Sí | 🔄 | rama `task/T-INT-12-webhook-route-lookup` |
 | T-INT-13 | Regenerar el identificador de webhooks (primera ruta del módulo) | AC-INT-10 (regenerar), AC-INT-11 (regenerar), AC-INT-12, AC-INT-17 (regenerar), AC-INT-22, AC-INT-41 (regenerar) | Servicio/API | `services/webhook_key.py`, `api/{urls,base,integration_actions}.py`, `config/urls.py`, `tests/cross_tenant/cases/integrations.py` | T-INT-07, T-INT-10, T-INT-12 | backend-dev | L | Sí | ☐ | — |
 | T-INT-14 | Re-cifrado por organización (servicio) | AC-INT-44 (re-cifrado) | Servicio | `services/reencrypt.py`, `tests/architecture/allowlists.py` | T-INT-06, T-INT-07 | backend-dev | L | Sí | ☐ | — |
 | T-INT-15 | Comando `integrations_reencrypt_credentials` y `--check` | AC-INT-44 (comando y `--check`) | Comandos | `management/commands/integrations_reencrypt_credentials.py` | T-INT-14 | backend-dev | M | Sí | ☐ | — |
@@ -445,6 +445,9 @@ suspendida, resultado de la prueba, cuenta ya conectada) → en cada tarea de UI
 - **Cambios:** design §5.2: una fila por igualdad, solo `organization_id` e `integration_id`; el valor nunca se loguea.
 - **Pruebas:** `test_AC_INT_41_lookup_finds_integration_by_key`, `test_AC_INT_41_unknown_key_returns_none`,
   `test_RN_INT_27_scope_only_allowed_in_webhook_routing` (test de arquitectura existente en verde).
+- **Desvío aceptado (dueño, 2026-12-03):** la ficha suma `backend/tests/architecture/test_restricted_scopes.py`. Dos
+  tests de SPEC-02 daban por hecho que `Invitation.for_session_accept` era el único scope restringido; se filtran
+  por ese scope, sin perder garantías (el nuevo lo cubre `test_RN_INT_27_scope_only_allowed_in_webhook_routing`).
 
 ### T-INT-13 — Regenerar el identificador de webhooks (primera ruta del módulo)
 - **AC:** AC-INT-10 (regenerar), AC-INT-11 (regenerar), AC-INT-12, AC-INT-17 (regenerar), AC-INT-22, AC-INT-41
