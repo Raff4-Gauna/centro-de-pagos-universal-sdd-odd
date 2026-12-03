@@ -100,6 +100,14 @@ UNSCOPED_ALLOWLIST: tuple[AllowEntry, ...] = (
         count=1,
     ),
     AllowEntry(
+        "apps/integrations/services/reencrypt.py",
+        "Organization.objects.unscoped(UnscopedReason.PLATFORM_COMMAND)",
+        "re-cifrado del operador (SPEC-04 ADR-0003 §5.3, design.md §11, T-INT-14): todavía no hay "
+        "tenant; solo lista los ids de las organizaciones y cada una se procesa con for_tenant "
+        "bajo tenant_scope(system_context(org, PLATFORM_COMMAND))",
+        count=1,
+    ),
+    AllowEntry(
         "apps/tenancy/tasks.py",
         "Invitation.objects.unscoped(UnscopedReason.SYSTEM_FANOUT)",
         "fan-out del vencimiento de invitaciones (design.md §3.6, AC-TEN-37): sin tenant, solo "
@@ -161,6 +169,14 @@ TENANT_QUERY_ALLOWLIST: tuple[AllowEntry, ...] = (
         "estado de la organización por id (design.md §3.1, §3.7): SELECT status ... FOR KEY SHARE "
         "y lock_timeout; common no importa Organization y su manager exige un TenantContext",
         count=1,
+    ),
+    AllowEntry(
+        "apps/integrations/services/reencrypt.py",
+        "system_context",
+        "re-cifrado del operador (SPEC-04 ADR-0003 §5.3, §6, design.md §11, T-INT-14): el operador "
+        "no es miembro, así que no hay UserActor; SystemReason.PLATFORM_COMMAND por organización, "
+        "en el re-cifrado y en la cuenta de --check, y el evento nombra al operador como actor",
+        count=2,
     ),
     AllowEntry(
         "apps/tenancy/services/invitation_accept.py",
