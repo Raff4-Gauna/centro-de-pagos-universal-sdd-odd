@@ -1,7 +1,7 @@
 ---
 spec: SPEC-04
 estado: Aprobado         # Draft | Aprobado — aprobado por el dueño el 2026-11-27
-actualizado: 2026-11-27
+actualizado: 2026-12-03
 ---
 # Diseño — Módulo de Gestión de Integraciones (integraciones, credenciales, vínculos y Cajas)
 
@@ -648,7 +648,9 @@ Cobertura de los 46 AC: todos tienen al menos un nivel arriba; `verification.md`
 - **Orden**: diseño y tareas del motor (SPEC-03: registry, `FieldSpec`, `FakeAdapter`) → `integrations` 0001–0004 →
   servicios y API → frontend. 06 usa los selectors y el puerto después.
 - **Configuración nueva**: `INTEGRATIONS_CREDENTIAL_KEYS`, `INTEGRATIONS_CREDENTIAL_ACTIVE_KEY` (ADR-0003),
-  `INTEGRATIONS_CONNECTION_TEST_RATE`, `INTEGRATIONS_PENDING_CHARGES_PORT`. `env.example` lleva los **nombres** con
+  `INTEGRATIONS_CONNECTION_TEST_RATE`. `INTEGRATIONS_PENDING_CHARGES_PORT` es una ruta fija en `config/settings/base.py`
+  (como los `IDENTITY_*_PORT`) y **no** se lee del entorno: un despliegue no puede volver a `NoChargesModule` y borrar
+  credenciales con cobros `pending` (decisión del dueño del 2026-12-03, PR #185). `env.example` lleva los **nombres** con
   valor vacío y la instrucción `manage.py integrations_generate_key`; `config.settings.test` trae un llavero
   sintético fijo; `infra/docker-compose.ci.yml` (smoke del job `build`) le pasa uno sintético al backend. Ningún
   valor real en el repo.

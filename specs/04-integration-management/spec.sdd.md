@@ -3,9 +3,9 @@ id: SPEC-04
 modulo: integration-management
 estado: Approved
 track: S
-version: 1.0.0
+version: 1.0.1
 depende_de: [SPEC-02, SPEC-03]
-actualizado: 2026-11-27
+actualizado: 2026-12-03
 ---
 
 # Módulo de Gestión de Integraciones
@@ -792,9 +792,10 @@ Se completa al generar `tasks.md`.
 | 0.4.0 | 2026-11-27 | Estado → **Designed**. Se aplican Q-415 a) (nueva RN-INT-27 y RF-INT-14: identificador de ruteo de webhooks), Q-418 a) (RNF-INT-02 con la rotación sin downtime; nuevo RF-INT-15), Q-421 a) (RN-INT-10 y AC-INT-14: `test_connection` sin efectos, por contrato), Q-425 a) (RN-INT-10, 21, 22, 24; AC-INT-13, 31, 33), Q-426 a) (RN-INT-01, §10, AC-INT-28: nombre recortado, sin mayúsculas, único entre activas; AC-INT-28 pasa de "error de validación" a "conflicto de nombre", como `Branch`), Q-427 a) (RN-INT-19, 24: misma cuenta al reactivar; nuevo AC-INT-42), Q-428 a) (RN-INT-23, AC-INT-39: `list_stores`) y Q-429 a) (RN-INT-18, 23, 25, §9, §10: un vínculo por `Branch` + integración, reactivable; nuevo AC-INT-43). RNF-INT-03 suma `branch_link.reactivated`, `integration.webhook_key_regenerated` e `integration.credentials_reencrypted`. RN-INT-22 cubre también la reactivación de una desconectada. Nuevo AC-INT-44 (rotación). §4 suma el identificador de webhooks, la reactivación del vínculo y la rotación por comando. Nuevas Q-430 (otra cuenta tras guardar sin prueba; conviene decidirla antes de *Approved*), Q-431 y Q-432 (no bloquean). Total: 27 RN, 15 RF, 10 RNF, 44 AC. Diseño en `design.md`; cifrado en ADR-0003 (*Propuesto*) | Paso 3 SDD (`/design`), decisiones del dueño del 2026-11-27 |
 | 0.4.1 | 2026-11-27 | Sigue **Designed**. Se aplica Q-430 a): RN-INT-19 (cuenta sin confirmar tras guardar con `UNREACHABLE`/`ProviderUnknown` sobre una cuenta conocida; una prueba con otra cuenta no la confirma), RN-INT-26 (exige cuenta confirmada), §9 (marca en `Integration`), §15; nuevo AC-INT-45. Q-431 **b)** (reconfirmada por el dueño tras corregir la descripción de las opciones: vínculos y Cajas solo sobre integración activa y `Branch` activa; RN-INT-12, RN-INT-23; nuevo AC-INT-46) y Q-432 a) pasan a decididas (RN-INT-23, §9). Q-431 b) se aclara como solo para crear: reactivar un vínculo o una Caja con la integración o la `Branch` inactiva se permite y queda no utilizable (RN-INT-23, §10, AC-INT-46). AC-INT-45 suma el caso concurrente del cobro nuevo frente a un reemplazo guardado sin confirmar la cuenta. §13 y §16 al día. Total: 27 RN, 15 RF, 10 RNF, 46 AC. En la revisión de #158 (`4fe861e`) se agregó en `design.md` el orden literal de `provider_session` (§4.7) y que `credentials_changed` es reintentable para SPEC-06 (§11.3). | Rechazos del reviewer en el PR #158 (SHA `f8e7831` y `201a40b`) y decisiones del dueño del 2026-11-27 |
 | 1.0.0 | 2026-11-27 | Estado → **Approved** por el dueño, junto con la aceptación de ADR-0003. Sin cambios en RN/RF/RNF/AC (27 RN, 15 RF, 10 RNF, 46 AC); los textos de estado (aviso inicial, RNF-INT-02, §15 y pie) pasan a *Approved* y ADR-0003 *Aceptado* | Gate humano *Approved* (2026-11-27), después de la revisión de `design.md` en #158 |
+| 1.0.1 | 2026-12-03 | Solo `design.md §10`: `INTEGRATIONS_PENDING_CHARGES_PORT` deja la lista de configuración de `env.example` y queda como ruta fija en `config/settings/base.py`, que no se lee del entorno. Sin cambios en RN/RF/RNF/AC (27 RN, 15 RF, 10 RNF, 46 AC) | Desvío declarado en T-INT-11 (PR #185, `8838e5d`): un puerto configurable por entorno permitiría volver a `NoChargesModule` y borrar credenciales con cobros `pending` (RN-INT-24); decisión del dueño del 2026-12-03 |
 
 ---
 **Hecho:** *Approved* 1.0.0 (2026-11-27, por el dueño): `design.md` y ADR-0003 (*Aceptado*); SPEC-03 0.3.0 con
-Q-421 y Q-428.
-**Pendiente:** Q-420 con SPEC-11; supuestos abiertos de §16.
-**Siguiente rol:** task-planner (`/tasks 04-integration-management`), con las tareas del motor (SPEC-03) antes.
+Q-421 y Q-428. 1.0.1 (2026-12-03): solo `design.md §10` (puerto de cobros como ruta fija). `tasks.md` listo (#166).
+**Pendiente:** Q-420 con SPEC-11; supuestos abiertos de §16; SPEC-03 *Approved* para `T-INT-20..52` (Q-433).
+**Siguiente rol:** backend-dev en `T-INT-12..19` (no usan el motor).
