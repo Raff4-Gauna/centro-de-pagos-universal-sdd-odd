@@ -3,8 +3,8 @@
 - **Nivel:** O0
 - **Intención:** volver a poner en verde `deps-audit`, que falla desde el 2026-12-03 por el advisory crítico
   GHSA-ghv9-86vm-4v8m de `cross-spawn` 7.0.6 (dependencia indirecta del frontend; corregido en `>=7.1.0`).
-- **Alcance esperado:** `frontend/pnpm-workspace.yaml` (`overrides`), `frontend/pnpm-lock.yaml` y esta entrada. Sin
-  zona roja.
+- **Alcance esperado:** `frontend/pnpm-workspace.yaml` (`overrides`), `frontend/pnpm-lock.yaml` y esta entrada. Las
+  dos rutas de `frontend/` son zona roja (dependencias, T-PLT-06): PR con label `zona-roja` y veredicto del `reviewer`.
 - **Cómo se verifica:** `pnpm audit` sin hallazgos altos ni críticos; `pnpm typecheck`, `pnpm test` y `pnpm build`
   en verde; CI completo en verde en el head del PR (en particular `deps-audit`).
 

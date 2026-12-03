@@ -8,6 +8,9 @@ Hub de pagos multi-tenant: una organización conecta sus cuentas de proveedores 
 Stack: Django + DRF + PostgreSQL + Celery/Redis (backend) · Next.js + Tailwind (frontend) · Docker.
 
 ## Leer antes de tocar nada
+> Cómo leer sin quemar contexto (grep + offset/limit, módulos cerrados como archivo histórico): ver
+> **Protocolo de lectura** al final de este archivo. Aplica a todos los pasos de esta lista.
+
 1. `context/00-project-brief.md` — qué y por qué.
 2. `context/01-constitution.md` — reglas no negociables (C-xx).
 3. `context/02-glossary.md` — vocabulario (Branch ≠ Store, Charge ≠ Payment…).
@@ -173,3 +176,39 @@ Notas:
    y **por PR**: con el ruleset activo, un push directo a `main` se rechaza.
 
 El comando `/handoff` hace estos pasos. No se toca código de producción en el cierre.
+
+
+## Protocolo de lectura (obligatorio, para no quemar contexto)
+
+Los documentos de `specs/NN-modulo/` son grandes porque incluyen historia completa
+(revisiones, follow-ups, Q ya cerradas). Leerlos enteros no es necesario para
+implementar una tarea puntual.
+
+**Regla dura:** nunca abras completo un archivo de más de ~20 KB sin antes
+localizar la sección exacta (con `grep` o equivalente, y leer con offset/limit).
+
+1. **Para implementar una tarea (`T-xx-NN`):**
+   - `grep` el ID de la tarea en `tasks.md` → leer solo esa ficha (offset/limit).
+   - De los AC/RN/RF/RNF que la ficha cita, `grep` cada ID en `spec.sdd.md` →
+     leer solo esas líneas, no el archivo completo.
+   - Si la ficha cita una sección de `design.md` (ej. "§3.2"), `grep` el header
+     exacto y leer solo esa sección.
+   - No leas `clarifications.md` completo: `grep` las Q que la ficha referencia,
+     o la tabla de "abiertas" si existe.
+
+2. **Módulos cerrados (`00-platform`, `01-identity-access`, `02-tenancy-rbac`):**
+   se consideran **archivo histórico**. No se releen salvo que se reabra una
+   tarea específica de ese módulo o haya que cerrar su verificación (siguen sin
+   `Verified`: AC-PLT-01, validación manual de 02, Q-108). Si necesitás saber "qué se decidió", primero
+   mirá `context/11-estado-actual.md`; solo si no alcanza, `grep` puntual.
+
+3. **`propuesta/`, `context/legacy-source/`, notas de Payway/Clover:**
+   fuera del contexto de lectura hasta que la tarea toque ese proveedor
+   explícitamente.
+
+4. **Salidas de comandos:** `pytest -q --tb=short`, no logs completos. Si un
+   test falla, leer solo el traceback relevante, no pegar 500 líneas.
+
+Si una ficha de tarea no cita bien sus secciones (falta el `design §X` o el AC),
+es un defecto de la ficha: reportarlo en vez de compensar leyendo el documento
+entero "por las dudas".
