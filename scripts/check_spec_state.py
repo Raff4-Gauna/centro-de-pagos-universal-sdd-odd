@@ -7,7 +7,8 @@ Usage (from the repo root):
 
 Checks, per spec:
 1. A commit whose subject names ``T-XX-NN`` must have that row in ``✅``/``🧪`` (not
-   pending/review).
+   pending/review). The task's merge is the **oldest** commit with a PR that names it: a later PR
+   that also names it (docs, follow-ups) does not replace it.
 2. A ``✅``/``🧪`` row must cite a PR **and** a merge SHA, and they must match ``git log``. A squash
    that lost the task ID is linked by ``squashed_without_id`` in the baseline.
 3. A ``🧪`` row must have its AC in ``verification.md``.

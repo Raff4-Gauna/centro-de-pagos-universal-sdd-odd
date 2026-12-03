@@ -105,6 +105,16 @@ def test_merged_task_left_pending_fails(git_repo: GitRepo, tmp_path: Path, capsy
     assert "mergeada en git" in capsys.readouterr().out
 
 
+def test_later_pr_naming_the_task_keeps_the_original_merge(
+    git_repo: GitRepo, tmp_path: Path, capsys
+) -> None:
+    """A follow-up PR that names the task (docs, fixes) does not replace the merge it cites."""
+    build(git_repo)
+    gl.commit(git_repo, "docs: close T-DEMO-01 and follow-ups (#8)", "--allow-empty")
+    assert run(git_repo, baseline(tmp_path)) == 0
+    assert "OK: sin drift" in capsys.readouterr().out
+
+
 def test_done_without_a_commit_fails(git_repo: GitRepo, tmp_path: Path, capsys) -> None:
     build(git_repo, status="✅", evidence="#7 · deadbeef", commit_task=False)
     assert run(git_repo, baseline(tmp_path)) == 1
