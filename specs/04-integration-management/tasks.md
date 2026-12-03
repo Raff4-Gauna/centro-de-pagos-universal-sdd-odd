@@ -104,7 +104,7 @@ Donde el diseño y el código de `main`, o el orden real, difieren, manda esta t
 | T-INT-09 | Decisión de la prueba de conexión (`decide_save` / `decide_manual_test`) | AC-INT-13, AC-INT-31, AC-INT-36, AC-INT-37, AC-INT-42, AC-INT-45 (decisión) | Dominio | `domain/{connection,errors}.py` | T-INT-01 | backend-dev | L | Sí | ✅ | #177 · c4ee284 |
 | T-INT-10 | Desactivar y reactivar una integración inactiva (servicio) | AC-INT-25 (servicio), AC-INT-28 (reactivar), AC-INT-33 (reactivar sin juego), AC-INT-38 (desactivar) | Servicio | `services/integration_lifecycle.py`, `selectors/integrations.py`, `apps/integrations/errors.py` | T-INT-02, T-INT-07, T-INT-08 | backend-dev | M | Sí | ✅ | #178 · a3638d0 |
 | T-INT-11 | `PendingChargesPort` y desconectar (servicio) | AC-INT-25 (desconectar), AC-INT-33 (desconectar), AC-INT-38 (desconectar) | Servicio | `services/{ports,integration_lifecycle}.py`, `apps/integrations/checks.py`, `config/settings/base.py` | T-INT-04, T-INT-10 | backend-dev | L | Sí | ✅ | #185 · 8838e5d |
-| T-INT-12 | Búsqueda por identificador de webhooks para SPEC-07 | AC-INT-41 (búsqueda) | Selector | `selectors/webhook_routing.py`, `models/integration.py`, `tests/architecture/{allowlists,test_restricted_scopes}.py` | T-INT-01 | backend-dev | S | Sí | 🔄 | rama `task/T-INT-12-webhook-route-lookup` |
+| T-INT-12 | Búsqueda por identificador de webhooks para SPEC-07 | AC-INT-41 (búsqueda) | Selector | `selectors/webhook_routing.py`, `models/integration.py`, `tests/architecture/{allowlists,test_restricted_scopes}.py` | T-INT-01 | backend-dev | S | Sí | 🟡 | PR #188, rama `task/T-INT-12-webhook-route-lookup` |
 | T-INT-13 | Regenerar el identificador de webhooks (primera ruta del módulo) | AC-INT-10 (regenerar), AC-INT-11 (regenerar), AC-INT-12, AC-INT-17 (regenerar), AC-INT-22, AC-INT-41 (regenerar) | Servicio/API | `services/webhook_key.py`, `api/{urls,base,integration_actions}.py`, `config/urls.py`, `tests/cross_tenant/cases/integrations.py` | T-INT-07, T-INT-10, T-INT-12 | backend-dev | L | Sí | ☐ | — |
 | T-INT-14 | Re-cifrado por organización (servicio) | AC-INT-44 (re-cifrado) | Servicio | `services/reencrypt.py`, `tests/architecture/allowlists.py` | T-INT-06, T-INT-07 | backend-dev | L | Sí | ☐ | — |
 | T-INT-15 | Comando `integrations_reencrypt_credentials` y `--check` | AC-INT-44 (comando y `--check`) | Comandos | `management/commands/integrations_reencrypt_credentials.py` | T-INT-14 | backend-dev | M | Sí | ☐ | — |
@@ -926,6 +926,11 @@ por worklog (Carril O). Las líneas son las del momento de la revisión.
   T-INT-35 (`FOR KEY SHARE`); hoy solo se prueba que el lock es `FOR UPDATE`.
 - **#185 (T-INT-11):** AC-INT-38 (desconectar libera la cuenta) está probado a nivel de BD; el alta por servicio con
   la cuenta liberada llega con T-INT-24: `verification.md` no lo marca ✔ antes.
+- **T-INT-12:** Q propuesta para SPEC-07: ¿la clave de webhooks de una integración **desconectada** tiene que seguir
+  identificándola o se anula al desconectar? RN-INT-24 y RN-INT-27 no lo dicen; hoy la búsqueda no filtra por estado
+  (`test_AC_INT_41_lookup_does_not_filter_by_status`) y SPEC-07 decide qué responde (spec §12).
+- **T-INT-12:** la lectura de `find_by_webhook_route_key` necesita la misma política de bypass de RLS que la
+  resolución del tenant (ADR-0001 §8 c), design §5.2) cuando exista RLS.
 
 ## Conciliación con git (generada, no editar a mano)
 
@@ -946,7 +951,7 @@ por worklog (Carril O). Las líneas son las del momento de la revisión.
 | T-INT-09 | #177 | c4ee284 | ✅ |
 | T-INT-10 | #178 | a3638d0 | ✅ |
 | T-INT-11 | #185 | 8838e5d | ✅ |
-| T-INT-12 | — | — | ☐ |
+| T-INT-12 | — | — | 🟡 |
 | T-INT-13 | — | — | ☐ |
 | T-INT-14 | — | — | ☐ |
 | T-INT-15 | — | — | ☐ |
