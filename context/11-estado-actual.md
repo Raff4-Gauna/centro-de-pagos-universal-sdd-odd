@@ -1,7 +1,7 @@
 ---
 actualizado: 2026-12-03
-ultimo_commit: a3638d0
-ultimo_pr: "#178"
+ultimo_commit: 460d96e
+ultimo_pr: "#184"
 modulo_activo: 04-integration-management (01 y 02 esperan Verified del dueño)
 fase: cierre de 01 y 02 (Q-108), verificados Con hallazgos; 00 con verificación Con hallazgos
 ---
@@ -100,10 +100,15 @@ repetir esa verificación.
 - **Hecho (2026-12-03):** veredicto del `reviewer` en #178 (T-INT-10, APROBADO sobre `e984047`, 0 bloqueantes,
   5 no bloqueantes en el comentario del PR); re-ejecución de `zona-roja` y merge squash (`a3638d0`). Handoff: T-INT-10
   → ✅ en `tasks.md` de 04; `AGENTS.md` suma el "Protocolo de lectura" (y su puntero en "Leer antes de tocar nada");
-  este tablero suma la nota de que los README pueden estar desactualizados.
+  este tablero suma la nota de que los README pueden estar desactualizados. `deps-audit` se puso en rojo por
+  GHSA-ghv9-86vm-4v8m (`cross-spawn` 7.0.6, crítico): override a `^7.1.0` en #184 (`460d96e`, Carril O,
+  `context/worklog/2026-12-03-npm-advisories.md`).
 - **Drift transitorio tolerado (no es la norma):** el PR de una tarea no puede citar su propio SHA de merge, así que
   su fila queda 🟡 hasta que el PR siguiente (tarea o handoff) la pasa a ✅. Sigue siendo drift para
   `check_spec_state.py` y para `AGENTS.md`; se corrige en el primer PR posterior, nunca se deja acumular.
+- **Seguimientos de dependencias (no bloquean `deps-audit`):** `minimatch` 10.2.6 con dos advisories moderados
+  (GHSA-g3hv-75wg-m249, GHSA-c859-jr93-m5j4; el fix exige `minimatch` 11); `tldts-core` 7.4.20 marcado `deprecated`
+  (pide >=7.4.22); quitar el override de `cross-spawn` cuando `eslint` traiga 7.1.x por sí solo.
 - **Pendiente / dudas:** validación manual de la UI de 02 y `Verified` de 01 y 02; Q-229 (abierta, no bloquea); #67 y
   #68 (los mergea el dueño); Dependabot #179–#182 sin revisar; Q-220 todavía figura abierta en los textos de 02 y
   `context/07`; supuestos abiertos de 04 (Q-413, Q-414, Q-416, Q-417, Q-419, Q-422) y Q-420 (SPEC-11); Q-028
