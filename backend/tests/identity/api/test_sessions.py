@@ -22,6 +22,7 @@ from rest_framework.test import APIRequestFactory
 from structlog.testing import capture_logs
 
 from apps.common.api.pagination import MAX_PAGE_SIZE, PAGE_SIZE, HubPageNumberPagination
+from apps.common.api.schema import API_VERSION
 from apps.identity.domain.audit_events import AuditActorType, IdentityAuditAction
 from apps.identity.domain.errors import IdentityErrorCode
 from apps.identity.models import AuthSession, RevokeReason, SessionStatus, User
@@ -313,4 +314,4 @@ def test_contract_publishes_the_sessions_routes() -> None:
         "results",
     }
     assert {parameter["name"] for parameter in listing["parameters"]} == {"page", "page_size"}
-    assert contract["info"]["version"] == "0.19.0"
+    assert contract["info"]["version"] == API_VERSION

@@ -15,6 +15,7 @@ import yaml
 from django.test import Client
 
 from apps.common.api.pagination import PAGE_SIZE
+from apps.common.api.schema import API_VERSION
 from apps.common.authz.roles import Role
 from apps.common.tenancy.context import OrgStatus
 from apps.identity.models import User
@@ -137,4 +138,4 @@ def test_RF_TEN_02_contract_lists_my_organizations_without_the_header() -> None:
     for field, enum in (("role", Role), ("status", OrgStatus)):
         [ref] = organization["properties"][field]["allOf"]
         assert schemas[ref["$ref"].rsplit("/", 1)[1]]["enum"] == [e.value for e in enum]
-    assert contract["info"]["version"] == "0.19.0"
+    assert contract["info"]["version"] == API_VERSION

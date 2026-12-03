@@ -25,6 +25,7 @@ from pydantic import SecretStr
 from pytest_django.fixtures import Settings as SettingsWrapper
 from structlog.testing import capture_logs
 
+from apps.common.api.schema import API_VERSION
 from apps.identity.domain.secrets_format import code_challenge_s256, hash_secret
 from apps.identity.models import LoginAttempt
 from apps.identity.oidc.google_gateway import GOOGLE_AUTHORIZATION_ENDPOINT
@@ -319,4 +320,4 @@ def test_contract_publishes_start_as_bff_internal() -> None:
     request = contract["components"]["schemas"]["LoginStartRequest"]
     assert request["required"] == ["login_binding"]
     assert set(request["properties"]) == {"login_binding", "return_path"}
-    assert contract["info"]["version"] == "0.19.0"
+    assert contract["info"]["version"] == API_VERSION

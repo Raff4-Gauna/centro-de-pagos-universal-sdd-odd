@@ -16,6 +16,7 @@ import pytest
 import yaml
 from django.test import Client
 
+from apps.common.api.schema import API_VERSION
 from apps.common.audit.port import AuditActorKind, get_sink
 from apps.common.audit.sinks import RecordingSink
 from apps.common.authz.roles import Role
@@ -342,4 +343,4 @@ def test_RF_TEN_03_contract_reads_and_patches_the_active_organization() -> None:
     [actions] = current["properties"]["allowed_actions"]["items"].values()
     assert actions == "#/components/schemas/TenancyActionEnum"
     assert schemas["TenancyActionEnum"]["enum"] == EVERY_ACTION
-    assert contract["info"]["version"] == "0.19.0"
+    assert contract["info"]["version"] == API_VERSION

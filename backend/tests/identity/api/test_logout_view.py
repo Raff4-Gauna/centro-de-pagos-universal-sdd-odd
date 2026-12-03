@@ -21,6 +21,7 @@ from pydantic import SecretStr
 from pytest_django.fixtures import Settings as SettingsWrapper
 from structlog.testing import capture_logs
 
+from apps.common.api.schema import API_VERSION
 from apps.identity.domain.audit_events import IdentityAuditAction
 from apps.identity.models import AuthSession, RevokeReason, SessionStatus, User
 from apps.identity.services.session_lifecycle import OpenedSession, open_session
@@ -230,4 +231,4 @@ def test_contract_publishes_logout_as_bff_internal() -> None:
     reason = request["properties"]["reason"]["$ref"]
     assert reason == "#/components/schemas/LogoutReasonEnum"
     assert contract["components"]["schemas"]["LogoutReasonEnum"]["enum"] == ["logout", "superseded"]
-    assert contract["info"]["version"] == "0.19.0"
+    assert contract["info"]["version"] == API_VERSION

@@ -24,6 +24,7 @@ from pydantic import SecretStr
 from pytest_django.fixtures import Settings as SettingsWrapper
 from structlog.testing import capture_logs
 
+from apps.common.api.schema import API_VERSION
 from apps.identity.domain.secrets_format import generate_refresh_token
 from apps.identity.domain.session_policy import IDLE_LIFETIME
 from apps.identity.models import AuthSession, SessionStatus, User
@@ -226,4 +227,4 @@ def test_contract_publishes_refresh_as_bff_internal() -> None:
         "session_expires_in",
     }
     assert answer["properties"]["refresh_token"]["nullable"] is True
-    assert contract["info"]["version"] == "0.19.0"
+    assert contract["info"]["version"] == API_VERSION

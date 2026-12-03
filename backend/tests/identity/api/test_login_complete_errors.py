@@ -17,6 +17,7 @@ from django.test import Client
 from django.utils import timezone
 from pytest_django.fixtures import Settings as SettingsWrapper
 
+from apps.common.api.schema import API_VERSION
 from apps.identity.models import AuthSession, LoginAttempt, User
 from apps.identity.services import login_complete
 from apps.identity.services.user_provisioning import UserProvisioningError
@@ -247,4 +248,4 @@ def test_contract_publishes_complete_as_bff_internal() -> None:
         "session_expires_in",
         "return_path",
     }
-    assert contract["info"]["version"] == "0.19.0"
+    assert contract["info"]["version"] == API_VERSION

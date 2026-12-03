@@ -18,6 +18,7 @@ import pytest
 import yaml
 from django.test import Client
 
+from apps.common.api.schema import API_VERSION
 from apps.common.audit.sinks import RecordingSink
 from apps.common.authz.roles import Role
 from apps.common.tenancy.context import OrgStatus
@@ -338,7 +339,7 @@ def test_RF_TEN_04_contract_of_revoke_and_leave() -> None:
     revoking = contract["paths"][f"{MEMBERSHIPS}{{id}}/"]["delete"]
     leaving = contract["paths"][LEAVE]["post"]
 
-    assert contract["info"]["version"] == "0.19.0"
+    assert contract["info"]["version"] == API_VERSION
     assert "requestBody" not in revoking
     assert {"204", "403", "404", "409", "503"} <= set(revoking["responses"])
     assert {"204", "409", "503"} <= set(leaving["responses"])

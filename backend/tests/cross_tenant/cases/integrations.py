@@ -1,0 +1,54 @@
+"""SPEC-04's routes under ``/api/integrations/**`` and ``/api/integration-providers/``.
+
+Every ``TenantViewSet`` route of the module registers one ``CrossTenantCase`` per method here, in
+the PR that adds it (design.md §9; ``tasks.md``: the links and the registers have their own files,
+``cases/branch_links.py`` and ``cases/cash_registers.py``).
+
+``SEEDS`` gives each organization one integration. Its rows carry the webhook route key, so a
+regeneration that lands on B, or on A while it is suspended, shows up as a changed row.
+
+``POST /api/integrations/{id}/webhook-key/regenerate/`` (T-INT-13) names the integration by id: B's
+with A active is ``404`` (AC-INT-10); A's own answers ``200`` with A's new key; with A suspended it
+is ``409 organization_suspended`` (AC-INT-17).
+"""
+
+from __future__ import annotations
+
+from typing import Any
+
+from apps.common.tenancy.current import tenant_scope
+from apps.integrations.models import Integration
+from apps.tenancy.models import Organization
+from tests.cross_tenant.registry import CrossTenantCase, Seed
+from tests.integrations.test_integration_constraints import insert
+from tests.tenancy.api.probe import platform_ctx
+
+INTEGRATIONS = "api/integrations/"
+_FIELDS = ("id", "name", "status", "webhook_route_key")
+
+
+def _create_integration(organization: Organization) -> None:
+    insert(organization, f"{organization.name}-cuenta")
+
+
+def _integration_rows(organization: Organization) -> frozenset[tuple[Any, ...]]:
+    ctx = platform_ctx(organization)
+    with tenant_scope(ctx):
+        return frozenset(Integration.objects.for_tenant(ctx).values_list(*_FIELDS))
+
+
+def _integration_url(organization: Organization, action: str) -> str:
+    ctx = platform_ctx(organization)
+    with tenant_scope(ctx):
+        integration = Integration.objects.for_tenant(ctx).get()
+    return f"/{INTEGRATIONS}{integration.pk}/{action}"
+
+
+def _to_regenerate(organization: Organization) -> str:
+    return _integration_url(organization, "webhook-key/regenerate/")
+
+
+CASES: tuple[CrossTenantCase, ...] = (
+    CrossTenantCase("api/integrations/<uuid:id>/webhook-key/regenerate/", "POST", _to_regenerate),
+)
+SEEDS: tuple[Seed, ...] = (Seed(create=_create_integration, rows=_integration_rows),)
