@@ -13,12 +13,13 @@ from __future__ import annotations
 import base64
 import uuid
 from collections.abc import Iterator
+from contextlib import contextmanager
 from datetime import timedelta
 from typing import Any
 
 import pytest
 import structlog
-from django.db import connection, transaction
+from django.db import OperationalError, connection, transaction
 from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 from pydantic import SecretStr
@@ -27,7 +28,8 @@ from structlog.testing import capture_logs
 from apps.common.audit.port import AuditActorKind, get_sink
 from apps.common.audit.sinks import RecordingSink
 from apps.common.authz.roles import Role
-from apps.common.tenancy.current import tenant_scope
+from apps.common.tenancy.context import OrgStatus
+from apps.common.tenancy.current import current_tenant, tenant_scope
 from apps.integrations.domain.audit_events import IntegrationsAuditAction
 from apps.integrations.domain.credential_cipher import Sealed, open_sealed, seal
 from apps.integrations.keyring import get_keyring
@@ -295,6 +297,90 @@ def test_AC_INT_44_sets_readable_after_removing_old_key(
     assert pending_by_key() == {}
 
 
-def test_AC_INT_44_batch_size_must_be_positive() -> None:
+def test_reencrypt_batch_size_must_be_positive() -> None:
     with pytest.raises(ValueError, match="batch_size"):
         reencrypt_credentials(OPERATOR, batch_size=0)
+
+
+def test_AC_INT_44_interrupted_run_audits_committed_sets(
+    rotated: dict[str, list[CredentialSet]],
+    monkeypatch: pytest.MonkeyPatch,
+    recorded: RecordingSink,
+) -> None:
+    org_a = rotated["A"][0].organization_id
+    first, second = sorted(rotated["A"], key=lambda each: each.pk)
+    real_lock_wait = reencrypt.bounded_lock_wait
+    locks_of_a: list[None] = []
+
+    @contextmanager
+    def lock_times_out_on_second_set_of_a() -> Iterator[None]:
+        ctx = current_tenant()
+        if ctx is not None and ctx.organization_id == org_a:
+            locks_of_a.append(None)
+            if len(locks_of_a) == 2:
+                raise OperationalError("canceling statement due to lock timeout")
+        with real_lock_wait():
+            yield
+
+    monkeypatch.setattr(reencrypt, "bounded_lock_wait", lock_times_out_on_second_set_of_a)
+
+    with pytest.raises(OperationalError, match="lock timeout"):
+        reencrypt_credentials(OPERATOR)
+
+    assert (stored(first).key_id, stored(second).key_id) == ("k2", "k1")
+    [event] = events_of(recorded, org_a)
+    assert event.metadata == {
+        "count": 1,
+        "from_key_ids": ["k1"],
+        "to_key_id": "k2",
+        "os_user": "ops",
+    }
+    assert event.actor.name == OPERATOR.email
+
+
+def test_AC_INT_44_interrupted_run_keeps_the_error_if_its_event_fails(
+    rotated: dict[str, list[CredentialSet]], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    org_a = rotated["A"][0].organization_id
+    real_one, real_record = reencrypt._reencrypt_one, reencrypt.record_event
+    sets_of_a: list[None] = []
+
+    def second_of_a_is_interrupted(ctx: Any, *args: Any) -> Any:
+        if ctx.organization_id == org_a:
+            sets_of_a.append(None)
+            if len(sets_of_a) == 2:
+                raise KeyboardInterrupt
+        return real_one(ctx, *args)
+
+    def audit_of_a_down(*args: Any, **kwargs: Any) -> Any:
+        if kwargs["ctx"].organization_id == org_a:
+            raise RuntimeError("audit sink down")
+        return real_record(*args, **kwargs)
+
+    monkeypatch.setattr(reencrypt, "_reencrypt_one", second_of_a_is_interrupted)
+    monkeypatch.setattr(reencrypt, "record_event", audit_of_a_down)
+
+    # The interrupt, not the audit failure, is what the operator sees.
+    with capture_logs() as logs, pytest.raises(KeyboardInterrupt):
+        reencrypt_credentials(OPERATOR)
+
+    errors = [log for log in logs if log["log_level"] == "error"]
+    assert [(log["event"], log["rows"]) for log in errors] == [
+        ("integrations.reencrypt_audit_failed", 1)
+    ]
+
+
+def test_AC_INT_44_suspended_organization_is_reencrypted(
+    settings: Any, recorded: RecordingSink
+) -> None:
+    use_keyring(settings, "k1", k1=K1)
+    suspended = new_org("S", OrgStatus.SUSPENDED)
+    credential_set = new_set(suspended, "s1")
+    use_keyring(settings, "k2", k1=K1, k2=K2)
+
+    reencrypt_credentials(OPERATOR)
+
+    assert stored(credential_set).key_id == "k2"
+    assert opened(credential_set) == secrets_of("s1")
+    [event] = events_of(recorded, suspended.id)
+    assert event.metadata["count"] == 1

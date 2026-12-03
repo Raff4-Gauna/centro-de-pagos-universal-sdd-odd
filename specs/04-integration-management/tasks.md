@@ -953,6 +953,10 @@ por worklog (Carril O). Las líneas son las del momento de la revisión.
   archivos fuera de su ficha. Una organización sin juegos re-cifrados no emite `integration.credentials_reencrypted`;
   un lock wait timeout corta la corrida (se retoma). La parte de AC-INT-44 "un reemplazo nuevo se cifra con K2" llega
   con el servicio de reemplazo: `verification.md` no marca AC-INT-44 ✔ antes de T-INT-31 (ver #172).
+- **#190 (T-INT-14):** alinear en `design.md` (próxima edición con Historial) lo que el código ya hace: la metadata de
+  `integration.credentials_reencrypted` suma `os_user` (como los comandos de SPEC-02, ADR-0003 §6) y §3.10 suma el
+  log `integrations.reencrypt_audit_failed` (ERROR, sin valores) cuando no se puede emitir el evento de una corrida
+  interrumpida.
 
 ## Conciliación con git (generada, no editar a mano)
 

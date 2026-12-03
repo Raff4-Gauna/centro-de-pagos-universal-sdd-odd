@@ -27,6 +27,10 @@ only, and the run goes on. It stays pending, so the run is idempotent and can be
 Per organization that re-encrypted at least one set, one ``integration.credentials_reencrypted``
 (``count``, ``from_key_ids``, ``to_key_id`` and ``os_user``; actor the operator, ADR-0003 §6,
 design.md §6.4), in its own transaction after its sets: failed and skipped sets are not counted.
+A run cut in the middle of an organization (a lock timeout, another database error, an interrupt)
+still emits it for the sets already committed, in its own transaction, and re-raises the original
+error; if that event cannot be emitted either, ``integrations.reencrypt_audit_failed`` (counts
+only) is logged and the original error is the one raised (C-08, ADR-0003 §6).
 Per batch, the log ``integrations.reencrypt_batch`` (design.md §3.10). No value, ciphertext, nonce
 nor key reaches an event, a log, an exception or a ``repr`` (C-06, C-16).
 """
@@ -41,6 +45,7 @@ from dataclasses import dataclass, field
 from enum import Enum
 
 from django.db import transaction
+from django.db.models import Count
 from django.utils import timezone
 
 from apps.common.audit.port import AuditActor
@@ -66,6 +71,7 @@ logger = get_logger(__name__)
 
 BATCH_EVENT = "integrations.reencrypt_batch"
 FAILED_EVENT = "integrations.reencrypt_failed"
+AUDIT_FAILED_EVENT = "integrations.reencrypt_audit_failed"
 DEFAULT_BATCH_SIZE = 100
 _REENCRYPT_FIELDS = ["ciphertext", "key_id", "reencrypted_at"]
 
@@ -94,6 +100,15 @@ class _Tally:
     failed: int = 0
     from_key_ids: set[str] = field(default_factory=set)
 
+    def count(self, outcome: _Outcome, from_key_id: str) -> None:
+        if outcome is _Outcome.REENCRYPTED:
+            self.reencrypted += 1
+            self.from_key_ids.add(from_key_id)
+        elif outcome is _Outcome.SKIPPED:
+            self.skipped += 1
+        else:
+            self.failed += 1
+
     def add(self, other: _Tally) -> None:
         self.reencrypted += other.reencrypted
         self.skipped += other.skipped
@@ -111,8 +126,13 @@ def reencrypt_credentials(
     total = _Tally()
     for organization_id in _organization_ids():
         ctx = system_context(organization_id, SystemReason.PLATFORM_COMMAND)
+        done = _Tally()
         with tenant_scope(ctx):
-            done = _reencrypt_organization(ctx, keyring, batch_size)
+            try:
+                _reencrypt_organization(ctx, keyring, batch_size, done)
+            except BaseException:
+                _record_interrupted(ctx, operator, done, keyring.active_id)
+                raise
             if done.reencrypted:
                 _record_organization(ctx, operator, done, keyring.active_id)
         total.add(done)
@@ -132,8 +152,9 @@ def pending_by_key() -> dict[str, int]:
     for organization_id in _organization_ids():
         ctx = system_context(organization_id, SystemReason.PLATFORM_COMMAND)
         with tenant_scope(ctx):
-            key_ids = CredentialSet.objects.for_tenant(ctx).exclude(key_id=active_id)
-            pending.update(key_ids.values_list("key_id", flat=True))
+            sets = CredentialSet.objects.for_tenant(ctx).exclude(key_id=active_id)
+            for row in sets.values("key_id").annotate(sets=Count("pk")).order_by():
+                pending[row["key_id"]] += row["sets"]
     return dict(sorted(pending.items()))
 
 
@@ -152,21 +173,18 @@ def _pending_ids(
     return list(sets.order_by("pk").values_list("pk", flat=True)[:limit])
 
 
-def _reencrypt_organization(ctx: TenantContext, keyring: Keyring, batch_size: int) -> _Tally:
-    done = _Tally()
+def _reencrypt_organization(
+    ctx: TenantContext, keyring: Keyring, batch_size: int, done: _Tally
+) -> None:
+    """Adds to ``done`` set by set, so an interrupted run still knows what it committed."""
     after: uuid.UUID | None = None
     while ids := _pending_ids(ctx, keyring.active_id, after, batch_size):
         started = time.perf_counter()
         batch = _Tally()
         for set_id in ids:
             outcome, from_key_id = _reencrypt_one(ctx, keyring, set_id)
-            if outcome is _Outcome.REENCRYPTED:
-                batch.reencrypted += 1
-                batch.from_key_ids.add(from_key_id)
-            elif outcome is _Outcome.SKIPPED:
-                batch.skipped += 1
-            else:
-                batch.failed += 1
+            for tally in (batch, done):
+                tally.count(outcome, from_key_id)
         logger.info(
             BATCH_EVENT,
             rows=batch.reencrypted,
@@ -176,9 +194,7 @@ def _reencrypt_organization(ctx: TenantContext, keyring: Keyring, batch_size: in
             to_key_id=keyring.active_id,
             duration_ms=round((time.perf_counter() - started) * 1000, 2),
         )
-        done.add(batch)
         after = ids[-1]
-    return done
 
 
 def _reencrypt_one(ctx: TenantContext, keyring: Keyring, set_id: uuid.UUID) -> tuple[_Outcome, str]:
@@ -212,6 +228,18 @@ def _open(keyring: Keyring, row: CredentialSet, sealed: Sealed) -> dict[str, str
         return open_sealed(keyring, row.organization_id, row.integration_id, sealed)
     except CredentialCipherError:
         return None
+
+
+def _record_interrupted(
+    ctx: TenantContext, operator: Operator, done: _Tally, to_key_id: str
+) -> None:
+    """The event of the sets an interrupted run already committed; it never hides the error."""
+    if not done.reencrypted:
+        return
+    try:
+        _record_organization(ctx, operator, done, to_key_id)
+    except Exception:
+        logger.error(AUDIT_FAILED_EVENT, rows=done.reencrypted, to_key_id=to_key_id)
 
 
 def _record_organization(
