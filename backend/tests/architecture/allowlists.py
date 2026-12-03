@@ -72,8 +72,10 @@ TENANT_SCOPES: frozenset[str] = frozenset({"for_tenant", "unscoped"})
 # Scopes that one model declares on its own queryset (design.md §3.4): they open the manager of
 # that model only, by model label. ``Invitation.by_token_hash`` came with accepting by token
 # (T-TEN-15); ``pending_for_email`` with "my invitations" and ``for_session_accept`` with accepting
-# from the session (T-TEN-16). The latter is restricted by file too (``RESTRICTED_SCOPES``).
+# from the session (T-TEN-16). The latter is restricted by file too (``RESTRICTED_SCOPES``), as is
+# ``Integration.by_webhook_route_key``, the webhook routing of SPEC-07 (T-INT-12, SPEC-04 §5.2).
 MODEL_SCOPES: dict[str, frozenset[str]] = {
+    "integrations.Integration": frozenset({"by_webhook_route_key"}),
     "tenancy.Invitation": frozenset({"by_token_hash", "for_session_accept", "pending_for_email"}),
     "tenancy.Membership": frozenset({"for_user"}),
 }
@@ -111,8 +113,16 @@ UNSCOPED_ALLOWLIST: tuple[AllowEntry, ...] = (
 # every use in business code, called or not, needs an entry; the symbol is the receiver and the
 # scope (``Invitation.objects.for_session_accept``), so the entry pins the model too. Note of
 # T-TEN-04 (review of PR #104): a scope that reads any organization's row by id has one service.
-RESTRICTED_SCOPES: frozenset[str] = frozenset({"for_session_accept"})
+RESTRICTED_SCOPES: frozenset[str] = frozenset({"by_webhook_route_key", "for_session_accept"})
 RESTRICTED_SCOPE_ALLOWLIST: tuple[AllowEntry, ...] = (
+    AllowEntry(
+        "apps/integrations/selectors/webhook_routing.py",
+        "Integration.objects.by_webhook_route_key",
+        "ruteo de webhooks de SPEC-07 (SPEC-04 design.md §5.2, RN-INT-27): antes de conocer el "
+        "tenant lee una fila por igualdad de webhook_route_key, de cualquier organización, solo "
+        "lectura, y devuelve solo organization_id e integration_id",
+        count=1,
+    ),
     AllowEntry(
         "apps/tenancy/services/invitation_accept.py",
         "Invitation.objects.for_session_accept",

@@ -72,16 +72,19 @@ def test_AC_TEN_10_for_session_accept_in_its_service_passes(tmp_path: Path) -> N
 
 
 def test_AC_TEN_10_restricted_scope_is_a_model_scope_not_a_general_one() -> None:
-    assert MODEL_SCOPES["tenancy.Invitation"] >= RESTRICTED_SCOPES
+    assert MODEL_SCOPES["tenancy.Invitation"] >= {"for_session_accept"}
     assert not RESTRICTED_SCOPES & TENANT_SCOPES  # it never opens any other model's manager
-    owners = [label for label, scopes in MODEL_SCOPES.items() if scopes & RESTRICTED_SCOPES]
+    owners = [label for label, scopes in MODEL_SCOPES.items() if "for_session_accept" in scopes]
     assert owners == ["tenancy.Invitation"]
 
 
 def test_AC_TEN_10_real_code_uses_for_session_accept_in_its_service_only() -> None:
     trees = real_trees(Path(__file__).resolve().parents[2])
     assert restricted_scope_violations(trees, RESTRICTED_SCOPE_ALLOWLIST) == []
-    assert [e.path for e in RESTRICTED_SCOPE_ALLOWLIST] == [SERVICE]
+    accept = [
+        e for e in RESTRICTED_SCOPE_ALLOWLIST if e.symbol == "Invitation.objects.for_session_accept"
+    ]
+    assert [e.path for e in accept] == [SERVICE]
     # C-01 lets the one raw opening of this service through, and only that one.
     [c01] = [e for e in ALLOWED_TENANT_MANAGERS if e.path == SERVICE]
     assert (c01.symbol, c01.count) == ("Invitation.objects", 1)
