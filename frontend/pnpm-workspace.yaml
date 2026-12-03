@@ -5,3 +5,9 @@ allowBuilds:
   # Denied: its postinstall only re-checks/downloads the native binding, which pnpm already installs
   # as an optional dependency (@unrs/resolver-binding-*).
   unrs-resolver: false
+
+# Security overrides for transitive dependencies (worklog 2026-12-03-npm-advisories). Remove each one when its
+# parent package ships the fixed version on its own.
+overrides:
+  # GHSA-ghv9-86vm-4v8m (critical), pulled by eslint; fixed in 7.1.0.
+  cross-spawn: ^7.1.0
