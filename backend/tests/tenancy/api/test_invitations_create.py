@@ -17,6 +17,7 @@ from django.core.exceptions import ImproperlyConfigured
 from django.test import Client
 from pytest_django.fixtures import Settings as SettingsWrapper
 
+from apps.common.api.schema import API_VERSION
 from apps.common.audit.port import AuditActorKind
 from apps.common.audit.sinks import RecordingSink
 from apps.common.authz.roles import Role
@@ -337,4 +338,4 @@ def test_RNF_TEN_03_contract_publishes_accept_url_only_on_create() -> None:
     assert "accept_url" not in row
     assert not {"token", "token_hash"} & set(row)
     assert schemas["InvitationStatusEnum"]["enum"] == ["pending", "accepted", "revoked", "expired"]
-    assert contract["info"]["version"] == "0.19.0"
+    assert contract["info"]["version"] == API_VERSION

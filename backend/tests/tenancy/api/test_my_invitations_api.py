@@ -19,6 +19,7 @@ import yaml
 from django.test import Client
 from django.utils import timezone
 
+from apps.common.api.schema import API_VERSION
 from apps.common.audit.port import AuditActor, AuditActorKind, get_sink
 from apps.common.audit.sinks import RecordingSink
 from apps.common.authz.roles import Role
@@ -298,4 +299,4 @@ def test_AC_TEN_39_contract_declares_both_routes_exempt_and_without_token() -> N
     assert set(operation["responses"]) >= {"200", "400", "401", "409"}
     assert "requestBody" not in operation
     assert [p["in"] for p in operation["parameters"]] == ["path"]
-    assert contract["info"]["version"] == "0.19.0"
+    assert contract["info"]["version"] == API_VERSION

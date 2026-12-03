@@ -13,6 +13,7 @@ import pytest
 import yaml
 from django.test import Client
 
+from apps.common.api.schema import API_VERSION
 from apps.common.authz.roles import Role
 from apps.common.tenancy.context import OrgStatus
 from apps.tenancy.models import Organization
@@ -185,4 +186,4 @@ def test_RF_TEN_04_contract_lists_memberships() -> None:
         "assignable_roles",
     }
     assert schemas["MembershipStatusEnum"]["enum"] == ["active", "revoked"]
-    assert contract["info"]["version"] == "0.19.0"
+    assert contract["info"]["version"] == API_VERSION

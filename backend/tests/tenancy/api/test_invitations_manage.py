@@ -16,6 +16,7 @@ import yaml
 from django.test import Client
 from django.utils import timezone
 
+from apps.common.api.schema import API_VERSION
 from apps.common.audit.port import AuditActorKind
 from apps.common.audit.sinks import RecordingSink
 from apps.common.authz.roles import Role
@@ -254,4 +255,4 @@ def test_RNF_TEN_03_contract_of_resend_and_revoke() -> None:
     for operation in (resend, revoke_):
         assert "requestBody" not in operation
         assert {p["name"] for p in operation["parameters"]} == {"id", "X-Organization-Id"}
-    assert contract["info"]["version"] == "0.19.0"
+    assert contract["info"]["version"] == API_VERSION

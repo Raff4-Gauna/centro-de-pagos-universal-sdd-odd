@@ -22,4 +22,8 @@ urlpatterns: list[URLPattern | URLResolver] = [
     path("api/", include("apps.identity.api.urls")),
     # SPEC-02: /api/organizations/ (T-TEN-12); the tenant-scoped routes join it.
     path("api/", include("apps.tenancy.api.urls")),
+    # SPEC-04: /api/integrations/{id}/webhook-key/regenerate/ (T-INT-13); the rest of
+    # /api/integrations/, /api/integration-providers/, /api/branch-links/ and /api/cash-registers/
+    # join it.
+    path("api/", include("apps.integrations.api.urls")),
 ]

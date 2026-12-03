@@ -13,6 +13,7 @@ import pytest
 import yaml
 from django.test import Client
 
+from apps.common.api.schema import API_VERSION
 from apps.common.authz.roles import Role
 from apps.common.tenancy.context import OrgStatus
 from apps.identity.models import User
@@ -187,4 +188,4 @@ def test_RNF_TEN_03_contract_declares_token_write_only_and_the_refusals() -> Non
     assert "InvitationAccept" not in contract["components"]["schemas"]  # never a response
     accepted = contract["components"]["schemas"]["AcceptedInvitation"]
     assert set(accepted["properties"]) == {"organization", "role", "membership_id"}
-    assert contract["info"]["version"] == "0.19.0"
+    assert contract["info"]["version"] == API_VERSION
