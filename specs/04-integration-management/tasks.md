@@ -103,7 +103,7 @@ Donde el diseño y el código de `main`, o el orden real, difieren, manda esta t
 | T-INT-08 | Máquinas de estado, nombres y claves externas | AC-INT-25 (decisión), AC-INT-28 (normalización), AC-INT-43 (transiciones) | Dominio | `domain/{lifecycle,names,external_keys}.py` | T-INT-01 | backend-dev | M | Sí | ✅ | #176 · 3942cf5 |
 | T-INT-09 | Decisión de la prueba de conexión (`decide_save` / `decide_manual_test`) | AC-INT-13, AC-INT-31, AC-INT-36, AC-INT-37, AC-INT-42, AC-INT-45 (decisión) | Dominio | `domain/{connection,errors}.py` | T-INT-01 | backend-dev | L | Sí | ✅ | #177 · c4ee284 |
 | T-INT-10 | Desactivar y reactivar una integración inactiva (servicio) | AC-INT-25 (servicio), AC-INT-28 (reactivar), AC-INT-33 (reactivar sin juego), AC-INT-38 (desactivar) | Servicio | `services/integration_lifecycle.py`, `selectors/integrations.py`, `apps/integrations/errors.py` | T-INT-02, T-INT-07, T-INT-08 | backend-dev | M | Sí | ✅ | #178 · a3638d0 |
-| T-INT-11 | `PendingChargesPort` y desconectar (servicio) | AC-INT-25 (desconectar), AC-INT-33 (desconectar), AC-INT-38 (desconectar) | Servicio | `services/{ports,integration_lifecycle}.py`, `apps/integrations/checks.py`, `config/settings/base.py` | T-INT-04, T-INT-10 | backend-dev | L | Sí | 🟡 | PR #185, rama `task/T-INT-11-disconnect` |
+| T-INT-11 | `PendingChargesPort` y desconectar (servicio) | AC-INT-25 (desconectar), AC-INT-33 (desconectar), AC-INT-38 (desconectar) | Servicio | `services/{ports,integration_lifecycle}.py`, `apps/integrations/checks.py`, `config/settings/base.py` | T-INT-04, T-INT-10 | backend-dev | L | Sí | ✅ | #185 · 8838e5d |
 | T-INT-12 | Búsqueda por identificador de webhooks para SPEC-07 | AC-INT-41 (búsqueda) | Selector | `selectors/webhook_routing.py`, `models/integration.py`, `tests/architecture/allowlists.py` | T-INT-01 | backend-dev | S | Sí | ☐ | — |
 | T-INT-13 | Regenerar el identificador de webhooks (primera ruta del módulo) | AC-INT-10 (regenerar), AC-INT-11 (regenerar), AC-INT-12, AC-INT-17 (regenerar), AC-INT-22, AC-INT-41 (regenerar) | Servicio/API | `services/webhook_key.py`, `api/{urls,base,integration_actions}.py`, `config/urls.py`, `tests/cross_tenant/cases/integrations.py` | T-INT-07, T-INT-10, T-INT-12 | backend-dev | L | Sí | ☐ | — |
 | T-INT-14 | Re-cifrado por organización (servicio) | AC-INT-44 (re-cifrado) | Servicio | `services/reencrypt.py`, `tests/architecture/allowlists.py` | T-INT-06, T-INT-07 | backend-dev | L | Sí | ☐ | — |
@@ -915,8 +915,14 @@ por worklog (Carril O). Las líneas son las del momento de la revisión.
   (`design.md §6.1`); la verificación de T-INT-33 cita esa equivalencia.
 - **T-INT-11:** `PendingCharges` (409 `pending_charges`) quedó en `services/integration_lifecycle.py` porque
   `errors.py` no estaba en la ficha; moverlo a `errors.py` y registrar el título en `problems.py::TITLES` en T-INT-33.
-- **T-INT-11:** `design.md §10` lista `INTEGRATIONS_PENDING_CHARGES_PORT` en la configuración de `env.example`, pero
-  quedó como ruta fija en `base.py` (como `IDENTITY_*_PORT`) y `env.example` no se tocó: lo decide el dueño.
+- **#185 (T-INT-11):** `INTEGRATIONS_PENDING_CHARGES_PORT` queda como ruta fija en `base.py`, sin variable de entorno
+  (decisión del dueño del 2026-12-03; `design.md §10` corregido en la spec 1.0.1).
+- **#185 (T-INT-11):** `_lock_for_disconnect` repite `selectors/integrations.py::lock_integration` con `FOR UPDATE`
+  en vez de `no_key=True`: pasarlo a un parámetro de `lock_integration` cuando una tarea tenga ese archivo.
+- **#185 (T-INT-11):** la carrera real "desconectar frente a cobro nuevo" con dos conexiones (design §11.1) llega con
+  T-INT-35 (`FOR KEY SHARE`); hoy solo se prueba que el lock es `FOR UPDATE`.
+- **#185 (T-INT-11):** AC-INT-38 (desconectar libera la cuenta) está probado a nivel de BD; el alta por servicio con
+  la cuenta liberada llega con T-INT-24: `verification.md` no lo marca ✔ antes.
 
 ## Conciliación con git (generada, no editar a mano)
 
@@ -936,7 +942,7 @@ por worklog (Carril O). Las líneas son las del momento de la revisión.
 | T-INT-08 | #176 | 3942cf5 | ✅ |
 | T-INT-09 | #177 | c4ee284 | ✅ |
 | T-INT-10 | #178 | a3638d0 | ✅ |
-| T-INT-11 | — | — | 🟡 |
+| T-INT-11 | #185 | 8838e5d | ✅ |
 | T-INT-12 | — | — | ☐ |
 | T-INT-13 | — | — | ☐ |
 | T-INT-14 | — | — | ☐ |
