@@ -103,7 +103,13 @@ django_settings_module = "config.settings.test"
 # `strict = true` is global only in mypy: these are its per-module flags, enumerated (AC-PLT-21).
 # The global-only ones (warn_unused_configs, warn_redundant_casts, strict_bytes) cannot be scoped.
 [[tool.mypy.overrides]]
-module = ["apps.common.*", "apps.*.domain.*"]
+# The integrations engine and its adapters are pure too (SPEC-03 design.md §3.2).
+module = [
+    "apps.common.*",
+    "apps.*.domain.*",
+    "apps.integrations.engine.*",
+    "apps.integrations.providers.*",
+]
 disallow_untyped_defs = true
 disallow_incomplete_defs = true
 disallow_untyped_calls = true
