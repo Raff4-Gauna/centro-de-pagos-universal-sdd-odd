@@ -16,3 +16,5 @@ Plantilla: `specs/_templates/adr.md`. Una decisión por archivo: `ADR-NNNN-slug.
 | ADR-0009 | Límite de tamaño de archivo (~400 líneas) y modularidad por capas — **Aceptado** 2026-10-31 | Spec 00 |
 | ADR-0010 | Control de versiones, CI/CD, tests, logs y rollback — **Aceptado** 2026-10-31 | Spec 00 |
 | ADR-0011 | SOLID como criterio de diseño por fronteras, subordinado a `C-xx` y a la proporcionalidad de ODD — **Aceptado** 2026-11-07 | Specs 00–07, 11 |
+| ADR-0012 | Contrato del motor de integraciones: `BaseAdapter` con métodos plantilla, ganchos por capacidad y controles del motor (`ADR-0012-contrato-motor-integraciones.md`) — **Aceptado** 2026-12-04 | Spec 03 |
+| ADR-0013 | Cliente HTTP del motor: `httpx` (ya fijada), timeouts obligatorios, sin reintentos, clasificación lectura/escritura por pedido (`ADR-0013-cliente-http-motor.md`) — **Aceptado** 2026-12-04 | Spec 03 |

@@ -3,7 +3,8 @@
 > Estado: **cerrado para *Clarified*** (2026-12-04). El dueño aceptó la recomendación de **todas** las preguntas,
 > Q-301 a Q-322 (incluidas sus condiciones "si S-001 muestra X → opción b)"), y quedaron aplicadas en
 > `spec.sdd.md` 0.4.0. Q-323 y Q-324 (§1.3), surgidas al aplicar las decisiones, también las decidió el dueño el
-> mismo día (aplicadas en 0.4.1). **No queda ninguna pregunta abierta de 03.** **Bloquea = Sí** impedía pasar `spec.sdd.md` a *Clarified*; "bloquea *Designed*"
+> mismo día (aplicadas en 0.4.1). `/design` abrió **Q-325, Q-326 y Q-327** (§1.4); el dueño las decidió el mismo día
+> (opción a) de cada una, aplicadas en 0.5.1). **No queda ninguna pregunta abierta de 03.** **Bloquea = Sí** impedía pasar `spec.sdd.md` a *Clarified*; "bloquea *Designed*"
 > impide cerrar `design.md`, no *Clarified*. (Abierto por `/clarify` sobre `spec.sdd.md` 0.3.0.)
 >
 > Ya decididas en otros documentos (no se repreguntan, se citan): Q-002 (Point entra en el MVP) y Q-007 (Charge = una
@@ -65,6 +66,16 @@ mismo día.
 |---|---|---|---|---|---|---|---|
 | Q-323 | Q-307 a) dice que un aviso con `account_id` **distinto** del de la integración se descarta con alerta. Q-315 a) permite que `IntegrationContext.account_id` sea `None` (SPEC-04 no lo conoce). Si el aviso trae `account_id` y la integración no tiene uno conocido, ¿se descarta, se procesa (confirmando con `get_charge`) o se procesa con alerta? | Zona roja (webhooks, aislamiento, `C-07`). Es justo el caso en que no se puede probar que el aviso sea de esa cuenta; la decisión cambia qué hace SPEC-07 con avisos legítimos de integraciones sin cuenta conocida. | a) Descartar con alerta (no se puede comprobar la cuenta); b) procesar como aviso (el `get_charge` con las credenciales de la integración ya acota a su cuenta) y alertar; c) procesar sin alerta | Sin recomendación del clarifier: la decide el dueño. | No (bloquea *Designed* de 03 y el diseño de SPEC-07) | ✅ DECIDIDO por el dueño (2026-12-04): **b)** se procesa como aviso (se confirma con `get_charge` usando las credenciales de la integración, que acotan a su cuenta) y se emite alerta. Aplicada en RN-ENG-17 (spec 0.4.1); AC pendiente en SPEC-07 (spec §16) | RN-ENG-17, SPEC-07 |
 | Q-324 | Q-311 a) fija `cancel_charge` sobre `CANCELED`/`EXPIRED` (sin error) y `PAID`/`REFUNDED`/`PARTIALLY_REFUNDED` (`ProviderRejected`). ¿Qué hace sobre un cobro que el proveedor informa `FAILED` o `UNKNOWN`? | Zona roja (estados de cobro). Sin regla, cada adaptador respondería distinto y SPEC-06 no tendría una respuesta uniforme. | a) `FAILED` se trata como cerrado (devuelve el `ChargeResult` actual sin error); `UNKNOWN` → `ProviderUnknown`; b) los dos → `ProviderRejected(reason=charge_not_cancelable)`; c) lo decide cada adaptador | Sin recomendación del clarifier: la decide el dueño. | No (bloquea *Designed*) | ✅ DECIDIDO por el dueño (2026-12-04): **a)** `FAILED` se trata como cerrado (devuelve el `ChargeResult` actual sin error); `UNKNOWN` → `ProviderUnknown`. Aplicada en RN-ENG-19 y AC-ENG-24 (spec 0.4.1) | RN-ENG-19, SPEC-06 §10 |
+
+### 1.4 Surgidas en `/design` (2026-12-04; no bloqueaban *Designed*, sí *Approved*)
+
+Huecos que encontró el diseño (`design.md §11.3`). El dueño las decidió el mismo día (opción a) de cada una).
+
+| ID | Pregunta | Por qué importa | Opciones | Recomendación | ¿Bloquea? | Decisión (fecha) | Afecta |
+|---|---|---|---|---|---|---|---|
+| Q-325 | RF-ENG-03 dice que `CreateChargeRequest` lleva método, monto, moneda, `external_reference`, `idempotency_key` y vencimiento. SPEC-05 RF-MP-02 necesita además el POS (`config.qr.external_pos_id`) y una `description`, y SPEC-06 guarda `pos_ref?`. (1) ¿El DTO suma `pos_ref: ProviderRef \| None` y `description: str \| None`? (2) ¿Con qué límites? (3) ¿El motor valida el formato de `external_reference`? | Zona roja (dinero, contrato). Sin el POS, un adaptador de QR en tienda no puede crear el cobro; meterlo en un mapa opaco filtraría datos del proveedor al núcleo (C-09). `description` viaja al proveedor y no puede llevar PII (C-10). | a) (1) sí, los dos opcionales con valor por defecto `None`; el adaptador que exige `pos_ref` para un método lanza `ProviderValidationError(reason=pos_ref_required)` sin red; (2) `description` ≤ 150, sin caracteres de control; que no lleve PII lo garantiza SPEC-06, que la arma; (3) `external_reference` `^[A-Za-z0-9_-]{1,64}$` (es el código del Hub, Q-009); b) solo `pos_ref` ahora, `description` cuando la pida SPEC-06; c) un mapa `provider_options` opaco | **a)**: es lo mínimo que piden SPEC-05 y SPEC-06, sin datos de proveedor en el núcleo. | No (bloquea *Approved* de 03 y el DTO definitivo de T-ENG-02) | ✅ DECIDIDO por el dueño (2026-12-04): **a)** `pos_ref` y `description` opcionales (`description` ≤ 150, sin control, sin PII a cargo de SPEC-06), `pos_ref_required` sin red, `external_reference` `^[A-Za-z0-9_-]{1,64}$` en el motor. Aplicada en RF-ENG-03, §9 y AC-ENG-34 (spec 0.5.1) | RF-ENG-03, §9, `design.md §3.5/§3.7`, SPEC-05 RF-MP-02, SPEC-06 §9 |
+| Q-326 | RN-ENG-11 dice que una "respuesta ambigua tras una operación mutante" es `ProviderUnknown`, §12 que un 5xx **después** de crear el recurso también, y AC-ENG-04 que un 503 es `ProviderUnavailable` (`retryable`). El cliente HTTP no sabe si el proveedor procesó el pedido. En un pedido que escribe, ¿un 5xx (y un timeout después de enviar) es ambiguo? | Zona roja (dinero, idempotencia). Si un 503 en `create_charge` se trata como `ProviderUnavailable`, quien llama puede reintentar como si nada se hubiera creado; con la misma clave no duplica, pero si la clave expiró sí (por eso RN-ENG-11 pide `find_charge` primero). | a) En un pedido que escribe, todo 5xx y todo timeout después de enviar → `ProviderUnknown`; un error de conexión antes de enviar → `ProviderUnavailable(connection_failed)`; AC-ENG-04 aplica a lecturas y a los códigos que un adaptador documente (con fixtures) como "no procesado"; b) 503 siempre `ProviderUnavailable`, los demás 5xx `ProviderUnknown`; c) todo 5xx `ProviderUnavailable` | **a)**: falla del lado seguro (C-03); el costo es una consulta de más tras un 503 real. | No (bloquea *Approved* de 03 y T-ENG-09) | ✅ DECIDIDO por el dueño (2026-12-04): **a)** en un pedido que escribe, 5xx y timeout después de enviar → `ProviderUnknown`; error de conexión antes de enviar → `ProviderUnavailable(connection_failed)`; AC-ENG-04 para lecturas y códigos documentados como "no procesado". Aplicada en RN-ENG-05, RN-ENG-11, §12, AC-ENG-04 y AC-ENG-32 (spec 0.5.1) | RN-ENG-05/11, AC-ENG-04/26, `design.md §3.7/§4.1`, ADR-0013, SPEC-05, SPEC-06 |
+| Q-327 | RN-ENG-14 rechaza al construir un DTO un monto mal cuantizado, ≤ 0 o de más de 12 dígitos, y RN-ENG-15 una fecha *naive*. Si es **el proveedor** quien reporta un valor así (p. ej. `1500.001` o `0`), el `ChargeResult` no se puede construir. RN-ENG-05 dice que en una lectura una excepción fuera de la taxonomía se propaga como bug: el poller de SPEC-06 quedaría trabado con una excepción no tipada. ¿Qué error se lanza? | Zona roja (dinero, estados de cobro). Un dato inválido del proveedor no es un bug del Hub y no se puede redondear para "salvarlo" (RN-ENG-14). SPEC-06 necesita un error tipado para no reintentar a ciegas ni cambiar el cobro. | a) `ProviderUnknown(reason=invalid_provider_response)`, no `retryable`, con alerta, en lecturas y escrituras (el motor lo distingue porque los argumentos del llamador ya se validaron antes del gancho); b) `ProviderValidationError(reason=invalid_provider_response)`; c) se propaga como bug (RN-ENG-05 literal) | **a)**: no se sabe el estado real del cobro, que es lo que significa `ProviderUnknown`; el cobro queda como estaba y hay alerta. | No (bloquea *Approved* de 03 y T-ENG-05) | ✅ DECIDIDO por el dueño (2026-12-04): **a)** `ProviderUnknown(reason=invalid_provider_response)`, no `retryable`, con alerta, en lecturas y escrituras. Aplicada en RN-ENG-05, §12 y AC-ENG-33 (spec 0.5.1) | RN-ENG-05, RN-ENG-14, RN-ENG-15, `design.md §3.4/§3.5/§3.7`, SPEC-06 (poller) |
 
 ## 2. Matriz de permisos
 
@@ -136,8 +147,11 @@ condiciones "si S-001 muestra X → opción b)". Aplicadas en `spec.sdd.md` 0.4.
 
 **Q-323 y Q-324:** decididas por el dueño (2026-12-04): Q-323 b) y Q-324 a), aplicadas en `spec.sdd.md` 0.4.1. El
 dueño confirmó además dos interpretaciones de 0.4.0: invariantes de dinero también para el `amount` de `refund`
-(Q-303) y vencimiento fuera de rango → `ProviderValidationError` sin red (Q-313). **No queda ninguna pregunta abierta
-de 03.** Q-416 y Q-422 siguen abiertas en 04, sin bloquear a 03.
+(Q-303) y vencimiento fuera de rango → `ProviderValidationError` sin red (Q-313).
+
+**Q-325, Q-326 y Q-327** (abiertas por `/design`): decididas por el dueño (2026-12-04), **a)** las tres, aplicadas en
+`spec.sdd.md` 0.5.1 (RF-ENG-03, RN-ENG-05/11, AC-ENG-04, AC-ENG-32 a 34). **No queda ninguna pregunta abierta de 03.**
+Q-416 y Q-422 siguen abiertas en 04, sin bloquear a 03.
 
 **Variante de Mercado Pago a confirmar con S-001 (no bloquea al motor: la regla genérica ya está fijada):** Q-305
 (si la orden trae sus devoluciones; si no, b)), Q-306 (búsqueda por `external_reference`; si no, b) con la ventana de
@@ -152,6 +166,6 @@ SPEC-06 RN-CHG-05/07/08/09/13; SPEC-07 (Q-307); SPEC-08/SPEC-12 (Q-319, Q-320, Q
 Q-416 de 04 (Q-318).
 
 ---
-Hecho: Q-301 a Q-324 decididas por el dueño (2026-12-04) y aplicadas en `spec.sdd.md` 0.4.1 (*Clarified*).
+Hecho: Q-301 a Q-327 decididas por el dueño (2026-12-04) y aplicadas en `spec.sdd.md` (Q-301…Q-324 en 0.4.1, Q-325…Q-327 en 0.5.1, *Designed*).
 Pendiente / dudas: cambios en SPEC-04/05/06/07/08/12 listados en `spec.sdd.md §16`; S-001.
 Siguiente rol sugerido: architect (`/design`) en SPEC-03, confirmando 04 `design.md §3.6`.
