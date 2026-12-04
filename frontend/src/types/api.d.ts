@@ -135,6 +135,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/branch-links/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Los vínculos de sucursales con integraciones de la organización activa */
+        get: operations["branch_links_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/branch-links/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Un vínculo de una sucursal con una integración, activo o no */
+        get: operations["branch_links_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/branches/": {
         parameters: {
             query?: never;
@@ -457,6 +491,28 @@ export interface components {
             code?: string;
             address?: string;
         };
+        BranchLink: {
+            /** Format: uuid */
+            readonly id: string;
+            /** Format: uuid */
+            readonly branch_id: string;
+            /** Format: uuid */
+            readonly integration_id: string;
+            /** @description Referencia del Store del proveedor; vacía si no tiene. */
+            readonly store_ref: string;
+            readonly store_origin: components["schemas"]["StoreOriginEnum"];
+            /** @description Datos del vínculo que declara el esquema del proveedor. */
+            readonly data: {
+                [key: string]: unknown;
+            };
+            readonly is_active: boolean;
+            /** Format: date-time */
+            readonly deactivated_at: string | null;
+            /** Format: date-time */
+            readonly created_at: string;
+            /** @description Acciones sobre el vínculo que el rol y su estado permiten ahora. */
+            readonly allowed_actions: string[];
+        };
         CreatedInvitation: {
             /** Format: uuid */
             readonly id: string;
@@ -630,6 +686,21 @@ export interface components {
          * @enum {string}
          */
         OrganizationStatusEnum: "active" | "suspended";
+        PaginatedBranchLinkList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * @description Ruta relativa con la query de la página, o null.
+             * @example /api/recurso/?page=4
+             */
+            next?: string | null;
+            /**
+             * @description Ruta relativa con la query de la página, o null.
+             * @example /api/recurso/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["BranchLink"][];
+        };
         PaginatedBranchList: {
             /** @example 123 */
             count: number;
@@ -794,6 +865,14 @@ export interface components {
             readonly last_used_at: string;
             readonly is_current: boolean;
         };
+        /**
+         * @description * `created` - created
+         *     * `imported` - imported
+         *     * `manual` - manual
+         *     * `none` - none
+         * @enum {string}
+         */
+        StoreOriginEnum: "created" | "imported" | "manual" | "none";
         /**
          * @description * `org.read` - org.read
          *     * `org.update` - org.update
@@ -1198,6 +1277,141 @@ export interface operations {
             };
             /** @description code: unauthenticated · token_expired · token_invalid · session_revoked (con WWW-Authenticate: Bearer realm="hub") */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error del cliente */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error del servidor */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    branch_links_list: {
+        parameters: {
+            query?: {
+                /** @description Solo los vínculos de esa sucursal de la organización activa. */
+                branch_id?: string;
+                /** @description Solo los vínculos de esa integración de la organización activa. */
+                integration_id?: string;
+                /**
+                 * @description true: solo los activos · false: solo los inactivos · sin el parámetro: todos.
+                 *
+                 *     * `false` - false
+                 *     * `true` - true
+                 */
+                is_active?: "false" | "true";
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
+                page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
+            };
+            header: {
+                /** @description Organización activa de la request (RN-TEN-03). */
+                "X-Organization-Id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedBranchLinkList"];
+                };
+            };
+            /** @description code: validation_error (branch_id o integration_id que no es un UUID, is_active que no es true ni false) · organization_required */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description code: not_found (la sucursal o la integración del filtro no existe o es de otra organización: el mismo cuerpo) · organization_not_found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error del cliente */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error del servidor */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    branch_links_retrieve: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Organización activa de la request (RN-TEN-03). */
+                "X-Organization-Id": string;
+            };
+            path: {
+                /** @description El vínculo. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BranchLink"];
+                };
+            };
+            /** @description code: organization_required (falta X-Organization-Id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description code: not_found (no existe o es de otra organización: el mismo cuerpo) · organization_not_found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

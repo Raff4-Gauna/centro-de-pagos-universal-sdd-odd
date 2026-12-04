@@ -1,7 +1,7 @@
 """Routes of the integrations API, under ``/api/`` (``config.urls``), trailing slash (SPEC-00).
 
-Every route is tenant-scoped (``X-Organization-Id``, design.md §6) and names the integration with
-the ``uuid`` converter (design.md §7). The ``POST …/{action}/`` routes are mounted with
+Every route is tenant-scoped (``X-Organization-Id``, design.md §6) and names the integration or the
+link with the ``uuid`` converter (design.md §7). The ``POST …/{action}/`` routes are mounted with
 ``as_view({"post": ...})``, not with ``@action`` (``tasks.md``, "Ajustes al diseño"); see
 ``api/integration_actions.py``.
 """
@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from django.urls import URLPattern, URLResolver, path
 
+from apps.integrations.api.branch_links import BranchLinkViewSet
 from apps.integrations.api.integration_actions import IntegrationActionsViewSet
 
 app_name = "integrations"
@@ -20,5 +21,12 @@ urlpatterns: list[URLPattern | URLResolver] = [
         "integrations/<uuid:id>/webhook-key/regenerate/",
         IntegrationActionsViewSet.as_view({"post": "regenerate_webhook_key"}),
         name="integration-webhook-key-regenerate",
+    ),
+    # RF-INT-10, RN-INT-25: the links Branch <-> integration; every role reads them.
+    path("branch-links/", BranchLinkViewSet.as_view({"get": "list"}), name="branch-link-list"),
+    path(
+        "branch-links/<uuid:id>/",
+        BranchLinkViewSet.as_view({"get": "retrieve"}),
+        name="branch-link-detail",
     ),
 ]

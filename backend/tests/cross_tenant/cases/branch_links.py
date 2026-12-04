@@ -1,0 +1,67 @@
+"""SPEC-04's routes under ``/api/branch-links/**`` (``tasks.md``: the links have their own file).
+
+Every ``TenantViewSet`` route of the links registers one ``CrossTenantCase`` per method here, in the
+PR that adds it (design.md §9).
+
+``SEEDS`` gives each organization one link of a ``Branch`` of its own with an integration of its
+own, named after the organization (``-vinculada``, ``-vinculo``). The seeds run in module order,
+so this one goes before ``integrations`` and ``tenancy`` and cannot reuse their rows; their helpers
+pick their own rows by name. Its rows carry the link, its ``Branch`` and its integration, so a
+listing that leaks B's carries one of B's ids.
+
+``GET /api/branch-links/`` (T-INT-16) filters by the integration of the link of the organization it
+is built for: built for B with A active, it names B's integration and is ``404`` (design.md §6.1);
+built for A it lists A's link. ``GET /api/branch-links/{id}/`` names the link by id: B's with A
+active is ``404`` (AC-INT-20); A's own answers ``200``; both are ``READ``, so a suspended A still
+reads them.
+"""
+
+from __future__ import annotations
+
+from typing import Any
+
+from apps.common.tenancy.current import tenant_scope
+from apps.integrations.models import BranchLink
+from apps.tenancy.models import Organization
+from tests.cross_tenant.registry import CrossTenantCase, Seed
+from tests.integrations.test_branch_link_constraints import insert, new_branch, new_integration
+from tests.tenancy.api.probe import platform_ctx
+
+LINKS = "api/branch-links/"
+_FIELDS = ("id", "branch_id", "integration_id", "store_ref", "is_active")
+
+
+def _create_link(organization: Organization) -> None:
+    branch = new_branch(organization, f"{organization.name}-vinculada")
+    integration = new_integration(organization, f"{organization.name}-vinculo")
+    insert(branch, integration, store_ref=f"{organization.name}-store", store_origin="manual")
+
+
+def _link(organization: Organization) -> BranchLink:
+    ctx = platform_ctx(organization)
+    with tenant_scope(ctx):
+        return BranchLink.objects.for_tenant(ctx).get()
+
+
+def _link_rows(organization: Organization) -> frozenset[tuple[Any, ...]]:
+    ctx = platform_ctx(organization)
+    with tenant_scope(ctx):
+        rows = list(BranchLink.objects.for_tenant(ctx).values_list(*_FIELDS))
+    # The Branch and the integration of each link, by id: a leak of either shows up too.
+    related = {(row[index],) for row in rows for index in (1, 2)}
+    return frozenset(rows) | frozenset(related)
+
+
+def _links(organization: Organization) -> str:
+    return f"/{LINKS}?integration_id={_link(organization).integration_id}"
+
+
+def _one_link(organization: Organization) -> str:
+    return f"/{LINKS}{_link(organization).pk}/"
+
+
+CASES: tuple[CrossTenantCase, ...] = (
+    CrossTenantCase(LINKS, "GET", _links),
+    CrossTenantCase("api/branch-links/<uuid:id>/", "GET", _one_link),
+)
+SEEDS: tuple[Seed, ...] = (Seed(create=_create_link, rows=_link_rows),)
