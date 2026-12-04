@@ -26,7 +26,7 @@ dependencies = [
     "cryptography==50.0.2",
     # Code exchange with Google's token endpoint, explicit timeouts and no retries (ADR-0004,
     # design.md sec. 8.1-8.2, C-13).
-    "httpx==0.28.1",
+    "httpx==0.29.0",
 ]
 
 [dependency-groups]
