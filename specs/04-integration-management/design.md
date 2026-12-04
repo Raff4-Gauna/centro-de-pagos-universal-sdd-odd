@@ -1,7 +1,7 @@
 ---
 spec: SPEC-04
 estado: Aprobado         # Draft | Aprobado — aprobado por el dueño el 2026-11-27
-actualizado: 2026-12-03
+actualizado: 2026-12-04
 ---
 # Diseño — Módulo de Gestión de Integraciones (integraciones, credenciales, vínculos y Cajas)
 
@@ -13,9 +13,9 @@ actualizado: 2026-12-03
 >
 > **Supuestos de otras specs.** SPEC-00/01/02: el código de `main` (Django 5.2, DRF 3.18, PostgreSQL 17,
 > structlog, `application/problem+json`, flags en `apps/common/feature_flags.py`, contrato en
-> `specs/_contracts/openapi.yaml`, `API_VERSION` 0.19.0). **SPEC-03 sigue en *Draft* 0.3.0**: §3.6 fija la interfaz
-> del motor que este módulo consume; el diseño de SPEC-03 la tiene que respetar o cambiar este documento con
-> historial. Las tareas de 04 que llaman al motor van después de las de 03.
+> `specs/_contracts/openapi.yaml`, `API_VERSION` 0.19.0). **SPEC-03 está *Designed* (0.5.x)**: su `design.md §3.12`
+> confirmó pieza por pieza la interfaz del motor de §3.6 y este documento la alinea desde la 1.0.2 de la spec
+> (2026-12-04, Q-433 a); ver su Historial). Las tareas de 04 que llaman al motor van después de las de 03.
 >
 > **Supuestos por preguntas abiertas** (sin bloqueo; §11.2 dice qué cambia si se decide otra opción): Q-413 a),
 > Q-414 a), Q-416 a), Q-417 a), Q-419 a), Q-422 a). **Decididas por el dueño el 2026-11-27 durante la revisión del
@@ -114,7 +114,11 @@ actualizado: 2026-12-03
 ### 3.2 Archivos (backend)
 ```
 apps/integrations/
-├── engine/                 (SPEC-03: contrato, registry, capacidades, FieldSpec, DTOs, errores, http, fake)
+├── engine/                 (SPEC-03, `design.md §3.1` de 03) __init__.py (__all__) · capabilities.py · values.py
+│                           errors.py · dto/ (refs · charges · connection · events · pos) · fields.py · context.py
+│                           adapter.py · operations.py · events.py · registry.py · loading.py
+│                           http/ (client · errors · logging)
+├── providers/fake/         (SPEC-03: adapter.py · world.py · webhooks.py · variants.py)
 ├── providers/<x>/          (SPEC-05, 13, 14)
 ├── models/                 integration.py · credential_set.py · branch_link.py · cash_register.py · __init__.py
 ├── domain/                 permissions.py · audit_events.py · lifecycle.py · connection.py · field_validation.py
@@ -130,8 +134,9 @@ apps/integrations/
 │                           cash_registers.py · throttling.py · representation.py
 │                           serializers/ (integrations.py · catalog.py · branch_links.py · cash_registers.py)
 ├── management/commands/    integrations_reencrypt_credentials.py · integrations_generate_key.py
-├── checks.py               `require_keyring()` desde `ready()` (llavero, Q-435, Q-436); system checks (flags,
-│                           fake fuera de prod, puerto de cobros)
+├── checks.py               `require_keyring()` desde `ready()` (llavero, Q-435, Q-436), después de
+│                           `load_providers()` del motor; system checks (fake fuera de prod, puerto de cobros).
+│                           La falta del flag de un provider la detecta el loader del motor (§3.6)
 ├── errors.py               excepciones API (§6.2)
 ├── migrations/             0001_integration · 0002_credential_set · 0003_branch_link · 0004_cash_register
 └── tests/                  domain/ · services/ · api/ · commands/ · security/
@@ -194,28 +199,67 @@ comparten alta, reemplazo y reactivación (cifrar y escribir el juego, aplicar e
 en `active` y `suspended`, y exige `set(IntegrationsAction) == set(INTEGRATIONS_ACTIONS)`. Desconectar es `WRITE`
 (no `REDUCE_ACCESS`): la spec lo rechaza con la organización suspendida (AC-INT-17).
 
-### 3.6 Interfaz consumida del motor (SPEC-03, a confirmar en su diseño)
-Importada solo de `apps.integrations.engine` (nunca de `providers/`):
-- `ProviderRegistry.get(code) -> type[BaseAdapter]`, `.codes() -> frozenset[str]` (RF-ENG-01).
-- `BaseAdapter.capabilities: frozenset[Capability]` y `.field_schema: FieldSchema` (RF-ENG-02, RF-ENG-06), con
-  `FieldSchema(credentials: tuple[FieldSpec, ...], configuration: tuple[FieldSpec, ...], branch_link:
-  tuple[FieldSpec, ...])` y `FieldSpec(name, type ∈ {string, integer, boolean, choice}, required, secret,
-  pattern: str | None, max_length: int | None, choices: tuple[str, ...], help_text, label)`. Atributos de clase:
-  el catálogo y la validación no instancian el adaptador ni descifran nada.
-- `BaseAdapter(context: IntegrationContext)`; `IntegrationContext(integration_id, organization_id, environment,
-  credentials: Credentials, configuration: Mapping)`, con `Credentials` de `repr` redactado (AC-ENG-05).
+### 3.6 Interfaz consumida del motor (SPEC-03, confirmada por su diseño)
+Confirmada pieza por pieza en `specs/03-integrations-engine/design.md §3.12` (filas C = igual; filas Δ aplicadas acá
+en la 1.0.2, Q-433 a)). Importada solo de `apps.integrations.engine` (su `__init__.py` con `__all__`; nunca de
+`providers/`):
+- **Registry (Δ):** métodos de **instancia**: `get_registry().get(code) -> type[BaseAdapter]` y `.codes() ->
+  frozenset[str]` (RF-ENG-01); `get` de un código no registrado lanza **`ProviderNotRegistered`** (`LookupError`,
+  fuera de la taxonomía de `IntegrationError`; qué hace 04 con un provider desregistrado sigue en Q-422).
+- `BaseAdapter.capabilities: frozenset[Capability]` y `.field_schema: FieldSchema` (RF-ENG-02, RF-ENG-06), más los
+  atributos de clase **`display_name`** y **`environments`** que usa el catálogo (§6.1) (Δ). Atributos de clase: el
+  catálogo y la validación no instancian el adaptador ni descifran nada. **Capacidades (Δ, valores):** siete, en
+  minúscula (`qr_payment`…), **sin** `card_payment` ni `settlements` (Q-319 de 03); así salen en el catálogo y en
+  `GET …/capabilities/`.
+- `FieldSchema(credentials: tuple[FieldSpec, ...], configuration: tuple[FieldSpec, ...], branch_link:
+  tuple[FieldSpec, ...])` con **invariantes (Δ)**: nombres únicos por sección, a lo sumo 32 campos por sección (§7),
+  `secret=True` solo en `credentials`, y `branch_link` vacío si el adaptador no declara `POS_MANAGEMENT` (lo exige el
+  registry).
+- `FieldSpec(name, type ∈ {string, integer, boolean, choice, decimal}, label, required, secret, help_text, pattern:
+  str | None, max_length: int | None, choices: tuple[str, ...], min_value, max_value, decimal_places)` (Δ): suma el
+  tipo **`decimal`**, **`min_value`/`max_value`** (solo `integer` con `int` y `decimal` con `Decimal`; min ≤ max) y
+  **`decimal_places`** (obligatorio solo en `decimal`, 0…6); `pattern` se aplica con `fullmatch`; `max_length` ≤ 2048.
+  Orden de campos y valores por defecto: 03 `design.md §3.6`. `decimal` no es dinero, pero viaja como `Decimal`
+  (nunca `float`, C-02) y 04 lo serializa como string en el catálogo.
+- **`validate_fields(section, values, *, environment) -> tuple[FieldIssue, ...]` (Δ, nuevo, Q-314 de 03):**
+  validador puro de clase para reglas que cruzan campos; sin red, sin descifrar, sin log. 04 lo llama después de su
+  validación campo por campo (`domain/field_validation.py`) y antes de `test_connection`; cada `FieldIssue` (sección
+  y nombre, nunca el valor) se traduce a `validation_error` con código `invalid` en ese campo.
+- `BaseAdapter(context: IntegrationContext)`; **`IntegrationContext(integration_id, organization_id, environment,
+  account_id, credentials: Credentials, configuration)` (Δ):** suma `account_id: str | None` (Q-315 de 03);
+  `environment: ProviderEnvironment` (mismos valores que `IntegrationEnvironment`; un test lo compara);
+  `configuration` de solo lectura.
+- **`Credentials` (Δ):** `repr` redactado (AC-ENG-05), **no serializable** (pickle/JSON fallan) y **no es
+  `Mapping`**: `Credentials(values)`, `.get(name) -> str`, `.names()`. 04 la arma con los campos secretos descifrados
+  **y** los no secretos de `public_fields` (todo lo de la sección `credentials`, §4.8).
 - `test_connection() -> ConnectionStatus(result ∈ {CONNECTED, AUTH_INVALID, UNREACHABLE}, account_id, reason)`
-  (RF-ENG-07); `list_stores() -> list[ProviderStore(ref, name)]`, `list_pos() -> list[ProviderPos(ref, name,
-  store_ref)]`, `ensure_store(EnsureStore(external_key, name, data)) -> ProviderRef`, `ensure_pos(EnsurePos(
-  external_key, store_ref, name)) -> ProviderRef` (RF-ENG-03, solo con `POS_MANAGEMENT`; si no,
-  `CapabilityNotSupported` sin red).
-- Errores (RN-ENG-05) con `reason` estable (`provider_auth_error`, `provider_validation`, `provider_rejected`,
-  `provider_not_found`, `provider_unavailable`, `provider_rate_limited`, `provider_unknown`, `timeout`).
+  (RF-ENG-07), igual: `ConnectionResult` con valores en minúscula; la conversión `ProviderAuthError` → `AUTH_INVALID`
+  y `ProviderUnavailable`/`ProviderRateLimited` → `UNREACHABLE` la hace el motor; el resto se lanza (Q-425).
+- **`POS_MANAGEMENT`** (RF-ENG-03; sin la capacidad, `CapabilityNotSupported` sin red, lo hace el motor antes del
+  gancho):
+  - `list_stores() -> tuple[ProviderStore(ref, name), ...]` (Δ: `tuple`).
+  - `list_pos(store_ref: ProviderRef | None = None) -> tuple[ProviderPos(ref, name, store_ref), ...]` (Δ, Q-316 de
+    03); `ProviderPos.store_ref` puede ser `None`. 04 pasa la `store_ref` del vínculo en vez de filtrar (§4.6).
+  - Las dos listas tienen un tope (`list_limit` del adaptador); si se pasa, `ProviderValidationError(reason=
+    too_many_resources)` (Δ).
+  - `ensure_store(EnsureStore(external_key, name, data)) -> ProviderRef`, igual: reusa sin modificar (RN-ENG-12); si
+    la consulta de existencia falla, `ProviderUnavailable` o `ProviderUnknown(reason=existence_ambiguous)`.
+  - `ensure_pos(EnsurePos(external_key, store_ref, name)) -> ProviderRef`, igual, salvo que un POS existente de otro
+    Store lanza **`ProviderValidationError(reason=pos_store_mismatch)`** (Δ).
+- **Errores (RN-ENG-05):** los `reason` por defecto se confirman (`provider_auth_error`, `provider_validation`,
+  `provider_rejected`, `provider_not_found`, `provider_unavailable`, `provider_rate_limited`, `provider_unknown`,
+  `timeout`) y el motor suma otros (03 `design.md §3.7`). Los que pueden llegarle a 04 se mapean en §6.2 (Δ):
+  `too_many_resources`, `pos_store_mismatch`, `existence_ambiguous`, `connection_failed`, `response_unreadable` e
+  `invalid_provider_response`. `ContractValueError` (DTO o argumento inválido) es un bug del llamador, no un rechazo
+  del proveedor.
 - **Habilitación (RNF-INT-07):** flag `INTEGRATIONS_PROVIDER_<CODE>` (mayúsculas) en el `REGISTRY` de
-  `apps/common/feature_flags.py`, que agrega la spec de cada provider (SPEC-05 agrega `..._MERCADOPAGO`). `checks.py`
-  falla al arrancar si un provider registrado no tiene su flag en el `REGISTRY`, y en `prod` si `fake` está
-  registrado. En `test` el `FakeAdapter` se registra con un fixture que también registra su flag; en `dev`, detrás
-  de `INTEGRATIONS_PROVIDER_FAKE` (para la validación manual de la UI antes de SPEC-05).
+  `apps/common/feature_flags.py`, que agrega la spec de cada provider (SPEC-05 agrega `..._MERCADOPAGO`). **La falta
+  del flag de un provider registrado la detecta el loader del motor** (`load_providers()` en `ready()`, RF-ENG-01;
+  el proceso no arranca) (Δ); `checks.py` de 04 conserva solo "`fake` registrado en `prod`" (y el puerto de cobros).
+  Los adaptadores se registran por rutas en `settings.INTEGRATIONS_PROVIDERS` (03 `design.md §3.8`). En `test` el
+  `FakeAdapter` se registra con `backend/tests/fakes/engine.py::registry_override(FakeAdapter)`; en `dev`,
+  `dev.py` lo registra en `INTEGRATIONS_PROVIDERS`, detrás de `INTEGRATIONS_PROVIDER_FAKE` (para la validación manual
+  de la UI antes de SPEC-05), flag que agrega al `REGISTRY` la tarea del loader de SPEC-03.
 
 ### 3.7 Interfaz ofrecida a otros módulos (Python)
 | Para | Función | Contrato |
@@ -248,7 +292,8 @@ por estado de conexión sale de los logs (§3.10).
 - Módulo `frontend/src/modules/integrations/`: `components/` (los de la tabla), `hooks/` (`useProviderCatalog`,
   `useIntegrations`, `useIntegration`, `useIntegrationMutations`, `useBranchLinks`, `useCashRegisters`,
   `useProviderLookups`), `lib/schema-to-zod.ts` (un `FieldSpec[]` → esquema zod: requerido, `pattern`,
-  `max_length`, `choices`; el backend revalida igual) y `lib/connection-messages.ts` (`reason` → texto accionable,
+  `max_length`, `choices`, el tipo `decimal` con `decimal_places` y `min_value`/`max_value` en `integer` y `decimal`,
+  §3.6; los `Decimal` del catálogo llegan como string; el backend revalida igual) y `lib/connection-messages.ts` (`reason` → texto accionable,
   sin detalles técnicos). Query keys `['org', orgId, 'integrations', …]` (se limpian al cambiar de empresa, SPEC-02).
 - **Secretos en el navegador:** los campos `secret` se renderizan `type="password"`, `autoComplete="new-password"`,
   sin valor inicial ni precarga; el formulario hace `reset()` al cerrar o terminar; la mutación de alta/reemplazo
@@ -423,8 +468,9 @@ Respuesta `200 {connection_status, connection_reason, connection_checked_at, acc
   utilizables para cobros nuevos por RN-INT-26 hasta que todo vuelva a estar activo.
 - **Crear Caja** (`mode`): además exige el vínculo `Branch` + integración y que esté activo (si no, `409
   branch_link_required` con `reason ∈ {missing, inactive}`; orden: `resource_inactive` antes que
-  `branch_link_required`). `create` → `ensure_pos(EnsurePos(pos_key, link.store_ref, name))`; `import` → `list_pos()`
-  filtrado por la `store_ref` del vínculo y la `provider_ref` tiene que estar; `manual` → `provider_ref`
+  `branch_link_required`). `create` → `ensure_pos(EnsurePos(pos_key, link.store_ref, name))`; `import` →
+  `list_pos(link.store_ref)` (el motor recibe la `store_ref` del vínculo; 04 no filtra, §3.6) y la `provider_ref`
+  tiene que estar; `manual` → `provider_ref`
   obligatoria, sin adaptador. Misma regla de capacidad.
 - Orden: validar → chequeo de actividad (lectura; integración, `Branch`, vínculo) → pre-chequeo de unicidad
   (lectura) → llamada al proveedor dentro de `provider_session` (fuera de transacción) → `atomic`: `ensure_writable`
@@ -438,10 +484,11 @@ Respuesta `200 {connection_status, connection_reason, connection_checked_at, acc
   mismos datos lo reusa por la clave estable. Una Caja renombrada no cambia su POS (no hay `update_pos` en el
   contrato): crear otra Caja con el nombre viejo reusa ese POS y choca con `cash_register_unique_provider_ref` →
   `409 conflict` (`provider_ref`) que el texto de la UI explica.
-- Errores del proveedor: `ProviderUnavailable`/`RateLimited`/`Unknown` → `503 provider_unavailable` (nada local);
+- Errores del proveedor: `ProviderUnavailable`/`RateLimited`/`Unknown` → `503 provider_unavailable` (nada local;
+  incluye `existence_ambiguous`, `connection_failed`, `response_unreadable` e `invalid_provider_response`, §6.2);
   `ProviderAuthError` → `provider_session` marca `credenciales inválidas` (§4.7) y la respuesta es `409
   provider_rejected` con `reason=auth_invalid`; validación/rechazo/no encontrado → `409 provider_rejected` con su
-  `reason`.
+  `reason` (incluye `too_many_resources` de `list_stores`/`list_pos` y `pos_store_mismatch` de `ensure_pos`, §6.2).
 - **Reactivar un vínculo** (Q-429): `select_for_update` del vínculo → `decide_link_event` → `is_active=true`, sin
   llamar al proveedor → `branch_link.reactivated`. No exige integración ni `Branch` activas (Q-431 b) es solo para
   crear); lo mismo reactivar una Caja. Lo que quede reactivado sobre algo inactivo no es utilizable (RN-INT-26,
@@ -464,7 +511,10 @@ renovación. Una operación exitosa no toca el estado.
 ### 4.8 Resolución de credenciales (RF-INT-08)
 `resolve_integration_context(ctx, id)`: `Integration.objects.for_tenant(ctx)` + su `credential_set` (una consulta
 con `select_related`) → desconectada → `IntegrationWithoutCredentials` → `open_sealed(keyring, ctx.organization_id,
-id, sealed)` → `IntegrationContext` → log `integrations.context_resolved`. Con el `ctx` de otra organización la
+id, sealed)` → `Credentials(values)` armada con los campos secretos descifrados **y** los no secretos de
+`public_fields` (toda la sección `credentials` del esquema; `Credentials` no es serializable ni `Mapping`, §3.6) →
+`IntegrationContext(integration_id, organization_id, environment, account_id, credentials, configuration)` → log
+`integrations.context_resolved`. Con el `ctx` de otra organización la
 fila no existe (`NotFound`) y nada se descifra (AC-INT-16); aunque alguien copiara el texto cifrado a otra fila, el
 AAD no coincide (`CredentialDecryptError`).
 
@@ -557,8 +607,8 @@ organization_required` y `404 organization_not_found` (SPEC-02).
 | `resource_inactive` | 409 | `integration_inactive`, `branch_inactive` | crear un vínculo o una Caja sobre una integración no activa (inactiva o desconectada) o una `Branch` inactiva (Q-431 b)); nada creado, sin llamar al proveedor. Código nuevo porque ninguno existente encaja: `invalid_transition` es para el estado de la propia entidad y `branch_link_required` para el vínculo; sigue el patrón `code` + `reason` cerrado de `branch_link_required` |
 | `branch_link_required` | 409 | `missing`, `inactive` | Caja sin vínculo activo (RN-INT-12) |
 | `capability_not_supported` | 409 | — | modo `create`/`import` o lista sin `POS_MANAGEMENT` (si SPEC-03 lo agrega antes, se reutiliza) |
-| `provider_rejected` | 409 | `auth_invalid`, `provider_validation`, `provider_rejected`, `provider_not_found` | el proveedor rechazó una operación de vínculo, Caja o lista |
-| `provider_unavailable` | 503 | — | proveedor caído, 429 o resultado ambiguo; nada local; con `Retry-After` |
+| `provider_rejected` | 409 | `auth_invalid`, `provider_validation`, `provider_rejected`, `provider_not_found`, `too_many_resources`, `pos_store_mismatch` | el proveedor rechazó una operación de vínculo, Caja o lista; `too_many_resources`: `list_stores`/`list_pos` superó el tope del adaptador; `pos_store_mismatch`: `ensure_pos` encontró el POS en otro Store (§3.6) |
+| `provider_unavailable` | 503 | — | proveedor caído, 429 o resultado ambiguo (incluye los `reason` del motor `existence_ambiguous`, `connection_failed`, `response_unreadable` e `invalid_provider_response`, que no se exponen); nada local; con `Retry-After` |
 Reutilizados: `validation_error` (códigos por campo `unknown_field`, `read_only`, `required`, `taken`,
 `not_available`, `invalid`, `too_large`),
 `conflict`, `invalid_transition`, `forbidden`, `not_found`, `throttled`, los de organización. Reemplazar
@@ -672,7 +722,7 @@ Cobertura de los 46 AC: todos tienen al menos un nivel arriba; `verification.md`
 | Riesgo / decisión | Mitigación / ADR |
 |---|---|
 | Cifrado, clave maestra, rotación sin downtime | ADR-0003 (*Aceptado*) |
-| SPEC-03 en *Draft*: su diseño puede no calzar con §3.6 | §3.6 es explícito; el diseño de 03 lo respeta o cambia este documento con historial; tareas de 04 después de las de 03 |
+| SPEC-03 en *Draft*: su diseño puede no calzar con §3.6 | Cerrado (2026-12-04): 03 `design.md §3.12` confirmó §3.6 pieza por pieza y las filas Δ se aplicaron acá con historial (spec 1.0.2, Q-433 a)); tareas de 04 después de las de 03 |
 | Unicidad de cuenta entre organizaciones bajo RLS | Índice único (§5.2): no depende de políticas ni de consultas globales |
 | Prueba con el proveedor lento mientras hay lock | Nunca hay lock ni transacción durante la llamada; control de `version` al aplicar (§4.3, §4.4) |
 | Desconectar frente a un cobro nuevo | `FOR UPDATE` vs `FOR KEY SHARE` sobre la fila de la integración (§4.5); test de concurrencia |
@@ -718,7 +768,8 @@ Decididas por el dueño el 2026-11-27 (revisión del PR #158), ya no son supuest
   sobre cobros existentes (consultar, cancelar, devolver, webhooks, poller) no pasan `new_charge` (RN-INT-15).
 - **SPEC-07**: ruta de webhooks con `webhook_route_key` y su `Q-xxx` de ruta (tablero §1); usa
   `find_by_webhook_route_key` y `resolve_integration_context`.
-- **SPEC-03**: confirmar §3.6 en su diseño (`FieldSpec`, firmas de `ensure_*`/`list_*`, `reason` estables).
+- ~~**SPEC-03**: confirmar §3.6 en su diseño (`FieldSpec`, firmas de `ensure_*`/`list_*`, `reason` estables).~~
+  Hecho (2026-12-04): 03 `design.md §3.12`; aplicado en §3.2, §3.6, §3.9, §4.6, §4.8 y §6.2 (spec 1.0.2).
 - Ninguna spec *Approved* (00/01/02) necesita cambios: `Branch` no cambia y la pantalla de sucursales solo gana un
   enlace (tarea de frontend).
 
@@ -745,5 +796,6 @@ Decididas por el dueño el 2026-11-27 (revisión del PR #158), ya no son supuest
 ---
 **Hecho:** diseño completo: cada RN/RF/RNF con destino (§2), datos con constraints e índices (§5), contratos (§6),
 seguridad (§7), UI (§3.9), pruebas por AC (§9); ADR-0003 *Aceptado* (2026-11-27).
-**Pendiente / dudas:** supuestos abiertos de §11.2; diseño de SPEC-03 que confirme §3.6.
+**Pendiente / dudas:** supuestos abiertos de §11.2. (El diseño de SPEC-03 confirmó §3.6; aplicado el 2026-12-04,
+spec 1.0.2.)
 **Siguiente rol sugerido:** task-planner (`/tasks 04-integration-management`, después de las tareas de SPEC-03).

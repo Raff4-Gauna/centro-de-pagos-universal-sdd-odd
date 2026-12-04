@@ -14,7 +14,7 @@
 | **Terminal** | Dispositivo Mercado Pago Point | Debe estar en modo PDV para recibir órdenes |
 | **Charge (cobro)** | Pedido de cobro creado en el Hub; corresponde a **una** orden del provider | Reintentar = nuevo Charge |
 | **Payment (pago)** | Vista de un Charge ya acreditado | No es tabla aparte en el MVP (Q-007) |
-| **Refund (devolución)** | Devolución total o parcial de un Charge pagado | Asíncrona: se confirma por webhook |
+| **Refund (devolución)** | Devolución total o parcial de un Charge pagado | Asíncrona: se confirma con `get_charge`; el webhook solo avisa (Q-305, RN-ENG-16/17) |
 | **Order (MP)** | Recurso de la Orders API de Mercado Pago (`/v1/orders`) | Distinto de `merchant_orders` (legacy) |
 | **external_reference** | Referencia que enviamos al provider | Máx. 64, sin PII |
 | **business_reference** | Referencia de la venta del sistema cliente (ERP) | Única entre cobros activos por organización |

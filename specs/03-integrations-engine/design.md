@@ -557,7 +557,7 @@ Contra `specs/04-integration-management/design.md §3.6`. **C** = se confirma ig
 | 17 | Sin `POS_MANAGEMENT` → `CapabilityNotSupported` sin red | igual, lo hace el motor antes del gancho | C |
 | 18 | `reason` estables: `provider_auth_error`, `provider_validation`, `provider_rejected`, `provider_not_found`, `provider_unavailable`, `provider_rate_limited`, `provider_unknown`, `timeout` | se confirman como `reason` por defecto; se suman los de §3.7. 04 tiene que mapear los que pueden llegarle: `too_many_resources` y `pos_store_mismatch` (→ `409 provider_rejected`, cuyo `reason` cerrado no los incluye hoy), `existence_ambiguous`, `connection_failed`, `response_unreadable` (→ `503`) | Δ |
 | 19 | Flag `INTEGRATIONS_PROVIDER_<CODE>` en `feature_flags.REGISTRY`; `checks.py` falla si falta | la falta la detecta **el loader del motor** en `ready()` (RF-ENG-01); `checks.py` de 04 conserva "fake en `prod`" | Δ (dónde) |
-| 20 | En `test`, el Fake se registra con un fixture que registra su flag | `backend/tests/fakes/engine.py::registry_override(FakeAdapter)`; el flag `INTEGRATIONS_PROVIDER_FAKE` ya está en `REGISTRY` | C |
+| 20 | En `test`, el Fake se registra con un fixture que registra su flag | `backend/tests/fakes/engine.py::registry_override(FakeAdapter)`; el flag `INTEGRATIONS_PROVIDER_FAKE` lo agrega a `REGISTRY` la tarea del loader (§3.8) | C |
 | 21 | En `dev`, detrás de `INTEGRATIONS_PROVIDER_FAKE` | `dev.py` registra el Fake en `INTEGRATIONS_PROVIDERS`; el flag lo agrega el motor | C |
 
 ## 4. Flujos principales

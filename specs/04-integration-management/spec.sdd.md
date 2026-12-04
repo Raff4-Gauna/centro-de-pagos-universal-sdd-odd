@@ -3,9 +3,9 @@ id: SPEC-04
 modulo: integration-management
 estado: Approved
 track: S
-version: 1.0.1
+version: 1.0.2
 depende_de: [SPEC-02, SPEC-03]
-actualizado: 2026-12-03
+actualizado: 2026-12-04
 ---
 
 # Módulo de Gestión de Integraciones
@@ -793,9 +793,11 @@ Se completa al generar `tasks.md`.
 | 0.4.1 | 2026-11-27 | Sigue **Designed**. Se aplica Q-430 a): RN-INT-19 (cuenta sin confirmar tras guardar con `UNREACHABLE`/`ProviderUnknown` sobre una cuenta conocida; una prueba con otra cuenta no la confirma), RN-INT-26 (exige cuenta confirmada), §9 (marca en `Integration`), §15; nuevo AC-INT-45. Q-431 **b)** (reconfirmada por el dueño tras corregir la descripción de las opciones: vínculos y Cajas solo sobre integración activa y `Branch` activa; RN-INT-12, RN-INT-23; nuevo AC-INT-46) y Q-432 a) pasan a decididas (RN-INT-23, §9). Q-431 b) se aclara como solo para crear: reactivar un vínculo o una Caja con la integración o la `Branch` inactiva se permite y queda no utilizable (RN-INT-23, §10, AC-INT-46). AC-INT-45 suma el caso concurrente del cobro nuevo frente a un reemplazo guardado sin confirmar la cuenta. §13 y §16 al día. Total: 27 RN, 15 RF, 10 RNF, 46 AC. En la revisión de #158 (`4fe861e`) se agregó en `design.md` el orden literal de `provider_session` (§4.7) y que `credentials_changed` es reintentable para SPEC-06 (§11.3). | Rechazos del reviewer en el PR #158 (SHA `f8e7831` y `201a40b`) y decisiones del dueño del 2026-11-27 |
 | 1.0.0 | 2026-11-27 | Estado → **Approved** por el dueño, junto con la aceptación de ADR-0003. Sin cambios en RN/RF/RNF/AC (27 RN, 15 RF, 10 RNF, 46 AC); los textos de estado (aviso inicial, RNF-INT-02, §15 y pie) pasan a *Approved* y ADR-0003 *Aceptado* | Gate humano *Approved* (2026-11-27), después de la revisión de `design.md` en #158 |
 | 1.0.1 | 2026-12-03 | Solo `design.md §10`: `INTEGRATIONS_PENDING_CHARGES_PORT` deja la lista de configuración de `env.example` y queda como ruta fija en `config/settings/base.py`, que no se lee del entorno. Sin cambios en RN/RF/RNF/AC (27 RN, 15 RF, 10 RNF, 46 AC) | Desvío declarado en T-INT-11 (PR #185, `8838e5d`): un puerto configurable por entorno permitiría volver a `NoChargesModule` y borrar credenciales con cobros `pending` (RN-INT-24); decisión del dueño del 2026-12-03 |
+| 1.0.2 | 2026-12-04 | Solo `design.md`: §3.6 alineada pieza por pieza con SPEC-03 `design.md §3.12` (filas Δ 2, 3, 4, 5, 6, 7, 10, 11, 13, 14, 16, 18 y 19: registry por instancia con `get_registry()` y `ProviderNotRegistered`; capacidades en minúscula sin `card_payment`/`settlements`; invariantes de `FieldSchema`; `FieldSpec` con tipo `decimal`, `min_value`/`max_value` y `decimal_places`; `validate_fields`; `display_name` y `environments`; `IntegrationContext.account_id`; `Credentials` no serializable ni `Mapping`; `list_stores`/`list_pos` devuelven `tuple` con tope y `too_many_resources`; `list_pos(store_ref)`; `pos_store_mismatch`; `reason` nuevos; la falta del flag la detecta el loader del motor); §3.2 lista los archivos de `engine/` y `providers/fake/`; §3.9 `schema-to-zod` con `decimal` y `min`/`max`; §4.6 pasa la `store_ref` del vínculo a `list_pos` en vez de filtrar; §4.8 arma `Credentials` con los secretos descifrados y `public_fields`; §6.2 suma `too_many_resources` y `pos_store_mismatch` al `reason` cerrado de `409 provider_rejected` y deja `existence_ambiguous`, `connection_failed`, `response_unreadable` e `invalid_provider_response` en `503 provider_unavailable`; §11.1, §11.3 y pie al día. Sin cambios en RN/RF/RNF/AC (27 RN, 15 RF, 10 RNF, 46 AC) ni en el comportamiento de `T-INT-01..19` | Diseño de SPEC-03, Q-433 a) |
 
 ---
 **Hecho:** *Approved* 1.0.0 (2026-11-27, por el dueño): `design.md` y ADR-0003 (*Aceptado*); SPEC-03 0.3.0 con
-Q-421 y Q-428. 1.0.1 (2026-12-03): solo `design.md §10` (puerto de cobros como ruta fija). `tasks.md` listo (#166).
+Q-421 y Q-428. 1.0.1 (2026-12-03): solo `design.md §10` (puerto de cobros como ruta fija). 1.0.2 (2026-12-04): solo `design.md`,
+alineado con el diseño de SPEC-03 (Q-433 a)). `tasks.md` listo (#166).
 **Pendiente:** Q-420 con SPEC-11; supuestos abiertos de §16; SPEC-03 *Approved* para `T-INT-20..52` (Q-433).
 **Siguiente rol:** backend-dev en `T-INT-12..19` (no usan el motor).

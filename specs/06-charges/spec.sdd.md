@@ -3,9 +3,9 @@ id: SPEC-06
 modulo: charges
 estado: Draft
 track: S
-version: 0.1.2
+version: 0.2.0
 depende_de: [SPEC-02, SPEC-03, SPEC-04]
-actualizado: 2026-11-26
+actualizado: 2026-12-04
 ---
 
 # Módulo de Cobros
@@ -46,23 +46,23 @@ Permitir que un usuario autorizado (o un sistema externo) cree cobros a través 
 - **RN-CHG-02** `POST /api/charges/` exige cabecera `Idempotency-Key`. Misma clave + mismo cuerpo → devuelve el cobro original; misma clave + cuerpo distinto → `409`. Las claves se retienen al menos 24 h.
 - **RN-CHG-03** Solo puede existir **un cobro activo o pagado** por `(organización, business_reference)` (restricción única parcial en BD). Tras `canceled`, `expired` o `failed` se puede crear otro.
 - **RN-CHG-04** La integración debe pertenecer a la organización, estar activa, y su adaptador debe soportar la capacidad del método pedido; la sucursal/caja deben pertenecer a esa integración.
-- **RN-CHG-05** El cobro se persiste en `creating` **antes** de llamar al proveedor, con su clave de idempotencia de proveedor. Si el proceso cae a mitad de camino, un job de recuperación lo resuelve consultando al proveedor o reintentando con la misma clave.
+- **RN-CHG-05** El cobro se persiste en `creating` **antes** de llamar al proveedor, con su clave de idempotencia de proveedor. Si el proceso cae a mitad de camino, un job de recuperación lo resuelve con el camino de RN-ENG-11 de SPEC-03 (Q-306): reintentar con la **misma** clave y el **mismo** cuerpo; si el cobro no tiene `provider_ref` y la clave pudo haber expirado, buscar **primero** con `find_charge(external_reference)` y, si lo encuentra, usar ese resultado; con `provider_ref`, consultar con `get_charge`. `ProviderUnknown` **no** es `retryable`: el camino lo decide este módulo por la clase del error (RN-ENG-11), no por la bandera `retryable` (Q-326). Variante de Mercado Pago (búsqueda por `external_reference`): a confirmar con S-001.
 - **RN-CHG-06** Un cobro pasa a `paid` **solo** por confirmación servidor-a-servidor: evento verificado + consulta al proveedor, o poller. Ningún endpoint de cliente puede fijar `paid` (C-04).
-- **RN-CHG-07** Las transiciones permitidas son solo las de la tabla de la sección 10. Una transición inválida se rechaza, se registra como `rejected_transition` en `charge_events` y no cambia el estado. Aplicar el mismo estado dos veces es un **no-op** (idempotente).
-- **RN-CHG-08** Eventos desordenados: un evento que llevaría a un estado "anterior" al actual se ignora y se audita. Un `canceled/expired` que llega con el cobro ya `paid` genera alerta y estado `needs_review` solo si el monto o el proveedor son inconsistentes.
-- **RN-CHG-09** **Vencimiento seguro:** al pasar `expires_at` + margen (60 s) el poller **consulta al proveedor** antes de marcar `expired`; nunca vence localmente un cobro que podría estar pagándose.
-- **RN-CHG-10** **Poller de seguridad:** todo cobro `pending` se consulta al proveedor periódicamente (los webhooks pueden perderse) hasta su cierre o hasta `expires_at` + margen.
+- **RN-CHG-07** Las transiciones permitidas son solo las de la tabla de la sección 10. Una transición inválida se rechaza, se registra como `rejected_transition` en `charge_events` y no cambia el estado. Aplicar el mismo estado dos veces es un **no-op** (idempotente). Un evento del proveedor (`ProviderEvent`) es un **aviso**, no un estado: no lleva `ProviderStatus`, y el estado a aplicar sale de confirmar con `get_charge` (RN-ENG-17 de SPEC-03, Q-307).
+- **RN-CHG-08** Eventos desordenados: un resultado que llevaría a un estado "anterior" al actual se ignora y se audita. Un `canceled/expired` que llega con el cobro ya `paid` genera alerta y estado `needs_review` solo si el monto o el proveedor son inconsistentes. El monto (y la moneda) que se comparan son los que **reporta el proveedor** en `ChargeResult.amount`/`currency`, no los pedidos (RN-ENG-14 de SPEC-03, Q-303).
+- **RN-CHG-09** **Vencimiento seguro:** al pasar `expires_at` + margen (60 s) el poller **consulta al proveedor** antes de marcar `expired`; nunca vence localmente un cobro que podría estar pagándose. `expires_at` es el vencimiento que **fijó el proveedor** (`ChargeResult.expires_at`, UTC); al proveedor el vencimiento se le pide como duración dentro del rango que declara el adaptador (RN-ENG-15 de SPEC-03, Q-313).
+- **RN-CHG-10** **Poller de seguridad:** todo cobro `pending` se consulta al proveedor periódicamente (los webhooks pueden perderse) hasta su cierre o hasta `expires_at` + margen. Si la consulta lanza `ProviderUnknown(reason=invalid_provider_response)` (el proveedor reportó un monto, moneda o fecha que no cumple el contrato), el poller **no cambia el cobro**: sigue en su estado y queda la alerta del motor (Q-327 de SPEC-03); qué hace después (seguir consultando o `needs_review`) queda pendiente (§16).
 - **RN-CHG-11** El monto confirmado por el proveedor debe coincidir con el del cobro; si no, `needs_review` y alerta.
 - **RN-CHG-12** **Cancelar** solo desde `pending` y si el proveedor lo permite; si no, error explicativo. Idempotente por clave.
-- **RN-CHG-13** **Devolver** solo desde `paid`/`partially_refunded`; monto ≤ saldo devolvible (pagado − devoluciones exitosas o en curso); motivo obligatorio; clave de idempotencia obligatoria; control de concurrencia con bloqueo de fila.
-- **RN-CHG-14** La devolución es asíncrona: nace `pending` y se resuelve por evento/consulta; el estado del cobro cambia cuando el proveedor confirma.
+- **RN-CHG-13** **Devolver** solo desde `paid`/`partially_refunded`; monto ≤ saldo devolvible (pagado − devoluciones exitosas o en curso); motivo obligatorio; clave de idempotencia obligatoria; control de concurrencia con bloqueo de fila. A `refund` del motor se le pasa **siempre** un monto `Decimal` explícito calculado por este módulo (no existe `amount=None`; RN-ENG-16 de SPEC-03, Q-304). La devolución se confirma consultando `get_charge`, cuyo `ChargeResult` trae las devoluciones que informa el proveedor; el webhook solo avisa (Q-305). Variante de Mercado Pago (que la orden traiga sus devoluciones): a confirmar con S-001.
+- **RN-CHG-14** La devolución es asíncrona: nace `pending` y se resuelve por consulta (`get_charge`), disparada por un aviso o por el poller; el estado del cobro cambia cuando el proveedor confirma.
 - **RN-CHG-15** Todo cambio de estado ocurre en una transacción con `SELECT … FOR UPDATE` sobre el cobro, para evitar carreras entre webhook, poller y usuario.
 - **RN-CHG-16** Todo cambio de estado y toda acción (crear, cancelar, devolver, rechazar transición) registra quién/qué, cuándo y organización (C-08).
 - **RN-CHG-17** Un evento de proveedor sobre un cobro desconocido (llegó antes de commitear o es ajeno) se guarda como **huérfano** y se reintenta; nunca se descarta en silencio.
 - **RN-CHG-18** Las consultas siempre filtran por organización; acceder por ID a un cobro ajeno devuelve `404` (C-01).
 
 ## 7. Requisitos funcionales
-- **RF-CHG-01** `POST /api/charges/` crea el cobro y devuelve `qr_data` (y opcionalmente `qr_png_base64`). (RN-CHG-01…05)
+- **RF-CHG-01** `POST /api/charges/` crea el cobro y devuelve `qr_data` (y opcionalmente `qr_png_base64`). Al pedir la orden al proveedor pasa en `CreateChargeRequest` la `pos_ref` (la Caja del cobro en el proveedor) y una `description` (≤ 150 caracteres, sin caracteres de control) **sin PII**, que arma este módulo (C-10; RF-ENG-03 de SPEC-03, Q-325). (RN-CHG-01…05)
 - **RF-CHG-02** `GET /api/charges/{id}/` devuelve estado y datos de presentación. `GET /api/charges/` con filtros (estado, fecha, sucursal, referencia) y paginación. (RN-CHG-18)
 - **RF-CHG-03** `POST /api/charges/{id}/cancel/`. (RN-CHG-12)
 - **RF-CHG-04** `POST /api/charges/{id}/refund/` con `amount?` y `reason`. (RN-CHG-13/14)
@@ -116,6 +116,8 @@ Terminales: `canceled`, `expired`, `failed`, `refunded`. `needs_review` se resue
 - Organización suspendida: ídem.
 - Webhook de un cobro de otra organización: imposible por resolución de tenant en SPEC-07; si ocurre, se rechaza y alerta.
 - Reloj desfasado: se usan timestamps del servidor; los del proveedor solo informativos.
+- `ProviderUnknown` al crear, cancelar o devolver (timeout o 5xx después de enviar): resultado ambiguo, no `retryable`; se sigue RN-CHG-05 (misma clave y cuerpo, o `find_charge`/`get_charge`), nunca un reintento a ciegas (Q-326 de SPEC-03).
+- `ContractValueError` del motor (un DTO o argumento que este módulo armó mal): es un error del llamador, **no** un rechazo del proveedor.
 
 ## 13. Criterios de aceptación
 - **AC-CHG-01** (RN-CHG-02) **Dado** dos `POST` con la misma `Idempotency-Key` y mismo cuerpo **entonces** hay un solo cobro y ambas respuestas son iguales; con cuerpo distinto → `409`.
@@ -151,6 +153,16 @@ Listado de cobros con filtros y línea de tiempo por cobro. Devolución solo vis
 ## 16. Preguntas abiertas
 Q-004, Q-005, Q-024, Q-025 (con recomendación por defecto, no bloqueantes). Decididas el 2026-10-31: Q-007, Q-008, Q-010 — ver `specs/00-platform/clarifications.md`.
 
+Decisiones de SPEC-03 que este módulo ya sigue (dueño, 2026-12-04; `specs/03-integrations-engine/clarifications.md`):
+Q-303 (RN-CHG-08), Q-304 y Q-305 (RN-CHG-13/14), Q-306 y Q-326 (RN-CHG-05, §12), Q-307 (RN-CHG-07), Q-313
+(RN-CHG-09), Q-325 (RF-CHG-01), Q-327 (RN-CHG-10). Variantes de Mercado Pago a confirmar con S-001: búsqueda por
+`external_reference` (Q-306) y devoluciones dentro de la orden (Q-305).
+
+Pendientes para `/clarify` de este módulo (surgidos al aplicar SPEC-03; no se deciden acá):
+- Qué hace el poller después de `ProviderUnknown(reason=invalid_provider_response)`: seguir consultando o llevar el cobro a `needs_review` (RN-CHG-10).
+- Qué monto pasa a `refund` cuando `POST …/refund/` llega sin `amount` (RF-CHG-04), ya que el motor exige siempre un monto explícito (RN-CHG-13).
+- Qué contiene `description` (RF-CHG-01; SPEC-05 RN-MP-03 la usa para la referencia de la venta del ERP).
+
 ## 17. Trazabilidad
 Se completa al generar `tasks.md`.
 
@@ -160,3 +172,4 @@ Se completa al generar `tasks.md`.
 | 0.1.0 | 2026-10-30 | Borrador inicial | Modelo `charges` + `refunds`; corrige la ausencia de reembolsos y reintentos en la propuesta |
 | 0.1.1 | 2026-10-31 | §4 pasa de propuesto a decidido; §3.2 aclara Point; §16 separa preguntas decididas | Q-002, Q-007, Q-008 y Q-010 decididas (`specs/00-platform/clarifications.md`) |
 | 0.1.2 | 2026-11-26 | §13 suma **AC-CHG-18**, heredado de SPEC-02 AC-TEN-28: un evento servidor-a-servidor sobre un cobro `pending` de una organización suspendida se sigue procesando. El frontmatter decía 0.1.0 y pasa a 0.1.2 | Decisión del dueño del 2026-11-26 (Q-244 de `specs/02-tenancy-rbac/clarifications.md`): la cláusula sale de AC-TEN-28 (SPEC-02 1.0.4) y se verifica acá. Entrada redactada por Claude con el OK del dueño del 2026-11-26 |
+| 0.2.0 | 2026-12-04 | Alineado con el contrato del motor (SPEC-03 *Designed*). RN-CHG-05: recuperación por RN-ENG-11 (misma clave y cuerpo; `find_charge` primero si la clave pudo expirar; `get_charge` con `provider_ref`) y `ProviderUnknown` no `retryable`, camino por clase. RN-CHG-07: el evento es aviso y se confirma con `get_charge`. RN-CHG-08: compara con el monto y la moneda que reporta el proveedor. RN-CHG-09: usa `ChargeResult.expires_at` del proveedor. RN-CHG-10: el poller no cambia el cobro ante `ProviderUnknown(invalid_provider_response)`. RN-CHG-13: monto explícito siempre y devolución confirmada con `get_charge`; RN-CHG-14 en consecuencia. RF-CHG-01: pasa `pos_ref` y `description` sin PII. §12: `ProviderUnknown` y `ContractValueError`. §16: decisiones de 03 que sigue, variantes de S-001 y tres pendientes para `/clarify`. Sigue *Draft* | Diseño de SPEC-03 (Q-303 a Q-307, Q-313, Q-325 a Q-327), decisiones del dueño del 2026-12-04 |
