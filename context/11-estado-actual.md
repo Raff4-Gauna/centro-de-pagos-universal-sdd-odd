@@ -1,7 +1,7 @@
 ---
-actualizado: 2026-12-03
-ultimo_commit: 8838e5d
-ultimo_pr: "#185"
+actualizado: 2026-12-04
+ultimo_commit: 6503abc
+ultimo_pr: "#195"
 modulo_activo: 04-integration-management (01 y 02 esperan Verified del dueño)
 fase: cierre de 01 y 02 (Q-108), verificados Con hallazgos; 00 con verificación Con hallazgos
 ---
@@ -13,7 +13,7 @@ fase: cierre de 01 y 02 (Q-108), verificados Con hallazgos; 00 con verificación
 > estado viejas): si contradicen a este archivo, gana este.
 
 
-## 1. Dónde estamos (2026-12-03)
+## 1. Dónde estamos (2026-12-04)
 
 | Módulo | Spec | Tareas | Código | Nota |
 |---|---|---|---|---|
@@ -21,7 +21,7 @@ fase: cierre de 01 y 02 (Q-108), verificados Con hallazgos; 00 con verificación
 | 01-identity-access | Approved 1.0.2 | 33 ✅ (33) | 33 de 33 tareas | Verificación conjunta **Con hallazgos** (#153): 38 ✔; Q-130 y Q-131 decididas; se cierra con 02 (Q-108) |
 | 02-tenancy-rbac | Approved 1.0.4 | 40 ✅ (40) | 40 de 40 tareas | Verificación conjunta **Con hallazgos** (#153): 40 ✔ (AC-TEN-17 cerrado por T-TEN-40, #155); falta la validación manual de la UI; Q-229 abierta, no bloquea |
 | 03-integrations-engine | Draft 0.3.0 | — | 0 % | Contrato del motor ajustado por 04 (esquema de campos, `ConnectionStatus`, `list_stores`); falta su diseño |
-| 04-integration-management | Approved 1.0.1 | 52 (11 ✅ · 8 ☐ · 33 ⛔ Q-433) | 11 de 52 tareas | `T-INT-01..11` mergeadas (#167 a #185); `T-INT-12..19` no usan el motor; `T-INT-20..52` esperan a las tareas de SPEC-03 (Q-433 a)); bloquea a 06 |
+| 04-integration-management | Approved 1.0.1 | 52 (19 ✅ · 33 ⛔ Q-433) | 19 de 52 tareas | `T-INT-01..19` mergeadas (#167 a #195): todo lo que no usa el motor; `T-INT-20..52` esperan a las tareas de SPEC-03 (Q-433 a)); bloquea a 06 |
 | 05-mercadopago-adapter | Draft | — | 0 % | Depende del spike S-001 |
 | 06-charges | Draft | — | 0 % | Núcleo del dinero; hereda AC-CHG-18 de AC-TEN-28 (Q-244) |
 | 07–14 | Por redactar / Futuro | — | 0 % | Ver `specs/ROADMAP.md` |
@@ -42,12 +42,12 @@ fase: cierre de 01 y 02 (Q-108), verificados Con hallazgos; 00 con verificación
   del frente. **Webhooks:** ruta de entrada sin definir; abrir un `Q-xxx` al redactar ese módulo.
 - **Q-063:** todo PR que agregue o cambie un archivo de `.github/workflows/` lo mergea el dueño.
 - **04:** *Approved* 1.0.1 (1.0.0 en #165, con ADR-0003 aceptado; 1.0.1 solo corrige `design.md §10`) y `tasks.md` (#166).
-  Implementación en curso: `T-INT-01..11` en `main` (#167–#185; #174 es un fix de T-INT-06), todas con `reviewer` APROBADO sobre el head. Sin `verification.md` todavía. Q-220 decidida: la Caja es de 04. Es el bloqueo de `06-charges`. **S-001 (Mercado Pago sandbox):** sin ejecutar; es el mayor
+  Implementación: `T-INT-01..19` en `main` (#167–#195; #174 es un fix de T-INT-06), todas con `reviewer` APROBADO sobre el head; no queda ninguna ☐ sin el motor. Rutas en `main`: regenerar el identificador de webhooks, vínculos (leer, desactivar, reactivar) y Cajas (leer, editar, desactivar, reactivar; selector "Caja utilizable"); contrato 0.24.0. Sin `verification.md` todavía. Q-220 decidida: la Caja es de 04. Es el bloqueo de `06-charges`. **S-001 (Mercado Pago sandbox):** sin ejecutar; es el mayor
   riesgo abierto del roadmap.
 
 ## 2. Qué está terminado y NO se debe rehacer
 
-- Tareas mergeadas: `T-PLT-01..42`, `T-IDA-00..32`, `T-TEN-01..40` y `T-INT-01..11` (detalle y evidencia en el `tasks.md` de cada
+- Tareas mergeadas: `T-PLT-01..42`, `T-IDA-00..32`, `T-TEN-01..40` y `T-INT-01..19` (detalle y evidencia en el `tasks.md` de cada
   módulo).
 - No reabrir una tarea `✅` sin evidencia nueva (test que falla, bug reproducible o cambio de spec aprobado).
 - No re-especificar 00, 01 ni 02: están `Approved`. Un cambio de comportamiento va por “Historial de cambios”.
@@ -64,8 +64,9 @@ fase: cierre de 01 y 02 (Q-108), verificados Con hallazgos; 00 con verificación
 3. **Llevar SPEC-03 a *Approved* con su `tasks.md`** (Q-433 a), decidida por el dueño el 2026-11-27:
    `/clarify` → `/design` confirmando `specs/04-integration-management/design.md §3.6` → *Approved* → `/tasks`); al
    tener las `T-ENG-NN`, reemplazar "SPEC-03 (sin *Approved*)" en `tasks.md` de 04 y pasar `T-INT-20..52` a ☐.
-   **En paralelo, seguir con `T-INT-12..19` de 04** (no usan el motor), según "Orden y paralelismo" de ese
-   `tasks.md`. **Próxima:** la siguiente de `T-INT-12..19` según ese orden (T-INT-13 abre la primera ruta del módulo).
+   `T-INT-12..19` ya están mergeadas: **04 no tiene más trabajo hasta que existan las `T-ENG-NN`**, así que esta es
+   la próxima acción de código. **Antes de T-INT-22:** decisión del dueño sobre `Cache-Control: no-store` en la
+   respuesta `200 {webhook_route_key}` (seguimiento de #189 en `tasks.md` de 04).
 4. **Pendientes de 04 fuera de su lista:** una tarea de SPEC-02 que sume `integration_provider.list` a `allowed_actions`
    del detalle de la organización (Q-434 a), con entrada en el Historial de 02; la necesita `T-INT-43`), y alinear
    Q-220 en los textos de 02 y `context/07` antes de `T-INT-49`/`T-INT-50` (`design.md §11.3`).
@@ -97,24 +98,29 @@ repetir esa verificación.
 
 ## 6. Pie de la última sesión
 
-- **Hecho (2026-12-03):** veredicto del `reviewer` en #178 (T-INT-10, APROBADO sobre `e984047`, 0 bloqueantes,
-  5 no bloqueantes en el comentario del PR); re-ejecución de `zona-roja` y merge squash (`a3638d0`). Handoff: T-INT-10
-  → ✅ en `tasks.md` de 04; `AGENTS.md` suma el "Protocolo de lectura" (y su puntero en "Leer antes de tocar nada");
-  este tablero suma la nota de que los README pueden estar desactualizados. `deps-audit` se puso en rojo por
-  GHSA-ghv9-86vm-4v8m (`cross-spawn` 7.0.6, crítico): override a `^7.1.0` en #184 (`460d96e`, Carril O,
-  `context/worklog/2026-12-03-npm-advisories.md`).
-- **Después del handoff (#183):** `deps-audit` arreglado en #184; T-INT-11 mergeada en #185 (`8838e5d`, `reviewer`
-  APROBADO, 0 bloqueantes). El dueño decidió que `INTEGRATIONS_PENDING_CHARGES_PORT` sea una ruta fija, sin variable
-  de entorno: spec 04 → 1.0.1 (`design.md §10`).
+- **Hecho (2026-12-03/04):** `T-INT-12..19` mergeadas, cada una con `reviewer` APROBADO sobre el head, `zona-roja`
+  re-ejecutado y pipeline completo en verde: #188 (`6dd9f75`), #189 (`0cf92aa`), #190 (`4067cad`), #191 (`a28c3c1`),
+  #192 (`6e10a08`), #193 (`5f195e1`), #194 (`b949442`), #195 (`6503abc`). Antes: #187 (`11bd6ef`, Carril O):
+  `check_spec_state.py` toma el merge más viejo que nombra una tarea.
+- **Decisiones del dueño (2026-12-03/04):** `--check` de `integrations_reencrypt_credentials` corre sin `--operator`
+  (ADR-0003 §5.4); desvíos aceptados en T-INT-12 (`test_restricted_scopes.py`), T-INT-13 (tests de versión con
+  `API_VERSION`), T-INT-16 (helpers de `cases/` eligen por nombre de seed), T-INT-17 (el test de AC-IDA-32 admite
+  `deactivate`/`reactivate` bajo `branches`, `branch-links`, `cash-registers` e `integrations`; AC-IDA-32 no cambia)
+  y T-INT-19 (`test_cash_registers_read.py`). Cada tarea con rutas nuevas sube `API_VERSION` (`schema.py`).
+- **Seguimientos de 04 sin tarea:** en "Seguimientos técnicos" de su `tasks.md`; para la próxima edición de
+  `design.md` (con Historial): `os_user` en `integration.credentials_reencrypted` (§6.4), logs
+  `integrations.reencrypt_audit_failed` e `integrations.platform_operator_refused` (§3.10), `changed_fields` de
+  `cash_register.updated` (§6.4) y las razones de `CashRegisterNotUsable` (§3.7). SPEC-06 debe volver a chequear la
+  Caja dentro de su transacción (el selector lee sin lock).
 - **Drift transitorio tolerado (no es la norma):** el PR de una tarea no puede citar su propio SHA de merge, así que
-  su fila queda 🟡 hasta que el PR siguiente (tarea o handoff) la pasa a ✅. Sigue siendo drift para
-  `check_spec_state.py` y para `AGENTS.md`; se corrige en el primer PR posterior, nunca se deja acumular.
+  su fila queda 🟡 hasta que el PR siguiente (tarea o handoff) la pasa a ✅. Se corrige en el primer PR posterior.
 - **Seguimientos de dependencias (no bloquean `deps-audit`):** `minimatch` 10.2.6 con dos advisories moderados
   (GHSA-g3hv-75wg-m249, GHSA-c859-jr93-m5j4; el fix exige `minimatch` 11); `tldts-core` 7.4.20 marcado `deprecated`
   (pide >=7.4.22); quitar el override de `cross-spawn` cuando `eslint` traiga 7.1.x por sí solo.
-- **Pendiente / dudas:** validación manual de la UI de 02 y `Verified` de 01 y 02; Q-229 (abierta, no bloquea); #67 y
-  #68 (los mergea el dueño); Dependabot #179–#182 sin revisar; Q-220 todavía figura abierta en los textos de 02 y
-  `context/07`; supuestos abiertos de 04 (Q-413, Q-414, Q-416, Q-417, Q-419, Q-422) y Q-420 (SPEC-11); Q-028
+- **Pendiente / dudas:** `Cache-Control: no-store` (antes de T-INT-22); validación manual de la UI de 02 y `Verified`
+  de 01 y 02 (Q-108); Q-229; #67 y #68 (los mergea el dueño); Dependabot #179–#182 sin revisar; Q-220 en los textos de
+  02 y `context/07`; supuestos abiertos de 04 (Q-413, Q-414, Q-416, Q-417, Q-419, Q-422) y Q-420 (SPEC-11); Q-028
   (SPEC-12); AC-PLT-01; S-001 sin ejecutar. Sin commitear en el árbol local (no son de este PR):
   `frontend/next-env.d.ts` (modificado por Next) y `.vscode/`.
-- **Siguiente rol sugerido:** backend-dev en la siguiente de `T-INT-12..19`; el dueño, validación manual de 02 y merge de #67 y #68.
+- **Siguiente rol sugerido:** spec-writer/clarifier en SPEC-03 (`/clarify` → `/design` → `/tasks`); el dueño,
+  `Cache-Control`, validación manual de 02 y merge de #67 y #68.
