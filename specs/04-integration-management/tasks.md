@@ -985,7 +985,13 @@ por worklog (Carril O). Las líneas son las del momento de la revisión.
   casos para `cash-registers` e `integrations` (y renombrar `only_a_branch_may_be_deactivated`) cuando T-INT-19 o
   T-INT-33 toquen ese archivo. Que no se llama al adaptador al reactivar (AC-INT-43, 46) lo dice solo el docstring:
   comprobarlo con un doble cuando exista SPEC-03. El test de atomicidad cubre solo `deactivate_link`. La parte de
-  AC-INT-43 "el selector vuelve a devolver la Caja" llega con T-INT-18.
+  AC-INT-43 "el selector vuelve a devolver la Caja" la cubre T-INT-18
+  (`test_AC_INT_43_reactivated_link_makes_register_usable_again`).
+- **T-INT-18:** `CashRegisterNotUsable.reason` usa `inactive`, `other_integration`, `branch_inactive`,
+  `branch_link_inactive` e `integration_inactive` (RN-INT-26 da las condiciones, no los nombres); SPEC-06 los
+  consume, alinearlos en `design.md` en la próxima edición. `allowed_actions` de la Caja: `update` en los dos
+  estados más `deactivate`/`reactivate` según el estado (design §6.5 no las enumera); revisarlo en T-INT-19. La
+  parte de AC-INT-40 "no se puede crear una Caja sobre ese vínculo" llega con el alta de Cajas.
 
 ## Conciliación con git (generada, no editar a mano)
 
