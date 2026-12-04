@@ -1,21 +1,21 @@
 ---
 spec: SPEC-03
-estado: Draft            # Draft | Aprobado — lo aprueba el dueño junto con la spec (gate Approved)
+estado: Aprobado         # Draft | Aprobado — aprobado por el dueño el 2026-12-04
 actualizado: 2026-12-04
 ---
 # Diseño — Módulo de Motor de Integraciones
 
-> Parte de `spec.sdd.md` **0.5.1 (*Designed*)** y de `clarifications.md` (Q-301…Q-327, todas decididas por el dueño el
+> Parte de `spec.sdd.md` **1.0.0 (*Approved*, OK del dueño del 2026-12-04)** y de `clarifications.md` (Q-301…Q-327, todas decididas por el dueño el
 > 2026-12-04). No cambia reglas de negocio: donde la spec delega un detalle ("se fija en `design.md`") se decide acá.
 > Decisiones no obvias: **ADR-0012** (contrato con métodos plantilla y controles del motor) y **ADR-0013** (cliente
 > HTTP del motor), los dos **Aceptados** por el dueño el 2026-12-04.
 >
-> **Contrato ya consumido.** SPEC-04 (*Approved* 1.0.1) fija en `specs/04-integration-management/design.md §3.6` la
-> interfaz que usa. §3.12 la confirma pieza por pieza; cada diferencia queda listada como "cambio a aplicar en 04 §3.6
-> (con Historial)". Este documento **no** edita 04 ni otras specs.
+> **Contrato ya consumido.** SPEC-04 fija en `specs/04-integration-management/design.md §3.6` la interfaz que usa.
+> §3.12 la confirma pieza por pieza; las diferencias (filas Δ) ya se aplicaron en 04 con Historial (SPEC-04 1.0.2,
+> PR #198), junto con SPEC-05 0.2.0, SPEC-06 0.2.0 y el glosario (§11.4).
 >
 > **Preguntas abiertas por este diseño** (§11.3), **decididas a) por el dueño el 2026-12-04** y aplicadas en la spec
-> 0.5.1: **Q-325** (`pos_ref` y `description` en `CreateChargeRequest`; AC-ENG-34), **Q-326** (un 5xx o un timeout
+> (desde 0.5.1): **Q-325** (`pos_ref` y `description` en `CreateChargeRequest`; AC-ENG-34), **Q-326** (un 5xx o un timeout
 > después de enviar un pedido que escribe es `ProviderUnknown`; AC-ENG-04 y AC-ENG-32) y **Q-327** (`ProviderUnknown
 > (invalid_provider_response)` cuando el proveedor reporta un dato que no cumple el contrato; AC-ENG-33). Siguen
 > abiertas en 04, sin bloquear a 03: Q-416 y Q-422.
@@ -84,7 +84,7 @@ actualizado: 2026-12-04
 | RF-ENG-07 | `engine/dto/connection.py::ConnectionStatus` · conversión de errores en `BaseAdapter.test_connection` (§3.4) |
 | RF-ENG-08 | `engine/dto/charges.py::RefundResult`, `RefundStatus` |
 | RF-ENG-09 | `engine/dto/events.py::ProviderEvent`, `EventKind` |
-| RNF-ENG-01 | `engine/http/client.py::HttpTimeouts` (cuatro valores obligatorios, finitos, > 0) |
+| RNF-ENG-01 | `engine/values.py::HttpTimeouts` (cuatro valores obligatorios, finitos, > 0; sin `httpx`) · `engine/http/client.py` lo traduce a `httpx.Timeout` y no se construye sin él |
 | RNF-ENG-02 | Log `integrations.provider_request` (por pedido HTTP) e `integrations.provider_operation` (por operación del contrato), §3.11 |
 | RNF-ENG-03 | Gate nuevo en `scripts/coverage_thresholds.toml` (`integrations-engine`: `apps/integrations/engine/**` y `apps/integrations/providers/fake/**`, 90 % de líneas y ramas) |
 
@@ -140,8 +140,9 @@ apps/integrations/
 │   ├── capabilities.py              Capability, ChargeMethod, Operation (+ mutating), tablas      ~110
 │   │                                OPERATION_CAPABILITY, METHOD_CAPABILITY, HOOKS_BY_CAPABILITY,
 │   │                                PAYMENT_CAPABILITIES
-│   ├── values.py                    require_amount, require_currency, require_utc,              ~120
-│   │                                require_idempotency_key, require_text, DurationRange
+│   ├── values.py                    require_amount, provider_amount, require_currency,          ~160
+│   │                                require_utc, require_idempotency_key, require_text,
+│   │                                DurationRange, HttpTimeouts (sin httpx)
 │   ├── errors.py                    ErrorReason, IntegrationError y subclases,                   ~200
 │   │                                ProviderNotRegistered, ContractValueError,
 │   │                                EngineConfigurationError, AdapterContractError
@@ -162,7 +163,7 @@ apps/integrations/
 │   ├── loading.py                   load_providers() desde settings (único archivo con Django)  ~90
 │   └── http/
 │       ├── __init__.py
-│       ├── client.py                HttpTimeouts, EngineHttpClient, EngineResponse               ~230
+│       ├── client.py                EngineHttpClient, EngineResponse (HttpTimeouts → httpx)      ~220
 │       ├── errors.py                clasificación de status/excepciones → taxonomía, Retry-After ~150
 │       └── logging.py               evento integrations.provider_request                         ~60
 ├── providers/
@@ -334,6 +335,9 @@ de cuerpo crudo, `extra` ni `raw` (RN-ENG-18). Campos nuevos, siempre con valor 
 - `require_idempotency_key(x)`: `^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$` (RN-ENG-06).
 - `require_text(x, max_length, pattern=None)`: `str` no vacío, sin caracteres de control.
 - `DurationRange(min, max)`: `timedelta` con `0 < min ≤ max`; `contains(d)`.
+- `HttpTimeouts(connect, read, write, pool)`: cuatro `timedelta` (sin `float` en el motor), obligatorios y > 0; si no, `EngineConfigurationError`.
+  Vive acá y no en `engine/http/` para que `BaseAdapter` (T-ENG-05) y el registry (T-ENG-06) lo declaren y validen sin
+  depender de `httpx` ni de la tarea del cliente (T-ENG-09), que solo lo traduce a `httpx.Timeout`.
 
 | DTO | Campos | Invariantes |
 |---|---|---|
@@ -525,7 +529,7 @@ Logger `apps.integrations.engine` (structlog; `request_id`/`task_id` y `organiza
 |---|---|---|
 | `integrations.provider_request` (`http/logging.py`, uno por pedido HTTP) | info / warning si falla | `provider_code`, `operation`, `http_method`, `route` (la **plantilla** que pasa el adaptador, p. ej. `/v1/orders/{id}`; nunca la URL ni la query), `mutating`, `http_status`, `duration_ms`, `outcome` (`ok`/`error`), `reason`, `provider_error_code`, `idempotency_key`, `integration_id` |
 | `integrations.provider_operation` (`operations.py`, uno por operación del contrato) | info / warning | `provider_code`, `operation`, `outcome`, `reason`, `duration_ms`, `idempotency_key`, `integration_id` |
-| `integrations.provider_alert` | error, `alert=True` | `provider_code`, `operation`, `reason` (`adapter_error`, `idempotency_conflict`), `error_type` (nombre de la clase), `frames` (`archivo:línea:función` del traceback, **sin** mensaje de la excepción), `integration_id` |
+| `integrations.provider_alert` | error, `alert=True` | `provider_code`, `operation`, `reason` (`adapter_error`, `idempotency_conflict`, `invalid_provider_response`), `error_type` (nombre de la clase), `frames` (`archivo:línea:función` del traceback, **sin** mensaje de la excepción), `integration_id` |
 
 Nunca: cuerpos, headers, URL con query, credenciales, `configuration`, nombres de campos del esquema, `description`,
 `data` de `EnsureStore`, ni el mensaje de una excepción ajena (puede repetir el pedido). Nombres de campo según
@@ -584,7 +588,7 @@ sequenceDiagram
     H-->>B: ChargeResult (monto/moneda reportados)
     B->>B: external_reference coincide · log provider_operation
     B-->>S06: ChargeResult
-  else timeout de lectura o 5xx (escritura)
+  else timeout después de enviar o 5xx (escritura)
     C-->>S06: ProviderUnknown(timeout | provider_unknown) — no retryable
   else conexión rechazada antes de enviar
     C-->>S06: ProviderUnavailable(connection_failed) — retryable
@@ -720,7 +724,23 @@ test llevan el AC (`test_AC_ENG_16_refund_without_capability_never_calls_hook`).
 | Q-327 | a): un `ContractValueError` que sale del gancho (monto con más de 2 decimales exactos, ≤ 0, > 12 dígitos, moneda mal formada, fecha sin zona, reportados por el proveedor) → `ProviderUnknown(invalid_provider_response)`, no `retryable`, con alerta, en lecturas y escrituras | b) `ProviderValidationError(invalid_provider_response)`; c) propagar como bug en lecturas (hoy RN-ENG-05) → una rama de `run_operation` |
 | Q-326 | a): en un pedido `mutating`, todo 5xx y todo timeout después de enviar → `ProviderUnknown`; un error de conexión antes de enviar → `ProviderUnavailable(connection_failed)`; AC-ENG-04 (503 → `ProviderUnavailable`) aplica a lecturas y a códigos que el adaptador documente como "no procesado" | b): 503 siempre `ProviderUnavailable`, otros 5xx `ProviderUnknown` → una fila de la tabla de `http/errors.py` |
 
-### 11.4 Cambios a aplicar en otras specs (con Historial; no editados acá)
+### 11.4 Cambios en otras specs
+**Estado (2026-12-04):** SPEC-04 (1.0.2, `design.md`), SPEC-05 (0.2.0), SPEC-06 (0.2.0) y `context/02-glossary.md`
+(*Refund*) **ya están aplicados con Historial** (PR #198). **Quedan pendientes:** SPEC-07, SPEC-08 y SPEC-12 (sin
+`spec.sdd.md` redactada; se aplican al redactarlas) y las variantes de Mercado Pago que dependen de S-001 (H-01 a
+H-03). La lista de abajo queda como registro de qué se pidió.
+
+**Para las tareas de 04** (no cambia la spec de 04; lo resuelven sus tareas al implementar):
+- `T-INT-37`/`T-INT-39` (vínculo y Caja con efecto en el proveedor) tienen que **separar** `ConnectionTestFailedReason`
+  de `backend/apps/integrations/domain/errors.py`, que hoy sirve a la vez al `reason` cerrado de
+  `connection_test_failed` y al de `provider_rejected`: `provider_rejected` suma `too_many_resources` y
+  `pos_store_mismatch`, que **no** pueden aparecer en `connection_test_failed` (la prueba de conexión no lista ni crea
+  recursos). Dos enums: uno para la prueba y otro para el rechazo de una operación de vínculo, Caja o lista.
+- `frontend/src/modules/integrations/lib/connection-messages.ts` (`T-INT-46` y los diálogos de vínculo y Caja) tiene que
+  cubrir con texto accionable los `reason` nuevos que pueden llegar en un `503`/`409`: `connection_failed`,
+  `response_unreadable`, `invalid_provider_response` (además de `too_many_resources` y `pos_store_mismatch`).
+
+**Registro de lo pedido:**
 - **SPEC-04 `design.md §3.6`:** las filas Δ de §3.12 (2, 3, 4, 5, 6, 7, 10, 11, 13, 14, 16, 18, 19). Además: §4.6 pasa
   `store_ref` a `list_pos` en vez de filtrar; §6.2 decide cómo responde `too_many_resources`/`pos_store_mismatch`
   (`409 provider_rejected` con `reason` ampliado) y `existence_ambiguous`/`connection_failed`/`response_unreadable`/
@@ -733,19 +753,17 @@ test llevan el AC (`test_AC_ENG_16_refund_without_capability_never_calls_hook`).
 - **SPEC-06:** lo de `spec.sdd.md §16`, más: `ProviderUnknown` no es `retryable` (camino de RN-ENG-11 por clase,
   Q-326); el poller trata `ProviderUnknown(invalid_provider_response)` sin cambiar el cobro (Q-327);
   `ContractValueError` es un bug del llamador, no un rechazo del proveedor; pasa `pos_ref` y `description` (Q-325).
-- La lista completa, con Historial, también está en `spec.sdd.md §16` (0.5.1).
-- **SPEC-07:** lo de `spec.sdd.md §16`, más: toda excepción de `verify_webhook` es rechazo; usa
+- **SPEC-07 (pendiente: por redactar):** lo de `spec.sdd.md §16`, más: toda excepción de `verify_webhook` es rechazo; usa
   `check_event_account`.
-- **`context/02-glossary.md:17`** (fila *Refund*): dice "Asíncrona: se confirma por webhook", y contradice Q-305 a) /
-  RN-ENG-16: la devolución se confirma consultando `get_charge` (el webhook es solo un aviso, RN-ENG-17). Texto
-  propuesto: "Asíncrona: se confirma con `get_charge`; el webhook solo avisa".
+- **`context/02-glossary.md`** (fila *Refund*, aplicado en #198): la devolución se confirma con `get_charge`; el
+  webhook solo avisa (Q-305 a), RN-ENG-16/17).
 - **`context/12-solid-y-diseno.md §5`:** menciona `SupportsRefund`… como protocolos; el diseño los resuelve con la
   tabla de ganchos (§3.3). Ajuste de texto opcional, sin cambio de regla.
 
 ### 11.5 Esquema de tareas sugerido (para `task-planner`; ≤ ~300 líneas de diff cada una)
 | # | Tarea sugerida | AC | Desbloquea en 04 |
 |---|---|---|---|
-| T-ENG-01 | `capabilities.py`, `values.py`, `errors.py`; override de `mypy` estricto | AC-ENG-16 (valores, tabla), 17 (validadores), 25 (jerarquía) | T-INT-27 (errores), T-INT-35 (`Capability`) |
+| T-ENG-01 | `capabilities.py`, `values.py` (incluye `HttpTimeouts` y `DurationRange`, sin `httpx`), `errors.py`; override de `mypy` estricto | AC-ENG-16 (valores, tabla), 17 (validadores), 25 (jerarquía), 08 (validación de `HttpTimeouts`) | T-INT-27 (errores), T-INT-35 (`Capability`) |
 | T-ENG-02 | DTOs (`dto/*`), con `pos_ref`/`description` y validación de `external_reference` | AC-ENG-17, 19 (DTO), 23 (DTO), 10 (invariantes), 34 (DTO) | — |
 | T-ENG-03 | `context.py` (`Credentials`, `IntegrationContext`) | AC-ENG-05, 27 | T-INT-26 |
 | T-ENG-04 | `fields.py` | AC-ENG-09 (declaración) | T-INT-20 |
@@ -753,7 +771,7 @@ test llevan el AC (`test_AC_ENG_16_refund_without_capability_never_calls_hook`).
 | T-ENG-06 | `registry.py` + `loading.py` + `ready()` + settings + flag `FAKE` + `tests/fakes/engine.py` | AC-ENG-01, 15, 29 | T-INT-21 (con T-ENG-04) |
 | T-ENG-07 | Fake I: `world.py`, `variants.py`, conexión y cobros (crear, consultar, buscar, cancelar, devolver; datos inválidos reportados; `pos_ref` exigido) | AC-ENG-06, 10, 18, 20, 21, 24, 33 (Fake), 34 (`pos_ref_required`) | T-INT-24, T-INT-28 |
 | T-ENG-08 | Fake II: `POS_MANAGEMENT`, webhooks, `events.py::check_event_account` (soporte), marcador de cuerpo | AC-ENG-12, 13, 14, 22, 23, 30 (**no** cubre el descarte/alerta de RN-ENG-17: sin AC en 03, queda para SPEC-07) | T-INT-37, T-INT-39 |
-| T-ENG-09 | `http/` (cliente, clasificación, log) | AC-ENG-04, 08, 25 (timeout), 26, 32 | — (SPEC-05) |
+| T-ENG-09 | `http/` (cliente, clasificación, log; usa `HttpTimeouts` de T-ENG-01) | AC-ENG-04, 08 (cliente sin timeouts), 25 (timeout), 26, 32 | — (SPEC-05) |
 | T-ENG-10 | Suite de contrato + harness del Fake | AC-ENG-09 (suite), 11, 31 | apoyo de AC-INT-14 |
 | T-ENG-11 | Reglas de arquitectura (`engine`, red en `providers/`), comentario de `ADAPTER_IMPORT_ALLOWLIST`, gate de cobertura 90 % | AC-ENG-03, 07, 28; RNF-ENG-03 | — |
 Orden: 01 → {02, 03, 04} → 05 → 06 → 07 → 08 → 10; 09 y 11 en paralelo desde 05. Con 01–07 hechas, 04 puede pasar a
@@ -762,8 +780,8 @@ Orden: 01 → {02, 03, 04} → 05 → 06 → 07 → 08 → 10; 09 y 11 en parale
 ---
 **Hecho:** diseño completo del motor: cada RN/RF/RNF/AC con destino (§2), componentes y partición en archivos (§3.1),
 contrato con 04 confirmado pieza por pieza (§3.12), flujos (§4), seguridad (§7), pruebas por AC (§9), huecos (§11.2) y
-tareas sugeridas (§11.5); ADR-0012 y ADR-0013 aceptados; Q-325, Q-326 y Q-327 decididas a) y aplicadas (spec 0.5.1).
-**Pendiente / dudas:** RN-ENG-17 sin AC en 03 (H-11, SPEC-07); S-001 (H-01 a H-03); Q-416 y Q-422 de 04; cambios en
-04/05/06/07 y glosario de §11.4 con historial antes de *Approved*.
-**Siguiente rol sugerido:** el dueño (*Approved*, después de aplicar §11.4); después `task-planner`
-(`/tasks 03-integrations-engine`).
+tareas sugeridas (§11.5); ADR-0012 y ADR-0013 aceptados; Q-325, Q-326 y Q-327 decididas a) y aplicadas; cambios en 04/05/06 y glosario
+aplicados (#198); spec 1.0.0 *Approved* y este diseño aprobados por el dueño (2026-12-04).
+**Pendiente / dudas:** RN-ENG-17 sin AC en 03 (H-11, SPEC-07); S-001 (H-01 a H-03); Q-416 y Q-422 de 04; SPEC-07/08/12
+cuando se redacten (§11.4).
+**Siguiente rol sugerido:** `task-planner` (`/tasks 03-integrations-engine`, con §11.5).

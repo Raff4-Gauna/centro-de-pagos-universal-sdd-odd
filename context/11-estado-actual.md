@@ -20,7 +20,7 @@ fase: cierre de 01 y 02 (Q-108), verificados Con hallazgos; 00 con verificación
 | 00-platform | Approved 1.0.23 | 42 ✅ (42) | 42 de 42 tareas | Verificación **Con hallazgos** (falta AC-PLT-01); ruleset activo |
 | 01-identity-access | Approved 1.0.2 | 33 ✅ (33) | 33 de 33 tareas | Verificación conjunta **Con hallazgos** (#153): 38 ✔; Q-130 y Q-131 decididas; se cierra con 02 (Q-108) |
 | 02-tenancy-rbac | Approved 1.0.4 | 40 ✅ (40) | 40 de 40 tareas | Verificación conjunta **Con hallazgos** (#153): 40 ✔ (AC-TEN-17 cerrado por T-TEN-40, #155); falta la validación manual de la UI; Q-229 abierta, no bloquea |
-| 03-integrations-engine | Draft 0.3.0 | — | 0 % | Contrato del motor ajustado por 04 (esquema de campos, `ConnectionStatus`, `list_stores`); falta su diseño |
+| 03-integrations-engine | Approved 1.0.0 | — | 0 % | Spec y `design.md` aprobados por el dueño (2026-12-04), ADR-0012/0013 aceptados; falta `tasks.md` (T-ENG-NN) |
 | 04-integration-management | Approved 1.0.1 | 52 (19 ✅ · 33 ⛔ Q-433) | 19 de 52 tareas | `T-INT-01..19` mergeadas (#167 a #195): todo lo que no usa el motor; `T-INT-20..52` esperan a las tareas de SPEC-03 (Q-433 a)); bloquea a 06 |
 | 05-mercadopago-adapter | Draft | — | 0 % | Depende del spike S-001 |
 | 06-charges | Draft | — | 0 % | Núcleo del dinero; hereda AC-CHG-18 de AC-TEN-28 (Q-244) |

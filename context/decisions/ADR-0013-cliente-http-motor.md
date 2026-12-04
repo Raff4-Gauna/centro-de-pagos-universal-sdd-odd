@@ -27,9 +27,11 @@ escritura `ProviderUnknown` (RN-ENG-11); un 429 es `ProviderRateLimited` con `re
      funciones puras, con ADR propio.
 
 ## Decisión
-Opción **1**. `engine/http/` define:
-- `HttpTimeouts(connect, read, write, pool)`: los cuatro obligatorios, finitos y > 0; construir el cliente sin ellos
-  falla con `EngineConfigurationError` (AC-ENG-08). Cada adaptador los declara (`http_timeouts`).
+Opción **1**. El motor define (el cliente en `engine/http/`):
+- `HttpTimeouts(connect, read, write, pool)`: los cuatro obligatorios y > 0; construir el cliente sin ellos falla con
+  `EngineConfigurationError` (AC-ENG-08). Cada adaptador los declara (`http_timeouts`). El tipo vive en
+  `engine/values.py`, sin `httpx` (para que `BaseAdapter` y el registry lo validen sin depender del cliente); el
+  cliente lo traduce a `httpx.Timeout` (ajuste de ubicación del 2026-12-04, `design.md §3.5`, sin cambio de decisión).
 - `EngineHttpClient.request(method, url, *, operation, route, mutating=None, json=None, params=None, headers=None,
   idempotency_key=None) -> EngineResponse`: **un** pedido, `follow_redirects=False`, TLS verificado, un
   `httpx.Client` por pedido (sin pool en el MVP), tope de 1 MiB de cuerpo. `mutating` por defecto sale del método
