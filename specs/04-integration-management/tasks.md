@@ -1,6 +1,6 @@
 ---
 spec: SPEC-04
-actualizado: 2026-11-27
+actualizado: 2026-12-04
 ---
 # Tareas — Módulo de Gestión de Integraciones (integraciones, credenciales, vínculos y Cajas)
 
@@ -8,13 +8,10 @@ Reglas: rebanada vertical · ≤ ~300 líneas de diff · mergeable sola · cita 
 
 > Entradas: `spec.sdd.md` **Approved 1.0.0**, `design.md` **Aprobado** (2026-11-27), `clarifications.md` (Q-401…Q-434),
 > ADR-0003 **Aceptado**, ADR-0001/ADR-0002 (base de SPEC-02), `context/08-control-de-versiones-ci-cd.md`.
-> **Dependencia con SPEC-03 (Q-433):** el motor (`apps/integrations/engine/`: registry, `FieldSpec`/`FieldSchema`,
-> `Capability`, `IntegrationContext`/`Credentials`, `ConnectionStatus`, errores con `reason`, `test_connection`,
-> `list_stores`/`list_pos`/`ensure_store`/`ensure_pos`, `FakeAdapter`) no tiene diseño ni tareas: SPEC-03 sigue en
-> *Draft* 0.3.0. Las tareas que lo consumen están **⛔ Q-433** y dicen qué pieza del motor necesitan; las que no lo
-> necesitan (`T-INT-01` a `T-INT-19`) arrancan ya. **Q-433 decidida por el dueño (2026-11-27), opción a):** SPEC-03
-> se lleva a *Approved* con su `tasks.md`; cuando existan las tareas de 03, se reemplaza "SPEC-03 (sin *Approved*)"
-> por los `T-ENG-NN` reales y esas filas pasan a ☐ en el mismo PR. Hasta entonces siguen ⛔ con Q-433 en Evidencia.
+> **Dependencia con SPEC-03 (Q-433 a), resuelta 2026-12-04):** SPEC-03 está *Approved* 1.0.0 con su `tasks.md`
+> (`T-ENG-01..30`). Las tareas que consumen el motor (`apps/integrations/engine/`) dependen ahora de los `T-ENG-NN`
+> reales (mapeo en `specs/03-integrations-engine/tasks.md` "Qué desbloquea en 04") y pasaron de ⛔ a ☐; el contrato
+> que consumen es el de `design.md §3.6` (1.0.2), confirmado por 03 `design.md §3.12`.
 > **Q-434 decidida (2026-11-27), opción a):** `T-INT-43` depende además de un cambio de SPEC-02 que todavía no tiene
 > tarea (ver su ficha).
 > **Migraciones en serie:** `T-INT-01 → T-INT-02 → T-INT-03 → T-INT-04` (0001 → 0002 → 0003 → 0004). Ninguna otra
@@ -87,8 +84,8 @@ Donde el diseño y el código de `main`, o el orden real, difieren, manda esta t
 
 ## Resumen
 
-> 52 tareas: 19 ☐ que no usan el motor (`T-INT-01` a `T-INT-19`) y 33 ⛔ que esperan a SPEC-03 (Q-433, decidida a):
-> esperan a las `T-ENG-NN`; `T-INT-43` también al cambio de SPEC-02 de Q-434 a)). Ninguna está mergeada. La columna **Evidencia** es obligatoria para `✅` y para `⛔` y la verifica
+> 52 tareas: `T-INT-01` a `T-INT-19` no usan el motor (mergeadas); `T-INT-20..42` y `T-INT-44..52` dependen de los
+> `T-ENG-NN` de SPEC-03 (☐ desde 2026-12-04, Q-433 a)); `T-INT-43` sigue ⛔ por el cambio de SPEC-02 de Q-434 a). La columna **Evidencia** es obligatoria para `✅` y para `⛔` y la verifica
 > `scripts/check_spec_state.py`.
 
 | ID | Título | AC | Capa | Archivos esperados (ver detalle) | Depende de | Agente | Tamaño | Zona roja | Estado | Evidencia |
@@ -112,39 +109,39 @@ Donde el diseño y el código de `main`, o el orden real, difieren, manda esta t
 | T-INT-17 | Vínculos: desactivar y reactivar | AC-INT-17 (vínculo), AC-INT-20 (escrituras), AC-INT-21 (desactivar), AC-INT-34 (desactivar), AC-INT-43 (reactivar), AC-INT-46 (reactivar vínculo) | Servicio/API | `services/branch_links.py`, `api/branch_links.py`, `api/urls.py` | T-INT-08, T-INT-16 | backend-dev | M | Sí | ✅ | #193 · 5f195e1 |
 | T-INT-18 | Cajas: listar, ver y "Caja utilizable" | AC-INT-17 (leer Cajas), AC-INT-18 (Caja), AC-INT-20 (Cajas), AC-INT-21 (leer Cajas), AC-INT-40 (selector) | Selector/API | `selectors/{cash_registers,usability}.py`, `api/{cash_registers,serializers/cash_registers}.py`, `tests/cross_tenant/cases/cash_registers.py` | T-INT-04, T-INT-16 | backend-dev | L | Sí | ✅ | #194 · b949442 |
 | T-INT-19 | Cajas: editar, desactivar y reactivar | AC-INT-17 (Cajas), AC-INT-20 (escrituras), AC-INT-21 (escrituras), AC-INT-46 (reactivar Caja) | Servicio/API | `services/cash_registers.py`, `api/cash_registers.py`, `api/urls.py` | T-INT-08, T-INT-18 | backend-dev | L | Sí | ✅ | #195 · 6503abc |
-| T-INT-20 | Validación contra el esquema del adaptador | AC-INT-05 (dominio) | Dominio | `domain/field_validation.py` | T-INT-01, SPEC-03 (sin *Approved*) | backend-dev | M | Sí | ⛔ | Q-433 |
-| T-INT-21 | Catálogo de providers y *feature flags* por provider | AC-INT-11 (catálogo), AC-INT-26, AC-INT-27 | Selector/API | `selectors/catalog.py`, `api/{providers,serializers/catalog}.py`, `apps/common/feature_flags.py`, `apps/integrations/checks.py` | T-INT-13, T-INT-20, SPEC-03 (sin *Approved*) | backend-dev | L | Sí | ⛔ | Q-433 |
-| T-INT-22 | Listado y detalle por rol | AC-INT-06, AC-INT-10 (GET), AC-INT-12 (lecturas), AC-INT-17 (leer), AC-INT-30, AC-INT-41 (detalle) | Selector/API | `api/{integrations,representation,serializers/integrations}.py`, `selectors/integrations.py`, `apps/common/api/schema.py` | T-INT-21, SPEC-03 (sin *Approved*) | backend-dev | L | Sí | ⛔ | Q-433 |
-| T-INT-23 | `GET /api/integrations/{id}/capabilities/` | AC-INT-10 (capacidades), AC-INT-15, AC-INT-30 (capacidades) | API | `api/integrations.py`, `selectors/catalog.py` | T-INT-22 | backend-dev | S | Sí | ⛔ | Q-433 |
-| T-INT-24 | Servicio de alta y escritura del juego (`writes.py`) | AC-INT-01, AC-INT-03, AC-INT-04 (validación), AC-INT-05, AC-INT-28, AC-INT-29, AC-INT-31 (alta), AC-INT-38 (alta) | Servicio | `services/{create_integration,writes}.py`, `apps/integrations/errors.py` | T-INT-06, T-INT-09, T-INT-20, T-INT-21, SPEC-03 (sin *Approved*) | backend-dev | L | Sí | ⛔ | Q-433 |
-| T-INT-25 | `POST /api/integrations/` | AC-INT-01 (API), AC-INT-02, AC-INT-11 (crear), AC-INT-17 (crear) | API | `api/integrations.py`, `apps/common/api/problems.py` | T-INT-22, T-INT-24 | backend-dev | M | Sí | ⛔ | Q-433 |
-| T-INT-26 | Resolución de credenciales (`resolve_integration_context`) | AC-INT-04 (contexto), AC-INT-16, AC-INT-17 (sistema), AC-INT-18 (sistema), AC-INT-44 (resolución) | Servicio | `services/resolve_context.py`, `selectors/credentials.py` | T-INT-24, SPEC-03 (sin *Approved*) | backend-dev | M | Sí | ⛔ | Q-433 |
-| T-INT-27 | `provider_session` y `ProviderAuthError` en una operación real | AC-INT-32 | Servicio | `services/{provider_gateway,auth_failure}.py` | T-INT-26, SPEC-03 (sin *Approved*) | backend-dev | L | Sí | ⛔ | Q-433 |
-| T-INT-28 | Servicio de prueba de conexión a pedido | AC-INT-13, AC-INT-14, AC-INT-36, AC-INT-45 (prueba) | Servicio | `services/test_connection.py` | T-INT-09, T-INT-26, SPEC-03 (sin *Approved*) | backend-dev | L | Sí | ⛔ | Q-433 |
-| T-INT-29 | `POST …/test-connection/` y throttle | AC-INT-10 (probar), AC-INT-11 (probar), AC-INT-13 (API), AC-INT-14 (timeout), AC-INT-17 (probar) | API | `api/{integration_actions,throttling}.py`, `config/settings/base.py`, `apps/common/api/problems.py` | T-INT-22, T-INT-28 | backend-dev | M | Sí | ⛔ | Q-433 |
-| T-INT-30 | `PATCH /api/integrations/{id}/` (datos no secretos) | AC-INT-10 (PATCH), AC-INT-11 (editar), AC-INT-17 (editar), AC-INT-31 (editar sin prueba) | Servicio/API | `services/update_integration.py`, `api/integrations.py` | T-INT-20, T-INT-22 | backend-dev | M | Sí | ⛔ | Q-433 |
-| T-INT-31 | Servicio de reemplazo de credenciales | AC-INT-09, AC-INT-31 (reemplazo), AC-INT-37, AC-INT-44 (reemplazo), AC-INT-45 (reemplazo) | Servicio | `services/replace_credentials.py`, `services/writes.py` | T-INT-24, T-INT-26 | backend-dev | L | Sí | ⛔ | Q-433 |
-| T-INT-32 | `PUT /api/integrations/{id}/credentials/` | AC-INT-10 (reemplazar), AC-INT-11 (reemplazar), AC-INT-17 (reemplazar) | API | `api/integration_actions.py`, `apps/common/api/problems.py` | T-INT-22, T-INT-31 | backend-dev | M | Sí | ⛔ | Q-433 |
-| T-INT-33 | API del ciclo de vida (desactivar, reactivar, desconectar; sin `DELETE`) | AC-INT-10 (ciclo de vida), AC-INT-11 (ciclo de vida), AC-INT-17 (ciclo de vida), AC-INT-25 (API), AC-INT-33 (API) | API | `api/{integration_actions,urls}.py`, `apps/common/api/problems.py` | T-INT-11, T-INT-22 | backend-dev | M | Sí | ⛔ | Q-433 |
-| T-INT-34 | Reactivar una desconectada con un juego nuevo | AC-INT-28 (reactivar), AC-INT-33 (reactivar), AC-INT-42, AC-INT-45 (reactivación) | Servicio/API | `services/integration_lifecycle.py`, `api/integration_actions.py` | T-INT-31, T-INT-33 | backend-dev | L | Sí | ⛔ | Q-433 |
-| T-INT-35 | "Integración utilizable" y lock del cobro nuevo | AC-INT-18 (integración), AC-INT-36 (selector), AC-INT-45 (selector y lock) | Selector | `selectors/{usability,locks}.py`, `tests/architecture/allowlists.py` | T-INT-21, T-INT-31, SPEC-03 (sin *Approved*) | backend-dev | L | Sí | ⛔ | Q-433 |
-| T-INT-36 | `provider_session` con `NewChargeLock` | AC-INT-45 (concurrencia) | Servicio | `services/provider_gateway.py` | T-INT-27, T-INT-35 | backend-dev | M | Sí | ⛔ | Q-433 |
-| T-INT-37 | Servicio de alta de vínculo (crear, importar, manual, sin referencia) | AC-INT-34 (alta), AC-INT-39, AC-INT-43 (alta duplicada), AC-INT-46 (vínculo) | Servicio | `services/branch_links.py` | T-INT-17, T-INT-20, T-INT-27, SPEC-03 (sin *Approved*) | backend-dev | L | Sí | ⛔ | Q-433 |
-| T-INT-38 | `POST /api/branch-links/` y `GET …/provider-stores/` | AC-INT-10 (Stores), AC-INT-11 (Stores), AC-INT-17 (crear vínculo), AC-INT-21 (crear vínculo), AC-INT-34 (de otra organización) | API | `api/branch_links.py`, `services/provider_lookup.py`, `api/integration_actions.py`, `apps/common/api/problems.py` | T-INT-22, T-INT-37 | backend-dev | L | Sí | ⛔ | Q-433 |
-| T-INT-39 | Servicio de alta de Caja (crear, importar, manual) | AC-INT-19, AC-INT-35, AC-INT-40 (sin Caja nueva), AC-INT-46 (Caja) | Servicio | `services/cash_registers.py` | T-INT-19, T-INT-37 | backend-dev | L | Sí | ⛔ | Q-433 |
-| T-INT-40 | `POST /api/cash-registers/` y `GET /api/branch-links/{id}/provider-pos/` | AC-INT-11 (POS), AC-INT-17 (crear Caja), AC-INT-19 (de otra organización), AC-INT-21 (crear Caja) | API | `api/{cash_registers,branch_links}.py`, `services/provider_lookup.py`, `apps/common/api/problems.py` | T-INT-38, T-INT-39 | backend-dev | M | Sí | ⛔ | Q-433 |
-| T-INT-41 | Suite de secretos (RNF-INT-01) | AC-INT-07, AC-INT-08 (otros caminos) | Seguridad | `backend/tests/integrations/security/test_no_secret_leaks.py` | T-INT-25, T-INT-29, T-INT-32, T-INT-33 | backend-dev | M | Sí | ⛔ | Q-433 |
-| T-INT-42 | Completitud: cross-tenant, suspendida, auditoría y rutas | AC-INT-10, AC-INT-12, AC-INT-17, AC-INT-20, AC-INT-22, AC-INT-23, AC-INT-24 | Aislamiento | `backend/tests/cross_tenant/cases/*`, `backend/tests/integrations/test_audit_triggers.py` | T-INT-23, T-INT-30, T-INT-34, T-INT-36, T-INT-40, T-INT-41 | backend-dev | M | Sí | ⛔ | Q-433 |
-| T-INT-43 | Frontend: lista de integraciones y entrada de Configuración | — (RF-INT-03, spec §14) | UI | `frontend/src/app/(dashboard)/configuracion/integraciones/page.tsx`, `frontend/src/modules/integrations/{components/IntegrationsScreen,components/IntegrationCard,hooks/useIntegrations}.tsx`, `frontend/src/modules/settings/settings-sections.ts` | T-INT-22, cambio de SPEC-02 por Q-434 (sin tarea todavía) | frontend-dev | M | No | ⛔ | Q-433 · Q-434 |
-| T-INT-44 | Frontend: `SchemaFields` y `schema-to-zod` | — (RF-INT-01, RN-INT-07) | UI | `frontend/src/modules/integrations/{lib/schema-to-zod.ts,components/SchemaFields.tsx}` | T-INT-21 | frontend-dev | M | Sí | ⛔ | Q-433 |
-| T-INT-45 | Frontend: alta de integración | — (RF-INT-02, spec §14 "Alta") | UI | `frontend/src/modules/integrations/{components/CreateIntegrationDialog.tsx,hooks/useProviderCatalog.ts,hooks/useIntegrationMutations.ts}` | T-INT-25, T-INT-43, T-INT-44 | frontend-dev | L | Sí | ⛔ | Q-433 |
-| T-INT-46 | Frontend: detalle y "Probar conexión" | — (RF-INT-03, RF-INT-05) | UI | `frontend/src/app/(dashboard)/configuracion/integraciones/[id]/page.tsx`, `frontend/src/modules/integrations/{components/IntegrationDetailScreen.tsx,components/ConnectionTestButton.tsx,lib/connection-messages.ts}` | T-INT-29, T-INT-43 | frontend-dev | L | Sí | ⛔ | Q-433 |
-| T-INT-47 | Frontend: identificador de webhooks (Copiar, Regenerar) | — (RF-INT-14) | UI | `frontend/src/modules/integrations/components/WebhookKeyPanel.tsx` | T-INT-13, T-INT-46 | frontend-dev | S | Sí | ⛔ | Q-433 |
-| T-INT-48 | Frontend: reemplazar credenciales y ciclo de vida | — (RF-INT-04, RF-INT-06) | UI | `frontend/src/modules/integrations/components/{CredentialsDialog,IntegrationLifecycleDialogs}.tsx` | T-INT-32, T-INT-34, T-INT-44, T-INT-46 | frontend-dev | L | Sí | ⛔ | Q-433 |
-| T-INT-49 | Frontend: detalle de sucursal con sus vínculos | — (RF-INT-10, spec §14 "Sucursales y cajas") | UI | `frontend/src/app/(dashboard)/configuracion/sucursales/[id]/page.tsx`, `frontend/src/modules/integrations/components/{BranchDetailScreen,BranchLinksPanel,BranchLinkDialog}.tsx`, `frontend/src/modules/tenancy/components/{BranchesTable,BranchDetailLink}.tsx` | T-INT-17, T-INT-38, T-INT-44 | frontend-dev | L | No | ⛔ | Q-433 |
-| T-INT-50 | Frontend: Cajas de la sucursal | — (RF-INT-09, spec §14 "Sucursales y cajas") | UI | `frontend/src/modules/integrations/{components/CashRegistersTable.tsx,components/CashRegisterDialog.tsx,hooks/useCashRegisters.ts}` | T-INT-19, T-INT-40, T-INT-49 | frontend-dev | L | No | ⛔ | Q-433 |
-| T-INT-51 | Frontend: tarjetas de integraciones en Inicio | — (RF-INT-03, spec §14 "Inicio") | UI | `frontend/src/modules/integrations/components/IntegrationStatusCards.tsx`, `frontend/src/app/(dashboard)/inicio/page.tsx` | T-INT-22 | frontend-dev | S | No | ⛔ | Q-433 |
-| T-INT-52 | Humo E2E por HTTP con `FakeAdapter` | AC-INT-01 (humo), AC-INT-33 (humo), AC-INT-35 (humo) | E2E | `scripts/e2e_integrations.py`, `scripts/tests/test_e2e_integrations.py` | T-INT-34, T-INT-40, T-INT-42 | backend-dev | M | Sí | ⛔ | Q-433 |
+| T-INT-20 | Validación contra el esquema del adaptador | AC-INT-05 (dominio) | Dominio | `domain/field_validation.py` | T-INT-01, T-ENG-09 | backend-dev | M | Sí | ☐ | — |
+| T-INT-21 | Catálogo de providers y *feature flags* por provider | AC-INT-11 (catálogo), AC-INT-26, AC-INT-27 | Selector/API | `selectors/catalog.py`, `api/{providers,serializers/catalog}.py`, `apps/integrations/checks.py` | T-INT-13, T-INT-20, T-ENG-16, T-ENG-17 | backend-dev | L | Sí | ☐ | — |
+| T-INT-22 | Listado y detalle por rol | AC-INT-06, AC-INT-10 (GET), AC-INT-12 (lecturas), AC-INT-17 (leer), AC-INT-30, AC-INT-41 (detalle) | Selector/API | `api/{integrations,representation,serializers/integrations}.py`, `selectors/integrations.py`, `apps/common/api/schema.py` | T-INT-21, T-ENG-16 | backend-dev | L | Sí | ☐ | — |
+| T-INT-23 | `GET /api/integrations/{id}/capabilities/` | AC-INT-10 (capacidades), AC-INT-15, AC-INT-30 (capacidades) | API | `api/integrations.py`, `selectors/catalog.py` | T-INT-22 | backend-dev | S | Sí | ☐ | — |
+| T-INT-24 | Servicio de alta y escritura del juego (`writes.py`) | AC-INT-01, AC-INT-03, AC-INT-04 (validación), AC-INT-05, AC-INT-28, AC-INT-29, AC-INT-31 (alta), AC-INT-38 (alta) | Servicio | `services/{create_integration,writes}.py`, `apps/integrations/errors.py` | T-INT-06, T-INT-09, T-INT-20, T-INT-21, T-ENG-11, T-ENG-17 | backend-dev | L | Sí | ☐ | — |
+| T-INT-25 | `POST /api/integrations/` | AC-INT-01 (API), AC-INT-02, AC-INT-11 (crear), AC-INT-17 (crear) | API | `api/integrations.py`, `apps/common/api/problems.py` | T-INT-22, T-INT-24 | backend-dev | M | Sí | ☐ | — |
+| T-INT-26 | Resolución de credenciales (`resolve_integration_context`) | AC-INT-04 (contexto), AC-INT-16, AC-INT-17 (sistema), AC-INT-18 (sistema), AC-INT-44 (resolución) | Servicio | `services/resolve_context.py`, `selectors/credentials.py` | T-INT-24, T-ENG-07 | backend-dev | M | Sí | ☐ | — |
+| T-INT-27 | `provider_session` y `ProviderAuthError` en una operación real | AC-INT-32 | Servicio | `services/{provider_gateway,auth_failure}.py` | T-INT-26, T-ENG-11, T-ENG-19 | backend-dev | L | Sí | ☐ | — |
+| T-INT-28 | Servicio de prueba de conexión a pedido | AC-INT-13, AC-INT-14, AC-INT-36, AC-INT-45 (prueba) | Servicio | `services/test_connection.py` | T-INT-09, T-INT-26, T-ENG-17 | backend-dev | L | Sí | ☐ | — |
+| T-INT-29 | `POST …/test-connection/` y throttle | AC-INT-10 (probar), AC-INT-11 (probar), AC-INT-13 (API), AC-INT-14 (timeout), AC-INT-17 (probar) | API | `api/{integration_actions,throttling}.py`, `config/settings/base.py`, `apps/common/api/problems.py` | T-INT-22, T-INT-28 | backend-dev | M | Sí | ☐ | — |
+| T-INT-30 | `PATCH /api/integrations/{id}/` (datos no secretos) | AC-INT-10 (PATCH), AC-INT-11 (editar), AC-INT-17 (editar), AC-INT-31 (editar sin prueba) | Servicio/API | `services/update_integration.py`, `api/integrations.py` | T-INT-20, T-INT-22 | backend-dev | M | Sí | ☐ | — |
+| T-INT-31 | Servicio de reemplazo de credenciales | AC-INT-09, AC-INT-31 (reemplazo), AC-INT-37, AC-INT-44 (reemplazo), AC-INT-45 (reemplazo) | Servicio | `services/replace_credentials.py`, `services/writes.py` | T-INT-24, T-INT-26 | backend-dev | L | Sí | ☐ | — |
+| T-INT-32 | `PUT /api/integrations/{id}/credentials/` | AC-INT-10 (reemplazar), AC-INT-11 (reemplazar), AC-INT-17 (reemplazar) | API | `api/integration_actions.py`, `apps/common/api/problems.py` | T-INT-22, T-INT-31 | backend-dev | M | Sí | ☐ | — |
+| T-INT-33 | API del ciclo de vida (desactivar, reactivar, desconectar; sin `DELETE`) | AC-INT-10 (ciclo de vida), AC-INT-11 (ciclo de vida), AC-INT-17 (ciclo de vida), AC-INT-25 (API), AC-INT-33 (API) | API | `api/{integration_actions,urls}.py`, `apps/common/api/problems.py` | T-INT-11, T-INT-22 | backend-dev | M | Sí | ☐ | — |
+| T-INT-34 | Reactivar una desconectada con un juego nuevo | AC-INT-28 (reactivar), AC-INT-33 (reactivar), AC-INT-42, AC-INT-45 (reactivación) | Servicio/API | `services/integration_lifecycle.py`, `api/integration_actions.py` | T-INT-31, T-INT-33 | backend-dev | L | Sí | ☐ | — |
+| T-INT-35 | "Integración utilizable" y lock del cobro nuevo | AC-INT-18 (integración), AC-INT-36 (selector), AC-INT-45 (selector y lock) | Selector | `selectors/{usability,locks}.py`, `tests/architecture/allowlists.py` | T-INT-21, T-INT-31, T-ENG-16 | backend-dev | L | Sí | ☐ | — |
+| T-INT-36 | `provider_session` con `NewChargeLock` | AC-INT-45 (concurrencia) | Servicio | `services/provider_gateway.py` | T-INT-27, T-INT-35 | backend-dev | M | Sí | ☐ | — |
+| T-INT-37 | Servicio de alta de vínculo (crear, importar, manual, sin referencia) | AC-INT-34 (alta), AC-INT-39, AC-INT-43 (alta duplicada), AC-INT-46 (vínculo) | Servicio | `services/branch_links.py`, `domain/errors.py` | T-INT-17, T-INT-20, T-INT-27, T-ENG-21 | backend-dev | L | Sí | ☐ | — |
+| T-INT-38 | `POST /api/branch-links/` y `GET …/provider-stores/` | AC-INT-10 (Stores), AC-INT-11 (Stores), AC-INT-17 (crear vínculo), AC-INT-21 (crear vínculo), AC-INT-34 (de otra organización) | API | `api/branch_links.py`, `services/provider_lookup.py`, `api/integration_actions.py`, `apps/common/api/problems.py` | T-INT-22, T-INT-37 | backend-dev | L | Sí | ☐ | — |
+| T-INT-39 | Servicio de alta de Caja (crear, importar, manual) | AC-INT-19, AC-INT-35, AC-INT-40 (sin Caja nueva), AC-INT-46 (Caja) | Servicio | `services/cash_registers.py` | T-INT-19, T-INT-37, T-ENG-21 | backend-dev | L | Sí | ☐ | — |
+| T-INT-40 | `POST /api/cash-registers/` y `GET /api/branch-links/{id}/provider-pos/` | AC-INT-11 (POS), AC-INT-17 (crear Caja), AC-INT-19 (de otra organización), AC-INT-21 (crear Caja) | API | `api/{cash_registers,branch_links}.py`, `services/provider_lookup.py`, `apps/common/api/problems.py` | T-INT-38, T-INT-39 | backend-dev | M | Sí | ☐ | — |
+| T-INT-41 | Suite de secretos (RNF-INT-01) | AC-INT-07, AC-INT-08 (otros caminos) | Seguridad | `backend/tests/integrations/security/test_no_secret_leaks.py` | T-INT-25, T-INT-29, T-INT-32, T-INT-33 | backend-dev | M | Sí | ☐ | — |
+| T-INT-42 | Completitud: cross-tenant, suspendida, auditoría y rutas | AC-INT-10, AC-INT-12, AC-INT-17, AC-INT-20, AC-INT-22, AC-INT-23, AC-INT-24 | Aislamiento | `backend/tests/cross_tenant/cases/*`, `backend/tests/integrations/test_audit_triggers.py` | T-INT-23, T-INT-30, T-INT-34, T-INT-36, T-INT-40, T-INT-41 | backend-dev | M | Sí | ☐ | — |
+| T-INT-43 | Frontend: lista de integraciones y entrada de Configuración | — (RF-INT-03, spec §14) | UI | `frontend/src/app/(dashboard)/configuracion/integraciones/page.tsx`, `frontend/src/modules/integrations/{components/IntegrationsScreen,components/IntegrationCard,hooks/useIntegrations}.tsx`, `frontend/src/modules/settings/settings-sections.ts` | T-INT-22, cambio de SPEC-02 por Q-434 (sin tarea todavía) | frontend-dev | M | No | ⛔ | Q-434 |
+| T-INT-44 | Frontend: `SchemaFields` y `schema-to-zod` | — (RF-INT-01, RN-INT-07) | UI | `frontend/src/modules/integrations/{lib/schema-to-zod.ts,components/SchemaFields.tsx}` | T-INT-21 | frontend-dev | M | Sí | ☐ | — |
+| T-INT-45 | Frontend: alta de integración | — (RF-INT-02, spec §14 "Alta") | UI | `frontend/src/modules/integrations/{components/CreateIntegrationDialog.tsx,hooks/useProviderCatalog.ts,hooks/useIntegrationMutations.ts}` | T-INT-25, T-INT-43, T-INT-44 | frontend-dev | L | Sí | ☐ | — |
+| T-INT-46 | Frontend: detalle y "Probar conexión" | — (RF-INT-03, RF-INT-05) | UI | `frontend/src/app/(dashboard)/configuracion/integraciones/[id]/page.tsx`, `frontend/src/modules/integrations/{components/IntegrationDetailScreen.tsx,components/ConnectionTestButton.tsx,lib/connection-messages.ts}` | T-INT-29, T-INT-43 | frontend-dev | L | Sí | ☐ | — |
+| T-INT-47 | Frontend: identificador de webhooks (Copiar, Regenerar) | — (RF-INT-14) | UI | `frontend/src/modules/integrations/components/WebhookKeyPanel.tsx` | T-INT-13, T-INT-46 | frontend-dev | S | Sí | ☐ | — |
+| T-INT-48 | Frontend: reemplazar credenciales y ciclo de vida | — (RF-INT-04, RF-INT-06) | UI | `frontend/src/modules/integrations/components/{CredentialsDialog,IntegrationLifecycleDialogs}.tsx` | T-INT-32, T-INT-34, T-INT-44, T-INT-46 | frontend-dev | L | Sí | ☐ | — |
+| T-INT-49 | Frontend: detalle de sucursal con sus vínculos | — (RF-INT-10, spec §14 "Sucursales y cajas") | UI | `frontend/src/app/(dashboard)/configuracion/sucursales/[id]/page.tsx`, `frontend/src/modules/integrations/components/{BranchDetailScreen,BranchLinksPanel,BranchLinkDialog}.tsx`, `frontend/src/modules/tenancy/components/{BranchesTable,BranchDetailLink}.tsx` | T-INT-17, T-INT-38, T-INT-44 | frontend-dev | L | No | ☐ | — |
+| T-INT-50 | Frontend: Cajas de la sucursal | — (RF-INT-09, spec §14 "Sucursales y cajas") | UI | `frontend/src/modules/integrations/{components/CashRegistersTable.tsx,components/CashRegisterDialog.tsx,hooks/useCashRegisters.ts}` | T-INT-19, T-INT-40, T-INT-49 | frontend-dev | L | No | ☐ | — |
+| T-INT-51 | Frontend: tarjetas de integraciones en Inicio | — (RF-INT-03, spec §14 "Inicio") | UI | `frontend/src/modules/integrations/components/IntegrationStatusCards.tsx`, `frontend/src/app/(dashboard)/inicio/page.tsx` | T-INT-22 | frontend-dev | S | No | ☐ | — |
+| T-INT-52 | Humo E2E por HTTP con `FakeAdapter` | AC-INT-01 (humo), AC-INT-33 (humo), AC-INT-35 (humo) | E2E | `scripts/e2e_integrations.py`, `scripts/tests/test_e2e_integrations.py` | T-INT-34, T-INT-40, T-INT-42 | backend-dev | M | Sí | ☐ | — |
 
 ## Cobertura AC → tareas
 | AC | Tareas |
@@ -213,9 +210,9 @@ T-INT-45 · Sucursales y cajas → T-INT-49, T-INT-50 · Inicio → T-INT-51 · 
 suspendida, resultado de la prueba, cuenta ya conectada) → en cada tarea de UI.
 
 **Huecos:** ningún AC ni RF sin tarea. Salvedades:
-- **Q-433:** solo **AC-INT-20** y **AC-INT-22** quedan cubiertos enteros por tareas sin motor (`T-INT-16` a `T-INT-19`
-  y `T-INT-13`); AC-INT-25 queda cubierto a nivel servicio (`T-INT-08`, `T-INT-10`, `T-INT-11`) y su API espera a
-  `T-INT-33`. Todos los demás AC tienen al menos una parte en una tarea ⛔.
+- **Motor (Q-433 a)):** solo **AC-INT-20** y **AC-INT-22** quedan cubiertos enteros por tareas sin motor (`T-INT-16` a
+  `T-INT-19` y `T-INT-13`); AC-INT-25 queda cubierto a nivel servicio (`T-INT-08`, `T-INT-10`, `T-INT-11`) y su API
+  espera a `T-INT-33`. Todos los demás AC tienen al menos una parte en una tarea que depende de un `T-ENG-NN`.
 - **AC-INT-24** no tiene tarea propia aparte de `T-INT-42`: lo construye cada tarea con rutas (DoD) y `T-INT-42`
   verifica que no falte ninguna.
 - **AC-INT-14** se apoya en el test de contrato del adaptador (SPEC-03 AC-ENG-11) para "sin efectos en un proveedor
@@ -229,16 +226,16 @@ suspendida, resultado de la prueba, cuenta ya conectada) → en cada tarea de UI
 |---|---|---|
 | 0 | T-INT-01 → T-INT-02 → T-INT-03 → T-INT-04 (en serie: son las cuatro migraciones) · después de T-INT-01, en paralelo: {T-INT-05, T-INT-07, T-INT-08, T-INT-09, T-INT-12} | Arrancan ya: no usan el motor. Ninguna de las paralelas crea migraciones |
 | 1 | T-INT-06 · T-INT-10 → T-INT-11 · T-INT-13 → T-INT-16 → {T-INT-17, T-INT-18 → T-INT-19} · T-INT-14 → T-INT-15 | Arrancan ya. Con T-INT-13 existe la primera ruta del módulo |
-| 2 (⛔ Q-433) | T-INT-20 → T-INT-21 → T-INT-22 → T-INT-23 · T-INT-24 → {T-INT-25, T-INT-26 → {T-INT-27, T-INT-28 → T-INT-29}} · T-INT-30 | Desde acá hace falta el motor de SPEC-03 |
-| 3 (⛔ Q-433) | T-INT-31 → {T-INT-32, T-INT-35 → T-INT-36} · T-INT-33 → T-INT-34 · T-INT-37 → {T-INT-38, T-INT-39 → T-INT-40} | Con T-INT-35/36, SPEC-06 tiene los contratos de §3.7 |
-| 4 (⛔ Q-433) | T-INT-41 → T-INT-42 · T-INT-43 → {T-INT-45, T-INT-46 → {T-INT-47, T-INT-48}} · T-INT-44 · T-INT-49 → T-INT-50 · T-INT-51 → T-INT-52 | T-INT-43 espera además el cambio de SPEC-02 de Q-434. Después de T-INT-52: verificación (paso 6) y validación manual de §14 |
+| 2 (tras los `T-ENG-NN`) | T-INT-20 → T-INT-21 → T-INT-22 → T-INT-23 · T-INT-24 → {T-INT-25, T-INT-26 → {T-INT-27, T-INT-28 → T-INT-29}} · T-INT-30 | Desde acá hace falta el motor de SPEC-03 (cada fila del resumen dice qué `T-ENG-NN`) |
+| 3 (tras los `T-ENG-NN`) | T-INT-31 → {T-INT-32, T-INT-35 → T-INT-36} · T-INT-33 → T-INT-34 · T-INT-37 → {T-INT-38, T-INT-39 → T-INT-40} | Con T-INT-35/36, SPEC-06 tiene los contratos de §3.7 |
+| 4 (tras los `T-ENG-NN`) | T-INT-41 → T-INT-42 · T-INT-43 → {T-INT-45, T-INT-46 → {T-INT-47, T-INT-48}} · T-INT-44 · T-INT-49 → T-INT-50 · T-INT-51 → T-INT-52 | T-INT-43 espera además el cambio de SPEC-02 de Q-434. Después de T-INT-52: verificación (paso 6) y validación manual de §14 |
 
 ---
 
 ## Detalle por tarea
 
 > Cada ficha cumple la DoR de `.agents/workflows/sdd-odd.md §6` (AC, archivos, plan de pruebas, dependencias, spec
-> *Approved*), salvo las ⛔: su DoR se completa cuando existan las tareas de SPEC-03 que nombran (Q-433). La DoD
+> *Approved*); las que dependen del motor completan su DoR cuando estén mergeados los `T-ENG-NN` que nombran. La DoD
 > general es la de `sdd-odd.md §6` más la de "Convenciones" de esta lista; cada ficha agrega solo lo propio.
 
 ### T-INT-01 — App `integrations` + `Integration` + migración 0001
@@ -568,34 +565,38 @@ suspendida, resultado de la prueba, cuenta ya conectada) → en cada tarea de UI
   (seguimiento de T-INT-18): se deja `update` en los dos estados, porque spec §10 solo restringe la actividad y
   design §6.1 no limita el `PATCH` a las activas.
 
-### T-INT-20 — Validación contra el esquema del adaptador ⛔ Q-433
-- **AC:** AC-INT-05 (dominio). RN-INT-07; design §7 (límites). **Zona roja:** sí. **Depende:** T-INT-01; **SPEC-03:**
-  `FieldSpec`/`FieldSchema` (RF-ENG-06).
+### T-INT-20 — Validación contra el esquema del adaptador
+- **AC:** AC-INT-05 (dominio). RN-INT-07; design §7 (límites). **Zona roja:** sí. **Depende:** T-INT-01, T-ENG-09
+  (`FieldSpec`/`FieldSchema`, RF-ENG-06).
 - **Archivos:** `domain/field_validation.py::validate_section(specs, values)`,
   `backend/tests/integrations/domain/test_field_validation.py`.
 - **Cambios:** requerido, tipo, `pattern` con `fullmatch` después del corte de largo, `max_length` (≤ 2048), `choices`,
   campo desconocido (`unknown_field`), ≤ 32 campos por sección, 16 KiB totales (`too_large`); mensajes fijos que nombran
-  el campo, nunca el valor.
+  el campo, nunca el valor. Tipo `decimal` (se lee como `Decimal`, nunca `float`, con a lo sumo `decimal_places`
+  decimales) y `min_value`/`max_value` en `integer` y `decimal` (design §3.6) (alineado al diseño de SPEC-03, 2026-12-04).
 - **Pruebas:** `test_AC_INT_05_missing_required_secret_names_field`, `test_AC_INT_05_bad_format_names_field`,
-  `test_RN_INT_07_messages_never_contain_value`, `test_RN_INT_07_limits` (parametrizado).
+  `test_RN_INT_07_messages_never_contain_value`, `test_RN_INT_07_limits` (parametrizado; incluye `decimal`,
+  `decimal_places` y `min_value`/`max_value`).
 
-### T-INT-21 — Catálogo de providers y *feature flags* por provider ⛔ Q-433
+### T-INT-21 — Catálogo de providers y *feature flags* por provider
 - **AC:** AC-INT-11 (catálogo), AC-INT-26, AC-INT-27. RN-INT-02; RF-INT-01; RNF-INT-07. **Zona roja:** sí.
-  **Depende:** T-INT-13, T-INT-20; **SPEC-03:** `ProviderRegistry`, `BaseAdapter.capabilities`/`.field_schema`,
-  `FakeAdapter`.
+  **Depende:** T-INT-13, T-INT-20, T-ENG-16 (registry cargado y flag `INTEGRATIONS_PROVIDER_FAKE`), T-ENG-17
+  (`FakeAdapter`); usa `capabilities`, `field_schema`, `display_name` y `environments` como atributos de clase.
 - **Archivos:** `selectors/catalog.py` (`list_enabled_providers`, `enabled_provider`), `api/providers.py`,
-  `api/serializers/catalog.py`, `api/urls.py`, `apps/common/feature_flags.py` (`INTEGRATIONS_PROVIDER_FAKE`, solo
-  dev/test), `apps/integrations/checks.py` (provider sin flag; `fake` en `prod`), `backend/tests/integrations/conftest.py`
-  (fixture que registra el `FakeAdapter` y su flag), `backend/tests/cross_tenant/cases/integrations.py`,
-  `backend/tests/integrations/api/test_catalog.py`, contrato.
+  `api/serializers/catalog.py`, `api/urls.py`, `apps/integrations/checks.py` (solo `fake` en `prod`),
+  `backend/tests/cross_tenant/cases/integrations.py`, `backend/tests/integrations/api/test_catalog.py`, contrato. El flag
+  `INTEGRATIONS_PROVIDER_FAKE` lo agrega T-ENG-16 y la falta del flag de un provider registrado la detecta el loader
+  del motor (AC-ENG-29); el Fake se registra en los tests con `backend/tests/fakes/engine.py::registry_override`
+  (T-ENG-14) (alineado al diseño de SPEC-03, 2026-12-04).
 - **Pruebas:** `test_AC_INT_27_catalog_lists_fake_with_declared_fields`, `test_AC_INT_26_flag_off_hides_provider`,
-  `test_AC_INT_11_operator_viewer_get_403_on_catalog`, `test_RNF_INT_07_check_fails_for_provider_without_flag`,
-  `test_RNF_INT_07_prod_check_rejects_fake`.
+  `test_AC_INT_11_operator_viewer_get_403_on_catalog`, `test_RNF_INT_07_prod_check_rejects_fake`. "Provider sin flag"
+  no se prueba acá: lo cubre `test_AC_ENG_29_adapter_without_flag_fails_start` (T-ENG-16) (alineado al diseño de SPEC-03, 2026-12-04).
 
-### T-INT-22 — Listado y detalle por rol ⛔ Q-433
+### T-INT-22 — Listado y detalle por rol
 - **AC:** AC-INT-06, AC-INT-10 (GET), AC-INT-12 (lecturas), AC-INT-17 (leer suspendida), AC-INT-30, AC-INT-41
   (detalle). RN-INT-04, RN-INT-20; RF-INT-03. **Zona roja:** sí (representación con credenciales).
-  **Depende:** T-INT-21; **SPEC-03:** capacidades del adaptador (para `capabilities[]` y `provider_available`).
+  **Depende:** T-INT-21, T-ENG-16 (`capabilities[]` y `provider_available` por `get_registry().get()`; un código no
+  registrado lanza `ProviderNotRegistered`, Q-422) (alineado al diseño de SPEC-03, 2026-12-04).
 - **Archivos:** `selectors/integrations.py` (listado con `?status`), `api/integrations.py`, `api/representation.py`
   (resumen o `management` según `integration.read_detail`, design §6.5), `api/serializers/integrations.py`,
   `apps/common/api/schema.py` (`ENUM_NAME_OVERRIDES`), `backend/tests/cross_tenant/cases/integrations.py`,
@@ -605,7 +606,7 @@ suspendida, resultado de la prueba, cuenta ya conectada) → en cada tarea de UI
   `test_AC_INT_10_get_other_org_404_and_list_excludes`, `test_AC_INT_12_superuser_without_membership_404`,
   `test_AC_INT_17_suspended_owner_reads_integrations`.
 
-### T-INT-23 — `GET /api/integrations/{id}/capabilities/` ⛔ Q-433
+### T-INT-23 — `GET /api/integrations/{id}/capabilities/`
 - **AC:** AC-INT-10 (capacidades), AC-INT-15, AC-INT-30 (capacidades). RN-INT-11; RF-INT-07. **Zona roja:** sí
   (contrato). **Depende:** T-INT-22.
 - **Archivos:** `api/integrations.py`, `selectors/catalog.py::capabilities_of`,
@@ -613,21 +614,25 @@ suspendida, resultado de la prueba, cuenta ya conectada) → en cada tarea de UI
 - **Pruebas:** `test_AC_INT_15_capabilities_equal_adapter_declaration`, `test_AC_INT_30_viewer_gets_capabilities_200`,
   `test_AC_INT_10_capabilities_other_org_404`.
 
-### T-INT-24 — Servicio de alta y escritura del juego (`writes.py`) ⛔ Q-433
+### T-INT-24 — Servicio de alta y escritura del juego (`writes.py`)
 - **AC:** AC-INT-01, AC-INT-03, AC-INT-04 (validación), AC-INT-05, AC-INT-28, AC-INT-29, AC-INT-31 (alta), AC-INT-38
   (alta). RN-INT-01…04, 07, 16, 19, 22; RF-INT-02. **Zona roja:** sí (credenciales, cuenta entre organizaciones).
-  **Depende:** T-INT-06, T-INT-09, T-INT-20, T-INT-21; **SPEC-03:** `test_connection()`/`ConnectionStatus`, errores con
-  `reason`, adaptador construido con un `IntegrationContext` candidato.
+  **Depende:** T-INT-06, T-INT-09, T-INT-20, T-INT-21, T-ENG-11 (`test_connection()`/`ConnectionStatus`, errores con
+  `reason`, adaptador construido con un `IntegrationContext` candidato), T-ENG-17 (Fake con conexión).
 - **Archivos:** `services/create_integration.py`, `services/writes.py` (~90: cifrar y escribir el juego, aplicar el
   resultado, traducir `IntegrityError` por `constraint_name`), `apps/integrations/errors.py`,
   `backend/tests/integrations/services/{test_create_integration,test_create_account_reservation}.py`.
 - **Cambios:** design §4.1 (prueba fuera de transacción; `atomic` + savepoint); logs `integrations.connection_test`.
+  Después de `validate_section` y antes de `test_connection`, llama a `validate_fields(section, values, *,
+  environment)` del adaptador (de clase, sin red); cada `FieldIssue` → `validation_error` con código `invalid` en ese
+  campo (design §3.6) (alineado al diseño de SPEC-03, 2026-12-04).
 - **Pruebas:** `test_AC_INT_01_create_connected_sets_created_by_and_event`, `test_AC_INT_03_unregistered_provider_rejected`,
   `test_AC_INT_04_missing_or_bad_environment_rejected`, `test_AC_INT_05_invalid_fields_never_call_test_connection`,
   `test_AC_INT_28_same_name_conflict_and_other_org_ok`, `test_AC_INT_29_account_taken_elsewhere_rejected_without_details`,
-  `test_AC_INT_31_create_outcomes` (parametrizado), `test_AC_INT_38_disconnect_frees_account_for_create`.
+  `test_AC_INT_31_create_outcomes` (parametrizado), `test_AC_INT_38_disconnect_frees_account_for_create`,
+  `test_AC_INT_05_field_issue_from_validate_fields_never_calls_test_connection`.
 
-### T-INT-25 — `POST /api/integrations/` ⛔ Q-433
+### T-INT-25 — `POST /api/integrations/`
 - **AC:** AC-INT-01 (API), AC-INT-02, AC-INT-11 (crear), AC-INT-17 (crear). RNF-INT-09. **Zona roja:** sí.
   **Depende:** T-INT-22, T-INT-24.
 - **Archivos:** `api/integrations.py`, `api/serializers/integrations.py` (`credentials` `write_only`),
@@ -637,20 +642,23 @@ suspendida, resultado de la prueba, cuenta ya conectada) → en cada tarea de UI
   `test_AC_INT_11_operator_viewer_cannot_create`, `test_AC_INT_17_suspended_rejects_create`,
   `test_AC_INT_29_conflict_body_is_constant`.
 
-### T-INT-26 — Resolución de credenciales (`resolve_integration_context`) ⛔ Q-433
+### T-INT-26 — Resolución de credenciales (`resolve_integration_context`)
 - **AC:** AC-INT-04 (contexto), AC-INT-16, AC-INT-17 (tarea de sistema), AC-INT-18 (sistema), AC-INT-44 (resolución).
-  RN-INT-05, RN-INT-15; RF-INT-08. **Zona roja:** sí. **Depende:** T-INT-24; **SPEC-03:** `IntegrationContext`,
-  `Credentials` con `repr` redactado (AC-ENG-05).
+  RN-INT-05, RN-INT-15; RF-INT-08. **Zona roja:** sí. **Depende:** T-INT-24, T-ENG-07 (`IntegrationContext`,
+  `Credentials` con `repr` redactado, AC-ENG-05).
 - **Archivos:** `services/resolve_context.py`, `selectors/credentials.py`, `backend/tests/integrations/services/test_resolve_context.py`.
-- **Cambios:** design §4.8; desconectada → `IntegrationWithoutCredentials`; `key_id` ausente → log
+- **Cambios:** design §4.8; `Credentials(values)` no es `Mapping`: se arma con los secretos descifrados **y** los
+  campos no secretos de `public_fields` (toda la sección `credentials`); el contexto lleva `account_id` de la
+  integración (alineado al diseño de SPEC-03, 2026-12-04); desconectada → `IntegrationWithoutCredentials`; `key_id` ausente → log
   `integrations.cipher_key_missing` (no pasa a `credenciales inválidas`); log `integrations.context_resolved`.
 - **Pruebas:** `test_AC_INT_04_context_carries_environment`, `test_AC_INT_16_other_org_context_raises_and_decrypts_nothing`,
   `test_AC_INT_17_system_task_resolves_for_suspended_org`, `test_AC_INT_18_system_task_resolves_inactive_integration`,
-  `test_AC_INT_44_resolves_with_old_and_new_key`, `test_RN_INT_05_copied_ciphertext_fails_aad`.
+  `test_AC_INT_44_resolves_with_old_and_new_key`, `test_RN_INT_05_copied_ciphertext_fails_aad`,
+  `test_AC_INT_04_context_carries_account_id_and_public_credential_fields`.
 
-### T-INT-27 — `provider_session` y `ProviderAuthError` en una operación real ⛔ Q-433
-- **AC:** AC-INT-32. RN-INT-21; RF-INT-13; Q-409. **Zona roja:** sí. **Depende:** T-INT-26; **SPEC-03:**
-  `ProviderAuthError`, `BaseAdapter(context)`, operaciones reales del `FakeAdapter` (p. ej. `get_charge`).
+### T-INT-27 — `provider_session` y `ProviderAuthError` en una operación real
+- **AC:** AC-INT-32. RN-INT-21; RF-INT-13; Q-409. **Zona roja:** sí. **Depende:** T-INT-26, T-ENG-11
+  (`ProviderAuthError`, `BaseAdapter(context)`), T-ENG-19 (operaciones reales del `FakeAdapter`, p. ej. `get_charge`).
 - **Archivos:** `services/provider_gateway.py::provider_session` (sin `new_charge` todavía), `services/auth_failure.py::
   report_provider_auth_error`, `backend/tests/integrations/services/test_provider_session.py`.
 - **Cambios:** design §4.7 pasos 1, 2, 4, 5, 6 (el 3 es T-INT-36); `TransactionManagementError` dentro de una
@@ -658,10 +666,10 @@ suspendida, resultado de la prueba, cuenta ya conectada) → en cada tarea de UI
 - **Pruebas:** `test_AC_INT_32_auth_error_marks_invalid_once_without_retry`, `test_AC_INT_32_success_does_not_change_status`,
   `test_RN_INT_21_stale_version_does_not_overwrite`, `test_RN_INT_05_session_inside_atomic_raises`.
 
-### T-INT-28 — Servicio de prueba de conexión a pedido ⛔ Q-433
+### T-INT-28 — Servicio de prueba de conexión a pedido
 - **AC:** AC-INT-13, AC-INT-14, AC-INT-36, AC-INT-45 (prueba). RN-INT-10, RN-INT-21; RF-INT-05; Q-419 a). **Zona roja:**
-  sí. **Depende:** T-INT-09, T-INT-26; **SPEC-03:** `test_connection`, `FakeAdapter` que registra operaciones y simula
-  timeout.
+  sí. **Depende:** T-INT-09, T-INT-26, T-ENG-17 (`test_connection`, `world.operations` del `FakeAdapter` y guion
+  `UNREACHABLE(timeout)`).
 - **Archivos:** `services/test_connection.py`, `backend/tests/integrations/services/{test_manual_connection_test,
   test_manual_test_accounts}.py`.
 - **Cambios:** design §4.4: versión del juego probada, resultado viejo descartado (`409 conflict`), estado escrito antes
@@ -671,7 +679,7 @@ suspendida, resultado de la prueba, cuenta ya conectada) → en cada tarea de UI
   `test_AC_INT_36_account_already_connected_persists_error`, `test_AC_INT_45_other_account_keeps_unconfirmed`,
   `test_AC_INT_45_same_account_confirms`, `test_RN_INT_10_stale_result_discarded`.
 
-### T-INT-29 — `POST …/test-connection/` y throttle ⛔ Q-433
+### T-INT-29 — `POST …/test-connection/` y throttle
 - **AC:** AC-INT-10 (probar), AC-INT-11 (probar), AC-INT-13 (API), AC-INT-14 (timeout), AC-INT-17 (probar; Q-417 a)).
   RNF-INT-08. **Zona roja:** sí. **Depende:** T-INT-22, T-INT-28.
 - **Archivos:** `api/integration_actions.py`, `api/throttling.py::ConnectionTestThrottle`, `config/settings/base.py`
@@ -679,20 +687,22 @@ suspendida, resultado de la prueba, cuenta ya conectada) → en cada tarea de UI
   `backend/tests/cross_tenant/cases/integrations.py`, `backend/tests/integrations/api/test_connection_test_api.py`, contrato.
 - **Cambios:** design §6.3; verificar que el timeout del worker de gunicorn supera el presupuesto (si no, se reporta;
   su configuración vive fuera de `apps/` y es zona roja).
-- **Pruebas:** `test_AC_INT_13_response_has_normalized_reason_only`, `test_AC_INT_14_hanging_fake_answers_within_timeout`,
+- **Pruebas:** `test_AC_INT_13_response_has_normalized_reason_only`, `test_AC_INT_14_hanging_fake_answers_within_timeout`
+  (con el guion `UNREACHABLE(timeout)` del Fake o un stub propio, no un Fake que cuelga de verdad) (alineado al diseño de SPEC-03, 2026-12-04),
   `test_AC_INT_10_test_other_org_404`, `test_AC_INT_11_operator_cannot_test`, `test_AC_INT_17_suspended_rejects_test`,
   `test_RNF_INT_08_throttle_returns_429_with_retry_after`.
 
-### T-INT-30 — `PATCH /api/integrations/{id}/` (datos no secretos) ⛔ Q-433
+### T-INT-30 — `PATCH /api/integrations/{id}/` (datos no secretos)
 - **AC:** AC-INT-10 (PATCH), AC-INT-11 (editar), AC-INT-17 (editar), AC-INT-31 (editar sin prueba). RN-INT-03 (Q-414 a)),
-  RN-INT-07. **Zona roja:** sí. **Depende:** T-INT-20, T-INT-22; **SPEC-03:** `field_schema.configuration`.
+  RN-INT-07. **Zona roja:** sí. **Depende:** T-INT-20, T-INT-22 (el `field_schema.configuration` llega por
+  T-ENG-09 y T-ENG-16 a través de ellas).
 - **Archivos:** `services/update_integration.py`, `api/integrations.py`, `backend/tests/integrations/api/test_update_integration.py`, contrato.
 - **Cambios:** `{name?, configuration?}`; `environment` → `read_only`; `integration.updated` con `changed_fields` (nombres,
   nunca valores); nombre ocupado → `409 conflict`.
 - **Pruebas:** `test_AC_INT_31_edit_configuration_never_calls_test_connection`, `test_AC_INT_10_patch_other_org_404`,
   `test_AC_INT_11_operator_cannot_patch`, `test_AC_INT_17_suspended_rejects_patch`, `test_Q_414_environment_is_read_only`.
 
-### T-INT-31 — Servicio de reemplazo de credenciales ⛔ Q-433
+### T-INT-31 — Servicio de reemplazo de credenciales
 - **AC:** AC-INT-09, AC-INT-31 (reemplazo), AC-INT-37, AC-INT-44 (reemplazo con la clave nueva), AC-INT-45 (reemplazo).
   RN-INT-06, RN-INT-19, RN-INT-22. **Zona roja:** sí. **Depende:** T-INT-24, T-INT-26.
 - **Archivos:** `services/replace_credentials.py` (~200), `services/writes.py`,
@@ -703,7 +713,7 @@ suspendida, resultado de la prueba, cuenta ya conectada) → en cada tarea de UI
   `test_AC_INT_44_new_replace_sealed_with_active_key`, `test_AC_INT_45_unreachable_replace_marks_unconfirmed`,
   `test_RN_INT_06_two_admins_second_gets_conflict`.
 
-### T-INT-32 — `PUT /api/integrations/{id}/credentials/` ⛔ Q-433
+### T-INT-32 — `PUT /api/integrations/{id}/credentials/`
 - **AC:** AC-INT-10 (reemplazar), AC-INT-11 (reemplazar), AC-INT-17 (reemplazar). **Zona roja:** sí.
   **Depende:** T-INT-22, T-INT-31.
 - **Archivos:** `api/integration_actions.py`, `api/urls.py`, `apps/common/api/problems.py` (si falta algún código),
@@ -711,7 +721,7 @@ suspendida, resultado de la prueba, cuenta ya conectada) → en cada tarea de UI
 - **Pruebas:** `test_AC_INT_10_replace_other_org_404`, `test_AC_INT_11_operator_cannot_replace`,
   `test_AC_INT_17_suspended_rejects_replace`, `test_RN_INT_22_replace_disconnected_is_invalid_transition`.
 
-### T-INT-33 — API del ciclo de vida (desactivar, reactivar, desconectar; sin `DELETE`) ⛔ Q-433
+### T-INT-33 — API del ciclo de vida (desactivar, reactivar, desconectar; sin `DELETE`)
 - **AC:** AC-INT-10, AC-INT-11, AC-INT-17 (ciclo de vida), AC-INT-25 (API), AC-INT-33 (API, sin borrado físico).
   RF-INT-06. **Zona roja:** sí. **Depende:** T-INT-11, T-INT-22.
 - **Archivos:** `api/integration_actions.py`, `api/urls.py`, `apps/common/api/problems.py` (`pending_charges`),
@@ -721,7 +731,7 @@ suspendida, resultado de la prueba, cuenta ya conectada) → en cada tarea de UI
   `test_AC_INT_33_disconnect_with_pending_returns_409`, `test_AC_INT_10_lifecycle_other_org_404`,
   `test_AC_INT_11_operator_cannot_change_lifecycle`, `test_AC_INT_17_suspended_rejects_lifecycle`.
 
-### T-INT-34 — Reactivar una desconectada con un juego nuevo ⛔ Q-433
+### T-INT-34 — Reactivar una desconectada con un juego nuevo
 - **AC:** AC-INT-28 (reactivar con el nombre ocupado), AC-INT-33 (reactivar), AC-INT-42, AC-INT-45 (reactivación).
   RN-INT-19, RN-INT-22, RN-INT-24; Q-427, Q-430 a). **Zona roja:** sí. **Depende:** T-INT-31, T-INT-33.
 - **Archivos:** `services/integration_lifecycle.py::reactivate` (rama desconectada; reutiliza `writes.py`),
@@ -731,10 +741,10 @@ suspendida, resultado de la prueba, cuenta ya conectada) → en cada tarea de UI
   `test_AC_INT_42_free_account_reserved_again`, `test_AC_INT_45_unreachable_reactivation_marks_unconfirmed`,
   `test_AC_INT_28_reactivate_disconnected_with_taken_name`.
 
-### T-INT-35 — "Integración utilizable" y lock del cobro nuevo ⛔ Q-433
+### T-INT-35 — "Integración utilizable" y lock del cobro nuevo
 - **AC:** AC-INT-18 (integración), AC-INT-36 (selector), AC-INT-45 (selector y lock). RN-INT-26; RF-INT-11; Q-422 a).
-  **Zona roja:** sí (SQL crudo, aislamiento). **Depende:** T-INT-21, T-INT-31; **SPEC-03:** `Capability`, registry
-  (provider disponible).
+  **Zona roja:** sí (SQL crudo, aislamiento). **Depende:** T-INT-21, T-INT-31, T-ENG-16 (`Capability`; provider
+  disponible por `get_registry().get()`, que lanza `ProviderNotRegistered` si no está registrado) (alineado al diseño de SPEC-03, 2026-12-04).
 - **Archivos:** `selectors/usability.py::get_usable_integration` (+ `IntegrationNotUsable`), `selectors/locks.py::
   lock_integration_for_new_charge -> NewChargeLock`, `tests/architecture/allowlists.py` (`TENANT_QUERY_ALLOWLIST`,
   `count=1`), `backend/tests/integrations/services/{test_integration_usability,test_new_charge_lock}.py`.
@@ -742,7 +752,7 @@ suspendida, resultado de la prueba, cuenta ya conectada) → en cada tarea de UI
   `test_AC_INT_45_unconfirmed_not_usable_and_lock_rejects`, `test_RN_INT_24_disconnect_vs_new_charge_lock` (hilos),
   `test_Q_422_provider_flag_off_not_usable`, `test_RN_INT_26_other_org_not_found`.
 
-### T-INT-36 — `provider_session` con `NewChargeLock` ⛔ Q-433
+### T-INT-36 — `provider_session` con `NewChargeLock`
 - **AC:** AC-INT-45 (concurrencia). RN-INT-15, RN-INT-26. **Zona roja:** sí. **Depende:** T-INT-27, T-INT-35.
 - **Archivos:** `services/provider_gateway.py` (paso 3 de design §4.7; `NEW_CHARGE_OPERATIONS`),
   `backend/tests/integrations/services/test_session_new_charge.py`.
@@ -750,52 +760,63 @@ suspendida, resultado de la prueba, cuenta ya conectada) → en cada tarea de UI
   `test_AC_INT_45_existing_charge_operation_still_uses_current_set`, `test_RN_INT_26_create_charge_without_lock_is_type_error`,
   `test_RN_INT_26_version_changed_reason_credentials_changed`.
 
-### T-INT-37 — Servicio de alta de vínculo (crear, importar, manual, sin referencia) ⛔ Q-433
+### T-INT-37 — Servicio de alta de vínculo (crear, importar, manual, sin referencia)
 - **AC:** AC-INT-34 (alta), AC-INT-39, AC-INT-43 (alta duplicada), AC-INT-46 (vínculo). RN-INT-23; Q-424, Q-428,
-  Q-431 b), Q-432 a). **Zona roja:** sí. **Depende:** T-INT-17, T-INT-20, T-INT-27; **SPEC-03:** `POS_MANAGEMENT`,
-  `field_schema.branch_link`, `ensure_store(EnsureStore)`, `list_stores()`, `CapabilityNotSupported`.
+  Q-431 b), Q-432 a). **Zona roja:** sí. **Depende:** T-INT-17, T-INT-20, T-INT-27, T-ENG-21 (`POS_MANAGEMENT`,
+  `field_schema.branch_link`, `ensure_store(EnsureStore)`, `list_stores()`, `CapabilityNotSupported`).
 - **Archivos:** `services/branch_links.py::create_branch_link` (total del archivo ~220), `apps/integrations/errors.py`,
+  `domain/errors.py` (separa `ConnectionTestFailedReason` en dos enums: uno para la prueba de conexión y otro para el
+  rechazo de una operación de vínculo, Caja o lista, que suma `too_many_resources` y `pos_store_mismatch`) (alineado al diseño de SPEC-03, 2026-12-04),
   `backend/tests/integrations/services/{test_create_branch_link,test_create_branch_link_activity}.py`.
 - **Cambios:** design §4.6: chequeo de actividad, llamada al proveedor fuera de transacción, re-chequeo bajo lock en el
-  orden fijo, savepoint.
+  orden fijo, savepoint. `list_stores()` devuelve `tuple`; si pasa el tope del adaptador,
+  `ProviderValidationError(too_many_resources)`; `ProviderUnknown(existence_ambiguous)` de `ensure_store` → `503`
+  (nada local) (alineado al diseño de SPEC-03, 2026-12-04).
 - **Pruebas:** `test_AC_INT_34_create_link_with_valid_data_and_event`, `test_AC_INT_34_missing_required_data_names_field`,
   `test_AC_INT_39_create_mode_calls_ensure_store`, `test_AC_INT_39_import_mode_uses_list_stores`,
   `test_AC_INT_39_import_ref_not_listed_rejected`, `test_AC_INT_39_without_pos_management_manual_or_none_no_calls`,
   `test_AC_INT_43_second_link_conflict`, `test_AC_INT_46_inactive_integration_or_branch_rejected_without_calls`,
   `test_AC_INT_46_deactivation_between_call_and_insert_rejected`.
 
-### T-INT-38 — `POST /api/branch-links/` y `GET …/provider-stores/` ⛔ Q-433
+### T-INT-38 — `POST /api/branch-links/` y `GET …/provider-stores/`
 - **AC:** AC-INT-10 (Stores), AC-INT-11 (Stores), AC-INT-17 (crear vínculo), AC-INT-21 (crear vínculo), AC-INT-34 (de
   otra organización). **Zona roja:** sí. **Depende:** T-INT-22, T-INT-37.
 - **Archivos:** `api/branch_links.py`, `api/integration_actions.py` (`provider-stores`), `services/provider_lookup.py`,
   `apps/common/api/problems.py` (`resource_inactive`, `capability_not_supported`, `provider_rejected`,
-  `provider_unavailable`, `integration_without_credentials`), `backend/tests/cross_tenant/cases/{branch_links,
+  `provider_unavailable`, `integration_without_credentials`; el `reason` de `provider_rejected` suma
+  `too_many_resources` y `pos_store_mismatch`, y el `503 provider_unavailable` cubre además `existence_ambiguous`,
+  `connection_failed`, `response_unreadable` e `invalid_provider_response` sin exponerlos, design §6.2
+  (alineado al diseño de SPEC-03, 2026-12-04)), `backend/tests/cross_tenant/cases/{branch_links,
   integrations}.py`, `backend/tests/integrations/api/test_branch_links_create_api.py`, contrato.
 - **Pruebas:** `test_AC_INT_34_branch_or_integration_of_other_org_404`, `test_AC_INT_21_operator_cannot_create_link`,
   `test_AC_INT_17_suspended_rejects_create_link`, `test_AC_INT_11_operator_cannot_list_stores`,
   `test_AC_INT_10_stores_of_other_org_404`, `test_RN_INT_23_stores_without_pos_management_409`.
 
-### T-INT-39 — Servicio de alta de Caja (crear, importar, manual) ⛔ Q-433
+### T-INT-39 — Servicio de alta de Caja (crear, importar, manual)
 - **AC:** AC-INT-19, AC-INT-35, AC-INT-40 (sin Caja nueva sobre un vínculo inactivo), AC-INT-46 (Caja). RN-INT-12;
-  Q-411, Q-424, Q-431 b). **Zona roja:** sí. **Depende:** T-INT-19, T-INT-37; **SPEC-03:** `ensure_pos(EnsurePos)`,
-  `list_pos()`.
+  Q-411, Q-424, Q-431 b). **Zona roja:** sí. **Depende:** T-INT-19, T-INT-37, T-ENG-21 (`ensure_pos(EnsurePos)`,
+  `list_pos(store_ref)`).
 - **Archivos:** `services/cash_registers.py::create_cash_register` (total del archivo ~230),
   `backend/tests/integrations/services/test_create_cash_register.py`.
+- **Cambios:** modo importar con `list_pos(store_ref=<store_ref del vínculo>)` (devuelve `tuple`; no filtra en 04);
+  `ensure_pos` con un POS existente de otro Store → `ProviderValidationError(pos_store_mismatch)`, que va al enum de
+  rechazo de operación que separa T-INT-37 (alineado al diseño de SPEC-03, 2026-12-04).
 - **Pruebas:** `test_AC_INT_19_create_with_active_link`, `test_AC_INT_19_without_or_inactive_link_rejected`,
   `test_AC_INT_35_create_mode_calls_ensure_pos`, `test_AC_INT_35_import_mode_uses_list_pos`,
   `test_AC_INT_35_manual_without_pos_management_no_calls`, `test_AC_INT_35_create_or_import_without_capability_409`,
   `test_AC_INT_40_no_new_cash_register_on_inactive_link`, `test_AC_INT_46_cash_register_on_inactive_integration_or_branch_rejected`.
 
-### T-INT-40 — `POST /api/cash-registers/` y `GET /api/branch-links/{id}/provider-pos/` ⛔ Q-433
+### T-INT-40 — `POST /api/cash-registers/` y `GET /api/branch-links/{id}/provider-pos/`
 - **AC:** AC-INT-11 (POS), AC-INT-17 (crear Caja), AC-INT-19 (de otra organización), AC-INT-21 (crear Caja). **Zona
   roja:** sí. **Depende:** T-INT-38, T-INT-39.
 - **Archivos:** `api/cash_registers.py`, `api/branch_links.py` (`provider-pos`), `services/provider_lookup.py`,
-  `apps/common/api/problems.py` (`branch_link_required`), `backend/tests/cross_tenant/cases/{cash_registers,
+  `apps/common/api/problems.py` (`branch_link_required`; `provider_rejected` con `too_many_resources` y
+  `pos_store_mismatch`, y `503` ampliado como en T-INT-38 (alineado al diseño de SPEC-03, 2026-12-04)), `backend/tests/cross_tenant/cases/{cash_registers,
   branch_links}.py`, `backend/tests/integrations/api/test_cash_registers_create_api.py`, contrato.
 - **Pruebas:** `test_AC_INT_19_branch_or_integration_of_other_org_404`, `test_AC_INT_21_operator_cannot_create_cash_register`,
   `test_AC_INT_17_suspended_rejects_create_cash_register`, `test_AC_INT_11_operator_cannot_list_pos`.
 
-### T-INT-41 — Suite de secretos (RNF-INT-01) ⛔ Q-433
+### T-INT-41 — Suite de secretos (RNF-INT-01)
 - **AC:** AC-INT-07, AC-INT-08 (otros caminos). RN-INT-04; RNF-INT-01. **Zona roja:** sí. **Depende:** T-INT-25,
   T-INT-29, T-INT-32, T-INT-33.
 - **Archivos:** `backend/tests/integrations/security/{test_no_secret_leaks,test_no_secret_in_repr}.py`.
@@ -804,7 +825,7 @@ suspendida, resultado de la prueba, cuenta ya conectada) → en cada tarea de UI
   modelos, DTOs y excepciones; la fila de la BD no tiene el valor en claro.
 - **Pruebas:** `test_AC_INT_07_secret_never_leaks` (parametrizado por camino), `test_AC_INT_08_no_plaintext_after_replace`.
 
-### T-INT-42 — Completitud: cross-tenant, suspendida, auditoría y rutas ⛔ Q-433
+### T-INT-42 — Completitud: cross-tenant, suspendida, auditoría y rutas
 - **AC:** AC-INT-10, AC-INT-12, AC-INT-17, AC-INT-20, AC-INT-22, AC-INT-23, AC-INT-24. RNF-INT-03, RNF-INT-05.
   **Zona roja:** sí. **Depende:** T-INT-23, T-INT-30, T-INT-34, T-INT-36, T-INT-40, T-INT-41.
 - **Archivos:** `backend/tests/cross_tenant/cases/{integrations,branch_links,cash_registers}.py` (huecos),
@@ -813,7 +834,7 @@ suspendida, resultado de la prueba, cuenta ya conectada) → en cada tarea de UI
   `test_AC_INT_17_every_write_rejected_when_suspended`, `test_AC_INT_12_every_route_404_without_membership`,
   `test_AC_INT_22_no_oauth_routes` (vuelve a correr sobre todas las rutas).
 
-### T-INT-43 — Frontend: lista de integraciones y entrada de Configuración ⛔ Q-433 · Q-434
+### T-INT-43 — Frontend: lista de integraciones y entrada de Configuración ⛔ Q-434
 - **AC:** — (RF-INT-03, spec §14). **Zona roja:** no. **Depende:** T-INT-22 y el cambio de SPEC-02 que pide **Q-434
   a)** (decidida por el dueño el 2026-11-27): el detalle de la organización activa suma `integration_provider.list` a
   `allowed_actions`. Ese cambio no tiene tarea todavía: es de SPEC-02 (contrato compatible, con entrada en el Historial
@@ -829,14 +850,15 @@ suspendida, resultado de la prueba, cuenta ya conectada) → en cada tarea de UI
 - **Pruebas:** `IntegrationsScreen.test.tsx` (vacío, error, lista, sin permiso), `settings-sections.test.ts` (sección
   oculta sin `integration_provider.list`, Q-434 a)).
 
-### T-INT-44 — Frontend: `SchemaFields` y `schema-to-zod` ⛔ Q-433
+### T-INT-44 — Frontend: `SchemaFields` y `schema-to-zod`
 - **AC:** — (RF-INT-01, RN-INT-07). **Zona roja:** sí (campos secretos). **Depende:** T-INT-21.
 - **Archivos:** `frontend/src/modules/integrations/lib/schema-to-zod.ts`, `frontend/src/modules/integrations/components/SchemaFields.tsx`, tests.
-- **Cambios:** `FieldSpec[]` → zod (requerido, `pattern`, `max_length`, `choices`); campos `secret` con
+- **Cambios:** `FieldSpec[]` → zod (requerido, `pattern`, `max_length`, `choices`; tipo `decimal` como string con
+  `decimal_places` y `min`/`max` para `integer` y `decimal` (alineado al diseño de SPEC-03, 2026-12-04)); campos `secret` con
   `type="password"`, `autoComplete="new-password"`, sin valor inicial.
 - **Pruebas:** `schema-to-zod.test.ts`, `SchemaFields.test.tsx` (secreto sin valor inicial; error que nombra el campo).
 
-### T-INT-45 — Frontend: alta de integración ⛔ Q-433
+### T-INT-45 — Frontend: alta de integración
 - **AC:** — (RF-INT-02, spec §14 "Alta"). **Zona roja:** sí (credenciales en el navegador). **Depende:** T-INT-25,
   T-INT-43, T-INT-44.
 - **Archivos:** `frontend/src/modules/integrations/components/CreateIntegrationDialog.tsx`,
@@ -846,30 +868,32 @@ suspendida, resultado de la prueba, cuenta ya conectada) → en cada tarea de UI
   formulario al cerrar.
 - **Pruebas:** `CreateIntegrationDialog.test.tsx` (cada resultado; el secreto no queda en el `MutationCache`).
 
-### T-INT-46 — Frontend: detalle y "Probar conexión" ⛔ Q-433
+### T-INT-46 — Frontend: detalle y "Probar conexión"
 - **AC:** — (RF-INT-03, RF-INT-05). **Zona roja:** sí (muestra `account_id`, configuración y los secretos como
   "Configurado"). **Depende:** T-INT-29, T-INT-43.
 - **Archivos:** `frontend/src/app/(dashboard)/configuracion/integraciones/[id]/page.tsx`,
   `frontend/src/modules/integrations/components/{IntegrationDetailScreen,ConnectionTestButton}.tsx`,
   `frontend/src/modules/integrations/lib/connection-messages.ts`, `frontend/src/modules/integrations/hooks/useIntegration.ts`, tests.
 - **Cambios:** datos no secretos y `account_id` completos; secretos como "Configurado · actualizado el …"; resultado en
-  `Alert`; `429` con el aviso de esperar.
+  `Alert`; `429` con el aviso de esperar. `connection-messages.ts` cubre además `connection_failed`,
+  `response_unreadable`, `invalid_provider_response`, `too_many_resources` y `pos_store_mismatch` (03 `design.md
+  §11.4`; también los usan los diálogos de vínculo y Caja) (alineado al diseño de SPEC-03, 2026-12-04).
 - **Pruebas:** `IntegrationDetailScreen.test.tsx` (nunca un valor secreto), `connection-messages.test.ts` (todo `reason`
   de design §6.2 tiene texto).
 
-### T-INT-47 — Frontend: identificador de webhooks (Copiar, Regenerar) ⛔ Q-433
+### T-INT-47 — Frontend: identificador de webhooks (Copiar, Regenerar)
 - **AC:** — (RF-INT-14). **Zona roja:** sí (identificador de ruteo, Q-415). **Depende:** T-INT-13, T-INT-46.
 - **Archivos:** `frontend/src/modules/integrations/components/WebhookKeyPanel.tsx`, test.
 - **Pruebas:** `WebhookKeyPanel.test.tsx` (confirmación que avisa pegar la URL nueva; el valor no va a logs ni a la URL).
 
-### T-INT-48 — Frontend: reemplazar credenciales y ciclo de vida ⛔ Q-433
+### T-INT-48 — Frontend: reemplazar credenciales y ciclo de vida
 - **AC:** — (RF-INT-04, RF-INT-06). **Zona roja:** sí (credenciales). **Depende:** T-INT-32, T-INT-34, T-INT-44, T-INT-46.
 - **Archivos:** `frontend/src/modules/integrations/components/{CredentialsDialog,IntegrationLifecycleDialogs}.tsx`, tests.
 - **Cambios:** reemplazar o reactivar una desconectada con el mismo formulario; "Desconectar" deshabilitado con el
   motivo si `management.disconnect_blocked_reason`; acciones según `allowed_actions`.
 - **Pruebas:** `CredentialsDialog.test.tsx` (sin precarga, `reset()`), `IntegrationLifecycleDialogs.test.tsx`.
 
-### T-INT-49 — Frontend: detalle de sucursal con sus vínculos ⛔ Q-433
+### T-INT-49 — Frontend: detalle de sucursal con sus vínculos
 - **AC:** — (RF-INT-10, spec §14 "Sucursales y cajas"). **Zona roja:** no. **Depende:** T-INT-17, T-INT-38, T-INT-44;
   prerrequisito de documentos (Q-220 alineada en 02 y `context/07`).
 - **Archivos:** `frontend/src/app/(dashboard)/configuracion/sucursales/[id]/page.tsx`,
@@ -880,7 +904,7 @@ suspendida, resultado de la prueba, cuenta ya conectada) → en cada tarea de UI
 - **Pruebas:** `BranchLinkDialog.test.tsx` (modos según capacidades; `SchemaFields` de `branch_link`),
   `BranchLinksPanel.test.tsx` (lectura para operator/viewer).
 
-### T-INT-50 — Frontend: Cajas de la sucursal ⛔ Q-433
+### T-INT-50 — Frontend: Cajas de la sucursal
 - **AC:** — (RF-INT-09, spec §14 "Sucursales y cajas"). **Zona roja:** no. **Depende:** T-INT-19, T-INT-40, T-INT-49.
 - **Archivos:** `frontend/src/modules/integrations/components/{CashRegistersTable,CashRegisterDialog}.tsx`,
   `frontend/src/modules/integrations/hooks/useCashRegisters.ts`, tests.
@@ -888,14 +912,14 @@ suspendida, resultado de la prueba, cuenta ya conectada) → en cada tarea de UI
   mano"; `is_usable` del backend; el texto de `409 conflict` en `provider_ref` explica el caso del renombre.
 - **Pruebas:** `CashRegisterDialog.test.tsx`, `CashRegistersTable.test.tsx`.
 
-### T-INT-51 — Frontend: tarjetas de integraciones en Inicio ⛔ Q-433
+### T-INT-51 — Frontend: tarjetas de integraciones en Inicio
 - **AC:** — (RF-INT-03, spec §14 "Inicio"). **Zona roja:** no. **Depende:** T-INT-22.
 - **Archivos:** `frontend/src/modules/integrations/components/IntegrationStatusCards.tsx`,
   `frontend/src/app/(dashboard)/inicio/page.tsx`, test.
 - **Cambios:** resumen de RN-INT-20 (estado de conexión + capacidades) para todos los roles; "último evento" lo suma SPEC-07.
 - **Pruebas:** `IntegrationStatusCards.test.tsx`.
 
-### T-INT-52 — Humo E2E por HTTP con `FakeAdapter` ⛔ Q-433
+### T-INT-52 — Humo E2E por HTTP con `FakeAdapter`
 - **AC:** AC-INT-01 (humo), AC-INT-33 (humo), AC-INT-35 (humo). **Zona roja:** sí (`scripts/**`). **Depende:** T-INT-34,
   T-INT-40, T-INT-42.
 - **Archivos:** `scripts/e2e_integrations.py`, `scripts/tests/test_e2e_integrations.py`.
@@ -1035,37 +1059,37 @@ por worklog (Carril O). Las líneas son las del momento de la revisión.
 | T-INT-17 | #193 | 5f195e1 | ✅ |
 | T-INT-18 | #194 | b949442 | ✅ |
 | T-INT-19 | #195 | 6503abc | ✅ |
-| T-INT-20 | — | — | ⛔ |
-| T-INT-21 | — | — | ⛔ |
-| T-INT-22 | — | — | ⛔ |
-| T-INT-23 | — | — | ⛔ |
-| T-INT-24 | — | — | ⛔ |
-| T-INT-25 | — | — | ⛔ |
-| T-INT-26 | — | — | ⛔ |
-| T-INT-27 | — | — | ⛔ |
-| T-INT-28 | — | — | ⛔ |
-| T-INT-29 | — | — | ⛔ |
-| T-INT-30 | — | — | ⛔ |
-| T-INT-31 | — | — | ⛔ |
-| T-INT-32 | — | — | ⛔ |
-| T-INT-33 | — | — | ⛔ |
-| T-INT-34 | — | — | ⛔ |
-| T-INT-35 | — | — | ⛔ |
-| T-INT-36 | — | — | ⛔ |
-| T-INT-37 | — | — | ⛔ |
-| T-INT-38 | — | — | ⛔ |
-| T-INT-39 | — | — | ⛔ |
-| T-INT-40 | — | — | ⛔ |
-| T-INT-41 | — | — | ⛔ |
-| T-INT-42 | — | — | ⛔ |
+| T-INT-20 | — | — | ☐ |
+| T-INT-21 | — | — | ☐ |
+| T-INT-22 | — | — | ☐ |
+| T-INT-23 | — | — | ☐ |
+| T-INT-24 | — | — | ☐ |
+| T-INT-25 | — | — | ☐ |
+| T-INT-26 | — | — | ☐ |
+| T-INT-27 | — | — | ☐ |
+| T-INT-28 | — | — | ☐ |
+| T-INT-29 | — | — | ☐ |
+| T-INT-30 | — | — | ☐ |
+| T-INT-31 | — | — | ☐ |
+| T-INT-32 | — | — | ☐ |
+| T-INT-33 | — | — | ☐ |
+| T-INT-34 | — | — | ☐ |
+| T-INT-35 | — | — | ☐ |
+| T-INT-36 | — | — | ☐ |
+| T-INT-37 | — | — | ☐ |
+| T-INT-38 | — | — | ☐ |
+| T-INT-39 | — | — | ☐ |
+| T-INT-40 | — | — | ☐ |
+| T-INT-41 | — | — | ☐ |
+| T-INT-42 | — | — | ☐ |
 | T-INT-43 | — | — | ⛔ |
-| T-INT-44 | — | — | ⛔ |
-| T-INT-45 | — | — | ⛔ |
-| T-INT-46 | — | — | ⛔ |
-| T-INT-47 | — | — | ⛔ |
-| T-INT-48 | — | — | ⛔ |
-| T-INT-49 | — | — | ⛔ |
-| T-INT-50 | — | — | ⛔ |
-| T-INT-51 | — | — | ⛔ |
-| T-INT-52 | — | — | ⛔ |
+| T-INT-44 | — | — | ☐ |
+| T-INT-45 | — | — | ☐ |
+| T-INT-46 | — | — | ☐ |
+| T-INT-47 | — | — | ☐ |
+| T-INT-48 | — | — | ☐ |
+| T-INT-49 | — | — | ☐ |
+| T-INT-50 | — | — | ☐ |
+| T-INT-51 | — | — | ☐ |
+| T-INT-52 | — | — | ☐ |
 <!-- check_spec_state:end -->
