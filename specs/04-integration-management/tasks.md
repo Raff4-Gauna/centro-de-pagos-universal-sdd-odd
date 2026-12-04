@@ -111,7 +111,7 @@ Donde el diseño y el código de `main`, o el orden real, difieren, manda esta t
 | T-INT-16 | Vínculos: listar y ver | AC-INT-20 (vínculos), AC-INT-21 (leer vínculos), AC-INT-34 (listado) | Selector/API | `selectors/branch_links.py`, `api/{branch_links,serializers/branch_links}.py`, `tests/cross_tenant/cases/branch_links.py` | T-INT-03, T-INT-07, T-INT-13 | backend-dev | M | Sí | ✅ | #192 · 6e10a08 |
 | T-INT-17 | Vínculos: desactivar y reactivar | AC-INT-17 (vínculo), AC-INT-20 (escrituras), AC-INT-21 (desactivar), AC-INT-34 (desactivar), AC-INT-43 (reactivar), AC-INT-46 (reactivar vínculo) | Servicio/API | `services/branch_links.py`, `api/branch_links.py`, `api/urls.py` | T-INT-08, T-INT-16 | backend-dev | M | Sí | ✅ | #193 · 5f195e1 |
 | T-INT-18 | Cajas: listar, ver y "Caja utilizable" | AC-INT-17 (leer Cajas), AC-INT-18 (Caja), AC-INT-20 (Cajas), AC-INT-21 (leer Cajas), AC-INT-40 (selector) | Selector/API | `selectors/{cash_registers,usability}.py`, `api/{cash_registers,serializers/cash_registers}.py`, `tests/cross_tenant/cases/cash_registers.py` | T-INT-04, T-INT-16 | backend-dev | L | Sí | ✅ | #194 · b949442 |
-| T-INT-19 | Cajas: editar, desactivar y reactivar | AC-INT-17 (Cajas), AC-INT-20 (escrituras), AC-INT-21 (escrituras), AC-INT-46 (reactivar Caja) | Servicio/API | `services/cash_registers.py`, `api/cash_registers.py`, `api/urls.py` | T-INT-08, T-INT-18 | backend-dev | L | Sí | 🟡 | rama task/T-INT-19-cash-registers-lifecycle |
+| T-INT-19 | Cajas: editar, desactivar y reactivar | AC-INT-17 (Cajas), AC-INT-20 (escrituras), AC-INT-21 (escrituras), AC-INT-46 (reactivar Caja) | Servicio/API | `services/cash_registers.py`, `api/cash_registers.py`, `api/urls.py` | T-INT-08, T-INT-18 | backend-dev | L | Sí | ✅ | #195 · 6503abc |
 | T-INT-20 | Validación contra el esquema del adaptador | AC-INT-05 (dominio) | Dominio | `domain/field_validation.py` | T-INT-01, SPEC-03 (sin *Approved*) | backend-dev | M | Sí | ⛔ | Q-433 |
 | T-INT-21 | Catálogo de providers y *feature flags* por provider | AC-INT-11 (catálogo), AC-INT-26, AC-INT-27 | Selector/API | `selectors/catalog.py`, `api/{providers,serializers/catalog}.py`, `apps/common/feature_flags.py`, `apps/integrations/checks.py` | T-INT-13, T-INT-20, SPEC-03 (sin *Approved*) | backend-dev | L | Sí | ⛔ | Q-433 |
 | T-INT-22 | Listado y detalle por rol | AC-INT-06, AC-INT-10 (GET), AC-INT-12 (lecturas), AC-INT-17 (leer), AC-INT-30, AC-INT-41 (detalle) | Selector/API | `api/{integrations,representation,serializers/integrations}.py`, `selectors/integrations.py`, `apps/common/api/schema.py` | T-INT-21, SPEC-03 (sin *Approved*) | backend-dev | L | Sí | ⛔ | Q-433 |
@@ -557,7 +557,7 @@ suspendida, resultado de la prueba, cuenta ya conectada) → en cada tarea de UI
   `test_AC_INT_21_operator_cannot_edit_or_deactivate_cash_register`, `test_AC_INT_20_patch_other_org_cash_register_404`,
   `test_AC_INT_17_suspended_rejects_cash_register_writes`, `test_Q_413_reactivate_with_taken_name`,
   `test_RN_INT_18_cash_register_invalid_transitions_audited`.
-- **Desvío (de rutina y a confirmar por el dueño):** la ficha suma `apps/common/api/schema.py` (`API_VERSION`
+- **Desvío aceptado (dueño, 2026-12-04):** la ficha suma `apps/common/api/schema.py` (`API_VERSION`
   0.24.0), como cada tarea con rutas nuevas, y `backend/tests/integrations/api/test_cash_registers_read.py`:
   `test_RN_INT_25_no_write_route_yet` deja de exigir `405` para `PATCH` del detalle (ahora existe) y lo sigue exigiendo
   para `POST`, `PUT` y `DELETE` en la lista y el detalle y para `PATCH` de la lista. Decisiones: `PATCH` toma solo
@@ -1002,6 +1002,11 @@ por worklog (Carril O). Las líneas son las del momento de la revisión.
   consume, alinearlos en `design.md` en la próxima edición. `allowed_actions` de la Caja: `update` en los dos
   estados más `deactivate`/`reactivate` según el estado (design §6.5 no las enumera); revisarlo en T-INT-19. La
   parte de AC-INT-40 "no se puede crear una Caja sobre ese vínculo" llega con el alta de Cajas.
+- **#195 (T-INT-19):** sumar `changed_fields` de `cash_register.updated` a `design.md §6.4` (próxima edición con
+  Historial). `test_cash_registers_lifecycle.py` quedó en 399 líneas: la próxima prueba obliga a dividirlo (C-14).
+  `clean_changes` valida el cuerpo antes de `ensure_writable` y del lock (400 aunque la organización esté suspendida;
+  mismo orden que `update_branch`, no revela existencia). Falta una prueba de la secuencia renombrar una Caja inactiva
+  con el nombre de una activa → reactivar → `400 taken`.
 
 ## Conciliación con git (generada, no editar a mano)
 
@@ -1029,7 +1034,7 @@ por worklog (Carril O). Las líneas son las del momento de la revisión.
 | T-INT-16 | #192 | 6e10a08 | ✅ |
 | T-INT-17 | #193 | 5f195e1 | ✅ |
 | T-INT-18 | #194 | b949442 | ✅ |
-| T-INT-19 | — | — | ☐ |
+| T-INT-19 | #195 | 6503abc | ✅ |
 | T-INT-20 | — | — | ⛔ |
 | T-INT-21 | — | — | ⛔ |
 | T-INT-22 | — | — | ⛔ |
