@@ -109,8 +109,8 @@ Donde el diseño y el código de `main`, o el orden real, difieren, manda esta t
 | T-INT-14 | Re-cifrado por organización (servicio) | AC-INT-44 (re-cifrado) | Servicio | `services/reencrypt.py`, `tests/architecture/allowlists.py` | T-INT-06, T-INT-07 | backend-dev | L | Sí | ✅ | PR #190 · `4067cad` |
 | T-INT-15 | Comando `integrations_reencrypt_credentials` y `--check` | AC-INT-44 (comando y `--check`) | Comandos | `management/commands/integrations_reencrypt_credentials.py` | T-INT-14 | backend-dev | M | Sí | ✅ | #191 · a28c3c1 |
 | T-INT-16 | Vínculos: listar y ver | AC-INT-20 (vínculos), AC-INT-21 (leer vínculos), AC-INT-34 (listado) | Selector/API | `selectors/branch_links.py`, `api/{branch_links,serializers/branch_links}.py`, `tests/cross_tenant/cases/branch_links.py` | T-INT-03, T-INT-07, T-INT-13 | backend-dev | M | Sí | ✅ | #192 · 6e10a08 |
-| T-INT-17 | Vínculos: desactivar y reactivar | AC-INT-17 (vínculo), AC-INT-20 (escrituras), AC-INT-21 (desactivar), AC-INT-34 (desactivar), AC-INT-43 (reactivar), AC-INT-46 (reactivar vínculo) | Servicio/API | `services/branch_links.py`, `api/branch_links.py`, `api/urls.py` | T-INT-08, T-INT-16 | backend-dev | M | Sí | 🟡 | rama task/T-INT-17-branch-links-lifecycle |
-| T-INT-18 | Cajas: listar, ver y "Caja utilizable" | AC-INT-17 (leer Cajas), AC-INT-18 (Caja), AC-INT-20 (Cajas), AC-INT-21 (leer Cajas), AC-INT-40 (selector) | Selector/API | `selectors/{cash_registers,usability}.py`, `api/{cash_registers,serializers/cash_registers}.py`, `tests/cross_tenant/cases/cash_registers.py` | T-INT-04, T-INT-16 | backend-dev | L | Sí | ☐ | — |
+| T-INT-17 | Vínculos: desactivar y reactivar | AC-INT-17 (vínculo), AC-INT-20 (escrituras), AC-INT-21 (desactivar), AC-INT-34 (desactivar), AC-INT-43 (reactivar), AC-INT-46 (reactivar vínculo) | Servicio/API | `services/branch_links.py`, `api/branch_links.py`, `api/urls.py` | T-INT-08, T-INT-16 | backend-dev | M | Sí | ✅ | #193 · 5f195e1 |
+| T-INT-18 | Cajas: listar, ver y "Caja utilizable" | AC-INT-17 (leer Cajas), AC-INT-18 (Caja), AC-INT-20 (Cajas), AC-INT-21 (leer Cajas), AC-INT-40 (selector) | Selector/API | `selectors/{cash_registers,usability}.py`, `api/{cash_registers,serializers/cash_registers}.py`, `tests/cross_tenant/cases/cash_registers.py` | T-INT-04, T-INT-16 | backend-dev | L | Sí | 🟡 | rama task/T-INT-18-cash-registers-read |
 | T-INT-19 | Cajas: editar, desactivar y reactivar | AC-INT-17 (Cajas), AC-INT-20 (escrituras), AC-INT-21 (escrituras), AC-INT-46 (reactivar Caja) | Servicio/API | `services/cash_registers.py`, `api/cash_registers.py`, `api/urls.py` | T-INT-08, T-INT-18 | backend-dev | L | Sí | ☐ | — |
 | T-INT-20 | Validación contra el esquema del adaptador | AC-INT-05 (dominio) | Dominio | `domain/field_validation.py` | T-INT-01, SPEC-03 (sin *Approved*) | backend-dev | M | Sí | ⛔ | Q-433 |
 | T-INT-21 | Catálogo de providers y *feature flags* por provider | AC-INT-11 (catálogo), AC-INT-26, AC-INT-27 | Selector/API | `selectors/catalog.py`, `api/{providers,serializers/catalog}.py`, `apps/common/feature_flags.py`, `apps/integrations/checks.py` | T-INT-13, T-INT-20, SPEC-03 (sin *Approved*) | backend-dev | L | Sí | ⛔ | Q-433 |
@@ -541,6 +541,8 @@ suspendida, resultado de la prueba, cuenta ya conectada) → en cada tarea de UI
   `test_AC_INT_18_cash_register_of_inactive_link_not_usable`, `test_AC_INT_40_link_deactivated_cash_register_stays_active_not_usable`,
   `test_AC_INT_20_cash_register_of_other_org_404`, `test_AC_INT_21_viewer_can_read_cash_registers`,
   `test_AC_INT_17_suspended_owner_reads_cash_registers`.
+- **Desvío aceptado (de rutina):** la ficha suma `apps/common/api/schema.py` (`API_VERSION` 0.23.0), como cada
+  tarea con rutas nuevas (T-INT-16, T-INT-17).
 
 ### T-INT-19 — Cajas: editar, desactivar y reactivar
 - **AC:** AC-INT-17 (Cajas), AC-INT-20 (escrituras de B), AC-INT-21 (escrituras), AC-INT-46 (reactivar Caja).
@@ -978,6 +980,18 @@ por worklog (Carril O). Las líneas son las del momento de la revisión.
   edición del diseño y revisar si suma `integration.provider_lookup` cuando exista `provider-pos` (T-INT-38).
 - **T-INT-16:** el campo `data` de `BranchLinkSerializer` lleva `# type: ignore[assignment]`: choca con la property
   `Serializer.data` solo para mypy (el metaclass de DRF saca el campo de la clase). Sin precedente en el repo.
+- **#193 (T-INT-17):** el test de AC-IDA-32 admite `deactivate`/`reactivate` en cualquier posición bajo los cuatro
+  recursos (p. ej. `/api/integrations/{id}/members/{mid}/deactivate/` pasaría); acotarlo a la acción final y sumar
+  casos para `cash-registers` e `integrations` (y renombrar `only_a_branch_may_be_deactivated`) cuando T-INT-19 o
+  T-INT-33 toquen ese archivo. Que no se llama al adaptador al reactivar (AC-INT-43, 46) lo dice solo el docstring:
+  comprobarlo con un doble cuando exista SPEC-03. El test de atomicidad cubre solo `deactivate_link`. La parte de
+  AC-INT-43 "el selector vuelve a devolver la Caja" la cubre T-INT-18
+  (`test_AC_INT_43_reactivated_link_makes_register_usable_again`).
+- **T-INT-18:** `CashRegisterNotUsable.reason` usa `inactive`, `other_integration`, `branch_inactive`,
+  `branch_link_inactive` e `integration_inactive` (RN-INT-26 da las condiciones, no los nombres); SPEC-06 los
+  consume, alinearlos en `design.md` en la próxima edición. `allowed_actions` de la Caja: `update` en los dos
+  estados más `deactivate`/`reactivate` según el estado (design §6.5 no las enumera); revisarlo en T-INT-19. La
+  parte de AC-INT-40 "no se puede crear una Caja sobre ese vínculo" llega con el alta de Cajas.
 
 ## Conciliación con git (generada, no editar a mano)
 
@@ -1003,7 +1017,7 @@ por worklog (Carril O). Las líneas son las del momento de la revisión.
 | T-INT-14 | #190 | 4067cad | ✅ |
 | T-INT-15 | #191 | a28c3c1 | ✅ |
 | T-INT-16 | #192 | 6e10a08 | ✅ |
-| T-INT-17 | — | — | ☐ |
+| T-INT-17 | #193 | 5f195e1 | ✅ |
 | T-INT-18 | — | — | ☐ |
 | T-INT-19 | — | — | ☐ |
 | T-INT-20 | — | — | ⛔ |

@@ -1,9 +1,9 @@
 """Routes of the integrations API, under ``/api/`` (``config.urls``), trailing slash (SPEC-00).
 
-Every route is tenant-scoped (``X-Organization-Id``, design.md §6) and names the integration or the
-link with the ``uuid`` converter (design.md §7). The ``POST …/{action}/`` routes are mounted with
-``as_view({"post": ...})``, not with ``@action`` (``tasks.md``, "Ajustes al diseño"); see
-``api/integration_actions.py``.
+Every route is tenant-scoped (``X-Organization-Id``, design.md §6) and names the integration,
+the link or the register with the ``uuid`` converter (design.md §7). The ``POST …/{action}/``
+routes are mounted with ``as_view({"post": ...})``, not with ``@action`` (``tasks.md``, "Ajustes
+al diseño"); see ``api/integration_actions.py``.
 """
 
 from __future__ import annotations
@@ -11,6 +11,7 @@ from __future__ import annotations
 from django.urls import URLPattern, URLResolver, path
 
 from apps.integrations.api.branch_links import BranchLinkViewSet
+from apps.integrations.api.cash_registers import CashRegisterViewSet
 from apps.integrations.api.integration_actions import IntegrationActionsViewSet
 
 app_name = "integrations"
@@ -39,5 +40,16 @@ urlpatterns: list[URLPattern | URLResolver] = [
         "branch-links/<uuid:id>/reactivate/",
         BranchLinkViewSet.as_view({"post": "reactivate"}),
         name="branch-link-reactivate",
+    ),
+    # RF-INT-09, RN-INT-25, RN-INT-26: the registers, each with is_usable; every role reads them.
+    path(
+        "cash-registers/",
+        CashRegisterViewSet.as_view({"get": "list"}),
+        name="cash-register-list",
+    ),
+    path(
+        "cash-registers/<uuid:id>/",
+        CashRegisterViewSet.as_view({"get": "retrieve"}),
+        name="cash-register-detail",
     ),
 ]

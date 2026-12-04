@@ -279,6 +279,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/cash-registers/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Las cajas de la organización activa, con si admiten cobros nuevos */
+        get: operations["cash_registers_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/cash-registers/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Una caja, activa o no, con si admite cobros nuevos */
+        get: operations["cash_registers_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/integrations/{id}/webhook-key/regenerate/": {
         parameters: {
             query?: never;
@@ -553,6 +587,27 @@ export interface components {
             /** @description Acciones sobre el vínculo que el rol y su estado permiten ahora. */
             readonly allowed_actions: string[];
         };
+        CashRegister: {
+            /** Format: uuid */
+            readonly id: string;
+            /** Format: uuid */
+            readonly branch_id: string;
+            /** Format: uuid */
+            readonly integration_id: string;
+            readonly name: string;
+            /** @description Referencia del punto de venta del proveedor. */
+            readonly provider_ref: string;
+            readonly origin: components["schemas"]["OriginEnum"];
+            readonly is_active: boolean;
+            /** @description Si admite cobros nuevos: la caja, su sucursal, el vínculo de la sucursal con la integración y la integración están activos. Lo decide el backend. */
+            readonly is_usable: boolean;
+            /** Format: date-time */
+            readonly deactivated_at: string | null;
+            /** Format: date-time */
+            readonly created_at: string;
+            /** @description Acciones sobre la caja que el rol y su estado permiten ahora. */
+            readonly allowed_actions: string[];
+        };
         CreatedInvitation: {
             /** Format: uuid */
             readonly id: string;
@@ -726,6 +781,13 @@ export interface components {
          * @enum {string}
          */
         OrganizationStatusEnum: "active" | "suspended";
+        /**
+         * @description * `created` - created
+         *     * `imported` - imported
+         *     * `manual` - manual
+         * @enum {string}
+         */
+        OriginEnum: "created" | "imported" | "manual";
         PaginatedBranchLinkList: {
             /** @example 123 */
             count: number;
@@ -755,6 +817,21 @@ export interface components {
              */
             previous?: string | null;
             results: components["schemas"]["Branch"][];
+        };
+        PaginatedCashRegisterList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * @description Ruta relativa con la query de la página, o null.
+             * @example /api/recurso/?page=4
+             */
+            next?: string | null;
+            /**
+             * @description Ruta relativa con la query de la página, o null.
+             * @example /api/recurso/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["CashRegister"][];
         };
         PaginatedMyInvitationList: {
             /** @example 123 */
@@ -2071,6 +2148,141 @@ export interface operations {
             };
             /** @description code: organization_busy (otra operación tiene tomada la organización; no se escribió nada: se puede reenviar la misma request después de Retry-After: 2 s) */
             503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error del cliente */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error del servidor */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    cash_registers_list: {
+        parameters: {
+            query?: {
+                /** @description Solo las cajas de esa sucursal de la organización activa. */
+                branch_id?: string;
+                /** @description Solo las cajas de esa integración de la organización activa. */
+                integration_id?: string;
+                /**
+                 * @description true: solo las activas · false: solo las inactivas · sin el parámetro: todas.
+                 *
+                 *     * `false` - false
+                 *     * `true` - true
+                 */
+                is_active?: "false" | "true";
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
+                page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
+            };
+            header: {
+                /** @description Organización activa de la request (RN-TEN-03). */
+                "X-Organization-Id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedCashRegisterList"];
+                };
+            };
+            /** @description code: validation_error (branch_id o integration_id que no es un UUID, is_active que no es true ni false) · organization_required */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description code: not_found (la sucursal o la integración del filtro no existe o es de otra organización: el mismo cuerpo) · organization_not_found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error del cliente */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error del servidor */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    cash_registers_retrieve: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Organización activa de la request (RN-TEN-03). */
+                "X-Organization-Id": string;
+            };
+            path: {
+                /** @description La caja. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CashRegister"];
+                };
+            };
+            /** @description code: organization_required (falta X-Organization-Id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description code: not_found (no existe o es de otra organización: el mismo cuerpo) · organization_not_found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
