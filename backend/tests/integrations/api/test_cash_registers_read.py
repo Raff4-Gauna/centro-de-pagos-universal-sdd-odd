@@ -263,9 +263,13 @@ def test_AC_INT_17_suspended_owner_reads_cash_registers(
 
 @pytest.mark.parametrize("method", ["post", "put", "patch", "delete"])
 def test_RN_INT_25_no_write_route_yet(client: Client, org_a: Organization, method: str) -> None:
-    """Creating, editing, deactivating and reactivating arrive with T-INT-19 and its own task."""
+    """Creating arrives with its own task; a register is never deleted nor replaced whole.
+
+    ``PATCH`` of one register is T-INT-19's (``test_cash_registers_lifecycle.py``).
+    """
     _, active, _ = seed(org_a)
     headers = as_member(member(org_a, Role.OWNER), org_a.id)
+    paths = [REGISTERS] if method == "patch" else [REGISTERS, f"{REGISTERS}{active.pk}/"]
 
-    for path in (REGISTERS, f"{REGISTERS}{active.pk}/"):
+    for path in paths:
         assert getattr(client, method)(path, headers=headers).status_code == 405

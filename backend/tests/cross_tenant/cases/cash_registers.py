@@ -16,6 +16,11 @@ organization it is built for: built for B with A active, it names B's integratio
 (design.md §6.1); built for A it lists A's registers. ``GET /api/cash-registers/{id}/`` names the
 register by id: B's with A active is ``404`` (AC-INT-20); A's own answers ``200``; both are
 ``READ``, so a suspended A still reads them (AC-INT-17).
+
+``PATCH /api/cash-registers/{id}/`` (a new name), ``POST …/deactivate/`` (the active register) and
+``POST …/reactivate/`` (the inactive one) (T-INT-19) name B's register by id with A active
+(``404``, AC-INT-20); A's own answers ``200``; with A suspended they are ``409
+organization_suspended`` (AC-INT-17).
 """
 
 from __future__ import annotations
@@ -57,10 +62,10 @@ def _create_registers(organization: Organization) -> None:
         )
 
 
-def _register(organization: Organization) -> CashRegister:
+def _register(organization: Organization, suffix: str = "caja") -> CashRegister:
     ctx = platform_ctx(organization)
     with tenant_scope(ctx):
-        return CashRegister.objects.for_tenant(ctx).get(name=f"{organization.name}-caja")
+        return CashRegister.objects.for_tenant(ctx).get(name=f"{organization.name}-{suffix}")
 
 
 def _register_rows(organization: Organization) -> frozenset[tuple[Any, ...]]:
@@ -80,8 +85,24 @@ def _one_register(organization: Organization) -> str:
     return f"/{REGISTERS}{_register(organization).pk}/"
 
 
+def _renamed(organization: Organization) -> dict[str, str]:
+    return {"name": f"{organization.name}-renombrada"}
+
+
+def _to_deactivate(organization: Organization) -> str:
+    return f"/{REGISTERS}{_register(organization).pk}/deactivate/"
+
+
+def _to_reactivate(organization: Organization) -> str:
+    return f"/{REGISTERS}{_register(organization, 'caja-baja').pk}/reactivate/"
+
+
+REGISTER = "api/cash-registers/<uuid:id>/"
 CASES: tuple[CrossTenantCase, ...] = (
     CrossTenantCase(REGISTERS, "GET", _registers),
-    CrossTenantCase("api/cash-registers/<uuid:id>/", "GET", _one_register),
+    CrossTenantCase(REGISTER, "GET", _one_register),
+    CrossTenantCase(REGISTER, "PATCH", _one_register, body=_renamed),
+    CrossTenantCase("api/cash-registers/<uuid:id>/deactivate/", "POST", _to_deactivate),
+    CrossTenantCase("api/cash-registers/<uuid:id>/reactivate/", "POST", _to_reactivate),
 )
 SEEDS: tuple[Seed, ...] = (Seed(create=_create_registers, rows=_register_rows),)

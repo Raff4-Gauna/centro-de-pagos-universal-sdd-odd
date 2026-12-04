@@ -47,9 +47,21 @@ urlpatterns: list[URLPattern | URLResolver] = [
         CashRegisterViewSet.as_view({"get": "list"}),
         name="cash-register-list",
     ),
+    # RN-INT-25, Q-413 a): renaming keeps the provider's point of sale; owner and admin.
     path(
         "cash-registers/<uuid:id>/",
-        CashRegisterViewSet.as_view({"get": "retrieve"}),
+        CashRegisterViewSet.as_view({"get": "retrieve", "patch": "partial_update"}),
         name="cash-register-detail",
+    ),
+    # RN-INT-18, Q-413 a): the same register, inactive or back to active; owner and admin.
+    path(
+        "cash-registers/<uuid:id>/deactivate/",
+        CashRegisterViewSet.as_view({"post": "deactivate"}),
+        name="cash-register-deactivate",
+    ),
+    path(
+        "cash-registers/<uuid:id>/reactivate/",
+        CashRegisterViewSet.as_view({"post": "reactivate"}),
+        name="cash-register-reactivate",
     ),
 ]
