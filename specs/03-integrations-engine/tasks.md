@@ -1,0 +1,650 @@
+---
+spec: SPEC-03
+actualizado: 2026-12-04
+---
+# Tareas — Módulo de Motor de Integraciones (contrato, registry, cliente HTTP y `FakeAdapter`)
+
+Reglas: rebanada vertical · ≤ ~300 líneas de diff · mergeable sola · cita AC · lista archivos esperados · incluye su plan de pruebas.
+
+> Entradas: `spec.sdd.md` **Approved 1.0.0** (21 RN, 9 RF, 3 RNF, 34 AC), `design.md` **Aprobado** (2026-12-04),
+> `clarifications.md` (Q-301…Q-327, todas decididas), ADR-0012 y ADR-0013 **Aceptados**, ADR-0011 (SOLID por
+> fronteras), `context/08-control-de-versiones-ci-cd.md`.
+> **Base:** el esquema de `design.md §11.5` (T-ENG-01..11) partido para respetar ~300 líneas por tarea; la tabla
+> "esquema → tareas" está en "Ajustes al diseño". El motor no tiene tablas, migraciones ni endpoints (spec §9, §11).
+> **Fuera de 03:** las variantes de Mercado Pago que dependen de S-001 (`design.md §11.2`, H-01 a H-03) son de SPEC-05;
+> el descarte con alerta de RN-ENG-17 (H-11) es de SPEC-07. Ninguna tarea de esta lista las da por cubiertas.
+> **Desbloqueo de SPEC-04 (Q-433 a)):** ver "Qué desbloquea en 04" al final del detalle.
+
+## Convenciones de esta lista
+- **Rutas:** relativas a `backend/` salvo que empiecen con `backend/tests/`, `scripts/` o `specs/`. El motor vive en
+  `apps/integrations/engine/` y el Fake en `apps/integrations/providers/fake/` (design §3.1); en la tabla y las
+  fichas, `engine/…` y `providers/…` abrevian esas dos carpetas.
+- **Tamaño** (líneas de diff, tests incluidos): **S** ≤ 100 · **M** ≤ 200 · **L** ≤ 300. Si una tarea L pasa de ~300 al
+  implementarla, se parte antes de seguir y se avisa al planner (no se "termina después").
+- **Zona roja = reviewer obligatorio.** Todas las tareas lo son: tocan `backend/apps/integrations/**` (adaptadores de
+  proveedores, contrato del motor) y, según el caso, `backend/config/settings/**`, `backend/pyproject.toml`,
+  `backend/tests/architecture/**`, `backend/**/conftest.py` o `scripts/**` (`.github/zona-roja-paths.txt`).
+- **Ninguna tarea toca `.github/workflows/`** (Q-063). Si una lo necesitara, para y lo reporta.
+- **Superficie pública:** cada tarea que crea una pieza del contrato la suma a `apps/integrations/engine/__init__.py`
+  (`__all__`) en el mismo PR. 04, 06 y 07 importan solo de `apps.integrations.engine` (design §3.1).
+- **Sin red y sin BD en los tests del motor:** `backend/tests/integrations/engine/**` no lleva la marca `integration`;
+  el cliente HTTP se prueba con `httpx.MockTransport` (sin `respx`, design §8).
+- **Tests:** en `backend/tests/integrations/engine/` (unit), `…/engine/http/` (cliente), `…/engine/fake/` (Fake),
+  `backend/tests/integrations/contract/` (suite) y `backend/tests/architecture/` (reglas). Nombre
+  `test_AC_ENG_NN_<caso>`; lo que no tiene AC propio se nombra por su RN, RF o RNF. Un archivo por AC o grupo chico.
+- **DoD de todo código del motor:** valores sintéticos (`fake-secret-…`), ningún secreto, cuerpo ni texto del proveedor
+  en logs, errores o `repr` (RN-ENG-08, RN-ENG-18, `C-06`); `Decimal` siempre (`C-02`); `mypy` estricto en verde (el
+  override llega en `T-ENG-01`).
+- **C-14 (≤ ~400 líneas por archivo), divisiones fijadas de antemano** (design §3.1 estima el tamaño final):
+  - `engine/adapter.py` (~290: atributos, `__init_subclass__`, construcción, `test_connection`, cobros, webhooks,
+    `validate_fields`, `provider_idempotency_value`) y **`engine/adapter_pos.py`** (~90: los cuatro métodos plantilla de
+    `POS_MANAGEMENT`, como mixin que `BaseAdapter` hereda). Es la partición que design §3.1 prevé; se fija desde
+    `T-ENG-13`.
+  - `engine/operations.py` (~180) crece en `T-ENG-10`, `T-ENG-12` y `T-ENG-13`; `engine/registry.py` (~220) en
+    `T-ENG-14` y `T-ENG-15`; `engine/dto/charges.py` (~200) en `T-ENG-04` y `T-ENG-05`; `engine/fields.py` (~220) en
+    `T-ENG-08` y `T-ENG-09`.
+  - Fake: `providers/fake/adapter.py` (clase, esquema, conexión y cobros; ~260), `providers/fake/world.py` (cuentas,
+    cobros, guiones, registro de operaciones; ~260) y **`providers/fake/pos.py`** (Stores y POS: estado y lógica de los
+    ganchos de `POS_MANAGEMENT`; ~130). `pos.py` no está en design §3.1: se agrega para que `adapter.py` y `world.py`
+    no pasen de ~300 (ver "Ajustes al diseño").
+  - `backend/tests/architecture/ast_rules.py` tiene **295** líneas: no se extiende. La regla de pureza del motor va en
+    `backend/tests/architecture/engine_rules.py` (nuevo) y la de red en `network_rules.py` (nuevo, design §3.1).
+  - `backend/tests/architecture/allowlists.py` (243) suma ≤ 15 líneas; `scripts/tests/test_AC_PLT_22_check_coverage.py`
+    (334) suma ≤ 30 (si pasara de ~400, el caso nuevo va en un archivo propio).
+  - Tests: `backend/tests/integrations/engine/test_money_values.py` crece en `T-ENG-03`, `T-ENG-04` y `T-ENG-05`; si
+    pasa de ~300, cada DTO lleva su archivo (`test_charge_request.py`, `test_charge_results.py`).
+
+### Estados de una tarea
+Los de `specs/00-platform/tasks.md`: ☐ pendiente · 🔄 en curso · 🟡 en revisión · ✅ mergeada (PR **y** SHA) · 🧪 verificada
+· ⛔ bloqueada (`Q-xxx`). Camino: `☐ → 🔄 → 🟡 → ✅ → 🧪`. La fila se actualiza en el mismo PR que cambia el estado.
+
+## Ramas, PR y merge
+- **Prerrequisito:** esta lista se mergea a `main` antes de abrir `task/T-ENG-…`. El commit que la mergea **no** nombra
+  ningún `T-ENG-NN` ni `T-INT-NN` en el asunto (`check_spec_state.py` lo tomaría como una tarea mergeada).
+- Cada tarea en `task/T-ENG-NN-slug` desde `main` actualizado; un PR por tarea; merge squash con
+  `--match-head-commit <sha>`. Quién mergea: Q-057 (`AGENTS.md`).
+- Tareas que editan el mismo archivo (`adapter.py`, `operations.py`, `providers/fake/{adapter,world}.py`) van en serie
+  (ver "Orden y paralelismo"), para no abrir dos PR que choquen.
+
+## Ajustes al diseño
+Donde el diseño y esta lista difieren, manda esta tabla (no cambia reglas ni la interfaz de design §3).
+
+| `design.md` dice | Se implementa | Por qué |
+|---|---|---|
+| 11 tareas (§11.5) | 30 tareas. Esquema → tareas: 01 → `T-ENG-01..03` · 02 → `T-ENG-04..06` · 03 → `T-ENG-07` · 04 → `T-ENG-08..09` · 05 → `T-ENG-10..13` · 06 → `T-ENG-14..16` · 07 → `T-ENG-17..20` · 08 → `T-ENG-21..23` · 09 → `T-ENG-24..26` · 10 → `T-ENG-27` · 11 → `T-ENG-28..30` | Tope de ~300 líneas de diff con tests: cada tarea de §11.5 suma entre 400 y 800 |
+| §11.5 06: "settings + flag `FAKE`" en la tarea del loader | El loader (`T-ENG-16`) agrega `INTEGRATIONS_PROVIDERS = ()` en `base.py`/`test.py` y el flag `INTEGRATIONS_PROVIDER_FAKE`; la línea del Fake en `dev.py` llega con el Fake (`T-ENG-17`) | Con la ruta en `dev.py` antes de que exista el Fake, `ready()` no arranca en dev |
+| Tests de AC-ENG-02/12/16/17/18/19/20/24 con el Fake (§2.3) | Las tareas de métodos plantilla (`T-ENG-11..13`) prueban el motor con un adaptador de prueba mínimo (`backend/tests/integrations/engine/stubs.py`); las del Fake (`T-ENG-17..21`) repiten el AC con el `FakeAdapter` donde el AC lo nombra | El Fake depende de `BaseAdapter`: sin un adaptador de prueba, las plantillas quedarían sin test hasta el Fake |
+| `providers/fake/` con `adapter.py`, `world.py`, `webhooks.py`, `variants.py` (§3.1) | Suma `providers/fake/pos.py` (Stores y POS) | `C-14`: `adapter.py` y `world.py` quedarían cerca de 400 con `POS_MANAGEMENT` adentro |
+| Regla de pureza del motor en `test_AC_ENG_03_engine_boundary.py` (§3.1) | La regla en `backend/tests/architecture/engine_rules.py`; el test solo la aplica | `ast_rules.py` tiene 295 líneas; mismo patrón que `money_rules.py` |
+| AC-ENG-04 con `httpx.MockTransport` (§2.3) | `T-ENG-24` prueba la clasificación como función pura; `T-ENG-26` repite la lectura con 503 a través del cliente y el transporte simulado | El cliente (`T-ENG-25`) llega después de la clasificación |
+| Marcador de cuerpo crudo del Fake (§3.9, una tarea) | Cada tarea del Fake que arma DTOs desde el `dict` simulado (`T-ENG-19`, `T-ENG-20`, `T-ENG-22`) incluye el campo marcador; `T-ENG-23` agrega el test de AC-ENG-23 sobre los tres DTO | El marcador vive en la respuesta simulada, que se escribe con cada operación |
+
+## Resumen
+
+> 30 tareas, todas ☐ (spec *Approved*, ninguna bloqueada). Ninguna está mergeada. La columna **Evidencia** es
+> obligatoria para `✅` y para `⛔` y la verifica `scripts/check_spec_state.py`.
+
+| ID | Título | AC | Capa | Archivos esperados (ver detalle) | Depende de | Agente | Tamaño | Zona roja | Estado | Evidencia |
+|---|---|---|---|---|---|---|---|---|---|---|
+| T-ENG-01 | Capacidades, operaciones y `mypy` estricto del motor | AC-ENG-16 (valores, tabla) | Dominio | `apps/integrations/engine/{__init__,capabilities}.py`, `backend/pyproject.toml` | — | backend-dev | L | Sí | ☐ | — |
+| T-ENG-02 | Taxonomía de errores | AC-ENG-25 (jerarquía) | Dominio | `engine/errors.py` | T-ENG-01 | backend-dev | L | Sí | ☐ | — |
+| T-ENG-03 | Invariantes de valores (`values.py`, `HttpTimeouts`) | AC-ENG-08 (`HttpTimeouts`), AC-ENG-17 (validadores), AC-ENG-19 (`require_utc`), AC-ENG-33 (`provider_amount`) | Dominio | `engine/values.py` | T-ENG-02 | backend-dev | L | Sí | ☐ | — |
+| T-ENG-04 | DTOs: `ProviderRef` y `CreateChargeRequest` | AC-ENG-07, AC-ENG-17 (pedido), AC-ENG-34 (DTO) | Dominio | `engine/dto/{__init__,refs,charges}.py` | T-ENG-03 | backend-dev | L | Sí | ☐ | — |
+| T-ENG-05 | DTOs: `ChargeResult` y `RefundResult` | AC-ENG-17 (resultados), AC-ENG-19 (`expires_at`), AC-ENG-23 (DTO) | Dominio | `engine/dto/charges.py` | T-ENG-04 | backend-dev | L | Sí | ☐ | — |
+| T-ENG-06 | DTOs: conexión, aviso y POS | AC-ENG-10 (invariantes), AC-ENG-19 (aviso), AC-ENG-22 (sin estado), AC-ENG-23 (aviso) | Dominio | `engine/dto/{connection,events,pos}.py` | T-ENG-04 | backend-dev | L | Sí | ☐ | — |
+| T-ENG-07 | `IntegrationContext` y `Credentials` | AC-ENG-05, AC-ENG-27 | Dominio | `engine/context.py` | T-ENG-03 | backend-dev | L | Sí | ☐ | — |
+| T-ENG-08 | `FieldSpec` y tipos de campo | AC-ENG-09 (campo) | Dominio | `engine/fields.py` | T-ENG-03 | backend-dev | L | Sí | ☐ | — |
+| T-ENG-09 | `FieldSchema` | AC-ENG-09 (esquema) | Dominio | `engine/fields.py` | T-ENG-08 | backend-dev | M | Sí | ☐ | — |
+| T-ENG-10 | `run_operation`: log, envoltura y `invalid_provider_response` | AC-ENG-25 (envoltura), AC-ENG-33 (motor) | Dominio | `engine/operations.py` | T-ENG-02 | backend-dev | L | Sí | ☐ | — |
+| T-ENG-11 | `BaseAdapter`: atributos, construcción y `test_connection` | AC-ENG-10 (conversión), AC-ENG-16 (`test_connection` sin capacidades) | Dominio | `engine/adapter.py`, `backend/tests/integrations/engine/stubs.py` | T-ENG-06, T-ENG-07, T-ENG-09, T-ENG-10 | backend-dev | L | Sí | ☐ | — |
+| T-ENG-12 | Métodos plantilla de cobro | AC-ENG-02, AC-ENG-16 (cobro), AC-ENG-17 (`refund`), AC-ENG-18 (moneda), AC-ENG-19 (rango), AC-ENG-20 (`None`), AC-ENG-24 (postcondición) | Dominio | `engine/{adapter,operations}.py` | T-ENG-05, T-ENG-11 | backend-dev | L | Sí | ☐ | — |
+| T-ENG-13 | Métodos plantilla de webhooks y `POS_MANAGEMENT` | AC-ENG-12 (sin capacidad), AC-ENG-16 (webhooks, POS), AC-ENG-22 (argumentos), AC-ENG-30 (motor) | Dominio | `engine/{adapter,adapter_pos,operations}.py` | T-ENG-12 | backend-dev | L | Sí | ☐ | — |
+| T-ENG-14 | `ProviderRegistry` y `registry_override` | AC-ENG-01, AC-ENG-29 (`get`, `codes`) | Dominio | `engine/registry.py`, `backend/tests/fakes/engine.py` | T-ENG-11 | backend-dev | L | Sí | ☐ | — |
+| T-ENG-15 | Validación de la clase al registrar | AC-ENG-15 | Dominio | `engine/registry.py` | T-ENG-13, T-ENG-14 | backend-dev | L | Sí | ☐ | — |
+| T-ENG-16 | Carga desde settings, `ready()` y flag del Fake | AC-ENG-01 (inicio), AC-ENG-15 (inicio), AC-ENG-29 (flag) | Config | `engine/loading.py`, `apps/integrations/apps.py`, `config/settings/{base,test}.py`, `apps/common/feature_flags.py` | T-ENG-15 | backend-dev | L | Sí | ☐ | — |
+| T-ENG-17 | Fake I: clase, esquema, `FakeWorld` y conexión | AC-ENG-10 (Fake), AC-ENG-11 (Fake), AC-ENG-27 (Fake) | Adaptador | `apps/integrations/providers/{__init__,fake/__init__,fake/adapter,fake/world}.py`, `config/settings/dev.py` | T-ENG-16 | backend-dev | L | Sí | ☐ | — |
+| T-ENG-18 | Fake II: variantes y esquema por el registry | AC-ENG-09 (Fake), AC-ENG-16 (Fake) | Adaptador | `providers/fake/variants.py` | T-ENG-17 | backend-dev | L | Sí | ☐ | — |
+| T-ENG-19 | Fake III: crear, consultar y buscar cobros | AC-ENG-06, AC-ENG-18 (Fake), AC-ENG-19 (Fake), AC-ENG-21, AC-ENG-25 (conflicto de clave), AC-ENG-34 (`pos_ref_required`) | Adaptador | `providers/fake/{adapter,world}.py` | T-ENG-18 | backend-dev | L | Sí | ☐ | — |
+| T-ENG-20 | Fake IV: cancelar, devolver, datos inválidos y excepción ajena | AC-ENG-20, AC-ENG-24 (Fake), AC-ENG-25 (Fake), AC-ENG-33 (Fake) | Adaptador | `providers/fake/{adapter,world}.py` | T-ENG-19 | backend-dev | L | Sí | ☐ | — |
+| T-ENG-21 | Fake V: Stores y POS | AC-ENG-12 (con capacidad), AC-ENG-13, AC-ENG-14, AC-ENG-30 (Fake) | Adaptador | `providers/fake/{pos,adapter,world}.py` | T-ENG-20 | backend-dev | L | Sí | ☐ | — |
+| T-ENG-22 | Fake VI: webhooks firmados | AC-ENG-22 (Fake) | Adaptador | `providers/fake/{webhooks,adapter}.py` | T-ENG-21 | backend-dev | L | Sí | ☐ | — |
+| T-ENG-23 | Cuerpo crudo ausente y `check_event_account` (soporte de RN-ENG-17) | AC-ENG-23 (Fake) | Dominio/Adaptador | `engine/events.py` | T-ENG-22 | backend-dev | M | Sí | ☐ | — |
+| T-ENG-24 | Clasificación HTTP de errores | AC-ENG-04, AC-ENG-25 (timeout de lectura), AC-ENG-32 (tabla) | HTTP | `engine/http/{__init__,errors}.py` | T-ENG-02 | backend-dev | L | Sí | ☐ | — |
+| T-ENG-25 | `EngineHttpClient` | AC-ENG-08 (cliente), AC-ENG-26 | HTTP | `engine/http/client.py`, `backend/tests/fakes/engine.py` | T-ENG-03, T-ENG-24 | backend-dev | L | Sí | ☐ | — |
+| T-ENG-26 | Pedidos que escriben y log `provider_request` | AC-ENG-04 (por el cliente), AC-ENG-32 | HTTP | `engine/http/{logging,client}.py` | T-ENG-25 | backend-dev | L | Sí | ☐ | — |
+| T-ENG-27 | Suite de contrato y harness del Fake | AC-ENG-09 (suite), AC-ENG-11, AC-ENG-12 (suite), AC-ENG-13 (suite), AC-ENG-22 (suite), AC-ENG-23 (suite), AC-ENG-31 | Contrato | `backend/tests/integrations/contract/{__init__,harnesses,cases,test_contract}.py` | T-ENG-23 | backend-dev | L | Sí | ☐ | — |
+| T-ENG-28 | Regla de arquitectura: frontera del motor | AC-ENG-03, AC-ENG-07 (regla) | Arquitectura | `backend/tests/architecture/{engine_rules,test_AC_ENG_03_engine_boundary,allowlists}.py` | T-ENG-16 | backend-dev | M | Sí | ☐ | — |
+| T-ENG-29 | Regla de arquitectura: red solo por el cliente del motor | AC-ENG-28 | Arquitectura | `backend/tests/architecture/{network_rules,test_AC_ENG_28_provider_network,allowlists}.py` | T-ENG-17 | backend-dev | L | Sí | ☐ | — |
+| T-ENG-30 | Gate de cobertura del motor (90 %) | — (RNF-ENG-03) | CI | `scripts/coverage_thresholds.toml`, `scripts/tests/test_AC_PLT_22_check_coverage.py` | T-ENG-23, T-ENG-26, T-ENG-27 | backend-dev | S | Sí | ☐ | — |
+
+## Cobertura AC → tareas
+| AC | Tareas |
+|---|---|
+| AC-ENG-01 | T-ENG-14, T-ENG-16 |
+| AC-ENG-02 | T-ENG-12 |
+| AC-ENG-03 | T-ENG-28 |
+| AC-ENG-04 | T-ENG-24, T-ENG-26 |
+| AC-ENG-05 | T-ENG-07 |
+| AC-ENG-06 | T-ENG-19 |
+| AC-ENG-07 | T-ENG-04, T-ENG-28 |
+| AC-ENG-08 | T-ENG-03, T-ENG-25 |
+| AC-ENG-09 | T-ENG-08, T-ENG-09, T-ENG-18, T-ENG-27 |
+| AC-ENG-10 | T-ENG-06, T-ENG-11, T-ENG-17 |
+| AC-ENG-11 | T-ENG-17, T-ENG-27 |
+| AC-ENG-12 | T-ENG-13, T-ENG-21, T-ENG-27 |
+| AC-ENG-13 | T-ENG-21, T-ENG-27 |
+| AC-ENG-14 | T-ENG-21 |
+| AC-ENG-15 | T-ENG-15, T-ENG-16 |
+| AC-ENG-16 | T-ENG-01, T-ENG-11, T-ENG-12, T-ENG-13, T-ENG-18 |
+| AC-ENG-17 | T-ENG-03, T-ENG-04, T-ENG-05, T-ENG-12 |
+| AC-ENG-18 | T-ENG-12, T-ENG-19 |
+| AC-ENG-19 | T-ENG-03, T-ENG-05, T-ENG-06, T-ENG-12, T-ENG-19 |
+| AC-ENG-20 | T-ENG-12, T-ENG-20 |
+| AC-ENG-21 | T-ENG-19 |
+| AC-ENG-22 | T-ENG-06, T-ENG-13, T-ENG-22, T-ENG-27 |
+| AC-ENG-23 | T-ENG-05, T-ENG-06, T-ENG-23, T-ENG-27 |
+| AC-ENG-24 | T-ENG-12, T-ENG-20 |
+| AC-ENG-25 | T-ENG-02, T-ENG-10, T-ENG-19, T-ENG-20, T-ENG-24 |
+| AC-ENG-26 | T-ENG-25 |
+| AC-ENG-27 | T-ENG-07, T-ENG-17 |
+| AC-ENG-28 | T-ENG-29 |
+| AC-ENG-29 | T-ENG-14, T-ENG-16 |
+| AC-ENG-30 | T-ENG-13, T-ENG-21 |
+| AC-ENG-31 | T-ENG-11 (valor por defecto), T-ENG-27 |
+| AC-ENG-32 | T-ENG-24, T-ENG-26 |
+| AC-ENG-33 | T-ENG-03, T-ENG-10, T-ENG-20 |
+| AC-ENG-34 | T-ENG-04, T-ENG-19 |
+
+**RN → tareas:** RN-ENG-01 → T-ENG-14, T-ENG-16 · RN-ENG-02 → T-ENG-01, T-ENG-11, T-ENG-12, T-ENG-13, T-ENG-15,
+T-ENG-18 · RN-ENG-03 → T-ENG-07, T-ENG-29 · RN-ENG-04 → T-ENG-03, T-ENG-04, T-ENG-05, T-ENG-28 · RN-ENG-05 → T-ENG-02,
+T-ENG-10, T-ENG-20, T-ENG-24, T-ENG-26 · RN-ENG-06 → T-ENG-03, T-ENG-11, T-ENG-12, T-ENG-19, T-ENG-27 · RN-ENG-07 →
+T-ENG-02 (`retry_after`), T-ENG-03, T-ENG-24, T-ENG-25 · RN-ENG-08 → T-ENG-07, T-ENG-10, T-ENG-26 · RN-ENG-09 →
+T-ENG-13, T-ENG-15, T-ENG-22 · RN-ENG-10 → T-ENG-16, T-ENG-28 (tabla `providers`: H-04, Q-416 de 04) · RN-ENG-11 →
+T-ENG-02, T-ENG-12, T-ENG-19, T-ENG-24, T-ENG-26 · RN-ENG-12 → T-ENG-13, T-ENG-21, T-ENG-27 · RN-ENG-13 → T-ENG-01,
+T-ENG-12, T-ENG-13, T-ENG-15, T-ENG-18 · RN-ENG-14 → T-ENG-03, T-ENG-04, T-ENG-05, T-ENG-12, T-ENG-19 · RN-ENG-15 →
+T-ENG-03, T-ENG-04, T-ENG-05, T-ENG-06, T-ENG-12, T-ENG-19 · RN-ENG-16 → T-ENG-05, T-ENG-12, T-ENG-20 · **RN-ENG-17 →
+cobertura parcial:** T-ENG-06 (aviso sin estado), T-ENG-22 (`dedup_key` estable), T-ENG-23 (`check_event_account`,
+soporte); el descarte con alerta por cuenta distinta y el proceso con alerta sin cuenta conocida (Q-323) **no tienen AC
+en 03** y quedan para SPEC-07 (hueco H-11) · RN-ENG-18 → T-ENG-02, T-ENG-04, T-ENG-05, T-ENG-06, T-ENG-23, T-ENG-25 ·
+RN-ENG-19 → T-ENG-12, T-ENG-20 · RN-ENG-20 → T-ENG-25, T-ENG-29 · RN-ENG-21 → T-ENG-01 (`HOOKS_BY_CAPABILITY`),
+T-ENG-27 (suite sobre todo adaptador registrado).
+
+**RF → tareas:** RF-ENG-01 → T-ENG-14, T-ENG-16 · RF-ENG-02 → T-ENG-01 · RF-ENG-03 → T-ENG-04, T-ENG-11, T-ENG-12,
+T-ENG-13 · RF-ENG-04 → T-ENG-05 · RF-ENG-05 → T-ENG-17 a T-ENG-23 · RF-ENG-06 → T-ENG-08, T-ENG-09, T-ENG-11
+(`validate_fields`), T-ENG-15 (`branch_link` sin `POS_MANAGEMENT`) · RF-ENG-07 → T-ENG-06, T-ENG-11, T-ENG-17 ·
+RF-ENG-08 → T-ENG-05, T-ENG-20 · RF-ENG-09 → T-ENG-06, T-ENG-22.
+
+**RNF → tareas:** RNF-ENG-01 → T-ENG-03, T-ENG-15 (`http_timeouts` declarado), T-ENG-25 · RNF-ENG-02 → T-ENG-10,
+T-ENG-26 · RNF-ENG-03 → T-ENG-30.
+
+**Huecos:** ningún AC, RF ni RNF sin tarea. Salvedades:
+- **RN-ENG-17 (H-11):** ver arriba. Los tests de `check_event_account` se nombran por la RN y no verifican la regla.
+- **S-001 (H-01 a H-03):** variantes de Mercado Pago (búsqueda por `external_reference`, devoluciones en la orden,
+  `dedup_key`/cuenta del aviso, validador de firma, tope de `list_*`, código "no procesado") son de SPEC-05.
+- **AC-ENG-11 y AC-ENG-31 en un adaptador real** se verifican cuando SPEC-05 aporte su harness: hoy la suite corre
+  solo contra el Fake y falla si un adaptador registrado no tiene harness (RN-ENG-21).
+
+## Orden y paralelismo
+| Ola | Tareas | Notas |
+|---|---|---|
+| 0 | T-ENG-01 → T-ENG-02 → T-ENG-03 | Base: enums, errores y valores |
+| 1 | T-ENG-04 → {T-ENG-05, T-ENG-06} · T-ENG-07 · T-ENG-08 → T-ENG-09 · T-ENG-10 (desde T-ENG-02) · T-ENG-24 (desde T-ENG-02) | Piezas puras en paralelo; ninguna comparte archivo salvo `engine/__init__.py` (conflicto trivial) |
+| 2 | T-ENG-11 → T-ENG-12 → T-ENG-13 · T-ENG-14 (desde T-ENG-11) · T-ENG-25 → T-ENG-26 | `adapter.py` y `operations.py` en serie |
+| 3 | T-ENG-15 → T-ENG-16 → T-ENG-17 → T-ENG-18 → T-ENG-19 → T-ENG-20 → T-ENG-21 → T-ENG-22 → T-ENG-23 · T-ENG-28 (desde T-ENG-16) · T-ENG-29 (desde T-ENG-17) | El Fake en serie (comparte `adapter.py` y `world.py`) |
+| 4 | T-ENG-27 → T-ENG-30 | El gate de cobertura va al final: mide todo `engine/**` y `providers/fake/**` |
+
+---
+
+## Detalle por tarea
+
+> Cada ficha cumple la DoR de `.agents/workflows/sdd-odd.md §6` (AC, archivos, plan de pruebas, dependencias, spec
+> *Approved*). La DoD general es la de `sdd-odd.md §6` más la de "Convenciones"; cada ficha agrega solo lo propio.
+> Los tests de una ficha van en los archivos que lista; `engine/__init__.py` se toca en toda tarea que exporta algo.
+
+### T-ENG-01 — Capacidades, operaciones y `mypy` estricto del motor
+- **AC:** AC-ENG-16 (valores serializados de `Capability`; tabla de RN-ENG-13 como datos). RN-ENG-02, RN-ENG-13,
+  RN-ENG-21; RF-ENG-02; design §3.3, §3.2 (override de `mypy`). **Zona roja:** sí. **Depende:** —. **DoR:** lista.
+- **Archivos:** `apps/integrations/engine/__init__.py`, `apps/integrations/engine/capabilities.py` (`Capability`,
+  `ChargeMethod`, `Operation` con `.mutating`, `MUTATING_OPERATIONS`, `IDEMPOTENCY_KEY_OPERATIONS`,
+  `OPERATION_CAPABILITY`, `METHOD_CAPABILITY`, `HOOKS_BY_CAPABILITY`, `PAYMENT_CAPABILITIES`), `backend/pyproject.toml`
+  (suma `apps.integrations.engine.*` y `apps.integrations.providers.*` al override estricto existente),
+  `backend/tests/integrations/engine/__init__.py`, `backend/tests/integrations/engine/test_capabilities.py`.
+- **Fuera:** errores, DTOs, `BaseAdapter`.
+- **Pruebas:** `test_AC_ENG_16_capability_values_are_the_seven_lowercase`,
+  `test_RN_ENG_13_operation_capability_table_matches_spec` (celda por celda),
+  `test_RN_ENG_13_hooks_by_capability_cover_every_operation`, `test_RN_ENG_05_mutating_and_idempotency_sets`.
+- **DoD extra:** `mypy` (`DC run … mypy . ../scripts`) en verde con el override nuevo; `test_AC_PLT_21_mypy_strict.py`
+  sigue en verde.
+
+### T-ENG-02 — Taxonomía de errores
+- **AC:** AC-ENG-25 (todas las excepciones de la taxonomía, `CapabilityNotSupported` y `WebhookVerificationError` son
+  `IntegrationError` con `retryable` y `provider_code`). RN-ENG-05, RN-ENG-07 (`retry_after`), RN-ENG-11 (`ProviderUnknown`
+  no `retryable`), RN-ENG-18; design §3.7. **Zona roja:** sí. **Depende:** T-ENG-01. **DoR:** lista.
+- **Archivos:** `engine/errors.py` (`ErrorReason` cerrado, `IntegrationError` y sus nueve subclases,
+  `ProviderNotRegistered`, `ContractValueError`, `EngineConfigurationError`, `AdapterContractError`),
+  `engine/__init__.py`, `backend/tests/integrations/engine/test_errors.py`.
+- **Pruebas:** `test_AC_ENG_25_taxonomy_errors_are_integration_errors_with_retryable_and_provider_code`,
+  `test_AC_ENG_25_only_unavailable_and_rate_limited_are_retryable`, `test_RN_ENG_11_provider_unknown_is_not_retryable`,
+  `test_RN_ENG_07_rate_limited_carries_retry_after`, `test_RN_ENG_18_str_and_repr_never_carry_provider_text`
+  (`provider_error_code` inválido → `None`), `test_RN_ENG_05_error_reasons_fit_connection_reason_column` (≤ 48, design §5).
+
+### T-ENG-03 — Invariantes de valores (`values.py`, `HttpTimeouts`)
+- **AC:** AC-ENG-08 (validación de `HttpTimeouts`), AC-ENG-17 (`require_amount`), AC-ENG-19 (`require_utc`), AC-ENG-33
+  (`provider_amount`: `1500.5` → `1500.50`; `1500.001` falla). RN-ENG-04, RN-ENG-06, RN-ENG-07, RN-ENG-14, RN-ENG-15;
+  RNF-ENG-01; design §3.5 (invariantes comunes). **Zona roja:** sí. **Depende:** T-ENG-02. **DoR:** lista.
+- **Archivos:** `engine/values.py` (`require_amount`, `provider_amount`, `require_currency`, `require_utc`,
+  `require_idempotency_key`, `require_text`, `DurationRange`, `HttpTimeouts`; sin `httpx`), `engine/__init__.py`,
+  `backend/tests/integrations/engine/{test_money_values,test_dates,test_http_timeouts}.py`.
+- **Pruebas:** `test_AC_ENG_17_require_amount_rejects_without_rounding` (parametrizado: `1500.5`, `1500.001`, `0.00`,
+  `-1.00`, 13 dígitos, `float`, `int`, `str`), `test_AC_ENG_17_require_amount_keeps_exact_value`,
+  `test_AC_ENG_33_provider_amount_converts_only_without_change`, `test_AC_ENG_19_require_utc_rejects_naive_and_offset`,
+  `test_AC_ENG_08_http_timeouts_require_four_positive_values`, `test_RN_ENG_06_idempotency_key_is_lowercase_uuid`,
+  `test_RN_ENG_15_duration_range_bounds`, `test_RN_ENG_08_contract_value_error_never_contains_value`.
+
+### T-ENG-04 — DTOs: `ProviderRef` y `CreateChargeRequest`
+- **AC:** AC-ENG-07 (el `Decimal` pasa exacto; nunca `float`), AC-ENG-17 (`CreateChargeRequest`), AC-ENG-34
+  (`external_reference` y `description`). RN-ENG-04, RN-ENG-14, RN-ENG-15 (`expires_in`), RN-ENG-18; RF-ENG-03; Q-325 a);
+  design §3.5. **Zona roja:** sí. **Depende:** T-ENG-03. **DoR:** lista.
+- **Archivos:** `engine/dto/__init__.py`, `engine/dto/refs.py`, `engine/dto/charges.py` (solo `CreateChargeRequest`),
+  `engine/__init__.py`, `backend/tests/integrations/engine/test_money_values.py`,
+  `backend/tests/integrations/engine/test_charge_request.py`.
+- **Pruebas:** `test_AC_ENG_17_create_charge_request_rejects_bad_amounts`,
+  `test_AC_ENG_07_decimal_passes_exact_and_float_is_rejected`, `test_AC_ENG_34_external_reference_rejected`
+  (`""`, 65 caracteres, con espacio), `test_AC_ENG_34_description_over_150_or_with_control_rejected`,
+  `test_RN_ENG_15_expires_in_must_be_positive`, `test_RN_ENG_18_description_not_in_repr`,
+  `test_RN_ENG_12_provider_ref_fits_128_without_spaces`.
+
+### T-ENG-05 — DTOs: `ChargeResult` y `RefundResult`
+- **AC:** AC-ENG-17 (`ChargeResult`, `RefundResult`), AC-ENG-19 (`expires_at` *naive*), AC-ENG-23 (los DTO no tienen
+  campo de cuerpo crudo, `extra` ni `raw`). RN-ENG-14, RN-ENG-15, RN-ENG-16, RN-ENG-18; RF-ENG-04, RF-ENG-08; design §3.5.
+  **Zona roja:** sí. **Depende:** T-ENG-04. **DoR:** lista.
+- **Archivos:** `engine/dto/charges.py` (`ProviderStatus`, `RefundStatus`, `RefundResult`, `ChargeResult`),
+  `engine/__init__.py`, `backend/tests/integrations/engine/test_money_values.py`,
+  `backend/tests/integrations/engine/test_charge_results.py`.
+- **Pruebas:** `test_AC_ENG_17_charge_and_refund_results_reject_bad_amounts`,
+  `test_AC_ENG_19_charge_result_rejects_naive_expires_at`, `test_AC_ENG_23_results_have_no_raw_fields`,
+  `test_RF_ENG_04_charge_result_fields_and_defaults`, `test_RN_ENG_16_refund_refs_are_unique`,
+  `test_RF_ENG_08_refund_status_values`.
+
+### T-ENG-06 — DTOs: conexión, aviso y POS
+- **AC:** AC-ENG-10 (invariantes de `ConnectionStatus`; ninguna representación lleva credenciales), AC-ENG-19
+  (`ProviderEvent.occurred_at`), AC-ENG-22 (`ProviderEvent` sin estado), AC-ENG-23 (aviso sin cuerpo crudo). RN-ENG-12,
+  RN-ENG-15, RN-ENG-17 (parcial), RN-ENG-18; RF-ENG-07, RF-ENG-09; design §3.5. **Zona roja:** sí. **Depende:** T-ENG-04.
+  **DoR:** lista.
+- **Archivos:** `engine/dto/connection.py` (`ConnectionResult`, `ConnectionStatus`), `engine/dto/events.py` (`EventKind`,
+  `ProviderEvent`), `engine/dto/pos.py` (`ProviderStore`, `ProviderPos`, `EnsureStore`, `EnsurePos`), `engine/__init__.py`,
+  `backend/tests/integrations/engine/test_dto_connection_events_pos.py`.
+- **Pruebas:** `test_AC_ENG_10_connection_status_invariants`, `test_AC_ENG_10_connection_status_repr_has_no_credentials`,
+  `test_AC_ENG_19_provider_event_rejects_naive_occurred_at`, `test_AC_ENG_22_provider_event_has_no_state_field`,
+  `test_AC_ENG_23_provider_event_has_no_raw_fields`, `test_RN_ENG_12_ensure_store_data_read_only_and_not_in_repr`,
+  `test_RF_ENG_09_event_kind_values`, `test_RF_ENG_07_account_id_fits_128`.
+
+### T-ENG-07 — `IntegrationContext` y `Credentials`
+- **AC:** AC-ENG-05, AC-ENG-27. RN-ENG-03, RN-ENG-08; Q-315; design §3.5 (fila 10 y 11 de §3.12), §7. **Zona roja:** sí
+  (credenciales). **Depende:** T-ENG-03. **DoR:** lista.
+- **Archivos:** `engine/context.py` (`ProviderEnvironment`, `Credentials` no `Mapping` y no serializable,
+  `IntegrationContext` con `account_id`), `engine/__init__.py`, `backend/tests/integrations/engine/test_context.py`.
+- **Pruebas:** `test_AC_ENG_05_token_absent_from_repr_logs_and_exceptions` (`caplog` + logs estructurados capturados),
+  `test_AC_ENG_27_credentials_pickle_json_and_copy_fail`, `test_AC_ENG_27_context_exposes_account_id_or_none`,
+  `test_RN_ENG_08_credentials_is_not_a_mapping`, `test_RN_ENG_03_environment_values_match_integration_environment`
+  (compara con el enum de 04), `test_RN_ENG_03_configuration_is_read_only`.
+
+### T-ENG-08 — `FieldSpec` y tipos de campo
+- **AC:** AC-ENG-09 (cada campo con nombre, tipo, obligatoriedad, secreto, validación y ayuda tal como se declaró).
+  RF-ENG-06; Q-314; design §3.6. **Zona roja:** sí. **Depende:** T-ENG-03. **DoR:** lista.
+- **Archivos:** `engine/fields.py` (`FieldType`, `FieldSection`, `FieldSpec`, `FieldIssue`), `engine/__init__.py`,
+  `backend/tests/integrations/engine/test_fields.py`.
+- **Pruebas:** `test_AC_ENG_09_field_spec_keeps_declared_attributes`,
+  `test_RF_ENG_06_field_spec_rejects_forbidden_combinations` (parametrizado: `secret` fuera de `STRING`, `pattern`
+  inválido, `max_length` fuera de 1…2048, `choices` vacías o repetidas, `min_value > max_value`, `decimal_places`
+  fuera de 0…6), `test_RF_ENG_06_decimal_bounds_are_never_float`, `test_RF_ENG_06_field_issue_carries_no_value`.
+
+### T-ENG-09 — `FieldSchema`
+- **AC:** AC-ENG-09 (el esquema conserva secciones y orden). RF-ENG-06; design §3.6 (invariantes de `FieldSchema`).
+  **Zona roja:** sí. **Depende:** T-ENG-08. **DoR:** lista.
+- **Archivos:** `engine/fields.py` (`FieldSchema`), `engine/__init__.py`,
+  `backend/tests/integrations/engine/test_field_schema.py`.
+- **Fuera:** la regla "`branch_link` vacío sin `POS_MANAGEMENT`" es del registry (`T-ENG-15`).
+- **Pruebas:** `test_AC_ENG_09_schema_keeps_sections_and_order`,
+  `test_RF_ENG_06_schema_rejects_duplicates_over_32_and_secret_outside_credentials`.
+
+### T-ENG-10 — `run_operation`: log, envoltura y `invalid_provider_response`
+- **AC:** AC-ENG-25 (excepción ajena en una operación mutante → `ProviderUnknown(adapter_error)` con alerta; en una
+  lectura se propaga), AC-ENG-33 (todo `ContractValueError` que sale del gancho → `ProviderUnknown(invalid_provider_response)`
+  con alerta, en lecturas y escrituras). RN-ENG-05, RN-ENG-08; RNF-ENG-02; Q-310, Q-327 a); design §3.4 pasos 3 y 6,
+  §3.11. **Zona roja:** sí. **Depende:** T-ENG-02. **DoR:** lista.
+- **Archivos:** `engine/operations.py` (`run_operation`; las postcondiciones llegan con `T-ENG-12` y `T-ENG-13`),
+  `backend/tests/integrations/engine/test_operations.py`.
+- **Pruebas:** `test_AC_ENG_25_foreign_exception_in_mutating_becomes_unknown_with_alert`,
+  `test_AC_ENG_25_foreign_exception_in_read_propagates`,
+  `test_AC_ENG_33_contract_value_error_in_hook_becomes_invalid_provider_response` (lectura y escritura),
+  `test_RNF_ENG_02_provider_operation_log_fields`, `test_RNF_ENG_02_idempotency_key_is_not_redacted`,
+  `test_RN_ENG_08_alert_frames_without_exception_message`, `test_RN_ENG_05_idempotency_conflict_logs_alert`.
+
+### T-ENG-11 — `BaseAdapter`: atributos, construcción y `test_connection`
+- **AC:** AC-ENG-10 (`ProviderAuthError` → `AUTH_INVALID`; `ProviderUnavailable`/`ProviderRateLimited` → `UNREACHABLE`,
+  con su `reason`), AC-ENG-16 (`test_connection` en un adaptador sin capacidades). RN-ENG-02, RN-ENG-03, RN-ENG-06;
+  RF-ENG-03, RF-ENG-06 (`validate_fields`), RF-ENG-07; Q-425 de 04; ADR-0012; design §3.4. **Zona roja:** sí.
+  **Depende:** T-ENG-06, T-ENG-07, T-ENG-09, T-ENG-10. **DoR:** lista.
+- **Archivos:** `engine/adapter.py` (atributos de clase de §3.4, `__init_subclass__` que impide redefinir un método
+  plantilla, `__init__(context)`, `test_connection`, `validate_fields` y `provider_idempotency_value` por defecto,
+  chequeo de capacidad común), `engine/__init__.py`, `backend/tests/integrations/engine/stubs.py` (adaptador de prueba
+  mínimo con ganchos que registran y fallan si se usan), `backend/tests/integrations/engine/test_adapter_base.py`.
+- **Pruebas:** `test_AC_ENG_16_test_connection_without_capabilities`, `test_AC_ENG_10_auth_error_becomes_auth_invalid`,
+  `test_AC_ENG_10_unavailable_or_rate_limited_becomes_unreachable`, `test_RF_ENG_07_other_errors_propagate`,
+  `test_RN_ENG_02_subclass_cannot_override_a_template`, `test_AC_ENG_31_default_provider_idempotency_value_is_identity`,
+  `test_RF_ENG_06_validate_fields_default_is_empty`, `test_RN_ENG_03_constructor_requires_integration_context`.
+
+### T-ENG-12 — Métodos plantilla de cobro
+- **AC:** AC-ENG-02, AC-ENG-16 (`QR_PAYMENT`, `POS_PAYMENT`, `PAYMENT_STATUS`, `CANCEL_CHARGE`, `REFUND`), AC-ENG-17
+  (`refund`), AC-ENG-18 (moneda no declarada), AC-ENG-19 (vencimiento fuera de rango), AC-ENG-20 (`amount=None`),
+  AC-ENG-24 (postcondición de `cancel_charge`). RN-ENG-02, RN-ENG-06, RN-ENG-11, RN-ENG-13, RN-ENG-14, RN-ENG-15,
+  RN-ENG-16, RN-ENG-19; RF-ENG-03; design §3.4 pasos 1, 2, 5. **Zona roja:** sí (dinero, estados del cobro).
+  **Depende:** T-ENG-05, T-ENG-11. **DoR:** lista.
+- **Archivos:** `engine/adapter.py` (`create_charge`, `get_charge`, `find_charge`, `cancel_charge`, `refund`),
+  `engine/operations.py` (postcondiciones de cobro y de `cancel_charge`), `backend/tests/integrations/engine/stubs.py`,
+  `backend/tests/integrations/engine/{test_capability_enforcement,test_charge_templates}.py`.
+- **Pruebas:** `test_AC_ENG_02_refund_without_capability_never_calls_hook_nor_network` (transporte que falla si se usa),
+  `test_AC_ENG_16_charge_capabilities_enforced_before_hook` (parametrizado por capacidad),
+  `test_AC_ENG_17_refund_rejects_bad_amounts_before_hook`, `test_AC_ENG_20_refund_none_fails_before_hook`,
+  `test_AC_ENG_18_undeclared_currency_rejected_before_hook`, `test_AC_ENG_19_expiration_out_of_range_rejected_before_hook`,
+  `test_AC_ENG_24_cancel_postcondition_by_status` (parametrizado: cerrado → resultado; pagado/devuelto → `charge_not_cancelable`;
+  `UNKNOWN` → `ProviderUnknown`; `PENDING` → resultado), `test_RN_ENG_06_bad_idempotency_key_rejected_before_hook`,
+  `test_RF_ENG_03_get_and_find_postconditions_raise_adapter_contract_error`.
+
+### T-ENG-13 — Métodos plantilla de webhooks y `POS_MANAGEMENT`
+- **AC:** AC-ENG-12 (sin `POS_MANAGEMENT` → `CapabilityNotSupported` sin red), AC-ENG-16 (`WEBHOOKS`, `POS_MANAGEMENT`),
+  AC-ENG-22 (`verify_webhook` exige `bytes` y `now` *aware* UTC), AC-ENG-30 (tope `list_limit` y filtro por `store_ref`
+  como postcondición del motor). RN-ENG-09, RN-ENG-12, RN-ENG-13; RF-ENG-03; Q-316; design §3.3 ("mutante"), §3.4.
+  **Zona roja:** sí. **Depende:** T-ENG-12. **DoR:** lista.
+- **Archivos:** `engine/adapter.py` (`verify_webhook`, `parse_webhook`; hereda el mixin), `engine/adapter_pos.py`
+  (`list_stores`, `list_pos`, `ensure_store`, `ensure_pos`), `engine/operations.py` (postcondiciones de `list_*`),
+  `backend/tests/integrations/engine/stubs.py`, `backend/tests/integrations/engine/test_capability_enforcement.py`,
+  `backend/tests/integrations/engine/test_pos_and_webhook_templates.py`.
+- **Pruebas:** `test_AC_ENG_12_list_stores_without_pos_management_never_calls_hook`,
+  `test_AC_ENG_16_webhooks_and_pos_capabilities_enforced_before_hook`, `test_AC_ENG_30_list_over_limit_is_too_many_resources`,
+  `test_AC_ENG_30_list_pos_with_store_ref_rejects_other_store`, `test_AC_ENG_22_verify_webhook_requires_bytes_and_aware_now`,
+  `test_RN_ENG_12_foreign_exception_in_ensure_becomes_unknown`, `test_RN_ENG_09_header_keys_are_lowercased`.
+- **DoD extra:** `adapter.py` ≤ ~300 líneas y `adapter_pos.py` ≤ ~120 (división de "Convenciones").
+
+### T-ENG-14 — `ProviderRegistry` y `registry_override`
+- **AC:** AC-ENG-01, AC-ENG-29 (`get` de un código no registrado → `ProviderNotRegistered`; `codes()` exacto). RN-ENG-01;
+  RF-ENG-01; design §3.8, §3.12 filas 2 y 20. **Zona roja:** sí. **Depende:** T-ENG-11. **DoR:** lista.
+- **Archivos:** `engine/registry.py` (`register` con código `^[a-z][a-z0-9_]{1,31}$` único y subclase de `BaseAdapter`,
+  `get`, `codes`, `get_registry`), `engine/__init__.py`, `backend/tests/fakes/engine.py` (`registry_override(*clases)`),
+  `backend/tests/integrations/engine/test_registry.py`.
+- **Fuera:** la validación completa de la clase (`T-ENG-15`) y la carga desde settings (`T-ENG-16`).
+- **Pruebas:** `test_AC_ENG_01_get_returns_registered_class`, `test_AC_ENG_01_duplicate_code_rejected`,
+  `test_AC_ENG_29_get_unknown_raises_provider_not_registered`, `test_AC_ENG_29_codes_returns_exactly_registered`,
+  `test_RN_ENG_01_invalid_code_rejected` (incluye > 32 caracteres), `test_RN_ENG_01_non_adapter_class_rejected`.
+
+### T-ENG-15 — Validación de la clase al registrar
+- **AC:** AC-ENG-15. RN-ENG-02, RN-ENG-09, RN-ENG-13, RN-ENG-14, RN-ENG-15; RF-ENG-06; RNF-ENG-01; design §3.8 (lista de
+  rechazos). **Zona roja:** sí. **Depende:** T-ENG-13, T-ENG-14. **DoR:** lista.
+- **Archivos:** `engine/registry.py` (validación de una clase de adaptador), `backend/tests/integrations/engine/stubs.py`,
+  `backend/tests/integrations/engine/test_registry_validation.py`.
+- **Pruebas:** `test_AC_ENG_15_charge_capability_without_payment_status_rejected_naming_class` (`QR_PAYMENT` y
+  `POS_PAYMENT`), `test_RN_ENG_13_missing_hook_of_declared_capability_rejected`,
+  `test_RN_ENG_14_charge_capability_without_currencies_or_expiration_rejected`,
+  `test_RN_ENG_09_webhooks_without_max_age_rejected`, `test_RF_ENG_06_branch_link_without_pos_management_rejected`,
+  `test_RN_ENG_02_capabilities_must_be_frozenset_of_capability`, `test_RNF_ENG_01_bad_http_timeouts_or_list_limit_rejected`.
+
+### T-ENG-16 — Carga desde settings, `ready()` y flag del Fake
+- **AC:** AC-ENG-01 (un duplicado en la lista hace fallar el inicio), AC-ENG-15 (el inicio falla nombrando el
+  adaptador), AC-ENG-29 (adaptador sin *feature flag* → el inicio falla). RN-ENG-01, RN-ENG-10; RF-ENG-01; Q-318;
+  design §3.8, §10. **Zona roja:** sí (settings). **Depende:** T-ENG-15. **DoR:** lista.
+- **Archivos:** `engine/loading.py` (`load_providers()`; único archivo del motor que importa Django),
+  `apps/integrations/apps.py` (`ready()`: `load_providers()` y después `require_keyring()`),
+  `config/settings/base.py` (`INTEGRATIONS_PROVIDERS: tuple[str, ...] = ()`), `config/settings/test.py` (`()`),
+  `apps/common/feature_flags.py` (`INTEGRATIONS_PROVIDER_FAKE`), `backend/tests/integrations/engine/test_loading.py`.
+- **Fuera:** la ruta del Fake en `dev.py` (`T-ENG-17`); "fake en `prod`" y provider apagado siguen en 04 (`checks.py`,
+  Q-422).
+- **Pruebas:** `test_AC_ENG_29_adapter_without_flag_fails_start`, `test_AC_ENG_15_invalid_adapter_fails_start_naming_class`
+  (`ImproperlyConfigured`), `test_AC_ENG_01_duplicate_path_fails_start`, `test_RF_ENG_01_bad_path_fails_start`,
+  `test_RF_ENG_01_registry_replaced_only_after_full_load`, `test_RF_ENG_01_ready_loads_providers_before_keyring`.
+- **DoD extra:** el arranque de `manage.py`, gunicorn y Celery sigue en verde con la lista vacía (`DC up --wait`).
+
+### T-ENG-17 — Fake I: clase, esquema, `FakeWorld` y conexión
+- **AC:** AC-ENG-10 (`CONNECTED` con la cuenta configurada, `AUTH_INVALID` o `UNREACHABLE` con su `reason`; sin
+  credenciales en ninguna representación), AC-ENG-11 (`test_connection` no registra mutaciones; nivel Fake),
+  AC-ENG-27 (el adaptador lee `account_id` del contexto). RF-ENG-05, RF-ENG-07; design §3.9 (clase por defecto,
+  estado, registro de operaciones, modo dev). **Zona roja:** sí (adaptador, settings). **Depende:** T-ENG-16.
+  **DoR:** lista.
+- **Archivos:** `apps/integrations/providers/__init__.py` (vacío), `apps/integrations/providers/fake/__init__.py`,
+  `apps/integrations/providers/fake/adapter.py` (`FakeAdapter`: atributos, esquema por defecto, `_test_connection`),
+  `apps/integrations/providers/fake/world.py` (`FakeWorld`: cuentas, guiones, `operations`, `reset()`),
+  `config/settings/dev.py` (`INTEGRATIONS_PROVIDERS` con el Fake), `backend/tests/integrations/engine/fake/__init__.py`,
+  `backend/tests/integrations/engine/fake/conftest.py` (`reset()` *autouse*),
+  `backend/tests/integrations/engine/fake/test_fake_connection.py`.
+- **Pruebas:** `test_AC_ENG_10_fake_connection_outcomes` (parametrizado por resultado y cuenta),
+  `test_AC_ENG_10_connection_status_never_contains_credentials` (`repr`, log, serialización),
+  `test_AC_ENG_11_fake_test_connection_records_no_mutation`, `test_AC_ENG_27_fake_reads_account_id_from_context`,
+  `test_RF_ENG_05_dev_tokens_without_script` (`fake-auth-invalid…`, `fake-unreachable…`), `test_RF_ENG_05_world_reset`.
+- **DoD extra:** solo valores sintéticos; `DC up --wait` arranca en dev con el Fake registrado.
+
+### T-ENG-18 — Fake II: variantes y esquema por el registry
+- **AC:** AC-ENG-09 (el núcleo lee por el registry un campo secreto obligatorio, uno no secreto con formato y, con
+  `POS_MANAGEMENT`, un dato del vínculo), AC-ENG-16 (un caso por capacidad faltante con el Fake). RN-ENG-02, RN-ENG-13;
+  RF-ENG-05, RF-ENG-06; design §3.9 (variantes). **Zona roja:** sí. **Depende:** T-ENG-17. **DoR:** lista.
+- **Archivos:** `providers/fake/variants.py` (`fake_adapter_class(**overrides)`),
+  `backend/tests/integrations/engine/fake/{test_fake_variants,test_fake_schema}.py`.
+- **Pruebas:** `test_AC_ENG_16_fake_missing_each_capability_never_invokes_hook` (parametrizado por las siete),
+  `test_AC_ENG_09_fake_schema_read_through_registry`, `test_RF_ENG_05_variant_classes_are_fixed_and_registrable`.
+
+### T-ENG-19 — Fake III: crear, consultar y buscar cobros
+- **AC:** AC-ENG-06, AC-ENG-18 (Fake solo `ARS`; monto reportado distinto del pedido), AC-ENG-19 (rango del Fake;
+  vencimiento propio *aware* UTC), AC-ENG-21, AC-ENG-25 (misma clave con otro cuerpo → `idempotency_conflict`, no
+  `retryable`, con alerta), AC-ENG-34 (variante que exige `pos_ref` para `QR`). RN-ENG-06, RN-ENG-11, RN-ENG-14,
+  RN-ENG-15; RF-ENG-05; Q-306, Q-325 a); design §3.9. **Zona roja:** sí (dinero). **Depende:** T-ENG-18. **DoR:** lista.
+- **Archivos:** `providers/fake/adapter.py` (`_create_charge`, `_get_charge`, `_find_charge`), `providers/fake/world.py`
+  (cobros por `provider_ref`, índices por `external_reference` y valor de idempotencia, guiones de timeout ambiguo
+  "creó"/"no creó"; respuesta simulada como `dict` con el campo marcador de AC-ENG-23),
+  `backend/tests/integrations/engine/fake/test_fake_charges.py`.
+- **Pruebas:** `test_AC_ENG_06_retry_with_same_key_after_ambiguous_timeout_returns_same_result`,
+  `test_AC_ENG_18_ars_only_fake_rejects_usd_without_calls`, `test_AC_ENG_18_reported_amount_differs_from_requested`
+  (`create_charge` y `get_charge`), `test_AC_ENG_19_out_of_range_expiration_rejected_without_calls`,
+  `test_AC_ENG_19_fake_own_expiration_is_aware_utc`, `test_AC_ENG_21_find_charge_after_ambiguous_timeout` (creó / no creó),
+  `test_AC_ENG_25_same_key_other_body_is_idempotency_conflict_with_alert`, `test_AC_ENG_34_fake_requires_pos_ref_for_qr`.
+
+### T-ENG-20 — Fake IV: cancelar, devolver, datos inválidos y excepción ajena
+- **AC:** AC-ENG-20, AC-ENG-24 (Fake), AC-ENG-25 (excepción ajena del Fake en mutante y en lectura), AC-ENG-33 (Fake que
+  reporta `1500.001`, `0.00` o vencimiento sin zona; `1500.5` → `1500.50`). RN-ENG-05, RN-ENG-16, RN-ENG-19; RF-ENG-05,
+  RF-ENG-08; Q-305, Q-311, Q-324, Q-327 a); design §3.9. **Zona roja:** sí (dinero, devoluciones). **Depende:** T-ENG-19.
+  **DoR:** lista.
+- **Archivos:** `providers/fake/adapter.py` (`_cancel_charge`, `_refund`), `providers/fake/world.py` (devoluciones
+  reflejadas en el cobro, monto devolvible, guiones de rechazo, datos inválidos y excepción ajena),
+  `backend/tests/integrations/engine/fake/{test_fake_cancel,test_fake_refunds,test_fake_invalid_provider_data}.py`.
+- **Pruebas:** `test_AC_ENG_24_cancel_closed_charge_returns_current`, `test_AC_ENG_24_cancel_paid_or_refunded_is_not_cancelable`,
+  `test_AC_ENG_24_cancel_unknown_raises_provider_unknown`, `test_AC_ENG_20_refund_none_fails_without_calls`,
+  `test_AC_ENG_20_refund_reflected_in_get_charge`, `test_AC_ENG_20_refund_over_refundable_is_rejected`,
+  `test_AC_ENG_33_invalid_reported_data_is_invalid_provider_response` (lectura y escritura; alerta; sin redondeo),
+  `test_AC_ENG_33_reported_1500_5_becomes_1500_50`, `test_AC_ENG_25_fake_foreign_exception_mutating_vs_read`,
+  `test_RF_ENG_05_rejection_script`.
+
+### T-ENG-21 — Fake V: Stores y POS
+- **AC:** AC-ENG-12 (con `POS_MANAGEMENT`: referencia y nombre, sin efectos), AC-ENG-13, AC-ENG-14, AC-ENG-30 (filtro
+  por Store y tope con el Fake). RN-ENG-12; RF-ENG-03, RF-ENG-05; Q-301, Q-316; design §3.9, §4.4. **Zona roja:** sí.
+  **Depende:** T-ENG-20. **DoR:** lista.
+- **Archivos:** `providers/fake/pos.py` (Stores/POS por `external_key`, consulta de existencia guionable, lógica de los
+  cuatro ganchos), `providers/fake/adapter.py` (`_list_stores`, `_list_pos`, `_ensure_store`, `_ensure_pos` delegan en
+  `pos.py`), `providers/fake/world.py` (engancha el directorio de `pos.py` y su `reset()`),
+  `backend/tests/integrations/engine/fake/test_fake_pos.py`.
+- **Pruebas:** `test_AC_ENG_12_list_stores_returns_refs_and_names_without_effects`,
+  `test_AC_ENG_13_ensure_store_reuses_existing_unchanged`, `test_AC_ENG_14_ensure_pos_of_other_store_is_mismatch_without_mutation`,
+  `test_AC_ENG_14_existence_check_failure_creates_nothing` (timeout → `ProviderUnavailable`; ambigua → `ProviderUnknown`),
+  `test_AC_ENG_30_list_pos_filters_by_store`, `test_AC_ENG_30_fake_over_limit_is_too_many_resources`.
+
+### T-ENG-22 — Fake VI: webhooks firmados
+- **AC:** AC-ENG-22 (byte alterado o aviso más viejo que la tolerancia → `WebhookVerificationError`; reenvío → misma
+  `dedup_key`, sin estado). RN-ENG-09, RN-ENG-17 (parcial: `dedup_key`); RF-ENG-09; Q-307; design §3.9 (webhooks), §7.
+  **Zona roja:** sí (webhooks). **Depende:** T-ENG-21. **DoR:** lista.
+- **Archivos:** `providers/fake/webhooks.py` (HMAC-SHA256 sobre `timestamp + "." + raw_body`, `hmac.compare_digest`,
+  `x-fake-signature`/`x-fake-timestamp`, armado y parseo con campo marcador), `providers/fake/adapter.py`
+  (`_verify_webhook`, `_parse_webhook`), `backend/tests/integrations/engine/fake/test_fake_webhooks.py`.
+- **Pruebas:** `test_AC_ENG_22_altered_byte_rejected`, `test_AC_ENG_22_older_than_tolerance_rejected`,
+  `test_AC_ENG_22_resent_event_same_dedup_key_without_state`, `test_RN_ENG_09_unparseable_body_is_webhook_unparseable`.
+- **Fuera:** qué hace el núcleo con el aviso (persistir, descartar por cuenta) es de SPEC-07.
+
+### T-ENG-23 — Cuerpo crudo ausente y `check_event_account` (soporte de RN-ENG-17)
+- **AC:** AC-ENG-23 (el marcador de la respuesta simulada no aparece en ningún campo ni `repr` de `ChargeResult`,
+  `RefundResult` ni `ProviderEvent`). RN-ENG-17 (**parcial, solo soporte**), RN-ENG-18; Q-320, Q-323; design §2.1 fila
+  RN-ENG-17, §4.5. **Zona roja:** sí. **Depende:** T-ENG-22. **DoR:** lista.
+- **Archivos:** `engine/events.py` (`EventAccountCheck`, `check_event_account`, puro), `engine/__init__.py`,
+  `backend/tests/integrations/engine/fake/test_no_raw_body.py`, `backend/tests/integrations/engine/test_event_account.py`.
+- **Pruebas:** `test_AC_ENG_23_marker_absent_from_charge_refund_event_and_repr`,
+  `test_RN_ENG_17_check_event_account_cases` (cuatro casos; **soporte**, no verifica la regla).
+- **Fuera:** el descarte con alerta de un aviso de otra cuenta y el proceso con alerta sin cuenta conocida (hueco
+  H-11): no tienen AC en 03 y los ejecuta SPEC-07. Esta tarea no los da por cubiertos.
+
+### T-ENG-24 — Clasificación HTTP de errores
+- **AC:** AC-ENG-04 (503 en lectura → `ProviderUnavailable` `retryable`; 401 → `ProviderAuthError` no `retryable`),
+  AC-ENG-25 (timeout de lectura → `ProviderUnavailable(timeout)`), AC-ENG-32 (tabla lectura/escritura). RN-ENG-05,
+  RN-ENG-07, RN-ENG-11, RN-ENG-18; Q-326 a); ADR-0013 (clasificación); design §3.7. **Zona roja:** sí. **Depende:**
+  T-ENG-02. **DoR:** lista.
+- **Archivos:** `engine/http/__init__.py`, `engine/http/errors.py` (estado/excepción + `mutating` → error de la taxonomía;
+  `Retry-After` en segundos o fecha HTTP; helper de 4xx por defecto: 400/422 → validación, 401/403 → auth, 404 → no
+  encontrado, otro → rechazo), `backend/tests/integrations/engine/http/__init__.py`,
+  `backend/tests/integrations/engine/http/test_error_mapping.py`.
+- **Pruebas:** `test_AC_ENG_04_read_503_is_unavailable_and_retryable`, `test_AC_ENG_04_401_is_auth_error_not_retryable`,
+  `test_AC_ENG_32_write_5xx_is_unknown_not_retryable` (500, 502, 503, 504), `test_AC_ENG_32_write_timeout_after_send_is_unknown`,
+  `test_AC_ENG_32_connect_error_before_send_is_connection_failed`, `test_AC_ENG_25_read_timeout_is_unavailable_timeout`,
+  `test_RN_ENG_07_retry_after_seconds_and_http_date`, `test_RN_ENG_18_httpx_message_is_discarded`.
+- **Fuera:** el código "no procesado" de Mercado Pago (H-03, S-001) lo traduce su adaptador en SPEC-05.
+
+### T-ENG-25 — `EngineHttpClient`
+- **AC:** AC-ENG-08 (sin timeouts el cliente no se construye), AC-ENG-26 (503 o 429 → un solo pedido; `ProviderUnavailable`
+  o `ProviderRateLimited` con `retry_after`). RN-ENG-07, RN-ENG-18, RN-ENG-20; RNF-ENG-01; ADR-0013; design §3.1, §7
+  (HTTP). **Zona roja:** sí. **Depende:** T-ENG-03, T-ENG-24. **DoR:** lista.
+- **Archivos:** `engine/http/client.py` (`EngineHttpClient.request(...)`, `HttpTimeouts` → `httpx.Timeout`, sin
+  reintentos ni redirecciones, tope de 1 MiB, `EngineResponse` sin cuerpo en `repr`), `engine/__init__.py`,
+  `backend/tests/fakes/engine.py` (`http_transport(transport)`),
+  `backend/tests/integrations/engine/http/{test_client_config,test_no_retries}.py`.
+- **Pruebas:** `test_AC_ENG_08_client_without_timeouts_fails`, `test_AC_ENG_26_503_sends_one_request`,
+  `test_AC_ENG_26_429_sends_one_request_with_retry_after`, `test_RN_ENG_07_redirects_not_followed`,
+  `test_RN_ENG_18_body_over_1_mib_is_response_unreadable`, `test_RN_ENG_18_engine_response_repr_has_no_body`.
+
+### T-ENG-26 — Pedidos que escriben y log `provider_request`
+- **AC:** AC-ENG-04 (lectura con 503 a través del cliente), AC-ENG-32 (5xx o timeout después de enviar en un pedido que
+  escribe → `ProviderUnknown`, un solo pedido; error de conexión antes de enviar → `ProviderUnavailable(connection_failed)`).
+  RN-ENG-05, RN-ENG-08, RN-ENG-11; RNF-ENG-02; Q-326 a); design §3.11. **Zona roja:** sí. **Depende:** T-ENG-25.
+  **DoR:** lista.
+- **Archivos:** `engine/http/logging.py` (`integrations.provider_request`), `engine/http/client.py` (emite el log;
+  `mutating` por método o explícito), `backend/tests/integrations/engine/http/{test_write_ambiguity,test_provider_request_log}.py`.
+- **Pruebas:** `test_AC_ENG_32_write_5xx_through_client_is_unknown_with_one_request`,
+  `test_AC_ENG_32_write_read_timeout_is_unknown`, `test_AC_ENG_32_connect_error_is_connection_failed`,
+  `test_AC_ENG_04_read_503_through_client_is_unavailable`, `test_RNF_ENG_02_request_log_has_route_template_only`
+  (sin URL, query, headers ni cuerpo), `test_RNF_ENG_02_explicit_mutating_false_for_post_search`.
+
+### T-ENG-27 — Suite de contrato y harness del Fake
+- **AC:** AC-ENG-09 (falla si un adaptador registrado no declara su esquema), AC-ENG-11, AC-ENG-12, AC-ENG-13, AC-ENG-22,
+  AC-ENG-23 (casos de la suite), AC-ENG-31. RN-ENG-06, RN-ENG-12, RN-ENG-21; design §9 (fila "Contrato"). **Zona roja:**
+  sí (adaptadores). **Depende:** T-ENG-23. **DoR:** lista.
+- **Archivos:** `backend/tests/integrations/contract/__init__.py`, `backend/tests/integrations/contract/harnesses.py`
+  (un harness por código; el del Fake), `backend/tests/integrations/contract/cases.py`,
+  `backend/tests/integrations/contract/test_contract.py` (parametrizado por `settings.INTEGRATIONS_PROVIDERS` ∪ `{fake}`).
+- **Pruebas:** `test_AC_ENG_09_every_registered_adapter_declares_valid_schema`,
+  `test_AC_ENG_11_test_connection_twice_same_result_without_mutation`, `test_AC_ENG_31_provider_idempotency_value_is_deterministic`,
+  `test_AC_ENG_12_list_stores_has_no_effects`, `test_AC_ENG_13_ensure_existing_resource_is_reused`,
+  `test_AC_ENG_22_altered_byte_signature_rejected`, `test_AC_ENG_23_raw_marker_absent`,
+  `test_RN_ENG_21_registered_adapter_without_harness_fails`. Un caso de una capacidad no declarada se marca `skip` con
+  motivo (spec §12), nunca pasa en silencio.
+
+### T-ENG-28 — Regla de arquitectura: frontera del motor
+- **AC:** AC-ENG-03 (nada fuera de `providers/` importa `providers/*`; `engine/` no importa `models`, `services`,
+  `selectors`, `api`, `domain` de `integrations`, ni `django.db`, ni `providers`; `django.*` solo en `engine/loading.py`;
+  `httpx` solo en `engine/http/`), AC-ENG-07 (la regla de AC-PLT-31 alcanza a `engine/`). RN-ENG-04, RN-ENG-10;
+  design §3.10. **Zona roja:** sí. **Depende:** T-ENG-16. **DoR:** lista.
+- **Archivos:** `backend/tests/architecture/engine_rules.py`, `backend/tests/architecture/test_AC_ENG_03_engine_boundary.py`,
+  `backend/tests/architecture/allowlists.py` (corrige el comentario de `ADAPTER_IMPORT_ALLOWLIST`: queda vacía, el
+  registro es por settings), `backend/tests/architecture/synthetic/integrations/engine/` (casos sintéticos que violan la
+  regla).
+- **Pruebas:** `test_AC_ENG_03_engine_does_not_import_core_layers_or_providers`, `test_AC_ENG_03_django_only_in_loading`,
+  `test_AC_ENG_03_httpx_only_in_engine_http`, `test_AC_ENG_03_rule_flags_synthetic_violations`,
+  `test_AC_ENG_07_float_rule_scans_engine`.
+
+### T-ENG-29 — Regla de arquitectura: red solo por el cliente del motor
+- **AC:** AC-ENG-28. RN-ENG-03, RN-ENG-20; Q-317; ADR-0013; design §3.10 (`network_rules.py`). **Zona roja:** sí.
+  **Depende:** T-ENG-17. **DoR:** lista.
+- **Archivos:** `backend/tests/architecture/network_rules.py` (stdlib sin módulos de red, `apps.integrations.engine`, su
+  propio paquete y `PROVIDER_SDK_ALLOWLIST`; detecta `importlib`/`__import__` con literal),
+  `backend/tests/architecture/test_AC_ENG_28_provider_network.py`, `backend/tests/architecture/allowlists.py`
+  (`PROVIDER_SDK_ALLOWLIST` vacía; cada entrada exige ADR), `backend/tests/architecture/synthetic/integrations/providers/`
+  (casos sintéticos: `httpx`, `requests`, `socket`, `django.db`, import dinámico).
+- **Pruebas:** `test_AC_ENG_28_providers_import_no_network_library_nor_sdk`, `test_AC_ENG_28_rule_flags_synthetic_violations`,
+  `test_AC_ENG_28_rule_scans_fake_provider` (la regla no pasa en vacío), `test_RN_ENG_20_sdk_allowlist_entries_cite_adr`.
+
+### T-ENG-30 — Gate de cobertura del motor (90 %)
+- **AC:** — (RNF-ENG-03). Design §2.2 fila RNF-ENG-03, §10 (CI). **Zona roja:** sí (`scripts/**`). **Depende:**
+  T-ENG-23, T-ENG-26, T-ENG-27. **DoR:** lista.
+- **Archivos:** `scripts/coverage_thresholds.toml` (gate `integrations-engine` sobre el reporte del backend:
+  `apps/integrations/engine/**` y `apps/integrations/providers/fake/**`, 90 % de líneas y ramas),
+  `scripts/tests/test_AC_PLT_22_check_coverage.py` (fija el umbral nuevo).
+- **Pruebas:** `test_RNF_ENG_03_engine_gate_is_90_lines_and_branches` (en `test_AC_PLT_22_check_coverage.py`); el job
+  `coverage` de CI en verde con el gate nuevo.
+- **DoD extra:** sin tocar `.github/workflows/` (el job ya lee el TOML); si el gate no pasa, se agregan tests en la
+  tarea que corresponda, nunca se baja el umbral.
+
+## Qué desbloquea en 04
+Mapeo para reemplazar "SPEC-03 (sin *Approved*)" en `specs/04-integration-management/tasks.md` (lo hace un PR aparte;
+esta lista no edita 04). Con esta lista mergeada, las filas `T-INT-20..42` y `T-INT-44..52` pasan de ⛔ a ☐ con estas
+dependencias (Q-433 a)); `T-INT-43` sigue ⛔ por Q-434.
+
+| Tarea de 04 | Necesita del motor | Depende de |
+|---|---|---|
+| T-INT-20 | `FieldSpec`/`FieldSchema` | T-ENG-09 |
+| T-INT-21 | registry cargado, flag `INTEGRATIONS_PROVIDER_FAKE`, `display_name`/`environments`, `FakeAdapter` | T-ENG-16, T-ENG-17 |
+| T-INT-22 | registry (`capabilities[]`, `provider_available`) | T-ENG-16 |
+| T-INT-24 | `test_connection`/`ConnectionStatus`, errores con `reason`, Fake con conexión | T-ENG-11, T-ENG-17 |
+| T-INT-26 | `IntegrationContext`, `Credentials` | T-ENG-07 |
+| T-INT-27 | `ProviderAuthError`, `BaseAdapter(context)`, `get_charge` del Fake | T-ENG-11, T-ENG-19 |
+| T-INT-28 | `test_connection`, `world.operations`, guion `UNREACHABLE(timeout)` | T-ENG-17 |
+| T-INT-35 | `Capability`, registry | T-ENG-16 |
+| T-INT-37 | `POS_MANAGEMENT`, `branch_link`, `ensure_store`, `list_stores`, `CapabilityNotSupported` | T-ENG-21 |
+| T-INT-39 | `ensure_pos`, `list_pos(store_ref)` | T-ENG-21 |
+
+Las demás (`T-INT-23`, `25`, `29` a `34`, `36`, `38`, `40` a `52`) dependen del motor solo a través de otras tareas de 04.
+
+## Seguimientos técnicos (de las revisiones, sin tarea)
+
+No bloqueantes que dejen los veredictos. No son tareas: el planner decide si alguno la necesita (Carril S) o va por
+worklog (Carril O). Ninguno todavía.
+
+## Conciliación con git (generada, no editar a mano)
+
+> La genera `python scripts/check_spec_state.py --write` a partir de `git log` y del estado de la tabla de
+> resumen. No se edita a mano: el bloque se reemplaza completo.
+
+<!-- check_spec_state:begin -->
+| Tarea | PR | SHA | Estado |
+|---|---|---|---|
+| T-ENG-01 | — | — | ☐ |
+| T-ENG-02 | — | — | ☐ |
+| T-ENG-03 | — | — | ☐ |
+| T-ENG-04 | — | — | ☐ |
+| T-ENG-05 | — | — | ☐ |
+| T-ENG-06 | — | — | ☐ |
+| T-ENG-07 | — | — | ☐ |
+| T-ENG-08 | — | — | ☐ |
+| T-ENG-09 | — | — | ☐ |
+| T-ENG-10 | — | — | ☐ |
+| T-ENG-11 | — | — | ☐ |
+| T-ENG-12 | — | — | ☐ |
+| T-ENG-13 | — | — | ☐ |
+| T-ENG-14 | — | — | ☐ |
+| T-ENG-15 | — | — | ☐ |
+| T-ENG-16 | — | — | ☐ |
+| T-ENG-17 | — | — | ☐ |
+| T-ENG-18 | — | — | ☐ |
+| T-ENG-19 | — | — | ☐ |
+| T-ENG-20 | — | — | ☐ |
+| T-ENG-21 | — | — | ☐ |
+| T-ENG-22 | — | — | ☐ |
+| T-ENG-23 | — | — | ☐ |
+| T-ENG-24 | — | — | ☐ |
+| T-ENG-25 | — | — | ☐ |
+| T-ENG-26 | — | — | ☐ |
+| T-ENG-27 | — | — | ☐ |
+| T-ENG-28 | — | — | ☐ |
+| T-ENG-29 | — | — | ☐ |
+| T-ENG-30 | — | — | ☐ |
+<!-- check_spec_state:end -->
