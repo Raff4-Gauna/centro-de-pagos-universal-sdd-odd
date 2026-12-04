@@ -5,20 +5,20 @@ actualizado: 2026-12-04
 ---
 # Diseño — Módulo de Motor de Integraciones
 
-> Parte de `spec.sdd.md` **0.5.0 (*Designed*)**, que no cambia reglas respecto de 0.4.1 (*Clarified*), y de
-> `clarifications.md` (Q-301…Q-324 decididas por el dueño el 2026-12-04). No cambia reglas de negocio: donde la spec
-> delega un detalle ("se fija en `design.md`") se decide acá. Decisiones no obvias: **ADR-0012** (contrato con
-> métodos plantilla y controles del motor) y **ADR-0013** (cliente HTTP del motor), los dos *Propuestos*.
+> Parte de `spec.sdd.md` **0.5.1 (*Designed*)** y de `clarifications.md` (Q-301…Q-327, todas decididas por el dueño el
+> 2026-12-04). No cambia reglas de negocio: donde la spec delega un detalle ("se fija en `design.md`") se decide acá.
+> Decisiones no obvias: **ADR-0012** (contrato con métodos plantilla y controles del motor) y **ADR-0013** (cliente
+> HTTP del motor), los dos **Aceptados** por el dueño el 2026-12-04.
 >
 > **Contrato ya consumido.** SPEC-04 (*Approved* 1.0.1) fija en `specs/04-integration-management/design.md §3.6` la
 > interfaz que usa. §3.12 la confirma pieza por pieza; cada diferencia queda listada como "cambio a aplicar en 04 §3.6
 > (con Historial)". Este documento **no** edita 04 ni otras specs.
 >
-> **Preguntas nuevas** (abiertas por este diseño, §11.3): **Q-325** (`pos_ref` y `description` en
-> `CreateChargeRequest`), **Q-326** (un 5xx en una escritura es ambiguo) y **Q-327** (error tipado cuando el
-> proveedor reporta un monto o una fecha que no cumple el contrato). El diseño toma la recomendación de cada una
-> como supuesto; si el dueño decide otra cosa, §11.3 dice qué cambia. Siguen abiertas en 04, sin bloquear a 03:
-> Q-416 y Q-422.
+> **Preguntas abiertas por este diseño** (§11.3), **decididas a) por el dueño el 2026-12-04** y aplicadas en la spec
+> 0.5.1: **Q-325** (`pos_ref` y `description` en `CreateChargeRequest`; AC-ENG-34), **Q-326** (un 5xx o un timeout
+> después de enviar un pedido que escribe es `ProviderUnknown`; AC-ENG-04 y AC-ENG-32) y **Q-327** (`ProviderUnknown
+> (invalid_provider_response)` cuando el proveedor reporta un dato que no cumple el contrato; AC-ENG-33). Siguen
+> abiertas en 04, sin bloquear a 03: Q-416 y Q-422.
 
 ## 1. Resumen de la solución
 1. **Un paquete `apps/integrations/engine/` sin tablas ni Django** (salvo `loading.py`, que lee settings): enums
@@ -94,7 +94,7 @@ actualizado: 2026-12-04
 | AC-ENG-01 | `registry.py` | `eng/test_registry.py` (unit) |
 | AC-ENG-02 | `adapter.py` (chequeo de capacidad) + Fake sin `REFUND` | `eng/test_capability_enforcement.py` (unit; transporte que falla si se usa) |
 | AC-ENG-03 | regla existente AC-PLT-14 + regla nueva de pureza del motor | `arch/test_AC_ENG_03_engine_boundary.py` |
-| AC-ENG-04 | `http/errors.py` (tabla de estados) | `eng/http/test_error_mapping.py` (unit, `httpx.MockTransport`) |
+| AC-ENG-04 | `http/errors.py` (tabla de estados; 503 en lectura) | `eng/http/test_error_mapping.py` (unit, `httpx.MockTransport`) |
 | AC-ENG-05 | `context.py` | `eng/test_context.py` (unit, `caplog` + logs estructurados capturados) |
 | AC-ENG-06 | Fake (`world.py`: idempotencia por clave) | `eng/fake/test_fake_charges.py` |
 | AC-ENG-07 | DTOs + regla AC-PLT-31 | `eng/test_money_values.py` + `arch/` existente |
@@ -121,6 +121,9 @@ actualizado: 2026-12-04
 | AC-ENG-29 | `loading.py` + `registry.py` | `eng/test_loading.py` |
 | AC-ENG-30 | `adapter.list_*` (tope, filtro) + Fake | `eng/fake/test_fake_pos.py` |
 | AC-ENG-31 | `provider_idempotency_value` + suite | `contract/test_contract.py::test_AC_ENG_31_*` |
+| AC-ENG-32 | `http/errors.py` (pedido que escribe vs. lectura; `connection_failed`) | `eng/http/test_write_ambiguity.py` (`httpx.MockTransport`) |
+| AC-ENG-33 | `values.provider_amount` + `operations.py` (paso 6) + Fake con datos inválidos | `eng/test_operations.py` · `eng/fake/test_fake_invalid_provider_data.py` |
+| AC-ENG-34 | `dto/charges.py` (`external_reference`, `description`) + `adapter.create_charge` + variante del Fake que exige `pos_ref` | `eng/test_money_values.py` · `eng/fake/test_fake_charges.py` |
 
 ## 3. Componentes y capas
 
@@ -312,7 +315,7 @@ Cada método plantilla hace, en este orden y **sin red** hasta el paso 4:
      (Q-425 de 04). Así cada adaptador solo lanza errores tipados y la conversión es única.
 6. **Excepciones fuera de la taxonomía** (RN-ENG-05, Q-310): primero, un `ContractValueError` que sale del gancho
    (dato del proveedor que no cumple RN-ENG-14/15, §3.5) → `ProviderUnknown(reason=invalid_provider_response)` + alerta,
-   en cualquier operación (*Q-327*). El resto: en una operación de `MUTATING_OPERATIONS` (incluida
+   en cualquier operación (Q-327 a), AC-ENG-33). El resto: en una operación de `MUTATING_OPERATIONS` (incluida
    `AdapterContractError`) → `ProviderUnknown(reason=adapter_error)` `from None` + log con `alert=True`; en una lectura
    se propagan sin envolver (es un bug).
 
@@ -335,7 +338,7 @@ de cuerpo crudo, `extra` ni `raw` (RN-ENG-18). Campos nuevos, siempre con valor 
 | DTO | Campos | Invariantes |
 |---|---|---|
 | `ProviderRef` | `value: str` | 1…128 caracteres imprimibles, sin espacios (cabe en `store_ref`/`provider_ref` `varchar(128)` de 04); `str(ref) == value` |
-| `CreateChargeRequest` | `method: ChargeMethod`, `amount: Decimal`, `currency: str`, `external_reference: str`, `idempotency_key: str`, `expires_in: timedelta`, `pos_ref: ProviderRef \| None = None` *(Q-325)*, `description: str \| None = None` *(Q-325)* | `require_amount`, `require_currency`, `external_reference` `^[A-Za-z0-9_-]{1,64}$` *(Q-325 (3))*, `require_idempotency_key`, `expires_in > 0`; `description` ≤ 150 sin caracteres de control *(Q-325)* |
+| `CreateChargeRequest` | `method: ChargeMethod`, `amount: Decimal`, `currency: str`, `external_reference: str`, `idempotency_key: str`, `expires_in: timedelta`, `pos_ref: ProviderRef \| None = None`, `description: str \| None = None` (Q-325 a)) | `require_amount`, `require_currency`, `external_reference` `^[A-Za-z0-9_-]{1,64}$`, `require_idempotency_key`, `expires_in > 0`; `description` ≤ 150 sin caracteres de control (AC-ENG-34) |
 | `RefundResult` | `refund_ref: ProviderRef`, `amount: Decimal`, `status: RefundStatus` | `require_amount`; `RefundStatus ∈ {pending, succeeded, failed, unknown}` |
 | `ChargeResult` | `provider_ref: ProviderRef`, `external_reference: str`, `status: ProviderStatus`, `amount: Decimal`, `currency: str`, `expires_at: datetime \| None = None`, `refunds: tuple[RefundResult, ...] = ()`, `qr_data: str \| None = None` | monto y moneda **reportados** por el proveedor (RN-ENG-14); `require_utc(expires_at)`; `refund_ref` únicos; `qr_data` ≤ 4096. `ProviderStatus ∈ {pending, paid, canceled, expired, refunded, partially_refunded, failed, unknown}` |
 | `ConnectionStatus` | `result: ConnectionResult`, `account_id: str \| None = None`, `reason: ErrorReason \| None = None` | `CONNECTED` ⇔ `account_id` (1…128, sin espacios) y sin `reason`; `AUTH_INVALID`/`UNREACHABLE` ⇒ `reason` y sin `account_id`. `ConnectionResult ∈ {connected, auth_invalid, unreachable}` |
@@ -353,7 +356,7 @@ zona que el adaptador no puede convertir. Un `ChargeResult`/`RefundResult` que n
 reportó el proveedor **no** queda como excepción fuera de la taxonomía: `run_operation` convierte todo
 `ContractValueError` lanzado **dentro del gancho** (los argumentos del llamador ya se validaron antes del gancho, así
 que ahí solo puede venir de datos del proveedor) en **`ProviderUnknown(reason=invalid_provider_response)`**, no
-`retryable`, con `integrations.provider_alert`, **en lecturas y en escrituras** (*supuesto de Q-327*). Así el poller de
+`retryable`, con `integrations.provider_alert`, **en lecturas y en escrituras** (Q-327 a), RN-ENG-05). Así el poller de
 SPEC-06 recibe un error tipado, no un bug que lo trabe: el cobro sigue en su estado y queda la alerta (qué hace el
 poller con él es de SPEC-06). Nunca se redondea ni se completa un valor para "salvar" la respuesta.
 
@@ -416,12 +419,12 @@ class IntegrationError(Exception):
 | Clase | `retryable` | `reason` por defecto | Otros `reason` que usa el motor |
 |---|---|---|---|
 | `ProviderAuthError` | no | `provider_auth_error` | — |
-| `ProviderValidationError` | no | `provider_validation` | `idempotency_conflict` (con alerta), `too_many_resources`, `pos_store_mismatch`, `currency_not_supported`, `expiration_out_of_range`, `webhook_unparseable`, `pos_ref_required` *(Q-325)* |
+| `ProviderValidationError` | no | `provider_validation` | `idempotency_conflict` (con alerta), `too_many_resources`, `pos_store_mismatch`, `currency_not_supported`, `expiration_out_of_range`, `webhook_unparseable`, `pos_ref_required` (Q-325) |
 | `ProviderRejected` | no | `provider_rejected` | `charge_not_cancelable` |
 | `ProviderNotFound` | no | `provider_not_found` | — |
 | `ProviderUnavailable` | **sí** | `provider_unavailable` | `timeout`, `connection_failed`, `response_unreadable` |
 | `ProviderRateLimited` | **sí** | `provider_rate_limited` | — (lleva `retry_after: timedelta \| None`) |
-| `ProviderUnknown` | no | `provider_unknown` | `timeout`, `adapter_error` (con alerta), `existence_ambiguous`, `response_unreadable`, `invalid_provider_response` (con alerta, *Q-327*) |
+| `ProviderUnknown` | no | `provider_unknown` | `timeout`, `adapter_error` (con alerta), `existence_ambiguous`, `response_unreadable`, `invalid_provider_response` (con alerta, Q-327) |
 | `CapabilityNotSupported` | no | `capability_not_supported` | — (lleva `capability`, `operation`) |
 | `WebhookVerificationError` | no | `webhook_signature_invalid` | `webhook_too_old` |
 
@@ -646,7 +649,7 @@ contrato público.
   `response_unreadable`), headers de autenticación solo los que pone el adaptador por pedido.
 - **Webhooks (`C-07`):** verificación sobre bytes crudos y con `now` explícito; comparación en tiempo constante es
   obligación de cada adaptador (lo verifica el reviewer y el caso de contrato "byte alterado").
-- **Privacidad (`C-10`):** `description` (si Q-325 la incorpora) y `data` de `EnsureStore` no van en `repr` ni logs;
+- **Privacidad (`C-10`):** `description` (Q-325) y `data` de `EnsureStore` no van en `repr` ni logs;
   que no lleven PII es responsabilidad de SPEC-06/04, que los arman.
 
 ## 8. Tecnologías y dependencias
@@ -688,7 +691,7 @@ test llevan el AC (`test_AC_ENG_16_refund_without_capability_never_calls_hook`).
 |---|---|
 | Que cada adaptador controle capacidades y errores a su modo | Métodos plantilla del motor, ganchos por capacidad, `__init_subclass__` (ADR-0012) |
 | Red fuera del cliente del motor (sin timeout, sin redacción) | Un cliente `httpx` único (ADR-0013) + regla AC-ENG-28 + `PROVIDER_SDK_ALLOWLIST` con ADR |
-| Doble cobro por reintentar tras un resultado ambiguo | `ProviderUnknown` no `retryable`; timeout/5xx de escritura → `ProviderUnknown` (Q-326); el camino lo sigue SPEC-06 (RN-ENG-11) |
+| Doble cobro por reintentar tras un resultado ambiguo | `ProviderUnknown` no `retryable`; timeout/5xx de escritura → `ProviderUnknown` (Q-326 a)); el camino lo sigue SPEC-06 (RN-ENG-11) |
 | Secretos en Celery, logs o trazas | `Credentials` no serializable ni `Mapping`; errores sin texto del proveedor; alertas con frames sin mensaje |
 | Contrato demasiado genérico para Payway/Clover | Evoluciona por capacidad nueva + ADR (RN-ENG-21); notas no verificadas (S-002) |
 | `FakeWorld` global con estado entre tests | `reset()` en fixture `autouse`; tests del Fake sin `xdist` compartido (el repo no usa `xdist`) |
@@ -700,18 +703,18 @@ test llevan el AC (`test_AC_ENG_16_refund_without_capability_never_calls_hook`).
 |---|---|---|---|
 | H-01 | Variante de MP de RN-ENG-11 (`find_charge` por `external_reference`), RN-ENG-16 (devoluciones en la orden), RN-ENG-17 (`dedup_key`, cuenta en el aviso, tolerancia), RN-ENG-20 (validador de firma), tope de `list_*` y filtro por Store | **S-001** (sin ejecutar) | Atributos y ganchos del adaptador de SPEC-05; si MP no busca por `external_reference` o no trae devoluciones, se aplica la opción b) de Q-306/Q-305 con historial en 03 (capacidad nueva para `get_refund`) |
 | H-02 | Si `parse_webhook(raw_body)` alcanza o MP necesita `query`/headers para armar el evento (su firma usa `data.id` de la query, RN-MP-06) | S-001 | Se amplía la firma con parámetros opcionales con valor por defecto (RN-ENG-21, ADR + historial) |
-| H-03 | Si un 503 de MP garantiza "no procesado" en una escritura | S-001 + Q-326 | El adaptador de MP lo traduce a `ProviderUnavailable` con evidencia (fixture); el cliente no cambia |
+| H-03 | Si un 503 de MP garantiza "no procesado" en una escritura | S-001 (la regla ya está fijada por Q-326 a)) | El adaptador de MP lo traduce a `ProviderUnavailable` con evidencia (fixture); el cliente no cambia |
 | H-04 | Tabla `providers` | Q-416 de 04 (abierta) | Nada en el motor; RN-ENG-10 y §9 de la spec con historial si fuera b)/c) |
 | H-05 | Integraciones de un provider desregistrado o con flag apagado | Q-422 de 04 (abierta) | Nada en el motor: `get` lanza `ProviderNotRegistered` y 04 decide (`selectors/usability.py`) |
-| H-06 | `pos_ref` y `description` en `CreateChargeRequest`; formato de `external_reference` | **Q-325** (nueva) | §3.5; `pos_ref_required` en §3.7 |
-| H-07 | Clasificación de 5xx en escrituras | **Q-326** (nueva) | `http/errors.py` (§3.7 y §4.1) |
+| ~~H-06~~ | **Cerrado** (Q-325 a), 2026-12-04): `pos_ref` y `description` en `CreateChargeRequest`; formato de `external_reference` | — | §3.5; `pos_ref_required` en §3.7; AC-ENG-34 |
+| ~~H-07~~ | **Cerrado** (Q-326 a), 2026-12-04): clasificación de 5xx y timeout en escrituras | — | `http/errors.py` (§3.7 y §4.1); AC-ENG-04, AC-ENG-32 |
 | H-08 | Campos y estados de Point | Q-028/S-003 (SPEC-12) | Capacidad o campos nuevos con historial (Q-321) |
 | H-09 | Comisión/neto y `SETTLEMENTS` | SPEC-08 (Q-319, Q-320) | Campos con valor por defecto en `ChargeResult` y capacidad nueva |
-| H-10 | Error de un `ChargeResult`/`RefundResult` que no se puede construir con los datos del proveedor | **Q-327** (nueva) | §3.4 paso 6 y §3.5; si se decide otra clase, una fila de `operations.py` |
+| ~~H-10~~ | **Cerrado** (Q-327 a), 2026-12-04): error de un `ChargeResult`/`RefundResult` que no se puede construir con los datos del proveedor | — | §3.4 paso 6 y §3.5; AC-ENG-33 |
 | H-11 | RN-ENG-17 (descarte con alerta por cuenta distinta; proceso con alerta sin cuenta conocida) sin AC en 03 | SPEC-07 (por redactar) | Nada en el motor; SPEC-07 agrega los AC (spec §16). Ninguna tarea de 03 lo da por cubierto |
 
-### 11.3 Preguntas nuevas (en `clarifications.md §1.4`)
-| Q | Supuesto que toma el diseño | Si se decide otra cosa |
+### 11.3 Preguntas abiertas por el diseño (`clarifications.md §1.4`), decididas a) por el dueño el 2026-12-04
+| Q | Decisión aplicada | Opciones descartadas |
 |---|---|---|
 | Q-325 | a): `CreateChargeRequest` suma `pos_ref: ProviderRef \| None` y `description: str \| None` (≤ 150, sin control; sin PII es de SPEC-06, C-10) con valor por defecto; un adaptador que exige `pos_ref` para un método lanza `ProviderValidationError(pos_ref_required)` sin red; `external_reference` se valida `^[A-Za-z0-9_-]{1,64}$` en el motor | b)/c): se quitan uno o los dos campos del DTO y del Fake; la validación de `external_reference` queda solo en cada adaptador |
 | Q-327 | a): un `ContractValueError` que sale del gancho (monto con más de 2 decimales exactos, ≤ 0, > 12 dígitos, moneda mal formada, fecha sin zona, reportados por el proveedor) → `ProviderUnknown(invalid_provider_response)`, no `retryable`, con alerta, en lecturas y escrituras | b) `ProviderValidationError(invalid_provider_response)`; c) propagar como bug en lecturas (hoy RN-ENG-05) → una rama de `run_operation` |
@@ -720,15 +723,17 @@ test llevan el AC (`test_AC_ENG_16_refund_without_capability_never_calls_hook`).
 ### 11.4 Cambios a aplicar en otras specs (con Historial; no editados acá)
 - **SPEC-04 `design.md §3.6`:** las filas Δ de §3.12 (2, 3, 4, 5, 6, 7, 10, 11, 13, 14, 16, 18, 19). Además: §4.6 pasa
   `store_ref` a `list_pos` en vez de filtrar; §6.2 decide cómo responde `too_many_resources`/`pos_store_mismatch`
-  (`409 provider_rejected` con `reason` ampliado) y `existence_ambiguous`/`connection_failed`/`response_unreadable`
-  (`503`); §3.9 `schema-to-zod` suma `decimal`, `min`/`max`; §4.8 arma `Credentials` con secretos y `public_fields`;
+  (`409 provider_rejected` con `reason` ampliado) y `existence_ambiguous`/`connection_failed`/`response_unreadable`/
+  `invalid_provider_response` (`503`); §3.9 `schema-to-zod` suma `decimal`, `min`/`max`; §4.8 arma `Credentials` con secretos y `public_fields`;
   §3.2 lista `engine/` con los archivos de §3.1 de este diseño.
 - **SPEC-05:** lo de `spec.sdd.md §16` de 03, más: el adaptador declara `http_timeouts` (5 s conexión, 15 s lectura,
   RNF-MP-01), `supported_currencies={"ARS"}`, `charge_expiration` = `PT30S`–`PT3H` (RN-MP-11), `list_limit`,
-  `webhook_max_age`; usa solo `EngineHttpClient`; aporta su harness de contrato con fixtures de sandbox; S-001 decide
-  H-01/H-02/H-03.
-- **SPEC-06:** lo de `spec.sdd.md §16`, más: `ProviderUnknown` no es `retryable` (camino de RN-ENG-11 por clase);
-  `ContractValueError` es un bug del llamador, no un rechazo del proveedor; pasa `pos_ref` y `description` si Q-325 a).
+  `webhook_max_age`; usa solo `EngineHttpClient`; RF-MP-02 toma `pos_ref` y `description` del pedido (Q-325); aporta su
+  harness de contrato con fixtures de sandbox; S-001 decide H-01/H-02/H-03.
+- **SPEC-06:** lo de `spec.sdd.md §16`, más: `ProviderUnknown` no es `retryable` (camino de RN-ENG-11 por clase,
+  Q-326); el poller trata `ProviderUnknown(invalid_provider_response)` sin cambiar el cobro (Q-327);
+  `ContractValueError` es un bug del llamador, no un rechazo del proveedor; pasa `pos_ref` y `description` (Q-325).
+- La lista completa, con Historial, también está en `spec.sdd.md §16` (0.5.1).
 - **SPEC-07:** lo de `spec.sdd.md §16`, más: toda excepción de `verify_webhook` es rechazo; usa
   `check_event_account`.
 - **`context/02-glossary.md:17`** (fila *Refund*): dice "Asíncrona: se confirma por webhook", y contradice Q-305 a) /
@@ -741,25 +746,24 @@ test llevan el AC (`test_AC_ENG_16_refund_without_capability_never_calls_hook`).
 | # | Tarea sugerida | AC | Desbloquea en 04 |
 |---|---|---|---|
 | T-ENG-01 | `capabilities.py`, `values.py`, `errors.py`; override de `mypy` estricto | AC-ENG-16 (valores, tabla), 17 (validadores), 25 (jerarquía) | T-INT-27 (errores), T-INT-35 (`Capability`) |
-| T-ENG-02 | DTOs (`dto/*`) | AC-ENG-17, 19 (DTO), 23 (DTO), 10 (invariantes) | — |
+| T-ENG-02 | DTOs (`dto/*`), con `pos_ref`/`description` y validación de `external_reference` | AC-ENG-17, 19 (DTO), 23 (DTO), 10 (invariantes), 34 (DTO) | — |
 | T-ENG-03 | `context.py` (`Credentials`, `IntegrationContext`) | AC-ENG-05, 27 | T-INT-26 |
 | T-ENG-04 | `fields.py` | AC-ENG-09 (declaración) | T-INT-20 |
-| T-ENG-05 | `adapter.py` + `operations.py` (plantillas, ganchos, postcondiciones, log, `invalid_provider_response` según Q-327) | AC-ENG-02, 12 (sin capacidad), 16, 18 (moneda), 19 (rango), 20 (`None`), 24 (postcondición), 25 (envoltura) | — |
+| T-ENG-05 | `adapter.py` + `operations.py` (plantillas, ganchos, postcondiciones, log, `invalid_provider_response`) | AC-ENG-02, 12 (sin capacidad), 16, 18 (moneda), 19 (rango), 20 (`None`), 24 (postcondición), 25 (envoltura), 33 (motor) | — |
 | T-ENG-06 | `registry.py` + `loading.py` + `ready()` + settings + flag `FAKE` + `tests/fakes/engine.py` | AC-ENG-01, 15, 29 | T-INT-21 (con T-ENG-04) |
-| T-ENG-07 | Fake I: `world.py`, `variants.py`, conexión y cobros (crear, consultar, buscar, cancelar, devolver) | AC-ENG-06, 10, 18, 20, 21, 24 | T-INT-24, T-INT-28 |
+| T-ENG-07 | Fake I: `world.py`, `variants.py`, conexión y cobros (crear, consultar, buscar, cancelar, devolver; datos inválidos reportados; `pos_ref` exigido) | AC-ENG-06, 10, 18, 20, 21, 24, 33 (Fake), 34 (`pos_ref_required`) | T-INT-24, T-INT-28 |
 | T-ENG-08 | Fake II: `POS_MANAGEMENT`, webhooks, `events.py::check_event_account` (soporte), marcador de cuerpo | AC-ENG-12, 13, 14, 22, 23, 30 (**no** cubre el descarte/alerta de RN-ENG-17: sin AC en 03, queda para SPEC-07) | T-INT-37, T-INT-39 |
-| T-ENG-09 | `http/` (cliente, clasificación, log) — después de Q-326 | AC-ENG-04, 08, 25 (timeout), 26 | — (SPEC-05) |
+| T-ENG-09 | `http/` (cliente, clasificación, log) | AC-ENG-04, 08, 25 (timeout), 26, 32 | — (SPEC-05) |
 | T-ENG-10 | Suite de contrato + harness del Fake | AC-ENG-09 (suite), 11, 31 | apoyo de AC-INT-14 |
 | T-ENG-11 | Reglas de arquitectura (`engine`, red en `providers/`), comentario de `ADAPTER_IMPORT_ALLOWLIST`, gate de cobertura 90 % | AC-ENG-03, 07, 28; RNF-ENG-03 | — |
 Orden: 01 → {02, 03, 04} → 05 → 06 → 07 → 08 → 10; 09 y 11 en paralelo desde 05. Con 01–07 hechas, 04 puede pasar a
-☐ `T-INT-20..36`; con 08, `T-INT-37..40`; el resto de 04 depende de sus propias tareas. Q-325 bloquea solo el
-`CreateChargeRequest` definitivo (T-ENG-02 puede ir con el supuesto si el dueño decide antes de *Approved*).
+☐ `T-INT-20..36`; con 08, `T-INT-37..40`; el resto de 04 depende de sus propias tareas.
 
 ---
 **Hecho:** diseño completo del motor: cada RN/RF/RNF/AC con destino (§2), componentes y partición en archivos (§3.1),
 contrato con 04 confirmado pieza por pieza (§3.12), flujos (§4), seguridad (§7), pruebas por AC (§9), huecos (§11.2) y
-tareas sugeridas (§11.5); ADR-0012 y ADR-0013 *Propuestos*.
-**Pendiente / dudas:** Q-325, Q-326 y Q-327 (nuevas); RN-ENG-17 sin AC en 03 (H-11, SPEC-07); S-001 (H-01 a H-03); Q-416 y Q-422 de 04; cambios en 04/05/06/07 de
-§11.4 con historial antes de *Approved*.
-**Siguiente rol sugerido:** el dueño (Q-325, Q-326, Q-327, aceptar ADR-0012/0013 y *Approved*); después `task-planner`
+tareas sugeridas (§11.5); ADR-0012 y ADR-0013 aceptados; Q-325, Q-326 y Q-327 decididas a) y aplicadas (spec 0.5.1).
+**Pendiente / dudas:** RN-ENG-17 sin AC en 03 (H-11, SPEC-07); S-001 (H-01 a H-03); Q-416 y Q-422 de 04; cambios en
+04/05/06/07 y glosario de §11.4 con historial antes de *Approved*.
+**Siguiente rol sugerido:** el dueño (*Approved*, después de aplicar §11.4); después `task-planner`
 (`/tasks 03-integrations-engine`).

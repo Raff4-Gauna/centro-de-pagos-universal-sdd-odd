@@ -1,6 +1,6 @@
 # ADR-0012 — Contrato del motor de integraciones: métodos plantilla y controles del motor
 
-- **Estado:** Propuesto
+- **Estado:** Aceptado (por el dueño, 2026-12-04)
 - **Fecha:** 2026-12-04
 - **Specs afectadas:** SPEC-03 (motor), SPEC-04 (consume el contrato, `design.md §3.6`), SPEC-05/13/14 (adaptadores),
   SPEC-06/07 (llaman operaciones)

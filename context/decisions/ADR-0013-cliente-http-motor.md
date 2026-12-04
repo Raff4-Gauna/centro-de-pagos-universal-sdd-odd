@@ -1,6 +1,6 @@
 # ADR-0013 — Cliente HTTP del motor de integraciones: `httpx`, sin reintentos, con clasificación por pedido
 
-- **Estado:** Propuesto
+- **Estado:** Aceptado (por el dueño, 2026-12-04)
 - **Fecha:** 2026-12-04
 - **Specs afectadas:** SPEC-03 (RN-ENG-05/07/11/20, RNF-ENG-01/02), SPEC-05/13/14 (adaptadores), SPEC-04 (presupuesto
   de tiempo de la prueba de conexión, `design.md §6.3`), SPEC-06/07 (reintentos)
@@ -37,7 +37,7 @@ Opción **1**. `engine/http/` define:
 - Clasificación: error de conexión o `PoolTimeout` (el pedido no salió) → `ProviderUnavailable(connection_failed)`;
   timeout después de enviar → `ProviderUnavailable(timeout)` en lectura, `ProviderUnknown(timeout)` en escritura; 429 →
   `ProviderRateLimited(retry_after)` (segundos o fecha HTTP); 5xx → `ProviderUnavailable` en lectura y
-  `ProviderUnknown` en escritura (supuesto de **Q-326**); cuerpo ilegible o mayor que el tope → `response_unreadable`
+  `ProviderUnknown` en escritura (**Q-326 a)**, decidida 2026-12-04); cuerpo ilegible o mayor que el tope → `response_unreadable`
   con la misma regla lectura/escritura. 2xx–4xx no se elevan: el adaptador traduce los 4xx con su propio
   `provider_error_code` (un helper ofrece el mapeo por defecto 400/422 → validación, 401/403 → auth, 404 → no
   encontrado, otro 4xx → rechazo).
@@ -53,5 +53,5 @@ Opción **1**. `engine/http/` define:
   06/07) y las requests síncronas de 04 respetan su presupuesto (una sola llamada).
 - Se paga: sin reutilización de conexiones; si las métricas lo piden, se pasa a un cliente por operación sin cambiar
   el contrato. Los timeouts por fase no son un tope total.
-- Pendiente: Q-326 (5xx en escrituras); con S-001, si Mercado Pago documenta un código que garantiza "no procesado",
+- Pendiente: con S-001, si Mercado Pago documenta un código que garantiza "no procesado",
   su adaptador lo traduce a `ProviderUnavailable` con evidencia en fixtures.
