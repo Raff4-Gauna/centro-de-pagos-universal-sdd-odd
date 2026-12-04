@@ -6,7 +6,7 @@ actualizado: 2026-12-04
 
 Reglas: rebanada vertical · ≤ ~300 líneas de diff · mergeable sola · cita AC · lista archivos esperados · incluye su plan de pruebas.
 
-> Entradas: `spec.sdd.md` **Approved 1.0.0** (21 RN, 9 RF, 3 RNF, 34 AC), `design.md` **Aprobado** (2026-12-04),
+> Entradas: `spec.sdd.md` **Approved 1.0.1** (1.0.1 solo corrige `design.md` sin tocar reglas; 21 RN, 9 RF, 3 RNF, 34 AC), `design.md` **Aprobado** (2026-12-04),
 > `clarifications.md` (Q-301…Q-327, todas decididas), ADR-0012 y ADR-0013 **Aceptados**, ADR-0011 (SOLID por
 > fronteras), `context/08-control-de-versiones-ci-cd.md`.
 > **Base:** el esquema de `design.md §11.5` (T-ENG-01..11) partido para respetar ~300 líneas por tarea; la tabla
@@ -63,8 +63,8 @@ Los de `specs/00-platform/tasks.md`: ☐ pendiente · 🔄 en curso · 🟡 en r
   ningún `T-ENG-NN` ni `T-INT-NN` en el asunto (`check_spec_state.py` lo tomaría como una tarea mergeada).
 - Cada tarea en `task/T-ENG-NN-slug` desde `main` actualizado; un PR por tarea; merge squash con
   `--match-head-commit <sha>`. Quién mergea: Q-057 (`AGENTS.md`).
-- Tareas que editan el mismo archivo (`adapter.py`, `operations.py`, `providers/fake/{adapter,world}.py`) van en serie
-  (ver "Orden y paralelismo"), para no abrir dos PR que choquen.
+- Tareas que editan el mismo archivo (`adapter.py`, `operations.py`, `providers/fake/{adapter,world}.py`,
+  `backend/tests/fakes/engine.py`) van en serie (ver "Orden y paralelismo"), para no abrir dos PR que choquen.
 
 ## Ajustes al diseño
 Donde el diseño y esta lista difieren, manda esta tabla (no cambia reglas ni la interfaz de design §3).
@@ -96,7 +96,7 @@ Donde el diseño y esta lista difieren, manda esta tabla (no cambia reglas ni la
 | T-ENG-08 | `FieldSpec` y tipos de campo | AC-ENG-09 (campo) | Dominio | `engine/fields.py` | T-ENG-03 | backend-dev | L | Sí | ☐ | — |
 | T-ENG-09 | `FieldSchema` | AC-ENG-09 (esquema) | Dominio | `engine/fields.py` | T-ENG-08 | backend-dev | M | Sí | ☐ | — |
 | T-ENG-10 | `run_operation`: log, envoltura y `invalid_provider_response` | AC-ENG-25 (envoltura), AC-ENG-33 (motor) | Dominio | `engine/operations.py` | T-ENG-02 | backend-dev | L | Sí | ☐ | — |
-| T-ENG-11 | `BaseAdapter`: atributos, construcción y `test_connection` | AC-ENG-10 (conversión), AC-ENG-16 (`test_connection` sin capacidades) | Dominio | `engine/adapter.py`, `backend/tests/integrations/engine/stubs.py` | T-ENG-06, T-ENG-07, T-ENG-09, T-ENG-10 | backend-dev | L | Sí | ☐ | — |
+| T-ENG-11 | `BaseAdapter`: atributos, construcción y `test_connection` | AC-ENG-10 (conversión), AC-ENG-16 (`test_connection` sin capacidades), AC-ENG-31 (valor por defecto) | Dominio | `engine/adapter.py`, `backend/tests/integrations/engine/stubs.py` | T-ENG-06, T-ENG-07, T-ENG-09, T-ENG-10 | backend-dev | L | Sí | ☐ | — |
 | T-ENG-12 | Métodos plantilla de cobro | AC-ENG-02, AC-ENG-16 (cobro), AC-ENG-17 (`refund`), AC-ENG-18 (moneda), AC-ENG-19 (rango), AC-ENG-20 (`None`), AC-ENG-24 (postcondición) | Dominio | `engine/{adapter,operations}.py` | T-ENG-05, T-ENG-11 | backend-dev | L | Sí | ☐ | — |
 | T-ENG-13 | Métodos plantilla de webhooks y `POS_MANAGEMENT` | AC-ENG-12 (sin capacidad), AC-ENG-16 (webhooks, POS), AC-ENG-22 (argumentos), AC-ENG-30 (motor) | Dominio | `engine/{adapter,adapter_pos,operations}.py` | T-ENG-12 | backend-dev | L | Sí | ☐ | — |
 | T-ENG-14 | `ProviderRegistry` y `registry_override` | AC-ENG-01, AC-ENG-29 (`get`, `codes`) | Dominio | `engine/registry.py`, `backend/tests/fakes/engine.py` | T-ENG-11 | backend-dev | L | Sí | ☐ | — |
@@ -110,7 +110,7 @@ Donde el diseño y esta lista difieren, manda esta tabla (no cambia reglas ni la
 | T-ENG-22 | Fake VI: webhooks firmados | AC-ENG-22 (Fake) | Adaptador | `providers/fake/{webhooks,adapter}.py` | T-ENG-21 | backend-dev | L | Sí | ☐ | — |
 | T-ENG-23 | Cuerpo crudo ausente y `check_event_account` (soporte de RN-ENG-17) | AC-ENG-23 (Fake) | Dominio/Adaptador | `engine/events.py` | T-ENG-22 | backend-dev | M | Sí | ☐ | — |
 | T-ENG-24 | Clasificación HTTP de errores | AC-ENG-04, AC-ENG-25 (timeout de lectura), AC-ENG-32 (tabla) | HTTP | `engine/http/{__init__,errors}.py` | T-ENG-02 | backend-dev | L | Sí | ☐ | — |
-| T-ENG-25 | `EngineHttpClient` | AC-ENG-08 (cliente), AC-ENG-26 | HTTP | `engine/http/client.py`, `backend/tests/fakes/engine.py` | T-ENG-03, T-ENG-24 | backend-dev | L | Sí | ☐ | — |
+| T-ENG-25 | `EngineHttpClient` | AC-ENG-08 (cliente), AC-ENG-26 | HTTP | `engine/http/client.py`, `backend/tests/fakes/engine.py` | T-ENG-03, T-ENG-14, T-ENG-24 | backend-dev | L | Sí | ☐ | — |
 | T-ENG-26 | Pedidos que escriben y log `provider_request` | AC-ENG-04 (por el cliente), AC-ENG-32 | HTTP | `engine/http/{logging,client}.py` | T-ENG-25 | backend-dev | L | Sí | ☐ | — |
 | T-ENG-27 | Suite de contrato y harness del Fake | AC-ENG-09 (suite), AC-ENG-11, AC-ENG-12 (suite), AC-ENG-13 (suite), AC-ENG-22 (suite), AC-ENG-23 (suite), AC-ENG-31 | Contrato | `backend/tests/integrations/contract/{__init__,harnesses,cases,test_contract}.py` | T-ENG-23 | backend-dev | L | Sí | ☐ | — |
 | T-ENG-28 | Regla de arquitectura: frontera del motor | AC-ENG-03, AC-ENG-07 (regla) | Arquitectura | `backend/tests/architecture/{engine_rules,test_AC_ENG_03_engine_boundary,allowlists}.py` | T-ENG-16 | backend-dev | M | Sí | ☐ | — |
@@ -189,7 +189,7 @@ T-ENG-26 · RNF-ENG-03 → T-ENG-30.
 |---|---|---|
 | 0 | T-ENG-01 → T-ENG-02 → T-ENG-03 | Base: enums, errores y valores |
 | 1 | T-ENG-04 → {T-ENG-05, T-ENG-06} · T-ENG-07 · T-ENG-08 → T-ENG-09 · T-ENG-10 (desde T-ENG-02) · T-ENG-24 (desde T-ENG-02) | Piezas puras en paralelo; ninguna comparte archivo salvo `engine/__init__.py` (conflicto trivial) |
-| 2 | T-ENG-11 → T-ENG-12 → T-ENG-13 · T-ENG-14 (desde T-ENG-11) · T-ENG-25 → T-ENG-26 | `adapter.py` y `operations.py` en serie |
+| 2 | T-ENG-11 → T-ENG-12 → T-ENG-13 · T-ENG-11 → T-ENG-14 → T-ENG-25 → T-ENG-26 | `adapter.py` y `operations.py` en serie; `T-ENG-25` después de `T-ENG-14` porque las dos editan `backend/tests/fakes/engine.py` |
 | 3 | T-ENG-15 → T-ENG-16 → T-ENG-17 → T-ENG-18 → T-ENG-19 → T-ENG-20 → T-ENG-21 → T-ENG-22 → T-ENG-23 · T-ENG-28 (desde T-ENG-16) · T-ENG-29 (desde T-ENG-17) | El Fake en serie (comparte `adapter.py` y `world.py`) |
 | 4 | T-ENG-27 → T-ENG-30 | El gate de cobertura va al final: mide todo `engine/**` y `providers/fake/**` |
 
@@ -323,7 +323,8 @@ T-ENG-26 · RNF-ENG-03 → T-ENG-30.
 
 ### T-ENG-11 — `BaseAdapter`: atributos, construcción y `test_connection`
 - **AC:** AC-ENG-10 (`ProviderAuthError` → `AUTH_INVALID`; `ProviderUnavailable`/`ProviderRateLimited` → `UNREACHABLE`,
-  con su `reason`), AC-ENG-16 (`test_connection` en un adaptador sin capacidades). RN-ENG-02, RN-ENG-03, RN-ENG-06;
+  con su `reason`), AC-ENG-16 (`test_connection` en un adaptador sin capacidades), AC-ENG-31 (valor por defecto de
+  `provider_idempotency_value`). RN-ENG-02, RN-ENG-03, RN-ENG-06;
   RF-ENG-03, RF-ENG-06 (`validate_fields`), RF-ENG-07; Q-425 de 04; ADR-0012; design §3.4. **Zona roja:** sí.
   **Depende:** T-ENG-06, T-ENG-07, T-ENG-09, T-ENG-10. **DoR:** lista.
 - **Archivos:** `engine/adapter.py` (atributos de clase de §3.4, `__init_subclass__` que impide redefinir un método
@@ -514,7 +515,8 @@ T-ENG-26 · RNF-ENG-03 → T-ENG-30.
 ### T-ENG-25 — `EngineHttpClient`
 - **AC:** AC-ENG-08 (sin timeouts el cliente no se construye), AC-ENG-26 (503 o 429 → un solo pedido; `ProviderUnavailable`
   o `ProviderRateLimited` con `retry_after`). RN-ENG-07, RN-ENG-18, RN-ENG-20; RNF-ENG-01; ADR-0013; design §3.1, §7
-  (HTTP). **Zona roja:** sí. **Depende:** T-ENG-03, T-ENG-24. **DoR:** lista.
+  (HTTP). **Zona roja:** sí. **Depende:** T-ENG-03, T-ENG-14 (crea `backend/tests/fakes/engine.py`, que esta tarea
+  también edita), T-ENG-24. **DoR:** lista.
 - **Archivos:** `engine/http/client.py` (`EngineHttpClient.request(...)`, `HttpTimeouts` → `httpx.Timeout`, sin
   reintentos ni redirecciones, tope de 1 MiB, `EngineResponse` sin cuerpo en `repr`), `engine/__init__.py`,
   `backend/tests/fakes/engine.py` (`http_transport(transport)`),
@@ -585,8 +587,8 @@ T-ENG-26 · RNF-ENG-03 → T-ENG-30.
   tarea que corresponda, nunca se baja el umbral.
 
 ## Qué desbloquea en 04
-Mapeo para reemplazar "SPEC-03 (sin *Approved*)" en `specs/04-integration-management/tasks.md` (lo hace un PR aparte;
-esta lista no edita 04). Con esta lista mergeada, las filas `T-INT-20..42` y `T-INT-44..52` pasan de ⛔ a ☐ con estas
+Mapeo con el que se reemplazó "SPEC-03 (sin *Approved*)" en `specs/04-integration-management/tasks.md` (aplicado en
+#199, junto con esta lista). Con esta lista mergeada, las filas `T-INT-20..42` y `T-INT-44..52` pasan de ⛔ a ☐ con estas
 dependencias (Q-433 a)); `T-INT-43` sigue ⛔ por Q-434.
 
 | Tarea de 04 | Necesita del motor | Depende de |
