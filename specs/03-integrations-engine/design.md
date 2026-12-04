@@ -1,0 +1,765 @@
+---
+spec: SPEC-03
+estado: Draft            # Draft | Aprobado — lo aprueba el dueño junto con la spec (gate Approved)
+actualizado: 2026-12-04
+---
+# Diseño — Módulo de Motor de Integraciones
+
+> Parte de `spec.sdd.md` **0.5.0 (*Designed*)**, que no cambia reglas respecto de 0.4.1 (*Clarified*), y de
+> `clarifications.md` (Q-301…Q-324 decididas por el dueño el 2026-12-04). No cambia reglas de negocio: donde la spec
+> delega un detalle ("se fija en `design.md`") se decide acá. Decisiones no obvias: **ADR-0012** (contrato con
+> métodos plantilla y controles del motor) y **ADR-0013** (cliente HTTP del motor), los dos *Propuestos*.
+>
+> **Contrato ya consumido.** SPEC-04 (*Approved* 1.0.1) fija en `specs/04-integration-management/design.md §3.6` la
+> interfaz que usa. §3.12 la confirma pieza por pieza; cada diferencia queda listada como "cambio a aplicar en 04 §3.6
+> (con Historial)". Este documento **no** edita 04 ni otras specs.
+>
+> **Preguntas nuevas** (abiertas por este diseño, §11.3): **Q-325** (`pos_ref` y `description` en
+> `CreateChargeRequest`), **Q-326** (un 5xx en una escritura es ambiguo) y **Q-327** (error tipado cuando el
+> proveedor reporta un monto o una fecha que no cumple el contrato). El diseño toma la recomendación de cada una
+> como supuesto; si el dueño decide otra cosa, §11.3 dice qué cambia. Siguen abiertas en 04, sin bloquear a 03:
+> Q-416 y Q-422.
+
+## 1. Resumen de la solución
+1. **Un paquete `apps/integrations/engine/` sin tablas ni Django** (salvo `loading.py`, que lee settings): enums
+   (`Capability`, `Operation`, estados), DTOs inmutables que validan dinero y fechas al construirse, la taxonomía de
+   errores con base `IntegrationError`, `FieldSpec`/`FieldSchema`, `IntegrationContext` con `Credentials` que no se
+   serializa, el `ProviderRegistry` y el cliente HTTP. Los adaptadores viven en `apps/integrations/providers/<x>/`
+   (`C-09`); el `FakeAdapter` en `providers/fake/`.
+2. **`BaseAdapter` con métodos plantilla (ADR-0012).** Los métodos públicos del contrato (`create_charge`, `refund`,
+   `list_stores`…) son del motor y **no** se redefinen (`__init_subclass__` lo impide): chequean la capacidad (tabla de
+   RN-ENG-13), validan argumentos (monedas declaradas, rango de vencimiento, monto, clave de idempotencia) **antes**
+   de llamar al gancho del adaptador (`_create_charge`, `_refund`…), envuelven las excepciones fuera de la taxonomía en
+   las operaciones mutantes, comprueban postcondiciones baratas y registran la operación. El adaptador solo implementa
+   los ganchos de sus capacidades.
+3. **Registro explícito.** `settings.INTEGRATIONS_PROVIDERS` es una tupla de rutas de clase; `IntegrationsConfig.ready()`
+   la carga con `import_string` y el registry rechaza al iniciar un código duplicado, un flag faltante, una capacidad
+   de cobro sin `PAYMENT_STATUS`, un gancho faltante o un esquema inválido.
+4. **Un único cliente HTTP (`httpx`, ADR-0013)** con timeouts obligatorios, sin reintentos, sin redirecciones, con
+   clasificación de errores que distingue lectura de escritura (un timeout o un 5xx en una escritura es
+   `ProviderUnknown`), `Retry-After` en `ProviderRateLimited`, un log por pedido sin cuerpo ni credenciales, y nunca
+   el cuerpo crudo en una excepción. Un test de arquitectura impide que un adaptador abra red por otro camino.
+5. **Pruebas reutilizables**: una suite de contrato que corre contra **todo** adaptador registrado (Fake hoy, MP en
+   SPEC-05) a través de un *harness* por adaptador; si un adaptador registrado no tiene harness, la suite falla.
+
+## 2. Cobertura de la spec
+> Una fila sin destino = hueco. Archivos relativos a `backend/apps/integrations/` salvo indicación; tests bajo
+> `backend/tests/integrations/engine/` (`eng/`), `backend/tests/integrations/contract/` (`contract/`) y
+> `backend/tests/architecture/` (`arch/`).
+
+### 2.1 Reglas de negocio
+| RN | Dónde vive en el diseño |
+|---|---|
+| RN-ENG-01 | `engine/registry.py::ProviderRegistry.register` (código `^[a-z][a-z0-9_]{1,31}$`, único) · `engine/loading.py` |
+| RN-ENG-02 | `engine/capabilities.py` (`Capability`, `OPERATION_CAPABILITY`) · `BaseAdapter.capabilities: frozenset` (`ClassVar`, validado en el registro) · chequeo en cada método plantilla de `engine/adapter.py` antes del gancho (§3.4) |
+| RN-ENG-03 | `engine/context.py::IntegrationContext` (sin modelo ni sesión de BD; `account_id`) · regla de arquitectura `providers_may_not_import` (§3.10): un adaptador no importa `django.db` ni `apps.*` fuera de `engine` |
+| RN-ENG-04 | DTOs de `engine/dto/` con `Decimal` · `engine/values.py::require_amount` · conversión solo en `providers/<x>/` · `arch/` AC-PLT-31 ya cubre `apps/**` salvo `providers/` |
+| RN-ENG-05 | `engine/errors.py` (jerarquía, `ErrorReason`, `retryable` por clase, `provider_error_code` validado) · `engine/operations.py::run_operation` (envoltura `adapter_error`) · `engine/http/errors.py` (timeout en lectura/escritura, 409 → no se mapea genéricamente, ver §3.7) |
+| RN-ENG-06 | `engine/values.py::require_idempotency_key` (UUID en minúscula, 36 caracteres) · `BaseAdapter.provider_idempotency_value` (gancho de clase, determinista) · `ensure_*` sin clave (por `external_key`) |
+| RN-ENG-07 | `engine/http/client.py::EngineHttpClient` (timeouts obligatorios, sin reintentos ni redirecciones) · `ProviderRateLimited.retry_after` |
+| RN-ENG-08 | `engine/context.py::Credentials` (no `Mapping`, `__reduce_ex__`/`__getstate__` lanzan, `repr` fijo) · errores sin valores · logs sin credenciales (§3.11) |
+| RN-ENG-09 | `BaseAdapter.verify_webhook(headers, query, raw_body: bytes, now)` (valida `bytes` y `now` *aware* UTC; claves de header en minúscula) · `webhook_max_age` declarado por el adaptador · `WebhookVerificationError` |
+| RN-ENG-10 | Paquete nuevo en `providers/<x>/` + una línea en `INTEGRATIONS_PROVIDERS` + flag `INTEGRATIONS_PROVIDER_<CODE>` en `apps/common/feature_flags.py::REGISTRY`; nada del núcleo cambia (§3.3). Tabla `providers`: Q-416 de 04 (hueco H-04) |
+| RN-ENG-11 | `ProviderUnknown` (no `retryable`) en timeout/5xx de escritura (`engine/http/errors.py`) · `find_charge` y `get_charge` en el contrato · Fake simula "timeout ambiguo que creó / no creó" (§3.9). El camino de recuperación lo ejecuta SPEC-06 |
+| RN-ENG-12 | Postcondiciones de `ensure_*` en el contrato + reason `pos_store_mismatch` y `existence_ambiguous` · Fake con recurso existente, POS de otro Store y consulta fallida · suite de contrato (§9) |
+| RN-ENG-13 | `engine/capabilities.py::OPERATION_CAPABILITY`, `METHOD_CAPABILITY`, `HOOKS_BY_CAPABILITY` · `registry.register` rechaza cobro sin `PAYMENT_STATUS` |
+| RN-ENG-14 | `engine/values.py::require_amount`, `require_currency` · `CreateChargeRequest`, `ChargeResult`, `RefundResult` validan al construir · `BaseAdapter.supported_currencies` (`frozenset`, validado) · chequeo de moneda en `create_charge` antes del gancho |
+| RN-ENG-15 | `engine/values.py::require_utc` · `CreateChargeRequest.expires_in: timedelta` · `BaseAdapter.charge_expiration: DurationRange` · chequeo antes del gancho · `ChargeResult.expires_at` |
+| RN-ENG-16 | `BaseAdapter.refund(ref, amount, idempotency_key)` sin `None` (`require_amount`) · `ChargeResult.refunds: tuple[RefundResult, ...]` · sin `get_refund` |
+| RN-ENG-17 | `engine/dto/events.py::ProviderEvent` sin estado (AC-ENG-22) · `engine/events.py::check_event_account` (puro, lo usa SPEC-07). **Cobertura parcial en 03:** "aviso, no estado" y `dedup_key` estable tienen AC-ENG-22; el **descarte con alerta** de un aviso de otra cuenta y el **proceso con alerta** de un aviso sobre una integración sin cuenta conocida (Q-323) **no tienen AC en 03**: los ejecuta SPEC-07 y sus AC están pendientes allá (spec §16). Los tests de `check_event_account` son soporte, no verifican la regla |
+| RN-ENG-18 | DTOs sin campo de cuerpo crudo ni `extra`; `repr` de dataclass sobre campos normalizados · errores sin cuerpo · test con marcador (AC-ENG-23) |
+| RN-ENG-19 | Postcondición de `BaseAdapter.cancel_charge` (§3.4): `CANCELED`/`EXPIRED`/`FAILED` → resultado; `PAID`/`REFUNDED`/`PARTIALLY_REFUNDED` → `ProviderRejected(charge_not_cancelable)`; `UNKNOWN` → `ProviderUnknown` |
+| RN-ENG-20 | `engine/http/` único camino de red · `arch/test_AC_ENG_28_provider_network.py` + `PROVIDER_SDK_ALLOWLIST` (vacía; cada entrada exige ADR) |
+| RN-ENG-21 | Sin número de versión: los DTOs nuevos campos con valor por defecto; una operación nueva = gancho nuevo + capacidad nueva en `HOOKS_BY_CAPABILITY`; suite de contrato sobre todos los registrados (`contract/`); ADR-0012 §Consecuencias |
+
+### 2.2 Requisitos funcionales y no funcionales
+| RF / RNF | Dónde vive en el diseño |
+|---|---|
+| RF-ENG-01 | `engine/registry.py` (`register`, `get`, `codes`, `ProviderNotRegistered`) · `engine/loading.py::load_providers` desde `IntegrationsConfig.ready()` · `config/settings/{base,dev}.py::INTEGRATIONS_PROVIDERS` |
+| RF-ENG-02 | `engine/capabilities.py::Capability` (siete valores en minúscula) · `supported_currencies` |
+| RF-ENG-03 | `engine/adapter.py::BaseAdapter` (doce métodos plantilla + `validate_fields` + `provider_idempotency_value`) · `list_limit` (500 por defecto) · §3.12 (firmas de 04) |
+| RF-ENG-04 | `engine/dto/charges.py::ChargeResult` |
+| RF-ENG-05 | `providers/fake/` (`adapter.py`, `world.py`, `webhooks.py`, `variants.py`) |
+| RF-ENG-06 | `engine/fields.py` (`FieldType`, `FieldSpec`, `FieldSchema`, `FieldSection`, `FieldIssue`) · `BaseAdapter.field_schema` · `BaseAdapter.validate_fields` |
+| RF-ENG-07 | `engine/dto/connection.py::ConnectionStatus` · conversión de errores en `BaseAdapter.test_connection` (§3.4) |
+| RF-ENG-08 | `engine/dto/charges.py::RefundResult`, `RefundStatus` |
+| RF-ENG-09 | `engine/dto/events.py::ProviderEvent`, `EventKind` |
+| RNF-ENG-01 | `engine/http/client.py::HttpTimeouts` (cuatro valores obligatorios, finitos, > 0) |
+| RNF-ENG-02 | Log `integrations.provider_request` (por pedido HTTP) e `integrations.provider_operation` (por operación del contrato), §3.11 |
+| RNF-ENG-03 | Gate nuevo en `scripts/coverage_thresholds.toml` (`integrations-engine`: `apps/integrations/engine/**` y `apps/integrations/providers/fake/**`, 90 % de líneas y ramas) |
+
+### 2.3 Criterios de aceptación
+| AC | Pieza | Test (nivel) |
+|---|---|---|
+| AC-ENG-01 | `registry.py` | `eng/test_registry.py` (unit) |
+| AC-ENG-02 | `adapter.py` (chequeo de capacidad) + Fake sin `REFUND` | `eng/test_capability_enforcement.py` (unit; transporte que falla si se usa) |
+| AC-ENG-03 | regla existente AC-PLT-14 + regla nueva de pureza del motor | `arch/test_AC_ENG_03_engine_boundary.py` |
+| AC-ENG-04 | `http/errors.py` (tabla de estados) | `eng/http/test_error_mapping.py` (unit, `httpx.MockTransport`) |
+| AC-ENG-05 | `context.py` | `eng/test_context.py` (unit, `caplog` + logs estructurados capturados) |
+| AC-ENG-06 | Fake (`world.py`: idempotencia por clave) | `eng/fake/test_fake_charges.py` |
+| AC-ENG-07 | DTOs + regla AC-PLT-31 | `eng/test_money_values.py` + `arch/` existente |
+| AC-ENG-08 | `http/client.py` | `eng/http/test_client_config.py` |
+| AC-ENG-09 | `fields.py` + Fake + suite | `eng/test_fields.py` · `contract/` (caso "esquema declarado") |
+| AC-ENG-10 | `dto/connection.py` + `adapter.py` + Fake | `eng/fake/test_fake_connection.py` |
+| AC-ENG-11 | suite de contrato | `contract/test_contract.py::test_AC_ENG_11_*` (por adaptador registrado) |
+| AC-ENG-12 | `adapter.py` + Fake | `eng/test_capability_enforcement.py` · `contract/` |
+| AC-ENG-13, 14 | postcondiciones + Fake | `eng/fake/test_fake_pos.py` · `contract/` |
+| AC-ENG-15 | `registry.py` | `eng/test_registry.py` |
+| AC-ENG-16 | `capabilities.py` + `adapter.py` + `variants.py` | `eng/test_capability_enforcement.py` (parametrizado por capacidad) |
+| AC-ENG-17 | `values.py` + DTOs + `adapter.refund` | `eng/test_money_values.py` |
+| AC-ENG-18 | `adapter.create_charge` + Fake | `eng/fake/test_fake_charges.py` |
+| AC-ENG-19 | `values.py` + `adapter.create_charge` + Fake | `eng/test_dates.py` · `eng/fake/test_fake_charges.py` |
+| AC-ENG-20 | `adapter.refund` + Fake | `eng/fake/test_fake_refunds.py` |
+| AC-ENG-21 | Fake (`find_charge`) | `eng/fake/test_fake_charges.py` |
+| AC-ENG-22 | `adapter.verify_webhook` + `providers/fake/webhooks.py` | `eng/fake/test_fake_webhooks.py` · `contract/` |
+| AC-ENG-23 | DTOs + Fake (marcador) | `eng/fake/test_no_raw_body.py` · `contract/` |
+| AC-ENG-24 | postcondición de `cancel_charge` + Fake | `eng/fake/test_fake_cancel.py` |
+| AC-ENG-25 | `errors.py` + `operations.py` + `http/errors.py` | `eng/test_errors.py` · `eng/test_operations.py` |
+| AC-ENG-26 | `http/client.py` | `eng/http/test_no_retries.py` |
+| AC-ENG-27 | `context.py` | `eng/test_context.py` |
+| AC-ENG-28 | regla de red de `providers/` | `arch/test_AC_ENG_28_provider_network.py` |
+| AC-ENG-29 | `loading.py` + `registry.py` | `eng/test_loading.py` |
+| AC-ENG-30 | `adapter.list_*` (tope, filtro) + Fake | `eng/fake/test_fake_pos.py` |
+| AC-ENG-31 | `provider_idempotency_value` + suite | `contract/test_contract.py::test_AC_ENG_31_*` |
+
+## 3. Componentes y capas
+
+### 3.1 Ubicación y archivos
+Confirma 04 `design.md §3.1`: el motor vive en `apps/integrations/engine/`, en la misma app que 04, sin tablas. Es la
+capa **más baja** de la app: `engine/` no importa `models`, `services`, `selectors`, `api` ni `domain` de
+`integrations`, ni `django.db` (regla nueva, §3.10). 04 y 06/07 importan **solo** de `apps.integrations.engine`
+(su `__init__.py` reexporta el contrato con `__all__`), nunca de `providers/`.
+
+```
+apps/integrations/
+├── engine/                          (SPEC-03; estimación de líneas, C-14 ~400)
+│   ├── __init__.py                  superficie pública (__all__)                                ~60
+│   ├── capabilities.py              Capability, ChargeMethod, Operation (+ mutating), tablas      ~110
+│   │                                OPERATION_CAPABILITY, METHOD_CAPABILITY, HOOKS_BY_CAPABILITY,
+│   │                                PAYMENT_CAPABILITIES
+│   ├── values.py                    require_amount, require_currency, require_utc,              ~120
+│   │                                require_idempotency_key, require_text, DurationRange
+│   ├── errors.py                    ErrorReason, IntegrationError y subclases,                   ~200
+│   │                                ProviderNotRegistered, ContractValueError,
+│   │                                EngineConfigurationError, AdapterContractError
+│   ├── dto/
+│   │   ├── __init__.py
+│   │   ├── refs.py                  ProviderRef                                                  ~40
+│   │   ├── charges.py               ProviderStatus, CreateChargeRequest, ChargeResult,          ~200
+│   │   │                            RefundStatus, RefundResult
+│   │   ├── connection.py            ConnectionResult, ConnectionStatus                           ~60
+│   │   ├── events.py                EventKind, ProviderEvent                                     ~70
+│   │   └── pos.py                   ProviderStore, ProviderPos, EnsureStore, EnsurePos           ~90
+│   ├── fields.py                    FieldType, FieldSection, FieldSpec, FieldSchema, FieldIssue  ~220
+│   ├── context.py                   ProviderEnvironment, Credentials, IntegrationContext         ~120
+│   ├── adapter.py                   BaseAdapter: atributos de clase, métodos plantilla, ganchos  ~340
+│   ├── operations.py                run_operation (log, duración, envoltura), postcondiciones    ~180
+│   ├── events.py                    EventAccountCheck, check_event_account (RN-ENG-17)           ~50
+│   ├── registry.py                  ProviderRegistry, validación de una clase de adaptador       ~220
+│   ├── loading.py                   load_providers() desde settings (único archivo con Django)  ~90
+│   └── http/
+│       ├── __init__.py
+│       ├── client.py                HttpTimeouts, EngineHttpClient, EngineResponse               ~230
+│       ├── errors.py                clasificación de status/excepciones → taxonomía, Retry-After ~150
+│       └── logging.py               evento integrations.provider_request                         ~60
+├── providers/
+│   ├── __init__.py                  vacío (no registra nada: el registro es por settings)
+│   └── fake/
+│       ├── __init__.py
+│       ├── adapter.py               FakeAdapter (ganchos)                                         ~320
+│       ├── world.py                 FakeWorld: cuentas, cobros, Stores/POS, guiones, registro    ~300
+│       │                            de operaciones (OperationRecord)
+│       ├── webhooks.py              firma HMAC sintética, armado y parseo de avisos               ~110
+│       └── variants.py              fake_adapter_class(**overrides): subclases con otras          ~90
+│                                    capacidades, esquema, monedas, rango, tope
+└── apps.py                          ready(): load_providers() y después require_keyring() (04)
+```
+Si un archivo pasa de ~300 líneas en la implementación, se parte por responsabilidad (p. ej. `adapter.py` →
+`adapter.py` + `adapter_pos.py` con los cuatro métodos de `POS_MANAGEMENT`).
+
+Tests (fuera del paquete de la app):
+```
+backend/tests/fakes/engine.py              registry_override(*clases), http_transport(transport) — ayudas de test
+backend/tests/integrations/engine/         unit del motor (sin BD: no llevan la marca `integration`)
+backend/tests/integrations/engine/http/    cliente HTTP contra httpx.MockTransport
+backend/tests/integrations/engine/fake/    comportamiento del FakeAdapter
+backend/tests/integrations/contract/       suite reutilizable: harnesses.py · cases.py · test_contract.py
+backend/tests/architecture/                test_AC_ENG_03_engine_boundary.py · test_AC_ENG_28_provider_network.py
+                                           network_rules.py (regla AST nueva) · allowlists.py (PROVIDER_SDK_ALLOWLIST)
+```
+
+### 3.2 Capas
+- **`api/`, `services/`, `selectors/`, `models`:** el motor no tiene ninguno. `GET …/capabilities/` es de 04.
+- **Lógica pura:** todo `engine/` salvo `loading.py` (settings) y `http/` (red) es Python puro, testeable sin Django
+  ni BD. `engine/` no es `domain/` de 04 porque tiene un dueño distinto (SPEC-03) y su propia regla de frontera; se
+  le aplica el mismo `mypy` estricto que a `apps.*.domain.*` (override nuevo en `backend/pyproject.toml` para
+  `apps.integrations.engine.*` y `apps.integrations.providers.*`).
+- **Transacciones:** el motor no abre ni exige ninguna. "Nunca llamar al proveedor dentro de una transacción" lo
+  garantiza 04 (`provider_session`), que es quien conoce la BD.
+
+### 3.3 Capacidades y operaciones (`engine/capabilities.py`)
+```python
+class Capability(StrEnum):            # RF-ENG-02; valores serializados en minúscula
+    QR_PAYMENT = "qr_payment"; POS_PAYMENT = "pos_payment"; PAYMENT_STATUS = "payment_status"
+    CANCEL_CHARGE = "cancel_charge"; REFUND = "refund"; WEBHOOKS = "webhooks"; POS_MANAGEMENT = "pos_management"
+
+class ChargeMethod(StrEnum):          # método de cobro de CreateChargeRequest
+    QR = "qr"; POS = "pos"
+
+class Operation(StrEnum):             # nombre de operación en logs y errores; .mutating
+    TEST_CONNECTION, CREATE_CHARGE, GET_CHARGE, FIND_CHARGE, CANCEL_CHARGE, REFUND,
+    VERIFY_WEBHOOK, PARSE_WEBHOOK, LIST_STORES, LIST_POS, ENSURE_STORE, ENSURE_POS   # valores snake_case
+MUTATING_OPERATIONS = {CREATE_CHARGE, CANCEL_CHARGE, REFUND, ENSURE_STORE, ENSURE_POS}
+IDEMPOTENCY_KEY_OPERATIONS = {CREATE_CHARGE, CANCEL_CHARGE, REFUND}        # RN-ENG-06
+```
+**Qué es "mutante" (RN-ENG-05, RN-ENG-11).** La spec usa "mutante" en dos sentidos y el diseño los separa:
+- **Operación mutante** (`MUTATING_OPERATIONS`): la que puede crear o cambiar un recurso en el proveedor. Son las tres
+  de RN-ENG-06 **más `ensure_store` y `ensure_pos`**, que crean un Store o un POS cuando no existe. Se aplica a: la
+  envoltura de una excepción fuera de la taxonomía en `ProviderUnknown(adapter_error)` (RN-ENG-05) y la regla "no
+  reintentar a ciegas" (RN-ENG-11). Incluir `ensure_*` es lo que ya exige RN-ENG-12 ("si la consulta falla o es
+  ambigua, `ProviderUnknown`/`ProviderUnavailable` y no se crea nada"): un error ajeno a mitad de un `ensure_*` no
+  dice si el recurso quedó creado, así que es un resultado ambiguo, no un bug que se propaga. No cambia el
+  comportamiento que ve 04: `ProviderUnknown` en `ensure_*` ya es `503 provider_unavailable` (04 `design.md §4.6`) y
+  el reintento reusa por `external_key`.
+- **Operación con clave de idempotencia** (`IDEMPOTENCY_KEY_OPERATIONS`): solo las tres de RN-ENG-06. `ensure_*` es
+  mutante pero idempotente por `external_key`, sin `idempotency_key` (RN-ENG-06, Q-312).
+- **Pedido HTTP mutante** (`mutating` de cada pedido, §3.7 y ADR-0013): se decide por pedido y no por operación,
+  porque un `ensure_*` hace primero una lectura (GET de existencia, cuyo timeout es `ProviderUnavailable(timeout)`,
+  RN-ENG-12) y después una escritura (POST, cuyo timeout es `ProviderUnknown(timeout)`).
+- Todas las demás (`test_connection`, `get_charge`, `find_charge`, `list_*`, `verify_webhook`, `parse_webhook`) son
+  lecturas.
+Tabla normativa de RN-ENG-13 como datos (un test la compara celda por celda con la spec):
+
+| `Operation` | Capacidad exigida | Gancho(s) que el adaptador implementa |
+|---|---|---|
+| `TEST_CONNECTION` | ninguna | `_test_connection` (siempre obligatorio) |
+| `CREATE_CHARGE` | `METHOD_CAPABILITY[request.method]`: `QR` → `QR_PAYMENT`, `POS` → `POS_PAYMENT` | `_create_charge` |
+| `GET_CHARGE`, `FIND_CHARGE` | `PAYMENT_STATUS` | `_get_charge`, `_find_charge` |
+| `CANCEL_CHARGE` | `CANCEL_CHARGE` | `_cancel_charge` |
+| `REFUND` | `REFUND` | `_refund` |
+| `VERIFY_WEBHOOK`, `PARSE_WEBHOOK` | `WEBHOOKS` | `_verify_webhook`, `_parse_webhook` |
+| `LIST_STORES`, `LIST_POS`, `ENSURE_STORE`, `ENSURE_POS` | `POS_MANAGEMENT` | `_list_stores`, `_list_pos`, `_ensure_store`, `_ensure_pos` |
+
+`HOOKS_BY_CAPABILITY` es esa última columna por capacidad. **Protocolos por capacidad:** no se crean clases
+`typing.Protocol` por capacidad (`SupportsRefund`…). El contrato observable lo da `BaseAdapter` (un solo tipo que
+reciben 04/06/07) y la segregación la da la tabla: un adaptador implementa solo los ganchos de lo que declara, y el
+registry lo verifica. Un `Protocol` sería una segunda representación de la misma tabla sin un consumidor que tipe
+contra él (ADR-0011; ADR-0012 §Opciones).
+
+### 3.4 `BaseAdapter` (`engine/adapter.py`, ADR-0012)
+**Atributos de clase** (`ClassVar`; inmutables; el catálogo y la validación de 04 los leen sin instanciar ni
+descifrar):
+
+| Atributo | Tipo | Obligatorio | Uso |
+|---|---|---|---|
+| `provider_code` | `str` | sí | `^[a-z][a-z0-9_]{1,31}$` (cabe en `provider_code varchar(32)` de 04) |
+| `display_name` | `str` | sí | catálogo de 04 (`§6.1`) |
+| `environments` | `frozenset[ProviderEnvironment]` | sí, no vacío | catálogo de 04 |
+| `capabilities` | `frozenset[Capability]` | sí (puede ser vacío) | RN-ENG-02/13 |
+| `field_schema` | `FieldSchema` | sí | RF-ENG-06 |
+| `supported_currencies` | `frozenset[str]` | no vacío si declara `QR_PAYMENT`/`POS_PAYMENT` | RN-ENG-14 |
+| `charge_expiration` | `DurationRange \| None` | obligatorio con capacidad de cobro | RN-ENG-15 |
+| `list_limit` | `int` | por defecto 500 (Q-316); 1…10 000 | tope de `list_stores`/`list_pos` |
+| `webhook_max_age` | `timedelta \| None` | obligatorio con `WEBHOOKS` | tolerancia de antigüedad (RN-ENG-09) |
+| `http_timeouts` | `HttpTimeouts \| None` | obligatorio si el adaptador usa red (`None` en el Fake) | RNF-ENG-01 |
+
+**Construcción:** `BaseAdapter(context: IntegrationContext)` (firma de 04); guarda `self.context`; no hace red. El
+contexto se valida por tipo (`IntegrationContext`).
+
+**Métodos plantilla** (públicos, del motor; `__init_subclass__` lanza `TypeError` si una subclase define alguno):
+```python
+def test_connection(self) -> ConnectionStatus
+def create_charge(self, request: CreateChargeRequest) -> ChargeResult
+def get_charge(self, ref: ProviderRef) -> ChargeResult
+def find_charge(self, external_reference: str) -> ChargeResult | None
+def cancel_charge(self, ref: ProviderRef, idempotency_key: str) -> ChargeResult
+def refund(self, ref: ProviderRef, amount: Decimal, idempotency_key: str) -> RefundResult
+def verify_webhook(self, headers: Mapping[str, str], query: Mapping[str, str], raw_body: bytes, now: datetime) -> None
+def parse_webhook(self, raw_body: bytes) -> ProviderEvent
+def list_stores(self) -> tuple[ProviderStore, ...]
+def list_pos(self, store_ref: ProviderRef | None = None) -> tuple[ProviderPos, ...]
+def ensure_store(self, request: EnsureStore) -> ProviderRef
+def ensure_pos(self, request: EnsurePos) -> ProviderRef
+@classmethod
+def validate_fields(cls, section: FieldSection, values: Mapping[str, object], *,
+                    environment: ProviderEnvironment) -> tuple[FieldIssue, ...]      # puro; por defecto ()
+@classmethod
+def provider_idempotency_value(cls, idempotency_key: str) -> str                    # puro; por defecto identidad
+```
+Cada método plantilla hace, en este orden y **sin red** hasta el paso 4:
+1. **Capacidad** (RN-ENG-02/13): si falta → `CapabilityNotSupported(capability, operation)`. El gancho no se
+   invoca (AC-ENG-02, 12, 16).
+2. **Argumentos**: tipos; `require_idempotency_key` (create/cancel/refund); en `refund`, `require_amount(amount)`
+   (`None`, `float`, mal cuantizado, ≤ 0 o > 12 dígitos → `ContractValueError`, AC-ENG-17/20); en `create_charge`,
+   `request.currency ∈ supported_currencies` (si no, `ProviderValidationError(currency_not_supported)`) y
+   `request.expires_in ∈ charge_expiration` (si no, `ProviderValidationError(expiration_out_of_range)`), AC-ENG-18/19;
+   en `verify_webhook`, `raw_body` es `bytes` y `now` es *aware* UTC; las claves de `headers` pasan a minúscula.
+3. **Registro**: `run_operation` (`engine/operations.py`) mide la duración y emite `integrations.provider_operation`.
+4. **Gancho** del adaptador.
+5. **Resultado**:
+   - tipo esperado (si no, `AdapterContractError`);
+   - postcondiciones baratas: `get_charge` devuelve el `provider_ref` pedido; `find_charge` devuelve `None` o la
+     `external_reference` pedida; `create_charge` devuelve la `external_reference` del pedido; `list_*` devuelve a lo
+     sumo `list_limit` elementos (si el gancho devuelve más, `ProviderValidationError(too_many_resources)`) y
+     `list_pos(store_ref=S)` solo POS de `S`;
+   - `cancel_charge` (RN-ENG-19): resultado `CANCELED`/`EXPIRED`/`FAILED` → se devuelve; `PAID`/`REFUNDED`/
+     `PARTIALLY_REFUNDED` → `ProviderRejected(charge_not_cancelable)`; `UNKNOWN` → `ProviderUnknown`; `PENDING` → se
+     devuelve tal cual (el proveedor aún no lo informó cerrado; SPEC-06 confirma con `get_charge`). El gancho puede
+     además lanzar `ProviderRejected(charge_not_cancelable)` directamente si el proveedor rechaza la cancelación;
+   - `test_connection` (RF-ENG-07): si el gancho lanza `ProviderAuthError` → `ConnectionStatus(AUTH_INVALID,
+     reason=e.reason)`; `ProviderUnavailable`/`ProviderRateLimited` → `ConnectionStatus(UNREACHABLE, reason=e.reason)`
+     (un timeout llega como `ProviderUnavailable(timeout)`, por ser lectura); el resto de la taxonomía se propaga
+     (Q-425 de 04). Así cada adaptador solo lanza errores tipados y la conversión es única.
+6. **Excepciones fuera de la taxonomía** (RN-ENG-05, Q-310): primero, un `ContractValueError` que sale del gancho
+   (dato del proveedor que no cumple RN-ENG-14/15, §3.5) → `ProviderUnknown(reason=invalid_provider_response)` + alerta,
+   en cualquier operación (*Q-327*). El resto: en una operación de `MUTATING_OPERATIONS` (incluida
+   `AdapterContractError`) → `ProviderUnknown(reason=adapter_error)` `from None` + log con `alert=True`; en una lectura
+   se propagan sin envolver (es un bug).
+
+### 3.5 DTOs (`engine/dto/`, `engine/values.py`)
+Todos `@dataclass(frozen=True, slots=True)`, validados en `__post_init__`; un valor inválido lanza
+`ContractValueError(ValueError)` con un mensaje fijo que nombra el campo, **nunca** el valor. Ninguno tiene un campo
+de cuerpo crudo, `extra` ni `raw` (RN-ENG-18). Campos nuevos, siempre con valor por defecto (RN-ENG-21).
+
+**Invariantes comunes (`values.py`):**
+- `require_amount(x)`: `type(x) is Decimal` (ni `int`, ni `float`, ni `str`, ni subclase), finito,
+  `x.as_tuple().exponent == -2` (exactamente dos decimales: `1500.5`, `1500.001` y `1500` se rechazan), `x > 0`, a lo
+  sumo 12 dígitos (`max_digits=12`). Nunca cuantiza ni redondea (AC-ENG-17).
+- `require_currency(x)`: `^[A-Z]{3}$`.
+- `require_utc(x)`: `datetime` *aware* con `utcoffset() == 0`; *naive* u otro desplazamiento → error (el adaptador
+  convierte, RN-ENG-15).
+- `require_idempotency_key(x)`: `^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$` (RN-ENG-06).
+- `require_text(x, max_length, pattern=None)`: `str` no vacío, sin caracteres de control.
+- `DurationRange(min, max)`: `timedelta` con `0 < min ≤ max`; `contains(d)`.
+
+| DTO | Campos | Invariantes |
+|---|---|---|
+| `ProviderRef` | `value: str` | 1…128 caracteres imprimibles, sin espacios (cabe en `store_ref`/`provider_ref` `varchar(128)` de 04); `str(ref) == value` |
+| `CreateChargeRequest` | `method: ChargeMethod`, `amount: Decimal`, `currency: str`, `external_reference: str`, `idempotency_key: str`, `expires_in: timedelta`, `pos_ref: ProviderRef \| None = None` *(Q-325)*, `description: str \| None = None` *(Q-325)* | `require_amount`, `require_currency`, `external_reference` `^[A-Za-z0-9_-]{1,64}$` *(Q-325 (3))*, `require_idempotency_key`, `expires_in > 0`; `description` ≤ 150 sin caracteres de control *(Q-325)* |
+| `RefundResult` | `refund_ref: ProviderRef`, `amount: Decimal`, `status: RefundStatus` | `require_amount`; `RefundStatus ∈ {pending, succeeded, failed, unknown}` |
+| `ChargeResult` | `provider_ref: ProviderRef`, `external_reference: str`, `status: ProviderStatus`, `amount: Decimal`, `currency: str`, `expires_at: datetime \| None = None`, `refunds: tuple[RefundResult, ...] = ()`, `qr_data: str \| None = None` | monto y moneda **reportados** por el proveedor (RN-ENG-14); `require_utc(expires_at)`; `refund_ref` únicos; `qr_data` ≤ 4096. `ProviderStatus ∈ {pending, paid, canceled, expired, refunded, partially_refunded, failed, unknown}` |
+| `ConnectionStatus` | `result: ConnectionResult`, `account_id: str \| None = None`, `reason: ErrorReason \| None = None` | `CONNECTED` ⇔ `account_id` (1…128, sin espacios) y sin `reason`; `AUTH_INVALID`/`UNREACHABLE` ⇒ `reason` y sin `account_id`. `ConnectionResult ∈ {connected, auth_invalid, unreachable}` |
+| `ProviderEvent` | `dedup_key: str`, `kind: EventKind`, `provider_ref: ProviderRef \| None`, `account_id: str \| None`, `occurred_at: datetime` | `dedup_key` 1…255; `provider_ref` obligatorio salvo `kind=OTHER`; `require_utc(occurred_at)`; **sin estado** (RN-ENG-17). `EventKind ∈ {charge, refund, other}` |
+| `ProviderStore` | `ref: ProviderRef`, `name: str` | `name` 1…255 |
+| `ProviderPos` | `ref: ProviderRef`, `name: str`, `store_ref: ProviderRef \| None` | ídem |
+| `EnsureStore` | `external_key: str`, `name: str`, `data: Mapping[str, object]` | `external_key` `^[A-Za-z0-9_-]{1,64}$` (las claves `hub…` de 04 tienen 35); `data` se copia a `MappingProxyType` y se excluye de `repr` |
+| `EnsurePos` | `external_key: str`, `store_ref: ProviderRef`, `name: str` | ídem |
+
+**Datos del proveedor que no cumplen el contrato (RN-ENG-14/15).** Convertir no es redondear:
+`values.provider_amount(x: Decimal) -> Decimal` (para los adaptadores) devuelve `x.quantize(Decimal("0.01"))` **solo
+si** el valor no cambia (`"1500.5"` → `1500.50`, centavos enteros `150050` → `1500.50`); si cambiaría (`1500.001`), o
+es ≤ 0 o tiene más de 12 dígitos, lanza `ContractValueError`. Lo mismo pasa con una moneda mal formada o una fecha sin
+zona que el adaptador no puede convertir. Un `ChargeResult`/`RefundResult` que no se puede construir con lo que
+reportó el proveedor **no** queda como excepción fuera de la taxonomía: `run_operation` convierte todo
+`ContractValueError` lanzado **dentro del gancho** (los argumentos del llamador ya se validaron antes del gancho, así
+que ahí solo puede venir de datos del proveedor) en **`ProviderUnknown(reason=invalid_provider_response)`**, no
+`retryable`, con `integrations.provider_alert`, **en lecturas y en escrituras** (*supuesto de Q-327*). Así el poller de
+SPEC-06 recibe un error tipado, no un bug que lo trabe: el cobro sigue en su estado y queda la alerta (qué hace el
+poller con él es de SPEC-06). Nunca se redondea ni se completa un valor para "salvar" la respuesta.
+
+El `repr` por defecto de las dataclasses solo muestra campos normalizados; `CreateChargeRequest.description` y
+`EnsureStore.data` van con `repr=False` (C-10: no se loguean datos del comercio por accidente).
+
+### 3.6 Esquema de campos (`engine/fields.py`, RF-ENG-06)
+```python
+class FieldType(StrEnum):    STRING="string"; INTEGER="integer"; BOOLEAN="boolean"; CHOICE="choice"; DECIMAL="decimal"
+class FieldSection(StrEnum): CREDENTIALS="credentials"; CONFIGURATION="configuration"; BRANCH_LINK="branch_link"
+
+@dataclass(frozen=True, slots=True)
+class FieldSpec:
+    name: str                      # ^[a-z][a-z0-9_]{0,63}$
+    type: FieldType
+    label: str                     # texto para la UI (1…80)
+    required: bool = True
+    secret: bool = False           # solo STRING y solo en la sección CREDENTIALS (lo valida FieldSchema)
+    help_text: str = ""            # ≤ 300
+    pattern: str | None = None     # solo STRING; se compila al construir; 04 lo aplica con fullmatch
+    max_length: int | None = None  # solo STRING; 1…2048 (04 §7 corta en 2048 si es None)
+    choices: tuple[str, ...] = ()  # obligatorio y sin repetidos solo en CHOICE
+    min_value: int | Decimal | None = None   # solo INTEGER (int) y DECIMAL (Decimal); min ≤ max
+    max_value: int | Decimal | None = None
+    decimal_places: int | None = None        # obligatorio solo en DECIMAL; 0…6
+
+@dataclass(frozen=True, slots=True)
+class FieldSchema:
+    credentials: tuple[FieldSpec, ...] = ()
+    configuration: tuple[FieldSpec, ...] = ()
+    branch_link: tuple[FieldSpec, ...] = ()
+
+@dataclass(frozen=True, slots=True)
+class FieldIssue:                  # resultado de validate_fields; nunca lleva el valor
+    section: FieldSection
+    name: str
+    code: Literal["invalid"] = "invalid"
+```
+Invariantes de `FieldSchema` (al construir): nombres únicos por sección; a lo sumo 32 campos por sección (04 §7);
+`secret=True` solo en `credentials` (un campo secreto en `configuration` se guardaría en claro en `jsonb`). El registry
+exige además que `branch_link` esté vacío si el adaptador no declara `POS_MANAGEMENT`. `DECIMAL` no es dinero: es un
+parámetro de configuración y igual viaja como `Decimal` (nunca `float`, C-02); 04 lo serializa como string en el
+catálogo.
+
+`validate_fields(section, values, *, environment)` es un validador **puro** de clase para reglas que cruzan campos
+(p. ej. que el prefijo de un token coincida con el ambiente): sin red, sin descifrar, sin log; recibe valores en
+claro (los del formulario de 04), así que no puede loguearlos ni ponerlos en excepciones. 04 lo llama después de su
+validación campo por campo y antes de `test_connection`; cada `FieldIssue` se traduce a `validation_error` con código
+`invalid` en ese campo.
+
+### 3.7 Errores (`engine/errors.py`)
+```python
+class ErrorReason(StrEnum)          # cerrado; todos ≤ 48 caracteres (caben en connection_reason varchar(48) de 04)
+class IntegrationError(Exception):
+    retryable: ClassVar[bool]; default_reason: ClassVar[ErrorReason]
+    def __init__(self, *, provider_code: str, reason: ErrorReason | None = None,
+                 provider_error_code: str | None = None) -> None
+    # str()/repr(): "<Clase> provider=<code> reason=<reason>"; nunca texto del proveedor ni cuerpo
+```
+| Clase | `retryable` | `reason` por defecto | Otros `reason` que usa el motor |
+|---|---|---|---|
+| `ProviderAuthError` | no | `provider_auth_error` | — |
+| `ProviderValidationError` | no | `provider_validation` | `idempotency_conflict` (con alerta), `too_many_resources`, `pos_store_mismatch`, `currency_not_supported`, `expiration_out_of_range`, `webhook_unparseable`, `pos_ref_required` *(Q-325)* |
+| `ProviderRejected` | no | `provider_rejected` | `charge_not_cancelable` |
+| `ProviderNotFound` | no | `provider_not_found` | — |
+| `ProviderUnavailable` | **sí** | `provider_unavailable` | `timeout`, `connection_failed`, `response_unreadable` |
+| `ProviderRateLimited` | **sí** | `provider_rate_limited` | — (lleva `retry_after: timedelta \| None`) |
+| `ProviderUnknown` | no | `provider_unknown` | `timeout`, `adapter_error` (con alerta), `existence_ambiguous`, `response_unreadable`, `invalid_provider_response` (con alerta, *Q-327*) |
+| `CapabilityNotSupported` | no | `capability_not_supported` | — (lleva `capability`, `operation`) |
+| `WebhookVerificationError` | no | `webhook_signature_invalid` | `webhook_too_old` |
+
+- `ProviderUnknown` **no** es `retryable`: la spec lo separa de los dos reintentables y RN-ENG-11 prohíbe el reintento
+  a ciegas; el camino (misma clave y cuerpo, o `find_charge`/`get_charge`) lo decide SPEC-06 por la clase, no por la
+  bandera.
+- `provider_error_code`: opcional, `^[A-Za-z0-9_.:-]{1,64}$`; si el adaptador pasa otra cosa se descarta (`None`)
+  para que ningún texto libre del proveedor llegue a un error o a un log.
+- Fuera de la taxonomía (no heredan de `IntegrationError`): `ProviderNotRegistered(LookupError)` (lleva
+  `provider_code`), `ContractValueError(ValueError)` (DTO o argumento inválido: bug del llamador),
+  `EngineConfigurationError(Exception)` (adaptador o cliente mal declarado; el loader la convierte en
+  `ImproperlyConfigured` nombrando la clase) y `AdapterContractError(Exception)` (postcondición violada: bug del
+  adaptador).
+
+### 3.8 Registry y carga (`engine/registry.py`, `engine/loading.py`)
+```python
+class ProviderRegistry:
+    def register(self, adapter_cls: type[BaseAdapter]) -> None   # valida (abajo) o EngineConfigurationError
+    def get(self, provider_code: str) -> type[BaseAdapter]       # ProviderNotRegistered si no está
+    def codes(self) -> frozenset[str]
+def get_registry() -> ProviderRegistry                           # instancia del proceso, poblada en ready()
+```
+`register` rechaza, con un mensaje que nombra la clase y el código (AC-ENG-15): subclase que no es de `BaseAdapter`;
+`provider_code` inválido o repetido (AC-ENG-01); atributo de clase faltante o de tipo incorrecto (`capabilities` no
+`frozenset[Capability]`, `field_schema` no `FieldSchema`…); `QR_PAYMENT`/`POS_PAYMENT` sin `PAYMENT_STATUS`
+(RN-ENG-13); capacidad de cobro sin `supported_currencies` o sin `charge_expiration`; `WEBHOOKS` sin
+`webhook_max_age`; un gancho de `HOOKS_BY_CAPABILITY` de una capacidad declarada sin implementar (o
+`_test_connection`); `branch_link` no vacío sin `POS_MANAGEMENT`; un esquema que no se pudo construir.
+
+`load_providers(paths=settings.INTEGRATIONS_PROVIDERS)` (único archivo del motor que importa Django: `settings`,
+`import_string`, `ImproperlyConfigured`, `apps.common.feature_flags.REGISTRY`): arma un registry **nuevo**, importa
+cada ruta, exige que `INTEGRATIONS_PROVIDER_<CODE.upper()>` exista en `feature_flags.REGISTRY` (AC-ENG-29) y recién al
+final reemplaza la instancia del proceso. Cualquier error → `ImproperlyConfigured` y el proceso no arranca (gunicorn,
+Celery y `manage.py`: se llama desde `IntegrationsConfig.ready()`, antes de `require_keyring()`).
+
+- **Rutas por settings, no imports:** el motor nunca escribe `import apps.integrations.providers.x`; la ruta es un
+  string en `config/settings/*.py`, así que la regla AC-PLT-14 sigue sin excepciones y `ADAPTER_IMPORT_ALLOWLIST`
+  queda vacía (se corrige su comentario, que esperaba una entrada del registry).
+- `config/settings/base.py`: `INTEGRATIONS_PROVIDERS: tuple[str, ...] = ()`; `dev.py`:
+  `("apps.integrations.providers.fake.adapter.FakeAdapter",)`; `test.py`: `()` (los tests registran con
+  `registry_override`); `prod.py`: no agrega nada (SPEC-05 agrega MP en `base.py`). No se lee del entorno: un
+  despliegue no puede registrar un adaptador por variable.
+- El flag `INTEGRATIONS_PROVIDER_FAKE` se agrega al `REGISTRY` en la tarea del loader. Que el `fake` registrado haga
+  fallar el arranque en `prod`, y qué hace 04 con un provider apagado o desregistrado, sigue en 04 (`checks.py`,
+  Q-422).
+
+### 3.9 `FakeAdapter` (`providers/fake/`, RF-ENG-05)
+- **Clase por defecto:** `provider_code="fake"`, `display_name="Proveedor de prueba"`, ambos ambientes, las siete
+  capacidades, `supported_currencies={"ARS"}`, `charge_expiration=DurationRange(30 s, 3 h)`, `list_limit=500`,
+  `webhook_max_age=5 min`, `http_timeouts=None` (no hace red). Esquema por defecto: credenciales `api_token`
+  (secreto, obligatorio, `pattern=fake-[A-Za-z0-9-]{4,64}`) y `webhook_secret` (secreto, opcional); configuración
+  `statement_label` (string ≤ 22, opcional), `max_items` (integer 1…100, opcional), `amount_hint` (decimal 0…100,
+  2 decimales, opcional); vínculo `location` (string, obligatorio). Solo valores sintéticos (`fake-secret-…`).
+- **Variantes:** `variants.fake_adapter_class(**overrides) -> type[FakeAdapter]` crea una subclase con otro
+  `provider_code`, capacidades, esquema, monedas, rango, tope o tolerancia. Así cada AC usa un Fake con atributos de
+  clase **fijos** (inmutables, RN-ENG-02) en vez de mutar el Fake.
+- **Estado:** `world.py::FakeWorld`, en memoria, por proceso, compartido entre instancias (04 construye un adaptador por
+  operación): cuentas (por `account_id` derivado del token: `"fake-acct-" + sha256(token)[:12]`), cobros por
+  `provider_ref`, índice por `external_reference` y por valor de idempotencia, Stores/POS por `external_key`, y una
+  cola de **guiones** por operación (`world.script(Operation, Outcome)`), que los tests cargan. `reset()` en un fixture
+  `autouse` de los tests que lo usan.
+- **Registro de operaciones:** `world.operations: list[OperationRecord(operation, mutating, idempotency_value,
+  provider_ref, created: bool)]`; nunca guarda credenciales ni el pedido completo. `test_connection` no registra
+  mutaciones (AC-ENG-11).
+- **Lo que simula** (cada ítem de RF-ENG-05 → guion o variante): éxito; rechazo (`ProviderRejected`); timeout ambiguo
+  en `create_charge` que **creó** o **no creó** el cobro (`ProviderUnknown(timeout)`); duplicado (misma clave y cuerpo
+  → mismo `ChargeResult`, sin segundo cobro, AC-ENG-06; misma clave con otro cuerpo → `idempotency_conflict`);
+  `find_charge`; devoluciones reflejadas en `get_charge`; monto mayor que el devolvible → `ProviderRejected`; cancelación
+  según el estado; monto reportado distinto del pedido; vencimiento propio (`expires_at`); recurso existente con la
+  misma `external_key` (otros datos u otro Store) y consulta de existencia que falla (`ProviderUnavailable(timeout)`
+  o `ProviderUnknown(existence_ambiguous)`); avisos con `dedup_key` y `account_id` elegidos; una excepción fuera de la
+  taxonomía; y los tres resultados de `test_connection` con la cuenta elegida.
+- **Sin guion (modo dev):** `test_connection` devuelve `CONNECTED` con la cuenta derivada del token, salvo tokens
+  que empiezan con `fake-auth-invalid` (`AUTH_INVALID`) o `fake-unreachable` (`UNREACHABLE(timeout)`): sirve a la
+  validación manual de la UI de 04 antes de SPEC-05.
+- **Cuerpo crudo:** el Fake arma sus DTOs desde un `dict` que imita la respuesta del proveedor e incluye un campo
+  marcador que el contrato no normaliza; el test de AC-ENG-23 verifica que el marcador no aparece en ningún campo ni
+  `repr`.
+- **Webhooks (`webhooks.py`):** firma HMAC-SHA256 sobre `timestamp + "." + raw_body` con `webhook_secret`, headers
+  `x-fake-signature` y `x-fake-timestamp`; `verify` compara en tiempo constante y rechaza un `timestamp` más viejo que
+  `webhook_max_age` respecto de `now`; `dedup_key` = `sha256(event_id)` del cuerpo, igual en un reenvío (AC-ENG-22).
+
+### 3.10 Fronteras verificadas por arquitectura
+- **AC-ENG-03:** la regla existente de AC-PLT-14 (nada fuera de `providers/<x>/` importa `providers.<x>`) más una
+  regla nueva para `engine/`: no importa `apps.integrations.{models,services,selectors,api,domain}`, ni `django.db`,
+  ni `providers`; `django.*` solo en `engine/loading.py`; `httpx` solo en `engine/http/`.
+- **AC-ENG-28 (`network_rules.py`):** un archivo de `apps/integrations/providers/**` solo puede importar: la stdlib
+  **sin** módulos de red (`socket`, `ssl`, `http`, `urllib.request`, `ftplib`, `smtplib`, `asyncio` streams, etc.,
+  lista cerrada en la regla), `apps.integrations.engine` y su submódulos, su propio paquete, y las entradas de
+  `PROVIDER_SDK_ALLOWLIST` (vacía; cada entrada cita su ADR, RN-ENG-20/C-13). Detecta también `importlib`/`__import__`
+  con literal, como AC-PLT-14. Así quedan prohibidos `httpx`, `requests`, `urllib3`, `aiohttp`, cualquier SDK de
+  proveedor, `django.*` y `apps.*` ajenos (RN-ENG-03: el adaptador no ve la BD).
+
+### 3.11 Observabilidad (`C-16`, RNF-ENG-02, `C-06`)
+Logger `apps.integrations.engine` (structlog; `request_id`/`task_id` y `organization_id` ya ligados por SPEC-00/02).
+
+| Evento | Nivel | Campos |
+|---|---|---|
+| `integrations.provider_request` (`http/logging.py`, uno por pedido HTTP) | info / warning si falla | `provider_code`, `operation`, `http_method`, `route` (la **plantilla** que pasa el adaptador, p. ej. `/v1/orders/{id}`; nunca la URL ni la query), `mutating`, `http_status`, `duration_ms`, `outcome` (`ok`/`error`), `reason`, `provider_error_code`, `idempotency_key`, `integration_id` |
+| `integrations.provider_operation` (`operations.py`, uno por operación del contrato) | info / warning | `provider_code`, `operation`, `outcome`, `reason`, `duration_ms`, `idempotency_key`, `integration_id` |
+| `integrations.provider_alert` | error, `alert=True` | `provider_code`, `operation`, `reason` (`adapter_error`, `idempotency_conflict`), `error_type` (nombre de la clase), `frames` (`archivo:línea:función` del traceback, **sin** mensaje de la excepción), `integration_id` |
+
+Nunca: cuerpos, headers, URL con query, credenciales, `configuration`, nombres de campos del esquema, `description`,
+`data` de `EnsureStore`, ni el mensaje de una excepción ajena (puede repetir el pedido). Nombres de campo según
+`context/08 §6`: `reason` (no `code`), `http_status`/`outcome` (no `state`), `provider_error_code` (no termina en
+`code` exacto). `idempotency_key` no es secreta (su nombre compacto no cae en la redacción; un test lo fija).
+
+### 3.12 Interfaz consumida por SPEC-04: confirmación pieza por pieza
+Contra `specs/04-integration-management/design.md §3.6`. **C** = se confirma igual; **Δ** = cambio a aplicar en 04
+§3.6 con Historial (no se edita acá).
+
+| # | Pieza de 04 §3.6 | Diseño de 03 | |
+|---|---|---|---|
+| 1 | Importar solo de `apps.integrations.engine` | igual; `__init__.py` con `__all__` | C |
+| 2 | `ProviderRegistry.get(code) -> type[BaseAdapter]`, `.codes() -> frozenset[str]` | métodos de **instancia**: `get_registry().get(code)`, `.codes()`; `get` de un código no registrado lanza **`ProviderNotRegistered`** | Δ |
+| 3 | `BaseAdapter.capabilities: frozenset[Capability]` | igual; siete valores, en minúscula (`qr_payment`…), **sin** `card_payment`/`settlements` (Q-319) | C + Δ (valores) |
+| 4 | `.field_schema: FieldSchema(credentials, configuration, branch_link)` | igual; invariantes nuevas: `secret` solo en `credentials`, `branch_link` vacío sin `POS_MANAGEMENT`, ≤ 32 campos por sección | C + Δ (invariantes) |
+| 5 | `FieldSpec(name, type ∈ {string, integer, boolean, choice}, required, secret, pattern, max_length, choices, help_text, label)` | suma tipo **`decimal`**, **`min_value`/`max_value`** (integer/decimal) y **`decimal_places`** (decimal); orden de campos y valores por defecto de §3.6; `pattern` con `fullmatch`; `max_length` ≤ 2048 | Δ |
+| 6 | (no está) | **`validate_fields(section, values, *, environment) -> tuple[FieldIssue, ...]`**, puro, de clase (Q-314) | Δ (nuevo) |
+| 7 | (está en 04 §6.1, no en §3.6) | atributos de clase **`display_name`** y **`environments`** para el catálogo | Δ (nuevo en §3.6) |
+| 8 | Atributos de clase; el catálogo no instancia ni descifra | igual | C |
+| 9 | `BaseAdapter(context: IntegrationContext)` | igual | C |
+| 10 | `IntegrationContext(integration_id, organization_id, environment, credentials: Credentials, configuration: Mapping)` | suma **`account_id: str \| None`** (Q-315); `environment: ProviderEnvironment` (mismos valores que `IntegrationEnvironment`, un test lo compara); `configuration` de solo lectura | Δ |
+| 11 | `Credentials` de `repr` redactado | además **no serializable** (pickle/JSON fallan) y **no es `Mapping`**: `Credentials(values)`, `.get(name) -> str`, `.names()`. 04 la arma con los campos secretos descifrados **y** los no secretos de `public_fields` (todo lo de la sección `credentials`) | Δ |
+| 12 | `test_connection() -> ConnectionStatus(result ∈ {CONNECTED, AUTH_INVALID, UNREACHABLE}, account_id, reason)` | igual; `ConnectionResult` con valores en minúscula; invariantes de §3.5; la conversión `ProviderAuthError`→`AUTH_INVALID` y `Unavailable`/`RateLimited`→`UNREACHABLE` la hace el motor; el resto se lanza (Q-425) | C |
+| 13 | `list_stores() -> list[ProviderStore(ref, name)]` | devuelve **`tuple`**; tope `list_limit` → `ProviderValidationError(too_many_resources)` | Δ (tipo, tope) |
+| 14 | `list_pos() -> list[ProviderPos(ref, name, store_ref)]` | **`list_pos(store_ref: ProviderRef \| None = None) -> tuple[...]`** (Q-316); `ProviderPos.store_ref` puede ser `None`; 04 §4.6 pasa la `store_ref` del vínculo en vez de filtrar | Δ |
+| 15 | `ensure_store(EnsureStore(external_key, name, data)) -> ProviderRef` | igual; reusa sin modificar (RN-ENG-12); consulta fallida → `ProviderUnavailable`/`ProviderUnknown(existence_ambiguous)` | C |
+| 16 | `ensure_pos(EnsurePos(external_key, store_ref, name)) -> ProviderRef` | igual; POS existente de otro Store → **`ProviderValidationError(reason=pos_store_mismatch)`** | C + Δ (reason) |
+| 17 | Sin `POS_MANAGEMENT` → `CapabilityNotSupported` sin red | igual, lo hace el motor antes del gancho | C |
+| 18 | `reason` estables: `provider_auth_error`, `provider_validation`, `provider_rejected`, `provider_not_found`, `provider_unavailable`, `provider_rate_limited`, `provider_unknown`, `timeout` | se confirman como `reason` por defecto; se suman los de §3.7. 04 tiene que mapear los que pueden llegarle: `too_many_resources` y `pos_store_mismatch` (→ `409 provider_rejected`, cuyo `reason` cerrado no los incluye hoy), `existence_ambiguous`, `connection_failed`, `response_unreadable` (→ `503`) | Δ |
+| 19 | Flag `INTEGRATIONS_PROVIDER_<CODE>` en `feature_flags.REGISTRY`; `checks.py` falla si falta | la falta la detecta **el loader del motor** en `ready()` (RF-ENG-01); `checks.py` de 04 conserva "fake en `prod`" | Δ (dónde) |
+| 20 | En `test`, el Fake se registra con un fixture que registra su flag | `backend/tests/fakes/engine.py::registry_override(FakeAdapter)`; el flag `INTEGRATIONS_PROVIDER_FAKE` ya está en `REGISTRY` | C |
+| 21 | En `dev`, detrás de `INTEGRATIONS_PROVIDER_FAKE` | `dev.py` registra el Fake en `INTEGRATIONS_PROVIDERS`; el flag lo agrega el motor | C |
+
+## 4. Flujos principales
+
+### 4.1 `create_charge` (camino feliz y errores)
+```mermaid
+sequenceDiagram
+  participant S06 as SPEC-06 (fuera de transacción, en provider_session de 04)
+  participant B as BaseAdapter.create_charge (motor)
+  participant H as _create_charge (adaptador)
+  participant C as EngineHttpClient
+  participant P as Proveedor
+  S06->>B: CreateChargeRequest (Decimal validado al construir)
+  B->>B: capacidad por método · moneda declarada · rango de vencimiento · clave UUID
+  alt falta capacidad / moneda / rango
+    B-->>S06: CapabilityNotSupported / ProviderValidationError (sin red)
+  end
+  B->>H: request
+  H->>C: POST (Idempotency = provider_idempotency_value(clave)), mutating=True
+  C->>P: un solo pedido, con timeouts
+  alt 2xx
+    P-->>C: cuerpo
+    C-->>H: EngineResponse (sin cuerpo en repr)
+    H-->>B: ChargeResult (monto/moneda reportados)
+    B->>B: external_reference coincide · log provider_operation
+    B-->>S06: ChargeResult
+  else timeout de lectura o 5xx (escritura)
+    C-->>S06: ProviderUnknown(timeout | provider_unknown) — no retryable
+  else conexión rechazada antes de enviar
+    C-->>S06: ProviderUnavailable(connection_failed) — retryable
+  else 429
+    C-->>S06: ProviderRateLimited(retry_after)
+  end
+```
+Tras `ProviderUnknown`, SPEC-06 sigue RN-ENG-11: misma clave y mismo cuerpo, o `find_charge(external_reference)`
+primero si la clave pudo expirar; con `ProviderRef`, `get_charge`.
+
+### 4.2 Capacidad faltante y excepción ajena
+- `refund` sobre un adaptador sin `REFUND` → `CapabilityNotSupported` en el paso 1; el gancho no se llama; el
+  transporte de prueba falla si se lo usa (AC-ENG-02).
+- `_refund` lanza `KeyError` → `ProviderUnknown(adapter_error)` + `integrations.provider_alert`. `_get_charge` lanza
+  `KeyError` → se propaga igual (AC-ENG-25).
+
+### 4.3 `test_connection` (04)
+`_test_connection` lee la cuenta (GET) → `ConnectionStatus(CONNECTED, account_id)`. Si el proveedor responde 401 →
+el adaptador lanza `ProviderAuthError` → el motor devuelve `AUTH_INVALID(provider_auth_error)`. Timeout → el cliente
+lanza `ProviderUnavailable(timeout)` (lectura) → `UNREACHABLE(timeout)`. 400/404 → se lanza (`Raised` en 04).
+
+### 4.4 `ensure_pos` con recurso existente
+`_ensure_pos` busca por `external_key` (GET, `mutating=False`): existe y cuelga del mismo Store → devuelve su ref sin
+tocarlo; cuelga de otro → `ProviderValidationError(pos_store_mismatch)`; la búsqueda da timeout → `ProviderUnavailable
+(timeout)` o resultado ambiguo → `ProviderUnknown(existence_ambiguous)`, y **no** crea; no existe → POST con
+`mutating=True`.
+
+### 4.5 Webhook (SPEC-07)
+SPEC-07 resuelve la integración por `webhook_route_key` (04), arma el adaptador con `resolve_integration_context` y
+llama `verify_webhook(headers, query, raw_body, now)`; **cualquier** excepción es rechazo (falla cerrado, C-07). Después
+`parse_webhook(raw_body)` → `ProviderEvent`; `check_event_account(event.account_id, context.account_id)`:
+`MATCH`/`NOT_IN_EVENT` → procesar; `MISMATCH` → descartar sin consultar + alerta; `INTEGRATION_ACCOUNT_UNKNOWN` →
+procesar + alerta (Q-323). El estado siempre se confirma con `get_charge` (RN-ENG-17).
+
+## 5. Datos
+Sin tablas, sin migraciones (spec §9). Las tablas de integraciones, credenciales, vínculos y Cajas son de 04
+(`design.md §5`); la tabla `providers` depende de Q-416 de 04 (hueco H-04). Los DTOs viven en memoria.
+
+| Tabla | Columnas | Constraints / índices | Notas |
+|---|---|---|---|
+| — | — | — | Compatibilidad con columnas de 04: `provider_code` ≤ 32, `ProviderRef` ≤ 128 (`store_ref`, `provider_ref`), `account_id` ≤ 128, `ErrorReason` ≤ 48 (`connection_reason`); un test del motor fija esos topes |
+
+## 6. Contratos de API
+Sin endpoints propios. `GET /api/integrations/{id}/capabilities/` es de 04 y serializa `Capability` con sus valores
+(minúscula). El contrato del módulo es la interfaz Python de §3.3–§3.8 y §3.12; los eventos de log de §3.11 no son
+contrato público.
+
+| Método | Ruta | Permisos | Request | Response | Errores |
+|---|---|---|---|---|---|
+| — | — | — | — | — | — |
+
+## 7. Seguridad y privacidad
+- **Autorización y aislamiento:** el motor no decide permisos ni filtra por organización: recibe un
+  `IntegrationContext` ya resuelto por 04 para **una** integración (`for_tenant`). El adaptador no puede llegar a la BD
+  (regla de §3.10) ni guardar estado entre operaciones (el Fake guarda en `FakeWorld`, solo en `test`/`dev`).
+- **Secretos (`C-06`, RN-ENG-08):** `Credentials` no es `Mapping` (el procesador de redacción de logs lo vuelve
+  `<Credentials>` en vez de recorrerlo), su `repr`/`str` es constante, `__reduce_ex__`/`__getstate__`/`__copy__`
+  lanzan `TypeError` (no llega a Celery/Redis; ADR-0003 §7), `json.dumps` falla por tipo. `IntegrationContext` excluye
+  `credentials` y `configuration` del `repr`. Los errores del motor no aceptan texto libre del proveedor; las
+  excepciones de `httpx` se descartan con `from None` (su mensaje puede repetir la URL).
+- **HTTP:** TLS con verificación (por defecto de `httpx`), sin redirecciones, tope de 1 MiB de cuerpo leído (más →
+  `response_unreadable`), headers de autenticación solo los que pone el adaptador por pedido.
+- **Webhooks (`C-07`):** verificación sobre bytes crudos y con `now` explícito; comparación en tiempo constante es
+  obligación de cada adaptador (lo verifica el reviewer y el caso de contrato "byte alterado").
+- **Privacidad (`C-10`):** `description` (si Q-325 la incorpora) y `data` de `EnsureStore` no van en `repr` ni logs;
+  que no lleven PII es responsabilidad de SPEC-06/04, que los arman.
+
+## 8. Tecnologías y dependencias
+- **Sin dependencias nuevas.** `httpx==0.28.1` ya está fijada (ADR-0004, Google OIDC) y se reutiliza para el cliente
+  del motor (ADR-0013); `structlog`, `Decimal`, `hmac`/`hashlib` de la stdlib. Tests: `httpx.MockTransport` (como
+  `tests/fakes/google.py`), sin `respx`.
+- Descartados: `requests` (sin timeouts obligatorios ni transporte de prueba nativo), reintentos de `httpx`/`tenacity`
+  (RN-ENG-07), SDK oficial de Mercado Pago para red (RN-ENG-20; si S-001 muestra un validador de firma puro, va por ADR
+  propio en SPEC-05).
+
+## 9. Estrategia de pruebas
+| Nivel | Qué cubre | AC |
+|---|---|---|
+| Unitarias (motor, sin BD) | Tabla de RN-ENG-13 celda por celda; valores de `Capability`; invariantes de `values.py` y de cada DTO (montos de AC-ENG-17, *naive*, desplazamiento ≠ 0); `FieldSpec`/`FieldSchema` (cada combinación prohibida); `Credentials` (pickle, JSON, `copy`, `repr`, logs capturados); jerarquía y `retryable` de cada error; `run_operation` (envoltura solo en mutantes, alerta, sin mensaje); postcondiciones de `cancel_charge` y `list_*`; registry (cada rechazo); loader con settings sobrescritos (flag faltante, ruta inválida, duplicado); `check_event_account` (cuatro casos); topes de compatibilidad con columnas de 04 | AC-ENG-01, 02, 05, 07, 09, 10, 12, 15, 16, 17, 19, 25, 27, 29 |
+| Cliente HTTP (`httpx.MockTransport`) | Construcción sin timeouts; un solo pedido ante 503/429/timeout; tabla de estados por lectura/escritura; `Retry-After` (segundos y fecha); `ConnectError` → `connection_failed`; cuerpo > 1 MiB o JSON inválido; log `provider_request` sin URL/query/headers/cuerpo | AC-ENG-04, 08, 25 (timeout de lectura), 26 |
+| Fake (comportamiento) | Cada simulación de RF-ENG-05; registro de operaciones | AC-ENG-06, 10, 13, 14, 18, 19, 20, 21, 22, 23, 24, 30 |
+| Contrato (adaptadores) | `contract/test_contract.py` parametrizado por **cada** código de `settings.INTEGRATIONS_PROVIDERS` ∪ `{fake}`; `harnesses.py` tiene un harness por código y la suite falla si falta uno (RN-ENG-21). Casos: esquema declarado y válido; `test_connection` dos veces sin mutaciones (Fake: `world.operations`; real: pedidos registrados por un transporte que graba, todos `mutating=False`); `provider_idempotency_value` determinista; `list_stores` sin efectos; `ensure_*` con recurso existente; firma con un byte alterado; marcador de cuerpo crudo ausente. Un caso cuya capacidad el adaptador no declara se marca `skip` con motivo (spec §12), nunca pasa en silencio | AC-ENG-09, 11, 12, 13, 22, 23, 31 |
+| Arquitectura | Frontera del motor; red en `providers/`; AC-PLT-14 y AC-PLT-31 existentes | AC-ENG-03, 07, 28 |
+| Aislamiento entre organizaciones | No aplica al motor (no lee datos de negocio); lo cubren 04 (`resolve_integration_context`) y 06/07 | — |
+| E2E / manual | Ninguno propio; el humo de 04 (`T-INT-52`) usa el Fake | — |
+
+Cobertura ≥ 90 % de líneas y ramas sobre `engine/**` y `providers/fake/**` (gate nuevo, RNF-ENG-03). Los nombres de
+test llevan el AC (`test_AC_ENG_16_refund_without_capability_never_calls_hook`).
+
+## 10. Migración y despliegue
+- **Sin migraciones.** El motor llega antes que las tareas de 04 que lo usan (`T-INT-20` en adelante).
+- **Configuración nueva:** `INTEGRATIONS_PROVIDERS` (ruta fija por archivo de settings, no del entorno) y el flag
+  `INTEGRATIONS_PROVIDER_FAKE` en `feature_flags.REGISTRY`.
+- **Orden en `ready()`:** `load_providers()` y después `require_keyring()`; los dos impiden arrancar.
+- **CI:** override de `mypy` estricto para `engine` y `providers`; gate de cobertura nuevo (el test que fija los
+  umbrales, `scripts/tests/test_AC_PLT_22_check_coverage.py`, se actualiza en la misma tarea); reglas de arquitectura
+  nuevas en el job `architecture`.
+- **Rollback:** redeploy del tag anterior; no hay datos que bajar.
+
+## 11. Riesgos técnicos y decisiones
+
+### 11.1 Decisiones y riesgos
+| Riesgo / decisión | Mitigación / ADR |
+|---|---|
+| Que cada adaptador controle capacidades y errores a su modo | Métodos plantilla del motor, ganchos por capacidad, `__init_subclass__` (ADR-0012) |
+| Red fuera del cliente del motor (sin timeout, sin redacción) | Un cliente `httpx` único (ADR-0013) + regla AC-ENG-28 + `PROVIDER_SDK_ALLOWLIST` con ADR |
+| Doble cobro por reintentar tras un resultado ambiguo | `ProviderUnknown` no `retryable`; timeout/5xx de escritura → `ProviderUnknown` (Q-326); el camino lo sigue SPEC-06 (RN-ENG-11) |
+| Secretos en Celery, logs o trazas | `Credentials` no serializable ni `Mapping`; errores sin texto del proveedor; alertas con frames sin mensaje |
+| Contrato demasiado genérico para Payway/Clover | Evoluciona por capacidad nueva + ADR (RN-ENG-21); notas no verificadas (S-002) |
+| `FakeWorld` global con estado entre tests | `reset()` en fixture `autouse`; tests del Fake sin `xdist` compartido (el repo no usa `xdist`) |
+| Tope de 500 recursos insuficiente o excesivo para MP | `list_limit` por adaptador; el valor de MP lo fija SPEC-05 con S-001 |
+| Un `httpx.Client` por pedido (sin pool) | Volumen del MVP bajo; si las métricas lo piden, un cliente por operación sin cambiar el contrato (ADR-0013) |
+
+### 11.2 Huecos (lo que este diseño no puede cerrar)
+| # | Hueco | Depende de | Qué cambia cuando se resuelva |
+|---|---|---|---|
+| H-01 | Variante de MP de RN-ENG-11 (`find_charge` por `external_reference`), RN-ENG-16 (devoluciones en la orden), RN-ENG-17 (`dedup_key`, cuenta en el aviso, tolerancia), RN-ENG-20 (validador de firma), tope de `list_*` y filtro por Store | **S-001** (sin ejecutar) | Atributos y ganchos del adaptador de SPEC-05; si MP no busca por `external_reference` o no trae devoluciones, se aplica la opción b) de Q-306/Q-305 con historial en 03 (capacidad nueva para `get_refund`) |
+| H-02 | Si `parse_webhook(raw_body)` alcanza o MP necesita `query`/headers para armar el evento (su firma usa `data.id` de la query, RN-MP-06) | S-001 | Se amplía la firma con parámetros opcionales con valor por defecto (RN-ENG-21, ADR + historial) |
+| H-03 | Si un 503 de MP garantiza "no procesado" en una escritura | S-001 + Q-326 | El adaptador de MP lo traduce a `ProviderUnavailable` con evidencia (fixture); el cliente no cambia |
+| H-04 | Tabla `providers` | Q-416 de 04 (abierta) | Nada en el motor; RN-ENG-10 y §9 de la spec con historial si fuera b)/c) |
+| H-05 | Integraciones de un provider desregistrado o con flag apagado | Q-422 de 04 (abierta) | Nada en el motor: `get` lanza `ProviderNotRegistered` y 04 decide (`selectors/usability.py`) |
+| H-06 | `pos_ref` y `description` en `CreateChargeRequest`; formato de `external_reference` | **Q-325** (nueva) | §3.5; `pos_ref_required` en §3.7 |
+| H-07 | Clasificación de 5xx en escrituras | **Q-326** (nueva) | `http/errors.py` (§3.7 y §4.1) |
+| H-08 | Campos y estados de Point | Q-028/S-003 (SPEC-12) | Capacidad o campos nuevos con historial (Q-321) |
+| H-09 | Comisión/neto y `SETTLEMENTS` | SPEC-08 (Q-319, Q-320) | Campos con valor por defecto en `ChargeResult` y capacidad nueva |
+| H-10 | Error de un `ChargeResult`/`RefundResult` que no se puede construir con los datos del proveedor | **Q-327** (nueva) | §3.4 paso 6 y §3.5; si se decide otra clase, una fila de `operations.py` |
+| H-11 | RN-ENG-17 (descarte con alerta por cuenta distinta; proceso con alerta sin cuenta conocida) sin AC en 03 | SPEC-07 (por redactar) | Nada en el motor; SPEC-07 agrega los AC (spec §16). Ninguna tarea de 03 lo da por cubierto |
+
+### 11.3 Preguntas nuevas (en `clarifications.md §1.4`)
+| Q | Supuesto que toma el diseño | Si se decide otra cosa |
+|---|---|---|
+| Q-325 | a): `CreateChargeRequest` suma `pos_ref: ProviderRef \| None` y `description: str \| None` (≤ 150, sin control; sin PII es de SPEC-06, C-10) con valor por defecto; un adaptador que exige `pos_ref` para un método lanza `ProviderValidationError(pos_ref_required)` sin red; `external_reference` se valida `^[A-Za-z0-9_-]{1,64}$` en el motor | b)/c): se quitan uno o los dos campos del DTO y del Fake; la validación de `external_reference` queda solo en cada adaptador |
+| Q-327 | a): un `ContractValueError` que sale del gancho (monto con más de 2 decimales exactos, ≤ 0, > 12 dígitos, moneda mal formada, fecha sin zona, reportados por el proveedor) → `ProviderUnknown(invalid_provider_response)`, no `retryable`, con alerta, en lecturas y escrituras | b) `ProviderValidationError(invalid_provider_response)`; c) propagar como bug en lecturas (hoy RN-ENG-05) → una rama de `run_operation` |
+| Q-326 | a): en un pedido `mutating`, todo 5xx y todo timeout después de enviar → `ProviderUnknown`; un error de conexión antes de enviar → `ProviderUnavailable(connection_failed)`; AC-ENG-04 (503 → `ProviderUnavailable`) aplica a lecturas y a códigos que el adaptador documente como "no procesado" | b): 503 siempre `ProviderUnavailable`, otros 5xx `ProviderUnknown` → una fila de la tabla de `http/errors.py` |
+
+### 11.4 Cambios a aplicar en otras specs (con Historial; no editados acá)
+- **SPEC-04 `design.md §3.6`:** las filas Δ de §3.12 (2, 3, 4, 5, 6, 7, 10, 11, 13, 14, 16, 18, 19). Además: §4.6 pasa
+  `store_ref` a `list_pos` en vez de filtrar; §6.2 decide cómo responde `too_many_resources`/`pos_store_mismatch`
+  (`409 provider_rejected` con `reason` ampliado) y `existence_ambiguous`/`connection_failed`/`response_unreadable`
+  (`503`); §3.9 `schema-to-zod` suma `decimal`, `min`/`max`; §4.8 arma `Credentials` con secretos y `public_fields`;
+  §3.2 lista `engine/` con los archivos de §3.1 de este diseño.
+- **SPEC-05:** lo de `spec.sdd.md §16` de 03, más: el adaptador declara `http_timeouts` (5 s conexión, 15 s lectura,
+  RNF-MP-01), `supported_currencies={"ARS"}`, `charge_expiration` = `PT30S`–`PT3H` (RN-MP-11), `list_limit`,
+  `webhook_max_age`; usa solo `EngineHttpClient`; aporta su harness de contrato con fixtures de sandbox; S-001 decide
+  H-01/H-02/H-03.
+- **SPEC-06:** lo de `spec.sdd.md §16`, más: `ProviderUnknown` no es `retryable` (camino de RN-ENG-11 por clase);
+  `ContractValueError` es un bug del llamador, no un rechazo del proveedor; pasa `pos_ref` y `description` si Q-325 a).
+- **SPEC-07:** lo de `spec.sdd.md §16`, más: toda excepción de `verify_webhook` es rechazo; usa
+  `check_event_account`.
+- **`context/02-glossary.md:17`** (fila *Refund*): dice "Asíncrona: se confirma por webhook", y contradice Q-305 a) /
+  RN-ENG-16: la devolución se confirma consultando `get_charge` (el webhook es solo un aviso, RN-ENG-17). Texto
+  propuesto: "Asíncrona: se confirma con `get_charge`; el webhook solo avisa".
+- **`context/12-solid-y-diseno.md §5`:** menciona `SupportsRefund`… como protocolos; el diseño los resuelve con la
+  tabla de ganchos (§3.3). Ajuste de texto opcional, sin cambio de regla.
+
+### 11.5 Esquema de tareas sugerido (para `task-planner`; ≤ ~300 líneas de diff cada una)
+| # | Tarea sugerida | AC | Desbloquea en 04 |
+|---|---|---|---|
+| T-ENG-01 | `capabilities.py`, `values.py`, `errors.py`; override de `mypy` estricto | AC-ENG-16 (valores, tabla), 17 (validadores), 25 (jerarquía) | T-INT-27 (errores), T-INT-35 (`Capability`) |
+| T-ENG-02 | DTOs (`dto/*`) | AC-ENG-17, 19 (DTO), 23 (DTO), 10 (invariantes) | — |
+| T-ENG-03 | `context.py` (`Credentials`, `IntegrationContext`) | AC-ENG-05, 27 | T-INT-26 |
+| T-ENG-04 | `fields.py` | AC-ENG-09 (declaración) | T-INT-20 |
+| T-ENG-05 | `adapter.py` + `operations.py` (plantillas, ganchos, postcondiciones, log, `invalid_provider_response` según Q-327) | AC-ENG-02, 12 (sin capacidad), 16, 18 (moneda), 19 (rango), 20 (`None`), 24 (postcondición), 25 (envoltura) | — |
+| T-ENG-06 | `registry.py` + `loading.py` + `ready()` + settings + flag `FAKE` + `tests/fakes/engine.py` | AC-ENG-01, 15, 29 | T-INT-21 (con T-ENG-04) |
+| T-ENG-07 | Fake I: `world.py`, `variants.py`, conexión y cobros (crear, consultar, buscar, cancelar, devolver) | AC-ENG-06, 10, 18, 20, 21, 24 | T-INT-24, T-INT-28 |
+| T-ENG-08 | Fake II: `POS_MANAGEMENT`, webhooks, `events.py::check_event_account` (soporte), marcador de cuerpo | AC-ENG-12, 13, 14, 22, 23, 30 (**no** cubre el descarte/alerta de RN-ENG-17: sin AC en 03, queda para SPEC-07) | T-INT-37, T-INT-39 |
+| T-ENG-09 | `http/` (cliente, clasificación, log) — después de Q-326 | AC-ENG-04, 08, 25 (timeout), 26 | — (SPEC-05) |
+| T-ENG-10 | Suite de contrato + harness del Fake | AC-ENG-09 (suite), 11, 31 | apoyo de AC-INT-14 |
+| T-ENG-11 | Reglas de arquitectura (`engine`, red en `providers/`), comentario de `ADAPTER_IMPORT_ALLOWLIST`, gate de cobertura 90 % | AC-ENG-03, 07, 28; RNF-ENG-03 | — |
+Orden: 01 → {02, 03, 04} → 05 → 06 → 07 → 08 → 10; 09 y 11 en paralelo desde 05. Con 01–07 hechas, 04 puede pasar a
+☐ `T-INT-20..36`; con 08, `T-INT-37..40`; el resto de 04 depende de sus propias tareas. Q-325 bloquea solo el
+`CreateChargeRequest` definitivo (T-ENG-02 puede ir con el supuesto si el dueño decide antes de *Approved*).
+
+---
+**Hecho:** diseño completo del motor: cada RN/RF/RNF/AC con destino (§2), componentes y partición en archivos (§3.1),
+contrato con 04 confirmado pieza por pieza (§3.12), flujos (§4), seguridad (§7), pruebas por AC (§9), huecos (§11.2) y
+tareas sugeridas (§11.5); ADR-0012 y ADR-0013 *Propuestos*.
+**Pendiente / dudas:** Q-325, Q-326 y Q-327 (nuevas); RN-ENG-17 sin AC en 03 (H-11, SPEC-07); S-001 (H-01 a H-03); Q-416 y Q-422 de 04; cambios en 04/05/06/07 de
+§11.4 con historial antes de *Approved*.
+**Siguiente rol sugerido:** el dueño (Q-325, Q-326, Q-327, aceptar ADR-0012/0013 y *Approved*); después `task-planner`
+(`/tasks 03-integrations-engine`).

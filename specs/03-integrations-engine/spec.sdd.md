@@ -1,9 +1,9 @@
 ---
 id: SPEC-03
 modulo: integrations-engine
-estado: Clarified
+estado: Designed
 track: S
-version: 0.4.1
+version: 0.5.0
 depende_de: [SPEC-00]
 actualizado: 2026-12-04
 ---
@@ -192,7 +192,9 @@ No aplica.
 ## 16. Preguntas abiertas
 Ver `clarifications.md`. **Q-301 a Q-322 están decididas por el dueño (2026-12-04)**, que aceptó la recomendación de todas, y aplicadas en esta versión: **no quedan bloqueantes de *Clarified***. Dependen de S-001 solo en la variante de Mercado Pago, sin bloquear al motor: Q-305, Q-306, Q-307, Q-315, Q-316, Q-317, Q-319 y Q-320. Q-321 depende de Q-028/S-003 (SPEC-12).
 
-Q-323 y Q-324, surgidas al aplicar esas decisiones, también están decididas por el dueño (2026-12-04) y aplicadas en 0.4.1 (RN-ENG-17, RN-ENG-19, AC-ENG-24). No queda ninguna pregunta abierta de 03.
+Q-323 y Q-324, surgidas al aplicar esas decisiones, también están decididas por el dueño (2026-12-04) y aplicadas en 0.4.1 (RN-ENG-17, RN-ENG-19, AC-ENG-24).
+
+**Abiertas por `/design` (2026-12-04), no bloquean *Designed*, bloquean *Approved*:** Q-325 (`pos_ref` y `description` en `CreateChargeRequest`, formato de `external_reference`), Q-326 (un 5xx o un timeout en un pedido que escribe es `ProviderUnknown`) y Q-327 (error tipado cuando el proveedor reporta un monto o una fecha que no cumple RN-ENG-14/15). `design.md` toma la recomendación de cada una como supuesto (§11.3).
 
 Q-002 (Point dentro del MVP → el catálogo de capacidades debe contemplarlo) y Q-007 (Charge + Refund, sin `Payment` separado) quedaron decididas el 2026-10-31 — ver `specs/00-platform/clarifications.md`.
 
@@ -222,3 +224,4 @@ Se completa al generar `tasks.md`. Decisiones → IDs: Q-301 → RN-ENG-12, AC-E
 | 0.3.1 | 2026-12-04 | §16: puntero a `clarifications.md` (Q-301 a Q-322); reemplaza "Ninguna bloqueante". Sin cambios de reglas, requisitos ni criterios. Sigue *Draft* | `/clarify`: Q-301 a Q-307 abiertas y bloqueantes |
 | 0.4.0 | 2026-12-04 | Pasa a *Clarified*. Nuevas RN-ENG-12 a RN-ENG-21 (`ensure_*` nunca crea a ciegas; tabla capacidad → operación y `PAYMENT_STATUS` obligatoria con capacidad de cobro; invariantes de dinero y monedas declaradas; fechas UTC y vencimiento como duración; `refund` sin `None` y confirmación por `get_charge`; evento como aviso, `dedup_key` y descarte por cuenta distinta; sin cuerpo crudo; `cancel_charge` sobre cobros cerrados; red solo por el cliente del motor; evolución del contrato sin versión). Cambian RN-ENG-02/03/04/05/06/07/08/09/10/11 (contexto con `account_id`, base `IntegrationError` y casos de Q-310, formato de `idempotency_key`, sin reintentos en el cliente, `Credentials` no serializable, `verify_webhook` con bytes y `now`, registro explícito + flag, `find_charge`). RF-ENG-01/02/03/04/05/06 actualizados (`codes()`, `ProviderNotRegistered`, catálogo sin `CARD_PAYMENT`/`SETTLEMENTS` y en minúscula, `find_charge`, `refund` con monto obligatorio, `list_pos(store_ref)` con tope, firmas de 04 normativas, `ChargeResult` ampliado, `FieldSpec` y `validate_fields`); nuevos RF-ENG-08 (`RefundResult`) y RF-ENG-09 (`ProviderEvent`). Nuevos AC-ENG-13 a AC-ENG-31. §3, §9 a §12, §15 a §17 actualizados; §16 lista los cambios pendientes en SPEC-04/05/06/07/08/12. Nuevas Q-323 y Q-324, abiertas y no bloqueantes de *Clarified* | Decisiones del dueño del 2026-12-04 (Q-301 a Q-322) |
 | 0.4.1 | 2026-12-04 | RN-ENG-17: un aviso con `account_id` sobre una integración sin cuenta conocida se procesa como aviso (confirmación con `get_charge` con las credenciales de la integración) y con alerta (Q-323). RN-ENG-19 y AC-ENG-24: `cancel_charge` sobre `FAILED` devuelve el `ChargeResult` actual sin error; sobre `UNKNOWN`, `ProviderUnknown` (Q-324). El dueño confirma que las invariantes de dinero de RN-ENG-14 alcanzan al monto de `refund` y que un vencimiento fuera de rango es `ProviderValidationError` sin red (RN-ENG-15); sin cambio de texto. §16: no quedan preguntas abiertas de 03; pendiente de SPEC-07 ampliado. Sigue *Clarified* | Decisiones del dueño del 2026-12-04 (Q-323, Q-324 y confirmación de dos interpretaciones de 0.4.0) |
+| 0.5.0 | 2026-12-04 | Pasa a *Designed*: nuevo `design.md` (motor en `apps/integrations/engine/`, Fake en `providers/fake/`, confirmación pieza por pieza de 04 `design.md §3.6`) y ADR-0012/ADR-0013 *Propuestos*. §16: Q-325, Q-326 y Q-327 abiertas (no bloquean *Designed*; sí *Approved*). Sin cambios en RN, RF, RNF ni AC | `/design` |
