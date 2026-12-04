@@ -20,8 +20,8 @@ fase: cierre de 01 y 02 (Q-108), verificados Con hallazgos; 00 con verificación
 | 00-platform | Approved 1.0.23 | 42 ✅ (42) | 42 de 42 tareas | Verificación **Con hallazgos** (falta AC-PLT-01); ruleset activo |
 | 01-identity-access | Approved 1.0.2 | 33 ✅ (33) | 33 de 33 tareas | Verificación conjunta **Con hallazgos** (#153): 38 ✔; Q-130 y Q-131 decididas; se cierra con 02 (Q-108) |
 | 02-tenancy-rbac | Approved 1.0.4 | 40 ✅ (40) | 40 de 40 tareas | Verificación conjunta **Con hallazgos** (#153): 40 ✔ (AC-TEN-17 cerrado por T-TEN-40, #155); falta la validación manual de la UI; Q-229 abierta, no bloquea |
-| 03-integrations-engine | Draft 0.3.0 | — | 0 % | Contrato del motor ajustado por 04 (esquema de campos, `ConnectionStatus`, `list_stores`); falta su diseño |
-| 04-integration-management | Approved 1.0.1 | 52 (19 ✅ · 33 ⛔ Q-433) | 19 de 52 tareas | `T-INT-01..19` mergeadas (#167 a #195): todo lo que no usa el motor; `T-INT-20..52` esperan a las tareas de SPEC-03 (Q-433 a)); bloquea a 06 |
+| 03-integrations-engine | Approved 1.0.0 | 30 ☐ | 0 de 30 tareas | Spec y `design.md` aprobados por el dueño (2026-12-04), ADR-0012/0013 aceptados; `tasks.md` con `T-ENG-01..30` (rama `spec/03-integrations-engine-tasks`, sin mergear) |
+| 04-integration-management | Approved 1.0.2 | 52 (19 ✅ · 32 ☐ · 1 ⛔ Q-434) | 19 de 52 tareas | `T-INT-01..19` mergeadas (#167 a #195); `T-INT-20..42` y `44..52` dependen de los `T-ENG-NN` (Q-433 a)); `T-INT-43` espera el cambio de 02 (Q-434); bloquea a 06 |
 | 05-mercadopago-adapter | Draft | — | 0 % | Depende del spike S-001 |
 | 06-charges | Draft | — | 0 % | Núcleo del dinero; hereda AC-CHG-18 de AC-TEN-28 (Q-244) |
 | 07–14 | Por redactar / Futuro | — | 0 % | Ver `specs/ROADMAP.md` |
@@ -61,11 +61,8 @@ fase: cierre de 01 y 02 (Q-108), verificados Con hallazgos; 00 con verificación
 2. **Dependabot (2026-12-03):** abiertos #179 (httpx 0.29.0), #180, #181 y #182 (frontend), sin tocar en esta sesión.
    Además quedan dos que mergea el dueño (Q-063, tocan `.github/actions/`): #67 (`pnpm/action-setup` 6.1.1) y #68 (uv 0.13.10
    en Dockerfile, test de AC-PLT-25, `design.md` de 00 y `.github/actions/setup/`; opción A del dueño).
-3. **Llevar SPEC-03 a *Approved* con su `tasks.md`** (Q-433 a), decidida por el dueño el 2026-11-27:
-   `/clarify` → `/design` confirmando `specs/04-integration-management/design.md §3.6` → *Approved* → `/tasks`); al
-   tener las `T-ENG-NN`, reemplazar "SPEC-03 (sin *Approved*)" en `tasks.md` de 04 y pasar `T-INT-20..52` a ☐.
-   `T-INT-12..19` ya están mergeadas: **04 no tiene más trabajo hasta que existan las `T-ENG-NN`**, así que esta es
-   la próxima acción de código. **Antes de T-INT-22:** decisión del dueño sobre `Cache-Control: no-store` en la
+3. **SPEC-03 *Approved* 1.0.0 con `tasks.md`** (`T-ENG-01..30`, Q-433 a)); `tasks.md` de 04 ya cita los `T-ENG-NN`
+   reales y sus filas pasaron a ☐ (salvo `T-INT-43`, ⛔ Q-434). **Próxima acción de código: `T-ENG-01`.** **Antes de T-INT-22:** decisión del dueño sobre `Cache-Control: no-store` en la
    respuesta `200 {webhook_route_key}` (seguimiento de #189 en `tasks.md` de 04).
 4. **Pendientes de 04 fuera de su lista:** una tarea de SPEC-02 que sume `integration_provider.list` a `allowed_actions`
    del detalle de la organización (Q-434 a), con entrada en el Historial de 02; la necesita `T-INT-43`), y alinear

@@ -83,6 +83,45 @@
       "AC-TEN-40"
     ]
   },
+  "03-integrations-engine": {
+    "note": "AC sin test con ID a 2026-12-04 (tasks.md recién creado): todos tienen tarea pendiente (T-ENG-01..30). Se quitan del listado al mergear su test.",
+    "allow_missing_tests": [
+      "AC-ENG-01",
+      "AC-ENG-02",
+      "AC-ENG-03",
+      "AC-ENG-04",
+      "AC-ENG-05",
+      "AC-ENG-06",
+      "AC-ENG-07",
+      "AC-ENG-08",
+      "AC-ENG-09",
+      "AC-ENG-10",
+      "AC-ENG-11",
+      "AC-ENG-12",
+      "AC-ENG-13",
+      "AC-ENG-14",
+      "AC-ENG-15",
+      "AC-ENG-16",
+      "AC-ENG-17",
+      "AC-ENG-18",
+      "AC-ENG-19",
+      "AC-ENG-20",
+      "AC-ENG-21",
+      "AC-ENG-22",
+      "AC-ENG-23",
+      "AC-ENG-24",
+      "AC-ENG-25",
+      "AC-ENG-26",
+      "AC-ENG-27",
+      "AC-ENG-28",
+      "AC-ENG-29",
+      "AC-ENG-30",
+      "AC-ENG-31",
+      "AC-ENG-32",
+      "AC-ENG-33",
+      "AC-ENG-34"
+    ]
+  },
   "04-integration-management": {
     "note": "AC sin test con ID a 2026-11-27 (tasks.md recién creado): todos tienen tarea pendiente o bloqueada (Q-433). Se quitan del listado al mergear su test. AC-ENG-03 y AC-ENG-11 son citas a SPEC-03 en la spec 04: salen cuando exista su test.",
     "allow_missing_tests": [

@@ -1,9 +1,9 @@
 ---
 id: SPEC-03
 modulo: integrations-engine
-estado: Designed
+estado: Approved
 track: S
-version: 0.5.2
+version: 1.0.0
 depende_de: [SPEC-00]
 actualizado: 2026-12-04
 ---
@@ -251,3 +251,4 @@ Se completa al generar `tasks.md`. Decisiones → IDs: Q-301 → RN-ENG-12, AC-E
 | 0.5.0 | 2026-12-04 | Pasa a *Designed*: nuevo `design.md` (motor en `apps/integrations/engine/`, Fake en `providers/fake/`, confirmación pieza por pieza de 04 `design.md §3.6`) y ADR-0012/ADR-0013 *Propuestos*. §16: Q-325, Q-326 y Q-327 abiertas (no bloquean *Designed*; sí *Approved*). Sin cambios en RN, RF, RNF ni AC | `/design` |
 | 0.5.1 | 2026-12-04 | Sigue *Designed*. Q-325 a): RF-ENG-03 y §9 suman `pos_ref` y `description` opcionales en `CreateChargeRequest`, validación de `external_reference` (`^[A-Za-z0-9_-]{1,64}$`) y `pos_ref_required`; nuevo AC-ENG-34. Q-326 a): RN-ENG-05 y RN-ENG-11 fijan que en un pedido que escribe un 5xx o un timeout después de enviar es `ProviderUnknown` y un error de conexión antes de enviar es `ProviderUnavailable(connection_failed)`; `ProviderUnknown` no es `retryable`; AC-ENG-04 acotado a lecturas y a códigos documentados como "no procesado"; nuevo AC-ENG-32. Q-327 a): RN-ENG-05 suma `ProviderUnknown(invalid_provider_response)` (no `retryable`, con alerta) para datos del proveedor que no cumplen RN-ENG-14/15; nuevo AC-ENG-33. §12, §16 (sin preguntas abiertas; pendientes en 04/05/06/07 y glosario ampliados; errata "en bytes y un AC") y §17 actualizados. ADR-0012 y ADR-0013 aceptados | Decisiones del dueño del 2026-12-04 (Q-325, Q-326, Q-327, ADR-0012, ADR-0013) |
 | 0.5.2 | 2026-12-04 | Sigue *Designed*. §16: "Pendientes de aplicar en otras specs" pasa a "Aplicados en otras specs (2026-12-04)" para SPEC-04 1.0.2 (`design.md`), SPEC-05 0.2.0, SPEC-06 0.2.0 y `context/02-glossary.md` (*Refund*); quedan como pendientes solo SPEC-07, SPEC-08 y SPEC-12 (sin `spec.sdd.md` redactada) y las variantes de Mercado Pago que dependen de S-001. Sin cambios en RN, RF, RNF ni AC | Aplicación en otras specs de las decisiones del 2026-12-04 (Q-433 a) de SPEC-04) |
+| 1.0.0 | 2026-12-04 | Pasa a *Approved* (OK del dueño, 2026-12-04). Sin cambios en RN, RF, RNF ni AC (21 RN, 9 RF, 3 RNF, 34 AC). `design.md` pasa a Aprobado con ajustes que no cambian reglas (no bloqueantes del reviewer de #198): `HttpTimeouts` en `engine/values.py`, `invalid_provider_response` en el log de alertas, texto del flujo §4.1 y §11.4 al día | OK del dueño (2026-12-04) |
