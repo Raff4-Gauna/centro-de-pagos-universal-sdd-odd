@@ -1,8 +1,8 @@
 ---
 actualizado: 2026-12-04
-ultimo_commit: 6503abc
-ultimo_pr: "#195"
-modulo_activo: 04-integration-management (01 y 02 esperan Verified del dueño)
+ultimo_commit: aff9a79
+ultimo_pr: "#199"
+modulo_activo: 03-integrations-engine (T-ENG-01..30 listas; 01 y 02 esperan Verified del dueño)
 fase: cierre de 01 y 02 (Q-108), verificados Con hallazgos; 00 con verificación Con hallazgos
 ---
 
@@ -20,7 +20,7 @@ fase: cierre de 01 y 02 (Q-108), verificados Con hallazgos; 00 con verificación
 | 00-platform | Approved 1.0.23 | 42 ✅ (42) | 42 de 42 tareas | Verificación **Con hallazgos** (falta AC-PLT-01); ruleset activo |
 | 01-identity-access | Approved 1.0.2 | 33 ✅ (33) | 33 de 33 tareas | Verificación conjunta **Con hallazgos** (#153): 38 ✔; Q-130 y Q-131 decididas; se cierra con 02 (Q-108) |
 | 02-tenancy-rbac | Approved 1.0.4 | 40 ✅ (40) | 40 de 40 tareas | Verificación conjunta **Con hallazgos** (#153): 40 ✔ (AC-TEN-17 cerrado por T-TEN-40, #155); falta la validación manual de la UI; Q-229 abierta, no bloquea |
-| 03-integrations-engine | Approved 1.0.0 | 30 ☐ | 0 de 30 tareas | Spec y `design.md` aprobados por el dueño (2026-12-04), ADR-0012/0013 aceptados; `tasks.md` con `T-ENG-01..30` (rama `spec/03-integrations-engine-tasks`, sin mergear) |
+| 03-integrations-engine | Approved 1.0.1 | 30 ☐ | 0 de 30 tareas | Spec y `design.md` aprobados por el dueño (2026-12-04; #197, #198, #199), ADR-0012/0013 aceptados; `tasks.md` con `T-ENG-01..30`; próxima acción de código: `T-ENG-01` |
 | 04-integration-management | Approved 1.0.2 | 52 (19 ✅ · 32 ☐ · 1 ⛔ Q-434) | 19 de 52 tareas | `T-INT-01..19` mergeadas (#167 a #195); `T-INT-20..42` y `44..52` dependen de los `T-ENG-NN` (Q-433 a)); `T-INT-43` espera el cambio de 02 (Q-434); bloquea a 06 |
 | 05-mercadopago-adapter | Draft | — | 0 % | Depende del spike S-001 |
 | 06-charges | Draft | — | 0 % | Núcleo del dinero; hereda AC-CHG-18 de AC-TEN-28 (Q-244) |
@@ -95,6 +95,11 @@ repetir esa verificación.
 
 ## 6. Pie de la última sesión
 
+- **Hecho (2026-12-04, SPEC-03):** `/clarify` (#197, `ebc9a5e`), `/design` con ADR-0012/0013 y alineación de 04 1.0.2,
+  05 0.2.0, 06 0.2.0 y glosario (#198, `1fd77d9`), *Approved* + `tasks.md` (`T-ENG-01..30`) y desbloqueo de
+  `T-INT-20..42`/`44..52` (#199, `aff9a79`); correcciones editoriales posteriores (spec 03 1.0.1). Decisiones del dueño:
+  recomendación en Q-301..Q-322, Q-323 b), Q-324 a), Q-325..Q-327 a), ADR-0012/0013 aceptados, *Approved* de 03.
+  Pendientes nuevos: preguntas de `/clarify` de 05 y 06 sin número (listadas en su §16); SPEC-07/08/12 sin redactar.
 - **Hecho (2026-12-03/04):** `T-INT-12..19` mergeadas, cada una con `reviewer` APROBADO sobre el head, `zona-roja`
   re-ejecutado y pipeline completo en verde: #188 (`6dd9f75`), #189 (`0cf92aa`), #190 (`4067cad`), #191 (`a28c3c1`),
   #192 (`6e10a08`), #193 (`5f195e1`), #194 (`b949442`), #195 (`6503abc`). Antes: #187 (`11bd6ef`, Carril O):
@@ -119,5 +124,5 @@ repetir esa verificación.
   02 y `context/07`; supuestos abiertos de 04 (Q-413, Q-414, Q-416, Q-417, Q-419, Q-422) y Q-420 (SPEC-11); Q-028
   (SPEC-12); AC-PLT-01; S-001 sin ejecutar. Sin commitear en el árbol local (no son de este PR):
   `frontend/next-env.d.ts` (modificado por Next) y `.vscode/`.
-- **Siguiente rol sugerido:** spec-writer/clarifier en SPEC-03 (`/clarify` → `/design` → `/tasks`); el dueño,
+- **Siguiente rol sugerido:** backend-dev con `/implement T-ENG-01` (motor de SPEC-03); el dueño,
   `Cache-Control`, validación manual de 02 y merge de #67 y #68.

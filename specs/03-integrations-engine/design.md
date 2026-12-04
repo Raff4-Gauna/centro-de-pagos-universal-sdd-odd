@@ -336,8 +336,9 @@ de cuerpo crudo, `extra` ni `raw` (RN-ENG-18). Campos nuevos, siempre con valor 
 - `require_text(x, max_length, pattern=None)`: `str` no vacío, sin caracteres de control.
 - `DurationRange(min, max)`: `timedelta` con `0 < min ≤ max`; `contains(d)`.
 - `HttpTimeouts(connect, read, write, pool)`: cuatro `timedelta` (sin `float` en el motor), obligatorios y > 0; si no, `EngineConfigurationError`.
-  Vive acá y no en `engine/http/` para que `BaseAdapter` (T-ENG-05) y el registry (T-ENG-06) lo declaren y validen sin
-  depender de `httpx` ni de la tarea del cliente (T-ENG-09), que solo lo traduce a `httpx.Timeout`.
+  Vive acá y no en `engine/http/` para que `BaseAdapter` (T-ENG-11) y el registry (T-ENG-14/T-ENG-15) lo declaren y
+  validen sin depender de `httpx` ni de la tarea del cliente (T-ENG-25), que solo lo traduce a `httpx.Timeout`
+  (`HttpTimeouts` llega en T-ENG-03; numeración de `tasks.md`).
 
 | DTO | Campos | Invariantes |
 |---|---|---|
@@ -737,8 +738,10 @@ H-03). La lista de abajo queda como registro de qué se pidió.
   `pos_store_mismatch`, que **no** pueden aparecer en `connection_test_failed` (la prueba de conexión no lista ni crea
   recursos). Dos enums: uno para la prueba y otro para el rechazo de una operación de vínculo, Caja o lista.
 - `frontend/src/modules/integrations/lib/connection-messages.ts` (`T-INT-46` y los diálogos de vínculo y Caja) tiene que
-  cubrir con texto accionable los `reason` nuevos que pueden llegar en un `503`/`409`: `connection_failed`,
-  `response_unreadable`, `invalid_provider_response` (además de `too_many_resources` y `pos_store_mismatch`).
+  cubrir con texto accionable los `reason` nuevos: `connection_failed`, `response_unreadable` e
+  `invalid_provider_response` llegan como `connection_reason` (respuesta `200` de `test-connection` y detalle de la
+  integración), no por el `503 provider_unavailable`, que no expone el `reason` (04 `design.md §6.2`);
+  `too_many_resources` y `pos_store_mismatch` llegan en el `409 provider_rejected`.
 
 **Registro de lo pedido:**
 - **SPEC-04 `design.md §3.6`:** las filas Δ de §3.12 (2, 3, 4, 5, 6, 7, 10, 11, 13, 14, 16, 18, 19). Además: §4.6 pasa
@@ -761,19 +764,24 @@ H-03). La lista de abajo queda como registro de qué se pidió.
   tabla de ganchos (§3.3). Ajuste de texto opcional, sin cambio de regla.
 
 ### 11.5 Esquema de tareas sugerido (para `task-planner`; ≤ ~300 líneas de diff cada una)
+
+> **Numeración definitiva en `specs/03-integrations-engine/tasks.md`.** Esta tabla es el esquema que recibió el
+> `task-planner` (`E-01..E-11`); `tasks.md` lo partió en `T-ENG-01..30` y la correspondencia está en su sección
+> "Ajustes al diseño". Las referencias a tareas de este diseño usan la numeración de `tasks.md`.
+
 | # | Tarea sugerida | AC | Desbloquea en 04 |
 |---|---|---|---|
-| T-ENG-01 | `capabilities.py`, `values.py` (incluye `HttpTimeouts` y `DurationRange`, sin `httpx`), `errors.py`; override de `mypy` estricto | AC-ENG-16 (valores, tabla), 17 (validadores), 25 (jerarquía), 08 (validación de `HttpTimeouts`) | T-INT-27 (errores), T-INT-35 (`Capability`) |
-| T-ENG-02 | DTOs (`dto/*`), con `pos_ref`/`description` y validación de `external_reference` | AC-ENG-17, 19 (DTO), 23 (DTO), 10 (invariantes), 34 (DTO) | — |
-| T-ENG-03 | `context.py` (`Credentials`, `IntegrationContext`) | AC-ENG-05, 27 | T-INT-26 |
-| T-ENG-04 | `fields.py` | AC-ENG-09 (declaración) | T-INT-20 |
-| T-ENG-05 | `adapter.py` + `operations.py` (plantillas, ganchos, postcondiciones, log, `invalid_provider_response`) | AC-ENG-02, 12 (sin capacidad), 16, 18 (moneda), 19 (rango), 20 (`None`), 24 (postcondición), 25 (envoltura), 33 (motor) | — |
-| T-ENG-06 | `registry.py` + `loading.py` + `ready()` + settings + flag `FAKE` + `tests/fakes/engine.py` | AC-ENG-01, 15, 29 | T-INT-21 (con T-ENG-04) |
-| T-ENG-07 | Fake I: `world.py`, `variants.py`, conexión y cobros (crear, consultar, buscar, cancelar, devolver; datos inválidos reportados; `pos_ref` exigido) | AC-ENG-06, 10, 18, 20, 21, 24, 33 (Fake), 34 (`pos_ref_required`) | T-INT-24, T-INT-28 |
-| T-ENG-08 | Fake II: `POS_MANAGEMENT`, webhooks, `events.py::check_event_account` (soporte), marcador de cuerpo | AC-ENG-12, 13, 14, 22, 23, 30 (**no** cubre el descarte/alerta de RN-ENG-17: sin AC en 03, queda para SPEC-07) | T-INT-37, T-INT-39 |
-| T-ENG-09 | `http/` (cliente, clasificación, log; usa `HttpTimeouts` de T-ENG-01) | AC-ENG-04, 08 (cliente sin timeouts), 25 (timeout), 26, 32 | — (SPEC-05) |
-| T-ENG-10 | Suite de contrato + harness del Fake | AC-ENG-09 (suite), 11, 31 | apoyo de AC-INT-14 |
-| T-ENG-11 | Reglas de arquitectura (`engine`, red en `providers/`), comentario de `ADAPTER_IMPORT_ALLOWLIST`, gate de cobertura 90 % | AC-ENG-03, 07, 28; RNF-ENG-03 | — |
+| E-01 | `capabilities.py`, `values.py` (incluye `HttpTimeouts` y `DurationRange`, sin `httpx`), `errors.py`; override de `mypy` estricto | AC-ENG-16 (valores, tabla), 17 (validadores), 25 (jerarquía), 08 (validación de `HttpTimeouts`) | T-INT-27 (errores), T-INT-35 (`Capability`) |
+| E-02 | DTOs (`dto/*`), con `pos_ref`/`description` y validación de `external_reference` | AC-ENG-17, 19 (DTO), 23 (DTO), 10 (invariantes), 34 (DTO) | — |
+| E-03 | `context.py` (`Credentials`, `IntegrationContext`) | AC-ENG-05, 27 | T-INT-26 |
+| E-04 | `fields.py` | AC-ENG-09 (declaración) | T-INT-20 |
+| E-05 | `adapter.py` + `operations.py` (plantillas, ganchos, postcondiciones, log, `invalid_provider_response`) | AC-ENG-02, 12 (sin capacidad), 16, 18 (moneda), 19 (rango), 20 (`None`), 24 (postcondición), 25 (envoltura), 33 (motor) | — |
+| E-06 | `registry.py` + `loading.py` + `ready()` + settings + flag `FAKE` + `tests/fakes/engine.py` | AC-ENG-01, 15, 29 | T-INT-21 (con E-04) |
+| E-07 | Fake I: `world.py`, `variants.py`, conexión y cobros (crear, consultar, buscar, cancelar, devolver; datos inválidos reportados; `pos_ref` exigido) | AC-ENG-06, 10, 18, 20, 21, 24, 33 (Fake), 34 (`pos_ref_required`) | T-INT-24, T-INT-28 |
+| E-08 | Fake II: `POS_MANAGEMENT`, webhooks, `events.py::check_event_account` (soporte), marcador de cuerpo | AC-ENG-12, 13, 14, 22, 23, 30 (**no** cubre el descarte/alerta de RN-ENG-17: sin AC en 03, queda para SPEC-07) | T-INT-37, T-INT-39 |
+| E-09 | `http/` (cliente, clasificación, log; usa `HttpTimeouts` de E-01) | AC-ENG-04, 08 (cliente sin timeouts), 25 (timeout), 26, 32 | — (SPEC-05) |
+| E-10 | Suite de contrato + harness del Fake | AC-ENG-09 (suite), 11, 31 | apoyo de AC-INT-14 |
+| E-11 | Reglas de arquitectura (`engine`, red en `providers/`), comentario de `ADAPTER_IMPORT_ALLOWLIST`, gate de cobertura 90 % | AC-ENG-03, 07, 28; RNF-ENG-03 | — |
 Orden: 01 → {02, 03, 04} → 05 → 06 → 07 → 08 → 10; 09 y 11 en paralelo desde 05. Con 01–07 hechas, 04 puede pasar a
 ☐ `T-INT-20..36`; con 08, `T-INT-37..40`; el resto de 04 depende de sus propias tareas.
 

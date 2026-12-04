@@ -57,3 +57,7 @@ Opción **1**. El motor define (el cliente en `engine/http/`):
   el contrato. Los timeouts por fase no son un tope total.
 - Pendiente: con S-001, si Mercado Pago documenta un código que garantiza "no procesado",
   su adaptador lo traduce a `ProviderUnavailable` con evidencia en fixtures.
+
+## Notas posteriores a la aceptación
+- 2026-12-04: `HttpTimeouts` se ubica en `engine/values.py` como cuatro `timedelta` (no en `engine/http/`); el cliente
+  solo lo traduce a `httpx.Timeout`. Aclaración de ubicación, sin cambio de decisión (PR #199).

@@ -6,7 +6,8 @@ actualizado: 2026-12-04
 
 Reglas: rebanada vertical · ≤ ~300 líneas de diff · mergeable sola · cita AC · lista archivos esperados · incluye su plan de pruebas.
 
-> Entradas: `spec.sdd.md` **Approved 1.0.0**, `design.md` **Aprobado** (2026-11-27), `clarifications.md` (Q-401…Q-434),
+> Entradas: `spec.sdd.md` **Approved 1.0.0**, `design.md` **Aprobado** (2026-11-27), datos con los que se planificó;
+> alineada después a la spec **1.0.2** (`design.md §3.6` ajustado al diseño de SPEC-03, 2026-12-04). `clarifications.md` (Q-401…Q-434),
 > ADR-0003 **Aceptado**, ADR-0001/ADR-0002 (base de SPEC-02), `context/08-control-de-versiones-ci-cd.md`.
 > **Dependencia con SPEC-03 (Q-433 a), resuelta 2026-12-04):** SPEC-03 está *Approved* 1.0.0 con su `tasks.md`
 > (`T-ENG-01..30`). Las tareas que consumen el motor (`apps/integrations/engine/`) dependen ahora de los `T-ENG-NN`
@@ -119,7 +120,7 @@ Donde el diseño y el código de `main`, o el orden real, difieren, manda esta t
 | T-INT-27 | `provider_session` y `ProviderAuthError` en una operación real | AC-INT-32 | Servicio | `services/{provider_gateway,auth_failure}.py` | T-INT-26, T-ENG-11, T-ENG-19 | backend-dev | L | Sí | ☐ | — |
 | T-INT-28 | Servicio de prueba de conexión a pedido | AC-INT-13, AC-INT-14, AC-INT-36, AC-INT-45 (prueba) | Servicio | `services/test_connection.py` | T-INT-09, T-INT-26, T-ENG-17 | backend-dev | L | Sí | ☐ | — |
 | T-INT-29 | `POST …/test-connection/` y throttle | AC-INT-10 (probar), AC-INT-11 (probar), AC-INT-13 (API), AC-INT-14 (timeout), AC-INT-17 (probar) | API | `api/{integration_actions,throttling}.py`, `config/settings/base.py`, `apps/common/api/problems.py` | T-INT-22, T-INT-28 | backend-dev | M | Sí | ☐ | — |
-| T-INT-30 | `PATCH /api/integrations/{id}/` (datos no secretos) | AC-INT-10 (PATCH), AC-INT-11 (editar), AC-INT-17 (editar), AC-INT-31 (editar sin prueba) | Servicio/API | `services/update_integration.py`, `api/integrations.py` | T-INT-20, T-INT-22 | backend-dev | M | Sí | ☐ | — |
+| T-INT-30 | `PATCH /api/integrations/{id}/` (datos no secretos) | AC-INT-10 (PATCH), AC-INT-11 (editar), AC-INT-17 (editar), AC-INT-31 (editar sin prueba) | Servicio/API | `services/update_integration.py`, `api/integrations.py` | T-INT-20, T-INT-22, T-INT-24 | backend-dev | M | Sí | ☐ | — |
 | T-INT-31 | Servicio de reemplazo de credenciales | AC-INT-09, AC-INT-31 (reemplazo), AC-INT-37, AC-INT-44 (reemplazo), AC-INT-45 (reemplazo) | Servicio | `services/replace_credentials.py`, `services/writes.py` | T-INT-24, T-INT-26 | backend-dev | L | Sí | ☐ | — |
 | T-INT-32 | `PUT /api/integrations/{id}/credentials/` | AC-INT-10 (reemplazar), AC-INT-11 (reemplazar), AC-INT-17 (reemplazar) | API | `api/integration_actions.py`, `apps/common/api/problems.py` | T-INT-22, T-INT-31 | backend-dev | M | Sí | ☐ | — |
 | T-INT-33 | API del ciclo de vida (desactivar, reactivar, desconectar; sin `DELETE`) | AC-INT-10 (ciclo de vida), AC-INT-11 (ciclo de vida), AC-INT-17 (ciclo de vida), AC-INT-25 (API), AC-INT-33 (API) | API | `api/{integration_actions,urls}.py`, `apps/common/api/problems.py` | T-INT-11, T-INT-22 | backend-dev | M | Sí | ☐ | — |
@@ -623,9 +624,12 @@ suspendida, resultado de la prueba, cuenta ya conectada) → en cada tarea de UI
   resultado, traducir `IntegrityError` por `constraint_name`), `apps/integrations/errors.py`,
   `backend/tests/integrations/services/{test_create_integration,test_create_account_reservation}.py`.
 - **Cambios:** design §4.1 (prueba fuera de transacción; `atomic` + savepoint); logs `integrations.connection_test`.
-  Después de `validate_section` y antes de `test_connection`, llama a `validate_fields(section, values, *,
+  Crea en `services/writes.py` el helper compartido de validación de una sección: primero `validate_section`
+  (campo por campo, `domain/field_validation.py`) y después, siempre, `validate_fields(section, values, *,
   environment)` del adaptador (de clase, sin red); cada `FieldIssue` → `validation_error` con código `invalid` en ese
-  campo (design §3.6) (alineado al diseño de SPEC-03, 2026-12-04).
+  campo, y si hay alguno no se llama a `test_connection` (design §3.6). Lo usan el alta (esta tarea), el `PATCH`
+  (`T-INT-30`), el reemplazo (`T-INT-31`), la reactivación con juego nuevo (`T-INT-34`) y el alta de vínculo
+  (`T-INT-37`) (alineado al diseño de SPEC-03, 2026-12-04).
 - **Pruebas:** `test_AC_INT_01_create_connected_sets_created_by_and_event`, `test_AC_INT_03_unregistered_provider_rejected`,
   `test_AC_INT_04_missing_or_bad_environment_rejected`, `test_AC_INT_05_invalid_fields_never_call_test_connection`,
   `test_AC_INT_28_same_name_conflict_and_other_org_ok`, `test_AC_INT_29_account_taken_elsewhere_rejected_without_details`,
@@ -695,23 +699,28 @@ suspendida, resultado de la prueba, cuenta ya conectada) → en cada tarea de UI
 ### T-INT-30 — `PATCH /api/integrations/{id}/` (datos no secretos)
 - **AC:** AC-INT-10 (PATCH), AC-INT-11 (editar), AC-INT-17 (editar), AC-INT-31 (editar sin prueba). RN-INT-03 (Q-414 a)),
   RN-INT-07. **Zona roja:** sí. **Depende:** T-INT-20, T-INT-22 (el `field_schema.configuration` llega por
-  T-ENG-09 y T-ENG-16 a través de ellas).
+  T-ENG-09 y T-ENG-16 a través de ellas), T-INT-24 (helper de validación de `services/writes.py`).
 - **Archivos:** `services/update_integration.py`, `api/integrations.py`, `backend/tests/integrations/api/test_update_integration.py`, contrato.
 - **Cambios:** `{name?, configuration?}`; `environment` → `read_only`; `integration.updated` con `changed_fields` (nombres,
-  nunca valores); nombre ocupado → `409 conflict`.
+  nunca valores); nombre ocupado → `409 conflict`. `configuration` pasa por el helper de validación de `T-INT-24`
+  (campo por campo y después `validate_fields`) (alineado al diseño de SPEC-03, 2026-12-04).
 - **Pruebas:** `test_AC_INT_31_edit_configuration_never_calls_test_connection`, `test_AC_INT_10_patch_other_org_404`,
-  `test_AC_INT_11_operator_cannot_patch`, `test_AC_INT_17_suspended_rejects_patch`, `test_Q_414_environment_is_read_only`.
+  `test_AC_INT_11_operator_cannot_patch`, `test_AC_INT_17_suspended_rejects_patch`, `test_Q_414_environment_is_read_only`,
+  `test_AC_INT_31_edit_configuration_field_issue_from_validate_fields_rejected_without_test_connection`.
 
 ### T-INT-31 — Servicio de reemplazo de credenciales
 - **AC:** AC-INT-09, AC-INT-31 (reemplazo), AC-INT-37, AC-INT-44 (reemplazo con la clave nueva), AC-INT-45 (reemplazo).
   RN-INT-06, RN-INT-19, RN-INT-22. **Zona roja:** sí. **Depende:** T-INT-24, T-INT-26.
 - **Archivos:** `services/replace_credentials.py` (~200), `services/writes.py`,
   `backend/tests/integrations/services/{test_replace_credentials,test_replace_concurrency}.py`.
-- **Cambios:** design §4.3 (pasos 1–5, reemplazo): una sola `UPDATE`, `version+1`, control de versión bajo lock.
+- **Cambios:** design §4.3 (pasos 1–5, reemplazo): una sola `UPDATE`, `version+1`, control de versión bajo lock. El
+  juego nuevo pasa por el helper de validación de `T-INT-24` (campo por campo y después `validate_fields`) antes de
+  `test_connection` (alineado al diseño de SPEC-03, 2026-12-04).
 - **Pruebas:** `test_AC_INT_09_concurrent_resolution_sees_j1_or_j2_whole` (hilos, `transaction=True`),
   `test_AC_INT_31_replace_outcomes` (parametrizado), `test_AC_INT_37_other_account_keeps_j1`, `test_AC_INT_37_same_account_accepted`,
   `test_AC_INT_44_new_replace_sealed_with_active_key`, `test_AC_INT_45_unreachable_replace_marks_unconfirmed`,
-  `test_RN_INT_06_two_admins_second_gets_conflict`.
+  `test_RN_INT_06_two_admins_second_gets_conflict`,
+  `test_AC_INT_31_replace_field_issue_from_validate_fields_keeps_j1_without_test_connection`.
 
 ### T-INT-32 — `PUT /api/integrations/{id}/credentials/`
 - **AC:** AC-INT-10 (reemplazar), AC-INT-11 (reemplazar), AC-INT-17 (reemplazar). **Zona roja:** sí.
@@ -736,10 +745,13 @@ suspendida, resultado de la prueba, cuenta ya conectada) → en cada tarea de UI
   RN-INT-19, RN-INT-22, RN-INT-24; Q-427, Q-430 a). **Zona roja:** sí. **Depende:** T-INT-31, T-INT-33.
 - **Archivos:** `services/integration_lifecycle.py::reactivate` (rama desconectada; reutiliza `writes.py`),
   `api/integration_actions.py` (`{credentials?}`), `backend/tests/integrations/services/test_reactivate_disconnected.py`.
+- **Cambios:** el juego nuevo pasa por el helper de validación de `T-INT-24` (campo por campo y después
+  `validate_fields`) antes de `test_connection` (alineado al diseño de SPEC-03, 2026-12-04).
 - **Pruebas:** `test_AC_INT_33_reactivate_without_set_rejected`, `test_AC_INT_33_reactivate_same_account_active`,
   `test_AC_INT_42_other_account_stays_disconnected`, `test_AC_INT_42_account_taken_elsewhere_rejected_without_details`,
   `test_AC_INT_42_free_account_reserved_again`, `test_AC_INT_45_unreachable_reactivation_marks_unconfirmed`,
-  `test_AC_INT_28_reactivate_disconnected_with_taken_name`.
+  `test_AC_INT_28_reactivate_disconnected_with_taken_name`,
+  `test_AC_INT_33_reactivate_field_issue_from_validate_fields_never_calls_test_connection`.
 
 ### T-INT-35 — "Integración utilizable" y lock del cobro nuevo
 - **AC:** AC-INT-18 (integración), AC-INT-36 (selector), AC-INT-45 (selector y lock). RN-INT-26; RF-INT-11; Q-422 a).
@@ -771,12 +783,14 @@ suspendida, resultado de la prueba, cuenta ya conectada) → en cada tarea de UI
 - **Cambios:** design §4.6: chequeo de actividad, llamada al proveedor fuera de transacción, re-chequeo bajo lock en el
   orden fijo, savepoint. `list_stores()` devuelve `tuple`; si pasa el tope del adaptador,
   `ProviderValidationError(too_many_resources)`; `ProviderUnknown(existence_ambiguous)` de `ensure_store` → `503`
-  (nada local) (alineado al diseño de SPEC-03, 2026-12-04).
+  (nada local) (alineado al diseño de SPEC-03, 2026-12-04). Los datos del vínculo (`branch_link`) pasan por el
+  helper de validación de `T-INT-24` (campo por campo y después `validate_fields`) antes de llamar al proveedor (alineado al diseño de SPEC-03, 2026-12-04).
 - **Pruebas:** `test_AC_INT_34_create_link_with_valid_data_and_event`, `test_AC_INT_34_missing_required_data_names_field`,
   `test_AC_INT_39_create_mode_calls_ensure_store`, `test_AC_INT_39_import_mode_uses_list_stores`,
   `test_AC_INT_39_import_ref_not_listed_rejected`, `test_AC_INT_39_without_pos_management_manual_or_none_no_calls`,
   `test_AC_INT_43_second_link_conflict`, `test_AC_INT_46_inactive_integration_or_branch_rejected_without_calls`,
-  `test_AC_INT_46_deactivation_between_call_and_insert_rejected`.
+  `test_AC_INT_46_deactivation_between_call_and_insert_rejected`,
+  `test_AC_INT_34_field_issue_from_validate_fields_names_field_without_calls`.
 
 ### T-INT-38 — `POST /api/branch-links/` y `GET …/provider-stores/`
 - **AC:** AC-INT-10 (Stores), AC-INT-11 (Stores), AC-INT-17 (crear vínculo), AC-INT-21 (crear vínculo), AC-INT-34 (de
@@ -877,7 +891,10 @@ suspendida, resultado de la prueba, cuenta ya conectada) → en cada tarea de UI
 - **Cambios:** datos no secretos y `account_id` completos; secretos como "Configurado · actualizado el …"; resultado en
   `Alert`; `429` con el aviso de esperar. `connection-messages.ts` cubre además `connection_failed`,
   `response_unreadable`, `invalid_provider_response`, `too_many_resources` y `pos_store_mismatch` (03 `design.md
-  §11.4`; también los usan los diálogos de vínculo y Caja) (alineado al diseño de SPEC-03, 2026-12-04).
+  §11.4`; también los usan los diálogos de vínculo y Caja). Canal: los tres primeros llegan como `connection_reason`
+  (respuesta `200` de `test-connection` y detalle), no por el `503 provider_unavailable`, que no expone el `reason`
+  (design §6.2); `too_many_resources` y `pos_store_mismatch` llegan en el `reason` del `409 provider_rejected`
+  (alineado al diseño de SPEC-03, 2026-12-04).
 - **Pruebas:** `IntegrationDetailScreen.test.tsx` (nunca un valor secreto), `connection-messages.test.ts` (todo `reason`
   de design §6.2 tiene texto).
 
