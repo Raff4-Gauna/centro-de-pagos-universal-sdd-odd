@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: Centro de Pagos Universal API
-  version: 0.21.0
+  version: 0.22.0
 paths:
   /api/auth/bff/login/complete/:
     post:
@@ -451,6 +451,165 @@ paths:
                 $ref: '#/components/schemas/Problem'
           description: 'code: not_found (no existe o es de otra organización: el mismo
             cuerpo) · organization_not_found'
+        4XX:
+          description: Error del cliente
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        5XX:
+          description: Error del servidor
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /api/branch-links/{id}/deactivate/:
+    post:
+      operationId: branch_links_deactivate
+      description: Sus Cajas no cambian de estado, pero dejan de admitir cobros nuevos.
+        No llama al proveedor.
+      summary: Desactiva un vínculo de una sucursal con una integración
+      parameters:
+      - in: header
+        name: X-Organization-Id
+        schema:
+          type: string
+          format: uuid
+        description: Organización activa de la request (RN-TEN-03).
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: El vínculo.
+        required: true
+      tags:
+      - integrations
+      security:
+      - HubBearer: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BranchLink'
+          description: ''
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: 'code: organization_required (falta X-Organization-Id)'
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: 'code: forbidden (solo owner y admin desactivan o reactivan
+            un vínculo)'
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: 'code: not_found (no existe o es de otra organización: el mismo
+            cuerpo) · organization_not_found'
+        '409':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: 'code: invalid_transition (desactivar uno inactivo o reactivar
+            uno activo) · organization_suspended (la organización está suspendida)'
+        '503':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: 'code: organization_busy (otra operación tiene tomada la organización;
+            no se escribió nada: se puede reenviar la misma request después de Retry-After:
+            2 s)'
+        4XX:
+          description: Error del cliente
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        5XX:
+          description: Error del servidor
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /api/branch-links/{id}/reactivate/:
+    post:
+      operationId: branch_links_reactivate
+      description: Es el mismo vínculo, con su referencia al Store, sin llamar al
+        proveedor. No exige que la integración ni la sucursal estén activas; mientras
+        no lo estén, sus Cajas no admiten cobros nuevos.
+      summary: Reactiva un vínculo de una sucursal con una integración
+      parameters:
+      - in: header
+        name: X-Organization-Id
+        schema:
+          type: string
+          format: uuid
+        description: Organización activa de la request (RN-TEN-03).
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: El vínculo.
+        required: true
+      tags:
+      - integrations
+      security:
+      - HubBearer: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BranchLink'
+          description: ''
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: 'code: organization_required (falta X-Organization-Id)'
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: 'code: forbidden (solo owner y admin desactivan o reactivan
+            un vínculo)'
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: 'code: not_found (no existe o es de otra organización: el mismo
+            cuerpo) · organization_not_found'
+        '409':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: 'code: invalid_transition (desactivar uno inactivo o reactivar
+            uno activo) · organization_suspended (la organización está suspendida)'
+        '503':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: 'code: organization_busy (otra operación tiene tomada la organización;
+            no se escribió nada: se puede reenviar la misma request después de Retry-After:
+            2 s)'
         4XX:
           description: Error del cliente
           content:

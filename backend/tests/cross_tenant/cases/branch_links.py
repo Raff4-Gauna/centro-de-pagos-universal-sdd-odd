@@ -4,21 +4,29 @@ Every ``TenantViewSet`` route of the links registers one ``CrossTenantCase`` per
 PR that adds it (design.md §9).
 
 ``SEEDS`` gives each organization one link of a ``Branch`` of its own with an integration of its
-own, named after the organization (``-vinculada``, ``-vinculo``). The seeds run in module order,
+own, named after the organization (``-vinculada``, ``-vinculo``), and an inactive link of a second
+``Branch`` (``-desvinculada``) with that integration. The seeds run in module order,
 so this one goes before ``integrations`` and ``tenancy`` and cannot reuse their rows; their helpers
 pick their own rows by name. Its rows carry the link, its ``Branch`` and its integration, so a
-listing that leaks B's carries one of B's ids.
+listing that leaks B's carries one of B's ids, and a link deactivated or reactivated in B, or in A
+while it is suspended, shows up as a changed row.
 
 ``GET /api/branch-links/`` (T-INT-16) filters by the integration of the link of the organization it
 is built for: built for B with A active, it names B's integration and is ``404`` (design.md §6.1);
 built for A it lists A's link. ``GET /api/branch-links/{id}/`` names the link by id: B's with A
 active is ``404`` (AC-INT-20); A's own answers ``200``; both are ``READ``, so a suspended A still
 reads them.
+
+``POST /api/branch-links/{id}/deactivate/`` and ``/reactivate/`` (T-INT-17) name B's active and
+inactive link by id with A active (``404``, AC-INT-20); A's own answers ``200``; with A suspended
+they are ``409 organization_suspended`` (AC-INT-17).
 """
 
 from __future__ import annotations
 
 from typing import Any
+
+from django.utils import timezone
 
 from apps.common.tenancy.current import tenant_scope
 from apps.integrations.models import BranchLink
@@ -28,19 +36,21 @@ from tests.integrations.test_branch_link_constraints import insert, new_branch, 
 from tests.tenancy.api.probe import platform_ctx
 
 LINKS = "api/branch-links/"
-_FIELDS = ("id", "branch_id", "integration_id", "store_ref", "is_active")
+_FIELDS = ("id", "branch_id", "integration_id", "store_ref", "is_active", "deactivated_at")
 
 
 def _create_link(organization: Organization) -> None:
     branch = new_branch(organization, f"{organization.name}-vinculada")
     integration = new_integration(organization, f"{organization.name}-vinculo")
     insert(branch, integration, store_ref=f"{organization.name}-store", store_origin="manual")
+    unlinked = new_branch(organization, f"{organization.name}-desvinculada")
+    insert(unlinked, integration, is_active=False, deactivated_at=timezone.now())
 
 
-def _link(organization: Organization) -> BranchLink:
+def _link(organization: Organization, *, active: bool = True) -> BranchLink:
     ctx = platform_ctx(organization)
     with tenant_scope(ctx):
-        return BranchLink.objects.for_tenant(ctx).get()
+        return BranchLink.objects.for_tenant(ctx).filter(is_active=active).get()
 
 
 def _link_rows(organization: Organization) -> frozenset[tuple[Any, ...]]:
@@ -60,8 +70,18 @@ def _one_link(organization: Organization) -> str:
     return f"/{LINKS}{_link(organization).pk}/"
 
 
+def _to_deactivate(organization: Organization) -> str:
+    return f"/{LINKS}{_link(organization).pk}/deactivate/"
+
+
+def _to_reactivate(organization: Organization) -> str:
+    return f"/{LINKS}{_link(organization, active=False).pk}/reactivate/"
+
+
 CASES: tuple[CrossTenantCase, ...] = (
     CrossTenantCase(LINKS, "GET", _links),
     CrossTenantCase("api/branch-links/<uuid:id>/", "GET", _one_link),
+    CrossTenantCase("api/branch-links/<uuid:id>/deactivate/", "POST", _to_deactivate),
+    CrossTenantCase("api/branch-links/<uuid:id>/reactivate/", "POST", _to_reactivate),
 )
 SEEDS: tuple[Seed, ...] = (Seed(create=_create_link, rows=_link_rows),)

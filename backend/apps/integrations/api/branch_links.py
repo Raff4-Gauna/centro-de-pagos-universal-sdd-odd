@@ -13,8 +13,16 @@ checks the membership and reads the role on every request. ``list`` and ``retrie
   ``uuid`` converter (design.md §7), so an id that is not a UUID never reaches the view.
 
 Each link is the representation of design.md §6.5 with its ``allowed_actions``
-(``api/serializers/branch_links.py``). Creating, deactivating and reactivating arrive with their
-tasks (T-INT-17, T-INT-37).
+(``api/serializers/branch_links.py``). Creating arrives with its task (T-INT-37).
+
+- ``POST /api/branch-links/{id}/deactivate/`` and ``/reactivate/`` (T-INT-17, design.md §4.6):
+  ``branch_link.deactivate``/``reactivate``, owner and admin, ``WRITE`` (``403`` for operator and
+  viewer, AC-INT-21; ``409 organization_suspended``, AC-INT-17). No body; ``200 BranchLink`` with
+  the link as it stays, or ``409 invalid_transition`` when its state does not admit the action
+  (``services/branch_links.py``). Neither calls the provider nor changes the registers.
+
+Each action is mounted in ``urls.py`` with ``as_view({"post": ...})``, not with ``@action``: see
+``api/integration_actions.py``.
 """
 
 from __future__ import annotations
@@ -48,7 +56,8 @@ from apps.integrations.selectors.branch_links import (
     get_link,
     list_links,
 )
-from apps.tenancy.api.base import TenantViewSet
+from apps.integrations.services.branch_links import deactivate_link, reactivate_link
+from apps.tenancy.api.base import ORGANIZATION_BUSY_RESPONSE, TenantViewSet
 
 BRANCH_LINK_ID = OpenApiParameter(
     name=LOOKUP, type=OpenApiTypes.UUID, location=OpenApiParameter.PATH, description="El vínculo."
@@ -62,14 +71,32 @@ _FILTER_NOT_FOUND = problem(
     "code: not_found (la sucursal o la integración del filtro no existe o es de otra "
     "organización: el mismo cuerpo) · organization_not_found"
 )
+_FORBIDDEN = problem("code: forbidden (solo owner y admin desactivan o reactivan un vínculo)")
+_CONFLICT = problem(
+    "code: invalid_transition (desactivar uno inactivo o reactivar uno activo) · "
+    "organization_suspended (la organización está suspendida)"
+)
 _READ = INTEGRATIONS_ACTIONS[IntegrationsAction.BRANCH_LINK_READ]
+_WRITE_RESPONSES = {
+    200: BranchLinkSerializer,
+    (400, PROBLEM_CONTENT_TYPE): ORGANIZATION_REQUIRED,
+    (403, PROBLEM_CONTENT_TYPE): _FORBIDDEN,
+    (404, PROBLEM_CONTENT_TYPE): NOT_FOUND,
+    (409, PROBLEM_CONTENT_TYPE): _CONFLICT,
+    (503, PROBLEM_CONTENT_TYPE): ORGANIZATION_BUSY_RESPONSE,
+}
 
 
 class BranchLinkViewSet(TenantViewSet):
     serializer_class = BranchLinkSerializer
     pagination_class = HubPageNumberPagination
     lookup_url_kwarg = LOOKUP
-    action_specs = {"list": _READ, "retrieve": _READ}  # noqa: RUF012 - read once by __init_subclass__
+    action_specs = {  # noqa: RUF012 - read once by TenantViewSet.__init_subclass__
+        "list": _READ,
+        "retrieve": _READ,
+        "deactivate": INTEGRATIONS_ACTIONS[IntegrationsAction.BRANCH_LINK_DEACTIVATE],
+        "reactivate": INTEGRATIONS_ACTIONS[IntegrationsAction.BRANCH_LINK_REACTIVATE],
+    }
 
     def _link_id(self) -> uuid.UUID:
         """The id of the URL; the ``uuid`` converter already parsed it."""
@@ -111,4 +138,39 @@ class BranchLinkViewSet(TenantViewSet):
     def retrieve(self, request: Request, **kwargs: Any) -> Response:
         ctx = self.tenant
         link = get_link(ctx, self._link_id())
+        return Response(self.get_serializer(branch_link_view(link, ctx)).data)
+
+    @extend_schema(
+        operation_id="branch_links_deactivate",
+        summary="Desactiva un vínculo de una sucursal con una integración",
+        description=(
+            "Sus Cajas no cambian de estado, pero dejan de admitir cobros nuevos. No llama al "
+            "proveedor."
+        ),
+        tags=[INTEGRATIONS_TAG],
+        parameters=[BRANCH_LINK_ID],
+        request=None,
+        responses=_WRITE_RESPONSES,
+    )
+    def deactivate(self, request: Request, **kwargs: Any) -> Response:
+        ctx = self.tenant
+        link = deactivate_link(ctx, self._link_id())
+        return Response(self.get_serializer(branch_link_view(link, ctx)).data)
+
+    @extend_schema(
+        operation_id="branch_links_reactivate",
+        summary="Reactiva un vínculo de una sucursal con una integración",
+        description=(
+            "Es el mismo vínculo, con su referencia al Store, sin llamar al proveedor. No exige "
+            "que la integración ni la sucursal estén activas; mientras no lo estén, sus Cajas no "
+            "admiten cobros nuevos."
+        ),
+        tags=[INTEGRATIONS_TAG],
+        parameters=[BRANCH_LINK_ID],
+        request=None,
+        responses=_WRITE_RESPONSES,
+    )
+    def reactivate(self, request: Request, **kwargs: Any) -> Response:
+        ctx = self.tenant
+        link = reactivate_link(ctx, self._link_id())
         return Response(self.get_serializer(branch_link_view(link, ctx)).data)

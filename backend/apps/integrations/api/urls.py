@@ -29,4 +29,15 @@ urlpatterns: list[URLPattern | URLResolver] = [
         BranchLinkViewSet.as_view({"get": "retrieve"}),
         name="branch-link-detail",
     ),
+    # RN-INT-14, RN-INT-18, Q-429: the same link, inactive or back to active; owner and admin.
+    path(
+        "branch-links/<uuid:id>/deactivate/",
+        BranchLinkViewSet.as_view({"post": "deactivate"}),
+        name="branch-link-deactivate",
+    ),
+    path(
+        "branch-links/<uuid:id>/reactivate/",
+        BranchLinkViewSet.as_view({"post": "reactivate"}),
+        name="branch-link-reactivate",
+    ),
 ]
