@@ -4,9 +4,10 @@ In process with ``call_command`` on the real database, with the sets and the key
 ``tests/integrations/services/test_reencrypt.py``: two sets of A and one of B sealed with ``K1``,
 ``K2`` active. ``--check`` counts what each old key still seals and fails while one does;
 ``--dry-run`` says the same and writes nothing; a set that does not decrypt makes the run exit
-non-zero; an ``--operator`` outside ``PLATFORM_OPERATOR_EMAILS`` is refused before anything is
-read. The service is never called inside an outer ``transaction.atomic()``, or the event of an
-interrupted run would roll back with it. Output and logs carry key ids and counts only (C-06, C-16).
+non-zero; ``--check`` needs no ``--operator`` (ADR-0003 §5.4), but an ``--operator`` outside
+``PLATFORM_OPERATOR_EMAILS`` is refused in every mode before anything is read. The service is
+never called inside an outer ``transaction.atomic()``, or the event of an interrupted run would
+roll back with it. Output and logs carry key ids and counts only (C-06, C-16).
 """
 
 from __future__ import annotations
@@ -51,11 +52,12 @@ def os_user(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(getpass, "getuser", lambda: "deploy")
 
 
-def run(*args: str, operator: str = OPERATOR) -> tuple[int, str, str]:
+def run(*args: str, operator: str | None = OPERATOR) -> tuple[int, str, str]:
     """Exit code, stdout and stderr of one run (``CommandError`` is the non-zero exit)."""
     stdout, stderr = StringIO(), StringIO()
+    given = {} if operator is None else {"operator": operator}
     try:
-        call_command(NAME, *args, operator=operator, stdout=stdout, stderr=stderr)
+        call_command(NAME, *args, **given, stdout=stdout, stderr=stderr)
     except CommandError as error:
         stderr.write(str(error))
         return error.returncode, stdout.getvalue(), stderr.getvalue()
@@ -91,7 +93,7 @@ def test_AC_INT_44_check_reports_remaining_and_fails_while_old_key_used(
     before = snapshot()
 
     with capture_logs() as logs:
-        code, out, err = run("--check")
+        code, out, err = run("--check", operator=None)
 
     assert code == 1
     assert "k1: 3" in out.splitlines()
@@ -121,7 +123,7 @@ def test_AC_INT_44_check_passes_when_done(
 
     with capture_logs() as logs:
         reencrypted = run("--batch-size", "2")
-        checked = run("--check")
+        checked = run("--check", operator=None)
 
     assert depths == [outer]
     assert reencrypted[0] == 0
@@ -151,7 +153,7 @@ def test_AC_INT_44_exit_code_nonzero_on_failed_set(
     assert stored(broken).key_id == "k1"
     assert stored(healthy).key_id == "k2"
     # It stays pending, so --check keeps failing until it is fixed.
-    assert run("--check")[0] == 1
+    assert run("--check", operator=None)[0] == 1
     assert_no_secret(out, err, log_text(logs))
 
 

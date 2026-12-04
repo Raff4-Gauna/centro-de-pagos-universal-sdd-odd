@@ -1,13 +1,15 @@
-"""``manage.py integrations_reencrypt_credentials --operator O [--batch-size N] [--dry-run]``.
+"""``integrations_reencrypt_credentials --operator O [--batch-size N] [--dry-run]`` or ``--check``.
 
 Steps 3 and 4 of the key rotation of ADR-0003 §5 (RF-INT-15, AC-INT-44): with the new key already
 active, re-encrypts every credential set still sealed with an old one (``services.reencrypt``), by
 organization and in batches of ``--batch-size`` (default 100), each set in its own short
 transaction. It is idempotent and can be cut and resumed. ``--dry-run`` and ``--check`` (exclusive)
-only read: how many sets each old key still seals (``pending_by_key``). ``--operator`` must be an
-email of ``PLATFORM_OPERATOR_EMAILS``, checked by ``apps.common.platform_operators`` as every
-operator command does (Q-241, Q-242): a refusal logs one WARNING
-``integrations.platform_operator_refused`` with the command and the OS user only.
+only read: how many sets each old key still seals (``pending_by_key``). ``--operator`` is required
+to re-encrypt and for ``--dry-run``; ``--check`` runs without it (ADR-0003 §5.4, owner's decision of
+2026-12-03), but one given with it is checked all the same. It must be an email of
+``PLATFORM_OPERATOR_EMAILS``, checked by ``apps.common.platform_operators`` as every operator
+command does (Q-241, Q-242): a refusal logs one WARNING ``integrations.platform_operator_refused``
+with the command and the OS user only.
 
 The service is called outside any ``transaction.atomic()``: an interrupted run commits the audit
 event of the sets it already re-encrypted and re-raises; an outer atomic block would roll that
@@ -16,8 +18,9 @@ event back with it (ADR-0003 §6).
 Exit codes: ``0`` done (every set re-encrypted, or ``--check`` with nothing left, or a
 ``--dry-run``); ``1`` some set could not be re-encrypted (logged as
 ``integrations.reencrypt_failed``), or ``--check`` with some set still off the active key; ``2`` a
-bad argument (argparse's own code, and ours for an operator not in the allowlist). Output carries
-key ids and counts only: never a value, a ciphertext, a key nor the operator's email (C-06, C-16).
+bad argument (argparse's own code, and ours for a missing ``--operator`` or one not in the
+allowlist). Output carries key ids and counts only: never a value, a ciphertext, a key nor the
+operator's email (C-06, C-16).
 """
 
 from __future__ import annotations
@@ -65,8 +68,8 @@ class Command(BaseCommand):
     def add_arguments(self, parser: ArgumentParser) -> None:
         parser.add_argument(
             "--operator",
-            required=True,
-            help="Your email in PLATFORM_OPERATOR_EMAILS; audited with the OS user.",
+            help="Your email in PLATFORM_OPERATOR_EMAILS; audited with the OS user. Required "
+            "except with --check.",
         )
         parser.add_argument(
             "--batch-size",
@@ -89,16 +92,20 @@ class Command(BaseCommand):
     def handle(
         self,
         *args: Any,
-        operator: str,
+        operator: str | None,
         batch_size: int,
         dry_run: bool,
         check: bool,
         **options: Any,
     ) -> None:
-        actor = self.operator(operator)
-        if dry_run or check:
+        actor = None if operator is None else self.operator(operator)
+        if check or dry_run:
+            if actor is None and not check:
+                raise CommandError("--dry-run needs --operator", returncode=USAGE_EXIT)
             self.report_pending(check=check)
             return
+        if actor is None:
+            raise CommandError("--operator is required to re-encrypt", returncode=USAGE_EXIT)
         result = reencrypt_credentials(actor, batch_size=batch_size)
         self.report_run(result)
 
