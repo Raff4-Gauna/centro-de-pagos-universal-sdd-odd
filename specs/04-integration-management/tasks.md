@@ -108,7 +108,7 @@ Donde el diseño y el código de `main`, o el orden real, difieren, manda esta t
 | T-INT-13 | Regenerar el identificador de webhooks (primera ruta del módulo) | AC-INT-10 (regenerar), AC-INT-11 (regenerar), AC-INT-12, AC-INT-17 (regenerar), AC-INT-22, AC-INT-41 (regenerar) | Servicio/API | `services/webhook_key.py`, `api/{urls,base,integration_actions}.py`, `config/urls.py`, `tests/cross_tenant/cases/integrations.py` | T-INT-07, T-INT-10, T-INT-12 | backend-dev | L | Sí | ✅ | #189 · 0cf92aa |
 | T-INT-14 | Re-cifrado por organización (servicio) | AC-INT-44 (re-cifrado) | Servicio | `services/reencrypt.py`, `tests/architecture/allowlists.py` | T-INT-06, T-INT-07 | backend-dev | L | Sí | ✅ | PR #190 · `4067cad` |
 | T-INT-15 | Comando `integrations_reencrypt_credentials` y `--check` | AC-INT-44 (comando y `--check`) | Comandos | `management/commands/integrations_reencrypt_credentials.py` | T-INT-14 | backend-dev | M | Sí | ✅ | #191 · a28c3c1 |
-| T-INT-16 | Vínculos: listar y ver | AC-INT-20 (vínculos), AC-INT-21 (leer vínculos), AC-INT-34 (listado) | Selector/API | `selectors/branch_links.py`, `api/{branch_links,serializers/branch_links}.py`, `tests/cross_tenant/cases/branch_links.py` | T-INT-03, T-INT-07, T-INT-13 | backend-dev | M | Sí | 🟡 | rama task/T-INT-16-branch-links-read |
+| T-INT-16 | Vínculos: listar y ver | AC-INT-20 (vínculos), AC-INT-21 (leer vínculos), AC-INT-34 (listado) | Selector/API | `selectors/branch_links.py`, `api/{branch_links,serializers/branch_links}.py`, `tests/cross_tenant/cases/branch_links.py` | T-INT-03, T-INT-07, T-INT-13 | backend-dev | M | Sí | ✅ | #192 · 6e10a08 |
 | T-INT-17 | Vínculos: desactivar y reactivar | AC-INT-17 (vínculo), AC-INT-20 (escrituras), AC-INT-21 (desactivar), AC-INT-34 (desactivar), AC-INT-43 (reactivar), AC-INT-46 (reactivar vínculo) | Servicio/API | `services/branch_links.py`, `api/branch_links.py`, `api/urls.py` | T-INT-08, T-INT-16 | backend-dev | M | Sí | ☐ | — |
 | T-INT-18 | Cajas: listar, ver y "Caja utilizable" | AC-INT-17 (leer Cajas), AC-INT-18 (Caja), AC-INT-20 (Cajas), AC-INT-21 (leer Cajas), AC-INT-40 (selector) | Selector/API | `selectors/{cash_registers,usability}.py`, `api/{cash_registers,serializers/cash_registers}.py`, `tests/cross_tenant/cases/cash_registers.py` | T-INT-04, T-INT-16 | backend-dev | L | Sí | ☐ | — |
 | T-INT-19 | Cajas: editar, desactivar y reactivar | AC-INT-17 (Cajas), AC-INT-20 (escrituras), AC-INT-21 (escrituras), AC-INT-46 (reactivar Caja) | Servicio/API | `services/cash_registers.py`, `api/cash_registers.py`, `api/urls.py` | T-INT-08, T-INT-18 | backend-dev | L | Sí | ☐ | — |
@@ -997,7 +997,7 @@ por worklog (Carril O). Las líneas son las del momento de la revisión.
 | T-INT-13 | #189 | 0cf92aa | ✅ |
 | T-INT-14 | #190 | 4067cad | ✅ |
 | T-INT-15 | #191 | a28c3c1 | ✅ |
-| T-INT-16 | — | — | ☐ |
+| T-INT-16 | #192 | 6e10a08 | ✅ |
 | T-INT-17 | — | — | ☐ |
 | T-INT-18 | — | — | ☐ |
 | T-INT-19 | — | — | ☐ |
