@@ -110,7 +110,7 @@ Donde el diseño y el código de `main`, o el orden real, difieren, manda esta t
 | T-INT-15 | Comando `integrations_reencrypt_credentials` y `--check` | AC-INT-44 (comando y `--check`) | Comandos | `management/commands/integrations_reencrypt_credentials.py` | T-INT-14 | backend-dev | M | Sí | ✅ | #191 · a28c3c1 |
 | T-INT-16 | Vínculos: listar y ver | AC-INT-20 (vínculos), AC-INT-21 (leer vínculos), AC-INT-34 (listado) | Selector/API | `selectors/branch_links.py`, `api/{branch_links,serializers/branch_links}.py`, `tests/cross_tenant/cases/branch_links.py` | T-INT-03, T-INT-07, T-INT-13 | backend-dev | M | Sí | ✅ | #192 · 6e10a08 |
 | T-INT-17 | Vínculos: desactivar y reactivar | AC-INT-17 (vínculo), AC-INT-20 (escrituras), AC-INT-21 (desactivar), AC-INT-34 (desactivar), AC-INT-43 (reactivar), AC-INT-46 (reactivar vínculo) | Servicio/API | `services/branch_links.py`, `api/branch_links.py`, `api/urls.py` | T-INT-08, T-INT-16 | backend-dev | M | Sí | ✅ | #193 · 5f195e1 |
-| T-INT-18 | Cajas: listar, ver y "Caja utilizable" | AC-INT-17 (leer Cajas), AC-INT-18 (Caja), AC-INT-20 (Cajas), AC-INT-21 (leer Cajas), AC-INT-40 (selector) | Selector/API | `selectors/{cash_registers,usability}.py`, `api/{cash_registers,serializers/cash_registers}.py`, `tests/cross_tenant/cases/cash_registers.py` | T-INT-04, T-INT-16 | backend-dev | L | Sí | 🟡 | rama task/T-INT-18-cash-registers-read |
+| T-INT-18 | Cajas: listar, ver y "Caja utilizable" | AC-INT-17 (leer Cajas), AC-INT-18 (Caja), AC-INT-20 (Cajas), AC-INT-21 (leer Cajas), AC-INT-40 (selector) | Selector/API | `selectors/{cash_registers,usability}.py`, `api/{cash_registers,serializers/cash_registers}.py`, `tests/cross_tenant/cases/cash_registers.py` | T-INT-04, T-INT-16 | backend-dev | L | Sí | ✅ | #194 · b949442 |
 | T-INT-19 | Cajas: editar, desactivar y reactivar | AC-INT-17 (Cajas), AC-INT-20 (escrituras), AC-INT-21 (escrituras), AC-INT-46 (reactivar Caja) | Servicio/API | `services/cash_registers.py`, `api/cash_registers.py`, `api/urls.py` | T-INT-08, T-INT-18 | backend-dev | L | Sí | ☐ | — |
 | T-INT-20 | Validación contra el esquema del adaptador | AC-INT-05 (dominio) | Dominio | `domain/field_validation.py` | T-INT-01, SPEC-03 (sin *Approved*) | backend-dev | M | Sí | ⛔ | Q-433 |
 | T-INT-21 | Catálogo de providers y *feature flags* por provider | AC-INT-11 (catálogo), AC-INT-26, AC-INT-27 | Selector/API | `selectors/catalog.py`, `api/{providers,serializers/catalog}.py`, `apps/common/feature_flags.py`, `apps/integrations/checks.py` | T-INT-13, T-INT-20, SPEC-03 (sin *Approved*) | backend-dev | L | Sí | ⛔ | Q-433 |
@@ -1018,7 +1018,7 @@ por worklog (Carril O). Las líneas son las del momento de la revisión.
 | T-INT-15 | #191 | a28c3c1 | ✅ |
 | T-INT-16 | #192 | 6e10a08 | ✅ |
 | T-INT-17 | #193 | 5f195e1 | ✅ |
-| T-INT-18 | — | — | ☐ |
+| T-INT-18 | #194 | b949442 | ✅ |
 | T-INT-19 | — | — | ☐ |
 | T-INT-20 | — | — | ⛔ |
 | T-INT-21 | — | — | ⛔ |
