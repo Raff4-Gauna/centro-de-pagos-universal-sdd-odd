@@ -957,6 +957,12 @@ por worklog (Carril O). Las líneas son las del momento de la revisión.
   `integration.credentials_reencrypted` suma `os_user` (como los comandos de SPEC-02, ADR-0003 §6) y §3.10 suma el
   log `integrations.reencrypt_audit_failed` (ERROR, sin valores) cuando no se puede emitir el evento de una corrida
   interrumpida.
+- **T-INT-15 (decisión del dueño, 2026-12-03):** `--check` corre sin `--operator`, como ADR-0003 §5.4 (solo lee
+  conteos por `key_id`; sirve en un script de despliegue antes de quitar la clave vieja). La corrida y `--dry-run` sí
+  exigen operador; un `--operator` fuera de la allowlist se rechaza en cualquier modo (código 2).
+- **T-INT-15:** el rechazo del operador loguea `integrations.platform_operator_refused` (cada módulo nombra su
+  evento, como `apps.common.platform_operators`); sumarlo a `design.md §3.10` en la próxima edición con Historial.
+  Falta un test de que la corrida y `--dry-run` sin `--operator` terminan con código 2 (hoy lo cubre solo el código).
 
 ## Conciliación con git (generada, no editar a mano)
 
