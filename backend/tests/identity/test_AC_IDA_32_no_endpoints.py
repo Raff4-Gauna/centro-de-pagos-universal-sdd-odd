@@ -7,9 +7,13 @@ no operation for either; and Django's admin is not installed, so it cannot answe
 
 The rule on organizations leaves room for what SPEC-02 publishes (design.md §6 of 02): reading them
 and ``PATCH /api/organizations/current/``, never ``POST``, ``PUT`` or ``DELETE`` (AC-TEN-21/29).
-So does the one on segments: a branch of SPEC-02 is deactivated and reactivated by HTTP
-(``/api/branches/{id}/deactivate/``, ``.../reactivate/``, RN-TEN-19), which is not a user's status;
-under ``branches`` only those two words are allowed, every other one is still refused.
+So does the one on segments: some resources are deactivated and reactivated by HTTP, and their
+state is not a user's: a branch of SPEC-02 (``/api/branches/{id}/deactivate/``, ``.../reactivate/``,
+RN-TEN-19) and SPEC-04's links, registers and integrations (``/api/branch-links/…``,
+``/api/cash-registers/…``, ``/api/integrations/…``; owner's decision of 2026-12-04, T-INT-17).
+Under those resources, read as the first segment of the raw route (before splitting on ``-``),
+only those two words are allowed; every other one is still refused, and so is any of them
+anywhere else (``/api/users/{id}/deactivate/``).
 """
 
 from __future__ import annotations
@@ -44,8 +48,10 @@ FORBIDDEN_SEGMENTS = frozenset(
     }
 )
 ORGANIZATIONS = "/api/organizations"
-# SPEC-02 design.md §6: the state of a branch, not of a user (RN-TEN-19).
-BRANCH_STATE_SEGMENTS = frozenset({"deactivate", "reactivate"})
+# The resources whose state is not a user's: SPEC-02's branches (RN-TEN-19) and SPEC-04's links,
+# registers and integrations (design.md §6.1 of 04).
+STATE_RESOURCES = frozenset({"branches", "branch-links", "cash-registers", "integrations"})
+STATE_SEGMENTS = frozenset({"deactivate", "reactivate"})
 ORGANIZATION_METHODS = frozenset({"get", "head", "options", "patch"})
 WRITE_METHODS = frozenset({"post", "put", "patch", "delete"})
 
@@ -77,9 +83,17 @@ def segments(route: str) -> set[str]:
 
 def forbidden_segments(route: str) -> set[str]:
     found = segments(route) & FORBIDDEN_SEGMENTS
-    if "branches" in segments(route):
-        found -= BRANCH_STATE_SEGMENTS
+    if resource_of(route) in STATE_RESOURCES:
+        found -= STATE_SEGMENTS
     return found
+
+
+def resource_of(route: str) -> str:
+    """The first segment after ``api``, as written: ``branch-links``, not ``branch`` + ``links``."""
+    parts = [part.lower() for part in route.split("/") if part]
+    if parts and parts[0] == "api":
+        parts = parts[1:]
+    return parts[0] if parts else ""
 
 
 def public_routes(
@@ -138,6 +152,10 @@ def test_AC_IDA_32_admin_absent_under_prod_settings(run_django: RunDjango) -> No
         ("api/branches/<str:id>/reactivate/", set()),
         ("/api/branches/{id}/users/", {"users"}),
         ("/api/users/{id}/deactivate/", {"users", "deactivate"}),
+        ("/api/branch-links/{id}/deactivate/", set()),
+        ("/api/branch-links/{id}/reactivate/", set()),
+        ("/api/branch-links/{id}/users/", {"users"}),
+        ("api/users/<uuid:id>/deactivate/", {"users", "deactivate"}),
     ],
 )
 def test_AC_IDA_32_only_a_branch_may_be_deactivated(route: str, found: set[str]) -> None:
