@@ -27,8 +27,13 @@ INTEGRATIONS = "api/integrations/"
 _FIELDS = ("id", "name", "status", "webhook_route_key")
 
 
+def _name_of(organization: Organization) -> str:
+    """The integration of this seed: other seeds (``cases/branch_links.py``) add their own."""
+    return f"{organization.name}-cuenta"
+
+
 def _create_integration(organization: Organization) -> None:
-    insert(organization, f"{organization.name}-cuenta")
+    insert(organization, _name_of(organization))
 
 
 def _integration_rows(organization: Organization) -> frozenset[tuple[Any, ...]]:
@@ -40,7 +45,7 @@ def _integration_rows(organization: Organization) -> frozenset[tuple[Any, ...]]:
 def _integration_url(organization: Organization, action: str) -> str:
     ctx = platform_ctx(organization)
     with tenant_scope(ctx):
-        integration = Integration.objects.for_tenant(ctx).get()
+        integration = Integration.objects.for_tenant(ctx).filter(name=_name_of(organization)).get()
     return f"/{INTEGRATIONS}{integration.pk}/{action}"
 
 

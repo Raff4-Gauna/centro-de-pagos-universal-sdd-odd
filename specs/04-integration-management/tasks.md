@@ -107,8 +107,8 @@ Donde el diseño y el código de `main`, o el orden real, difieren, manda esta t
 | T-INT-12 | Búsqueda por identificador de webhooks para SPEC-07 | AC-INT-41 (búsqueda) | Selector | `selectors/webhook_routing.py`, `models/integration.py`, `tests/architecture/{allowlists,test_restricted_scopes}.py` | T-INT-01 | backend-dev | S | Sí | ✅ | #188 · 6dd9f75 |
 | T-INT-13 | Regenerar el identificador de webhooks (primera ruta del módulo) | AC-INT-10 (regenerar), AC-INT-11 (regenerar), AC-INT-12, AC-INT-17 (regenerar), AC-INT-22, AC-INT-41 (regenerar) | Servicio/API | `services/webhook_key.py`, `api/{urls,base,integration_actions}.py`, `config/urls.py`, `tests/cross_tenant/cases/integrations.py` | T-INT-07, T-INT-10, T-INT-12 | backend-dev | L | Sí | ✅ | #189 · 0cf92aa |
 | T-INT-14 | Re-cifrado por organización (servicio) | AC-INT-44 (re-cifrado) | Servicio | `services/reencrypt.py`, `tests/architecture/allowlists.py` | T-INT-06, T-INT-07 | backend-dev | L | Sí | ✅ | PR #190 · `4067cad` |
-| T-INT-15 | Comando `integrations_reencrypt_credentials` y `--check` | AC-INT-44 (comando y `--check`) | Comandos | `management/commands/integrations_reencrypt_credentials.py` | T-INT-14 | backend-dev | M | Sí | 🟡 | rama `task/T-INT-15-reencrypt-command` |
-| T-INT-16 | Vínculos: listar y ver | AC-INT-20 (vínculos), AC-INT-21 (leer vínculos), AC-INT-34 (listado) | Selector/API | `selectors/branch_links.py`, `api/{branch_links,serializers/branch_links}.py`, `tests/cross_tenant/cases/branch_links.py` | T-INT-03, T-INT-07, T-INT-13 | backend-dev | M | Sí | ☐ | — |
+| T-INT-15 | Comando `integrations_reencrypt_credentials` y `--check` | AC-INT-44 (comando y `--check`) | Comandos | `management/commands/integrations_reencrypt_credentials.py` | T-INT-14 | backend-dev | M | Sí | ✅ | #191 · a28c3c1 |
+| T-INT-16 | Vínculos: listar y ver | AC-INT-20 (vínculos), AC-INT-21 (leer vínculos), AC-INT-34 (listado) | Selector/API | `selectors/branch_links.py`, `api/{branch_links,serializers/branch_links}.py`, `tests/cross_tenant/cases/branch_links.py` | T-INT-03, T-INT-07, T-INT-13 | backend-dev | M | Sí | 🟡 | rama task/T-INT-16-branch-links-read |
 | T-INT-17 | Vínculos: desactivar y reactivar | AC-INT-17 (vínculo), AC-INT-20 (escrituras), AC-INT-21 (desactivar), AC-INT-34 (desactivar), AC-INT-43 (reactivar), AC-INT-46 (reactivar vínculo) | Servicio/API | `services/branch_links.py`, `api/branch_links.py`, `api/urls.py` | T-INT-08, T-INT-16 | backend-dev | M | Sí | ☐ | — |
 | T-INT-18 | Cajas: listar, ver y "Caja utilizable" | AC-INT-17 (leer Cajas), AC-INT-18 (Caja), AC-INT-20 (Cajas), AC-INT-21 (leer Cajas), AC-INT-40 (selector) | Selector/API | `selectors/{cash_registers,usability}.py`, `api/{cash_registers,serializers/cash_registers}.py`, `tests/cross_tenant/cases/cash_registers.py` | T-INT-04, T-INT-16 | backend-dev | L | Sí | ☐ | — |
 | T-INT-19 | Cajas: editar, desactivar y reactivar | AC-INT-17 (Cajas), AC-INT-20 (escrituras), AC-INT-21 (escrituras), AC-INT-46 (reactivar Caja) | Servicio/API | `services/cash_registers.py`, `api/cash_registers.py`, `api/urls.py` | T-INT-08, T-INT-18 | backend-dev | L | Sí | ☐ | — |
@@ -503,6 +503,11 @@ suspendida, resultado de la prueba, cuenta ya conectada) → en cada tarea de UI
   organización → `404`) y `GET /api/branch-links/{id}/`; representación de design §6.5 con `allowed_actions`.
 - **Pruebas:** `test_AC_INT_20_link_of_other_org_404`, `test_AC_INT_20_list_excludes_other_org`,
   `test_AC_INT_21_operator_and_viewer_can_read_links`, `test_AC_INT_34_list_returns_org_links`.
+- **Desvío aceptado (dueño, 2026-12-03):** la ficha suma `backend/tests/cross_tenant/cases/integrations.py` y
+  `cases/tenancy.py`: los seeds corren en orden de módulo, el de vínculos va antes y crea su propia `Branch` e
+  integración, así que `_integration_url` y `_branch_url` eligen sus filas por el nombre de su seed en vez de un
+  `.get()` sobre todas. También suma `apps/integrations/api/serializers/__init__.py` y `apps/common/api/schema.py`
+  (`API_VERSION` 0.21.0).
 
 ### T-INT-17 — Vínculos: desactivar y reactivar
 - **AC:** AC-INT-17 (vínculo), AC-INT-20 (escrituras de B), AC-INT-21 (desactivar), AC-INT-34 (desactivar), AC-INT-43
@@ -963,6 +968,11 @@ por worklog (Carril O). Las líneas son las del momento de la revisión.
 - **T-INT-15:** el rechazo del operador loguea `integrations.platform_operator_refused` (cada módulo nombra su
   evento, como `apps.common.platform_operators`); sumarlo a `design.md §3.10` en la próxima edición con Historial.
   Falta un test de que la corrida y `--dry-run` sin `--operator` terminan con código 2 (hoy lo cubre solo el código).
+- **T-INT-16:** `allowed_actions` de un vínculo = `branch_link.deactivate` si está activo o `branch_link.reactivate`
+  si está inactivo, filtradas por la matriz (rol y suspensión); design §6.5 no las enumera. Confirmarlo en la próxima
+  edición del diseño y revisar si suma `integration.provider_lookup` cuando exista `provider-pos` (T-INT-38).
+- **T-INT-16:** el campo `data` de `BranchLinkSerializer` lleva `# type: ignore[assignment]`: choca con la property
+  `Serializer.data` solo para mypy (el metaclass de DRF saca el campo de la clase). Sin precedente en el repo.
 
 ## Conciliación con git (generada, no editar a mano)
 
@@ -986,7 +996,7 @@ por worklog (Carril O). Las líneas son las del momento de la revisión.
 | T-INT-12 | #188 | 6dd9f75 | ✅ |
 | T-INT-13 | #189 | 0cf92aa | ✅ |
 | T-INT-14 | #190 | 4067cad | ✅ |
-| T-INT-15 | — | — | ☐ |
+| T-INT-15 | #191 | a28c3c1 | ✅ |
 | T-INT-16 | — | — | ☐ |
 | T-INT-17 | — | — | ☐ |
 | T-INT-18 | — | — | ☐ |

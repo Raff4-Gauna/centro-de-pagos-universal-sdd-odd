@@ -148,7 +148,9 @@ def _new_branch(organization: Organization) -> dict[str, str]:
 def _branch_url(organization: Organization, *, active: bool, action: str = "") -> str:
     ctx = platform_ctx(organization)
     with tenant_scope(ctx):
-        branch = Branch.objects.for_tenant(ctx).filter(is_active=active).get()
+        # This seed's branches only: other seeds (``cases/branch_links.py``) add their own.
+        names = (f"{organization.name}-centro", f"{organization.name}-norte")
+        branch = Branch.objects.for_tenant(ctx).filter(is_active=active, name__in=names).get()
     return f"/{BRANCHES}{branch.pk}/{action}"
 
 
