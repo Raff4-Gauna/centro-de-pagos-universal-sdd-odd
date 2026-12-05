@@ -34,7 +34,7 @@ def make(**overrides: Any) -> CreateChargeRequest:
     return CreateChargeRequest(**(fields | overrides))
 
 
-def test_create_charge_request_is_frozen_with_optional_fields() -> None:
+def test_RF_ENG_03_create_charge_request_is_frozen_with_optional_fields() -> None:
     request = make(pos_ref=None, description=None)
     assert request.pos_ref is None
     assert request.description is None
