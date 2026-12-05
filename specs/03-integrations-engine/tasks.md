@@ -1,13 +1,13 @@
 ---
 spec: SPEC-03
-actualizado: 2026-12-04
+actualizado: 2026-12-05
 ---
 # Tareas — Módulo de Motor de Integraciones (contrato, registry, cliente HTTP y `FakeAdapter`)
 
 Reglas: rebanada vertical · ≤ ~300 líneas de diff · mergeable sola · cita AC · lista archivos esperados · incluye su plan de pruebas.
 
-> Entradas: `spec.sdd.md` **Approved 1.0.1** (1.0.1 solo corrige `design.md` sin tocar reglas; 21 RN, 9 RF, 3 RNF, 34 AC), `design.md` **Aprobado** (2026-12-04),
-> `clarifications.md` (Q-301…Q-327, todas decididas), ADR-0012 y ADR-0013 **Aceptados**, ADR-0011 (SOLID por
+> Entradas: `spec.sdd.md` **Approved 1.0.2** (1.0.1 y 1.0.2 solo tocan `design.md`, sin cambiar reglas; 21 RN, 9 RF, 3 RNF, 34 AC), `design.md` **Aprobado** (2026-12-04),
+> `clarifications.md` (Q-301…Q-328, todas decididas), ADR-0012 y ADR-0013 **Aceptados**, ADR-0011 (SOLID por
 > fronteras), `context/08-control-de-versiones-ci-cd.md`.
 > **Base:** el esquema de `design.md §11.5` (T-ENG-01..11) partido para respetar ~300 líneas por tarea; la tabla
 > "esquema → tareas" está en "Ajustes al diseño". El motor no tiene tablas, migraciones ni endpoints (spec §9, §11).
@@ -89,8 +89,8 @@ Donde el diseño y esta lista difieren, manda esta tabla (no cambia reglas ni la
 |---|---|---|---|---|---|---|---|---|---|---|
 | T-ENG-01 | Capacidades, operaciones y `mypy` estricto del motor | AC-ENG-16 (valores, tabla) | Dominio | `apps/integrations/engine/{__init__,capabilities}.py`, `backend/pyproject.toml` | — | backend-dev | L | Sí | ✅ | #201 · b7334e0 |
 | T-ENG-02 | Taxonomía de errores | AC-ENG-25 (jerarquía) | Dominio | `engine/errors.py` | T-ENG-01 | backend-dev | L | Sí | ✅ | #202 · 99491c2 |
-| T-ENG-03 | Invariantes de valores (`values.py`, `HttpTimeouts`) | AC-ENG-08 (`HttpTimeouts`), AC-ENG-17 (validadores), AC-ENG-19 (`require_utc`), AC-ENG-33 (`provider_amount`) | Dominio | `engine/values.py` | T-ENG-02 | backend-dev | L | Sí | 🟡 | #203 |
-| T-ENG-04 | DTOs: `ProviderRef` y `CreateChargeRequest` | AC-ENG-07, AC-ENG-17 (pedido), AC-ENG-34 (DTO) | Dominio | `engine/dto/{__init__,refs,charges}.py` | T-ENG-03 | backend-dev | L | Sí | ☐ | — |
+| T-ENG-03 | Invariantes de valores (`values.py`, `HttpTimeouts`) | AC-ENG-08 (`HttpTimeouts`), AC-ENG-17 (validadores), AC-ENG-19 (`require_utc`), AC-ENG-33 (`provider_amount`) | Dominio | `engine/values.py` | T-ENG-02 | backend-dev | L | Sí | ✅ | #203 · 1501e6c |
+| T-ENG-04 | DTOs: `ProviderRef` y `CreateChargeRequest` | AC-ENG-07, AC-ENG-17 (pedido), AC-ENG-34 (DTO) | Dominio | `engine/dto/{__init__,refs,charges}.py` | T-ENG-03 | backend-dev | L | Sí | 🟡 | #205 |
 | T-ENG-05 | DTOs: `ChargeResult` y `RefundResult` | AC-ENG-17 (resultados), AC-ENG-19 (`expires_at`), AC-ENG-23 (DTO) | Dominio | `engine/dto/charges.py` | T-ENG-04 | backend-dev | L | Sí | ☐ | — |
 | T-ENG-06 | DTOs: conexión, aviso y POS | AC-ENG-10 (invariantes), AC-ENG-19 (aviso), AC-ENG-22 (sin estado), AC-ENG-23 (aviso) | Dominio | `engine/dto/{connection,events,pos}.py` | T-ENG-04 | backend-dev | L | Sí | ☐ | — |
 | T-ENG-07 | `IntegrationContext` y `Credentials` | AC-ENG-05, AC-ENG-27 | Dominio | `engine/context.py` | T-ENG-03 | backend-dev | L | Sí | ☐ | — |
@@ -244,11 +244,13 @@ T-ENG-26 · RNF-ENG-03 → T-ENG-30.
 
 ### T-ENG-04 — DTOs: `ProviderRef` y `CreateChargeRequest`
 - **AC:** AC-ENG-07 (el `Decimal` pasa exacto; nunca `float`), AC-ENG-17 (`CreateChargeRequest`), AC-ENG-34
-  (`external_reference` y `description`). RN-ENG-04, RN-ENG-14, RN-ENG-15 (`expires_in`), RN-ENG-18; RF-ENG-03; Q-325 a);
+  (`external_reference` y `description`; Q-328). RN-ENG-04, RN-ENG-14, RN-ENG-15 (`expires_in`), RN-ENG-18; RF-ENG-03; Q-325 a);
   design §3.5. **Zona roja:** sí. **Depende:** T-ENG-03. **DoR:** lista.
 - **Archivos:** `engine/dto/__init__.py`, `engine/dto/refs.py`, `engine/dto/charges.py` (solo `CreateChargeRequest`),
   `engine/__init__.py`, `backend/tests/integrations/engine/test_money_values.py`,
-  `backend/tests/integrations/engine/test_charge_request.py`.
+  `backend/tests/integrations/engine/test_charge_request.py`; por Q-328 a) (2026-12-05), además
+  `engine/values.py` (`require_text` rechaza Cc, Cf, Zl y Zp) y su caso en `backend/tests/integrations/engine/test_money_values.py`
+  (`test_RF_ENG_03_require_text_rejects_empty_long_control_and_mismatch`, con U+202E, U+200B y U+2028).
 - **Pruebas:** `test_AC_ENG_17_create_charge_request_rejects_bad_amounts`,
   `test_AC_ENG_07_decimal_passes_exact_and_float_is_rejected`, `test_AC_ENG_34_external_reference_rejected`
   (`""`, 65 caracteres, con espacio), `test_AC_ENG_34_description_over_150_or_with_control_rejected`,
@@ -629,6 +631,15 @@ worklog (Carril O).
     la excepción (`engine/errors.py`, design §3.7).
   - `reason` acepta cualquier `ErrorReason` en cualquier clase (por ejemplo, `ProviderUnavailable(reason=WEBHOOK_TOO_OLD)`).
     §3.7 no exige validarlo; si se quiere blindar, puede ir en `T-ENG-10`.
+- **De #203 (`T-ENG-03`):**
+  - En `require_text`, "caracteres de control" se definió como Cc, Cf, Zl y Zp (Q-328, decidida el 2026-12-05). Lo
+    aplica `T-ENG-04`.
+  - `require_amount` y `provider_amount` llaman a `quantize` con el contexto decimal del hilo. Si ese contexto
+    atrapara `Inexact` o `Rounded`, saldría una excepción de `decimal` en lugar de `ContractValueError`. Hoy no pasa,
+    porque no es el contexto por defecto. Se blinda con `decimal.localcontext()` o capturando `DecimalException`
+    (`engine/values.py`, RN-ENG-14).
+  - `DurationRange.contains` no valida el tipo: con algo que no es un `timedelta` lanza `TypeError`.
+  - El test de RN-ENG-08 no revisa el texto de `__context__`. Hoy el valor no se filtra por ahí.
 
 ## Conciliación con git (generada, no editar a mano)
 
@@ -640,7 +651,7 @@ worklog (Carril O).
 |---|---|---|---|
 | T-ENG-01 | #201 | b7334e0 | ✅ |
 | T-ENG-02 | #202 | 99491c2 | ✅ |
-| T-ENG-03 | — | — | ☐ |
+| T-ENG-03 | #203 | 1501e6c | ✅ |
 | T-ENG-04 | — | — | ☐ |
 | T-ENG-05 | — | — | ☐ |
 | T-ENG-06 | — | — | ☐ |

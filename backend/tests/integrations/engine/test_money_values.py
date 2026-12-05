@@ -66,9 +66,10 @@ def test_RN_ENG_06_idempotency_key_is_lowercase_uuid() -> None:
 
 def test_RF_ENG_03_require_text_rejects_empty_long_control_and_mismatch() -> None:
     assert require_text("ref-1", 64, r"[a-z0-9-]+") == "ref-1"
-    for value, max_length in (("", 5), ("abcdef", 5), ("a\nb", 5), ("a\x7fb", 5), (5, 5)):
+    bad = ("", "abcdef", "a\nb", "a\x7fb", "a\u202eb", "a\u200bb", "a\u2028b", "a\u2029b", 5)
+    for value in bad:
         with pytest.raises(ContractValueError, match=r"^text: invalid text$"):
-            require_text(value, max_length)
+            require_text(value, 5)
     with pytest.raises(ContractValueError):
         require_text("ref 1", 64, r"[a-z0-9-]+")
 
