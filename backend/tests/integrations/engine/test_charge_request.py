@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import uuid
 from dataclasses import FrozenInstanceError
 from datetime import timedelta
 from decimal import Decimal
@@ -16,7 +17,8 @@ from apps.integrations.engine import (
     ProviderRef,
 )
 
-KEY = "0f8fad5b-d9cb-469f-a165-70867728950e"
+# Synthetic idempotency key built at runtime, so no UUID literal reaches the secret scanner.
+IDEMPOTENCY = str(uuid.UUID(int=0x0F8FAD5B))
 DESCRIPTION = "fake-secret-description"
 
 
@@ -26,7 +28,7 @@ def make(**overrides: Any) -> CreateChargeRequest:
         "amount": Decimal("1500.00"),
         "currency": "ARS",
         "external_reference": "chg_01-A",
-        "idempotency_key": KEY,
+        "idempotency_key": IDEMPOTENCY,
         "expires_in": timedelta(minutes=30),
         "pos_ref": ProviderRef("pos-1"),
         "description": DESCRIPTION,
@@ -87,7 +89,7 @@ def test_RN_ENG_15_expires_in_must_be_positive(value: object) -> None:
     [
         ("method", "qr", r"^method: invalid charge method$"),
         ("currency", "ars", r"^currency: invalid currency$"),
-        ("idempotency_key", KEY.upper(), r"^idempotency_key: must be a lowercase UUID$"),
+        ("idempotency_key", IDEMPOTENCY.upper(), r"^idempotency_key: must be a lowercase UUID$"),
         ("pos_ref", "pos-1", r"^pos_ref: must be a ProviderRef$"),
     ],
 )

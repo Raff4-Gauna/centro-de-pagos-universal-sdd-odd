@@ -1,13 +1,13 @@
 ---
 spec: SPEC-03
-actualizado: 2026-12-04
+actualizado: 2026-12-05
 ---
 # Tareas — Módulo de Motor de Integraciones (contrato, registry, cliente HTTP y `FakeAdapter`)
 
 Reglas: rebanada vertical · ≤ ~300 líneas de diff · mergeable sola · cita AC · lista archivos esperados · incluye su plan de pruebas.
 
 > Entradas: `spec.sdd.md` **Approved 1.0.2** (1.0.1 y 1.0.2 solo tocan `design.md`, sin cambiar reglas; 21 RN, 9 RF, 3 RNF, 34 AC), `design.md` **Aprobado** (2026-12-04),
-> `clarifications.md` (Q-301…Q-327, todas decididas), ADR-0012 y ADR-0013 **Aceptados**, ADR-0011 (SOLID por
+> `clarifications.md` (Q-301…Q-328, todas decididas), ADR-0012 y ADR-0013 **Aceptados**, ADR-0011 (SOLID por
 > fronteras), `context/08-control-de-versiones-ci-cd.md`.
 > **Base:** el esquema de `design.md §11.5` (T-ENG-01..11) partido para respetar ~300 líneas por tarea; la tabla
 > "esquema → tareas" está en "Ajustes al diseño". El motor no tiene tablas, migraciones ni endpoints (spec §9, §11).
