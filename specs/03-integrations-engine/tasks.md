@@ -78,7 +78,7 @@ Donde el diseño y esta lista difieren, manda esta tabla (no cambia reglas ni la
 | Regla de pureza del motor en `test_AC_ENG_03_engine_boundary.py` (§3.1) | La regla en `backend/tests/architecture/engine_rules.py`; el test solo la aplica | `ast_rules.py` tiene 295 líneas; mismo patrón que `money_rules.py` |
 | AC-ENG-04 con `httpx.MockTransport` (§2.3) | `T-ENG-24` prueba la clasificación como función pura; `T-ENG-26` repite la lectura con 503 a través del cliente y el transporte simulado | El cliente (`T-ENG-25`) llega después de la clasificación |
 | Marcador de cuerpo crudo del Fake (§3.9, una tarea) | Cada tarea del Fake que arma DTOs desde el `dict` simulado (`T-ENG-19`, `T-ENG-20`, `T-ENG-22`) incluye el campo marcador; `T-ENG-23` agrega el test de AC-ENG-23 sobre los tres DTO | El marcador vive en la respuesta simulada, que se escribe con cada operación |
-| Tope de ~300 líneas por tarea L | `T-ENG-02` entra con 399 líneas de diff (189 de `errors.py`, 178 de tests, 32 de exports) en un solo PR (#202) | La lista cerrada de `ErrorReason` y sus 13 clases no tienen un corte con sentido; partirla da PRs artificiales. Lo decidió el dueño (2026-12-05) |
+| Tope de ~300 líneas por tarea L | `T-ENG-02` entra con 399 líneas de diff (189 de `errors.py`, 178 de tests, 32 de exports) en un solo PR (#202) | La lista cerrada de `ErrorReason` y sus clases (9 subclases de `IntegrationError` y 4 errores fuera de la taxonomía) no tienen un corte con sentido; partirla da PRs artificiales. Lo decidió el dueño (2026-12-05) |
 
 ## Resumen
 
@@ -88,7 +88,7 @@ Donde el diseño y esta lista difieren, manda esta tabla (no cambia reglas ni la
 | ID | Título | AC | Capa | Archivos esperados (ver detalle) | Depende de | Agente | Tamaño | Zona roja | Estado | Evidencia |
 |---|---|---|---|---|---|---|---|---|---|---|
 | T-ENG-01 | Capacidades, operaciones y `mypy` estricto del motor | AC-ENG-16 (valores, tabla) | Dominio | `apps/integrations/engine/{__init__,capabilities}.py`, `backend/pyproject.toml` | — | backend-dev | L | Sí | ✅ | #201 · b7334e0 |
-| T-ENG-02 | Taxonomía de errores | AC-ENG-25 (jerarquía) | Dominio | `engine/errors.py` | T-ENG-01 | backend-dev | L | Sí | 🟡 | #202 |
+| T-ENG-02 | Taxonomía de errores | AC-ENG-25 (jerarquía) | Dominio | `engine/errors.py` | T-ENG-01 | backend-dev | L | Sí | ✅ | #202 · 99491c2 |
 | T-ENG-03 | Invariantes de valores (`values.py`, `HttpTimeouts`) | AC-ENG-08 (`HttpTimeouts`), AC-ENG-17 (validadores), AC-ENG-19 (`require_utc`), AC-ENG-33 (`provider_amount`) | Dominio | `engine/values.py` | T-ENG-02 | backend-dev | L | Sí | ☐ | — |
 | T-ENG-04 | DTOs: `ProviderRef` y `CreateChargeRequest` | AC-ENG-07, AC-ENG-17 (pedido), AC-ENG-34 (DTO) | Dominio | `engine/dto/{__init__,refs,charges}.py` | T-ENG-03 | backend-dev | L | Sí | ☐ | — |
 | T-ENG-05 | DTOs: `ChargeResult` y `RefundResult` | AC-ENG-17 (resultados), AC-ENG-19 (`expires_at`), AC-ENG-23 (DTO) | Dominio | `engine/dto/charges.py` | T-ENG-04 | backend-dev | L | Sí | ☐ | — |
@@ -620,6 +620,15 @@ worklog (Carril O).
   - Ningún test comprueba que `OPERATION_CAPABILITY`, `METHOD_CAPABILITY` y `HOOKS_BY_CAPABILITY` sean de solo
     lectura (`MappingProxyType`). Falta un caso con `pytest.raises(TypeError)` al asignar una clave; puede sumarse en
     la próxima tarea que toque `test_capabilities.py`.
+- **De #202 (`T-ENG-02`):**
+  - Las excepciones del motor no se pueden serializar con `pickle` ni copiar con `copy.copy`: el `__init__` acepta solo
+    argumentos por nombre y `Exception.__reduce__` reconstruye con `cls(*args)`, así que ambas operaciones dan
+    `TypeError`. Hoy no rompe nada, pero va a fallar si una tarea Celery de SPEC-06/07 pasa uno de estos errores por
+    `self.retry(exc=...)` o por el backend de resultados. Antes de la primera tarea Celery que lo haga, hay que
+    resolverlo: sumar un `__reduce__` que reconstruya por nombre, o fijar en el diseño que las tareas nunca serializan
+    la excepción (`engine/errors.py`, design §3.7).
+  - `reason` acepta cualquier `ErrorReason` en cualquier clase (por ejemplo, `ProviderUnavailable(reason=WEBHOOK_TOO_OLD)`).
+    §3.7 no exige validarlo; si se quiere blindar, puede ir en `T-ENG-10`.
 
 ## Conciliación con git (generada, no editar a mano)
 
@@ -630,7 +639,7 @@ worklog (Carril O).
 | Tarea | PR | SHA | Estado |
 |---|---|---|---|
 | T-ENG-01 | #201 | b7334e0 | ✅ |
-| T-ENG-02 | — | — | ☐ |
+| T-ENG-02 | #202 | 99491c2 | ✅ |
 | T-ENG-03 | — | — | ☐ |
 | T-ENG-04 | — | — | ☐ |
 | T-ENG-05 | — | — | ☐ |
