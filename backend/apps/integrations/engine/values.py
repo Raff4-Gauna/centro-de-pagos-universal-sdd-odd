@@ -8,6 +8,7 @@ never rounded (RN-ENG-14). Pure Python: no Django, no ``httpx``, no network.
 from __future__ import annotations
 
 import re
+import unicodedata
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from decimal import Decimal, InvalidOperation
@@ -18,7 +19,7 @@ _CENT = Decimal("0.01")
 _MAX_DIGITS = 12
 _CURRENCY = re.compile(r"[A-Z]{3}")
 _IDEMPOTENCY_KEY = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
-_CONTROL_CHARS = re.compile(r"[\x00-\x1f\x7f-\x9f]")
+_CONTROL_CATEGORIES = frozenset({"Cc", "Cf", "Zl", "Zp"})  # Q-328 a): bidi, zero-width, LS/PS
 
 
 def require_amount(value: object, *, field: str = "amount") -> Decimal:
@@ -75,11 +76,11 @@ def require_text(
     *,
     field: str = "text",
 ) -> str:
-    """Return ``value`` if it is a non-empty ``str`` up to ``max_length``, without control chars."""
+    """Return ``value`` if it is a non-empty ``str`` up to ``max_length``, without Cc/Cf/Zl/Zp."""
     if (
         not isinstance(value, str)
         or not 0 < len(value) <= max_length
-        or _CONTROL_CHARS.search(value)
+        or any(unicodedata.category(char) in _CONTROL_CATEGORIES for char in value)
         or (pattern is not None and not re.fullmatch(pattern, value))
     ):
         raise ContractValueError(f"{field}: invalid text")
