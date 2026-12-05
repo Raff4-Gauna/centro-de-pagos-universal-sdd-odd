@@ -1,13 +1,13 @@
 ---
 spec: SPEC-03
-actualizado: 2026-12-04
+actualizado: 2026-12-05
 ---
 # Tareas — Módulo de Motor de Integraciones (contrato, registry, cliente HTTP y `FakeAdapter`)
 
 Reglas: rebanada vertical · ≤ ~300 líneas de diff · mergeable sola · cita AC · lista archivos esperados · incluye su plan de pruebas.
 
 > Entradas: `spec.sdd.md` **Approved 1.0.2** (1.0.1 y 1.0.2 solo tocan `design.md`, sin cambiar reglas; 21 RN, 9 RF, 3 RNF, 34 AC), `design.md` **Aprobado** (2026-12-04),
-> `clarifications.md` (Q-301…Q-327, todas decididas), ADR-0012 y ADR-0013 **Aceptados**, ADR-0011 (SOLID por
+> `clarifications.md` (Q-301…Q-328, todas decididas), ADR-0012 y ADR-0013 **Aceptados**, ADR-0011 (SOLID por
 > fronteras), `context/08-control-de-versiones-ci-cd.md`.
 > **Base:** el esquema de `design.md §11.5` (T-ENG-01..11) partido para respetar ~300 líneas por tarea; la tabla
 > "esquema → tareas" está en "Ajustes al diseño". El motor no tiene tablas, migraciones ni endpoints (spec §9, §11).
@@ -90,7 +90,7 @@ Donde el diseño y esta lista difieren, manda esta tabla (no cambia reglas ni la
 | T-ENG-01 | Capacidades, operaciones y `mypy` estricto del motor | AC-ENG-16 (valores, tabla) | Dominio | `apps/integrations/engine/{__init__,capabilities}.py`, `backend/pyproject.toml` | — | backend-dev | L | Sí | ✅ | #201 · b7334e0 |
 | T-ENG-02 | Taxonomía de errores | AC-ENG-25 (jerarquía) | Dominio | `engine/errors.py` | T-ENG-01 | backend-dev | L | Sí | ✅ | #202 · 99491c2 |
 | T-ENG-03 | Invariantes de valores (`values.py`, `HttpTimeouts`) | AC-ENG-08 (`HttpTimeouts`), AC-ENG-17 (validadores), AC-ENG-19 (`require_utc`), AC-ENG-33 (`provider_amount`) | Dominio | `engine/values.py` | T-ENG-02 | backend-dev | L | Sí | ✅ | #203 · 1501e6c |
-| T-ENG-04 | DTOs: `ProviderRef` y `CreateChargeRequest` | AC-ENG-07, AC-ENG-17 (pedido), AC-ENG-34 (DTO) | Dominio | `engine/dto/{__init__,refs,charges}.py` | T-ENG-03 | backend-dev | L | Sí | ☐ | — |
+| T-ENG-04 | DTOs: `ProviderRef` y `CreateChargeRequest` | AC-ENG-07, AC-ENG-17 (pedido), AC-ENG-34 (DTO) | Dominio | `engine/dto/{__init__,refs,charges}.py` | T-ENG-03 | backend-dev | L | Sí | 🟡 | #204 |
 | T-ENG-05 | DTOs: `ChargeResult` y `RefundResult` | AC-ENG-17 (resultados), AC-ENG-19 (`expires_at`), AC-ENG-23 (DTO) | Dominio | `engine/dto/charges.py` | T-ENG-04 | backend-dev | L | Sí | ☐ | — |
 | T-ENG-06 | DTOs: conexión, aviso y POS | AC-ENG-10 (invariantes), AC-ENG-19 (aviso), AC-ENG-22 (sin estado), AC-ENG-23 (aviso) | Dominio | `engine/dto/{connection,events,pos}.py` | T-ENG-04 | backend-dev | L | Sí | ☐ | — |
 | T-ENG-07 | `IntegrationContext` y `Credentials` | AC-ENG-05, AC-ENG-27 | Dominio | `engine/context.py` | T-ENG-03 | backend-dev | L | Sí | ☐ | — |

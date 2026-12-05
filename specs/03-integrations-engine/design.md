@@ -1,12 +1,12 @@
 ---
 spec: SPEC-03
 estado: Aprobado         # Draft | Aprobado — aprobado por el dueño el 2026-12-04
-actualizado: 2026-12-04
+actualizado: 2026-12-05
 ---
 # Diseño — Módulo de Motor de Integraciones
 
-> Parte de `spec.sdd.md` **1.0.0 (*Approved*, OK del dueño del 2026-12-04)** y de `clarifications.md` (Q-301…Q-327, todas decididas por el dueño el
-> 2026-12-04). No cambia reglas de negocio: donde la spec delega un detalle ("se fija en `design.md`") se decide acá.
+> Parte de `spec.sdd.md` **1.0.2 (*Approved*, OK del dueño del 2026-12-04; 1.0.1 y 1.0.2 solo tocan este diseño)** y de
+> `clarifications.md` (Q-301…Q-328, todas decididas por el dueño: Q-301…Q-327 el 2026-12-04, Q-328 el 2026-12-05). No cambia reglas de negocio: donde la spec delega un detalle ("se fija en `design.md`") se decide acá.
 > Decisiones no obvias: **ADR-0012** (contrato con métodos plantilla y controles del motor) y **ADR-0013** (cliente
 > HTTP del motor), los dos **Aceptados** por el dueño el 2026-12-04.
 >
