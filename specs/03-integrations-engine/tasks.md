@@ -91,8 +91,8 @@ Donde el diseño y esta lista difieren, manda esta tabla (no cambia reglas ni la
 | T-ENG-02 | Taxonomía de errores | AC-ENG-25 (jerarquía) | Dominio | `engine/errors.py` | T-ENG-01 | backend-dev | L | Sí | ✅ | #202 · 99491c2 |
 | T-ENG-03 | Invariantes de valores (`values.py`, `HttpTimeouts`) | AC-ENG-08 (`HttpTimeouts`), AC-ENG-17 (validadores), AC-ENG-19 (`require_utc`), AC-ENG-33 (`provider_amount`) | Dominio | `engine/values.py` | T-ENG-02 | backend-dev | L | Sí | ✅ | #203 · 1501e6c |
 | T-ENG-04 | DTOs: `ProviderRef` y `CreateChargeRequest` | AC-ENG-07, AC-ENG-17 (pedido), AC-ENG-34 (DTO) | Dominio | `engine/dto/{__init__,refs,charges}.py` | T-ENG-03 | backend-dev | L | Sí | ✅ | #205 · 5480b32 |
-| T-ENG-05 | DTOs: `ChargeResult` y `RefundResult` | AC-ENG-17 (resultados), AC-ENG-19 (`expires_at`), AC-ENG-23 (DTO) | Dominio | `engine/dto/charges.py` | T-ENG-04 | backend-dev | L | Sí | 🟡 | #206 |
-| T-ENG-06 | DTOs: conexión, aviso y POS | AC-ENG-10 (invariantes), AC-ENG-19 (aviso), AC-ENG-22 (sin estado), AC-ENG-23 (aviso) | Dominio | `engine/dto/{connection,events,pos}.py` | T-ENG-04 | backend-dev | L | Sí | ☐ | — |
+| T-ENG-05 | DTOs: `ChargeResult` y `RefundResult` | AC-ENG-17 (resultados), AC-ENG-19 (`expires_at`), AC-ENG-23 (DTO) | Dominio | `engine/dto/charges.py` | T-ENG-04 | backend-dev | L | Sí | ✅ | #206 · bf2dba0 |
+| T-ENG-06 | DTOs: conexión, aviso y POS | AC-ENG-10 (invariantes), AC-ENG-19 (aviso), AC-ENG-22 (sin estado), AC-ENG-23 (aviso) | Dominio | `engine/dto/{connection,events,pos}.py` | T-ENG-04 | backend-dev | L | Sí | 🟡 | #207 |
 | T-ENG-07 | `IntegrationContext` y `Credentials` | AC-ENG-05, AC-ENG-27 | Dominio | `engine/context.py` | T-ENG-03 | backend-dev | L | Sí | ☐ | — |
 | T-ENG-08 | `FieldSpec` y tipos de campo | AC-ENG-09 (campo) | Dominio | `engine/fields.py` | T-ENG-03 | backend-dev | L | Sí | ☐ | — |
 | T-ENG-09 | `FieldSchema` | AC-ENG-09 (esquema) | Dominio | `engine/fields.py` | T-ENG-08 | backend-dev | M | Sí | ☐ | — |
@@ -651,6 +651,15 @@ worklog (Carril O).
     con la validación del tipo de `method` y de `pos_ref`.
   - `description` acepta separadores Zs que no son ASCII, como el espacio duro (NBSP), según Q-328. Queda como nota
     para SPEC-06.
+- **De #206 (`T-ENG-05`), para la próxima edición de §3.5 (con Historial):**
+  - `ChargeResult.external_reference` usa el mismo patrón que el pedido, `^[A-Za-z0-9_-]{1,64}$`, aunque §3.5 no lo
+    fija. Si el valor no cumple, se trata como dato inválido del proveedor (Q-327 a)).
+  - `qr_data` pasa por `require_text`, que además rechaza el texto vacío y los caracteres de control de Q-328. §3.5
+    solo dice "≤ 4096".
+  - El docstring de `qr_data` cita RN-ENG-18 sin motivo: que `qr_data` no salga en el `repr` es higiene de logs, no
+    lo que pide esa regla.
+  - El test de AC-ENG-23 de T-ENG-05 en realidad prueba `repr=False`. El escenario del AC con el Fake queda para
+    T-ENG-23 y T-ENG-27.
 
 ## Conciliación con git (generada, no editar a mano)
 
@@ -664,7 +673,7 @@ worklog (Carril O).
 | T-ENG-02 | #202 | 99491c2 | ✅ |
 | T-ENG-03 | #203 | 1501e6c | ✅ |
 | T-ENG-04 | #205 | 5480b32 | ✅ |
-| T-ENG-05 | — | — | ☐ |
+| T-ENG-05 | #206 | bf2dba0 | ✅ |
 | T-ENG-06 | — | — | ☐ |
 | T-ENG-07 | — | — | ☐ |
 | T-ENG-08 | — | — | ☐ |
