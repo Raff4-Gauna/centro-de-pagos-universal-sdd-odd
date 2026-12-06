@@ -14,6 +14,7 @@ from apps.integrations.engine.capabilities import (
     ChargeMethod,
     Operation,
 )
+from apps.integrations.engine.context import Credentials, IntegrationContext, ProviderEnvironment
 from apps.integrations.engine.dto import (
     ChargeResult,
     ConnectionResult,
@@ -74,6 +75,7 @@ __all__ = [
     "ConnectionStatus",
     "ContractValueError",
     "CreateChargeRequest",
+    "Credentials",
     "DurationRange",
     "EngineConfigurationError",
     "EnsurePos",
@@ -81,9 +83,11 @@ __all__ = [
     "ErrorReason",
     "EventKind",
     "HttpTimeouts",
+    "IntegrationContext",
     "IntegrationError",
     "Operation",
     "ProviderAuthError",
+    "ProviderEnvironment",
     "ProviderEvent",
     "ProviderNotFound",
     "ProviderNotRegistered",
