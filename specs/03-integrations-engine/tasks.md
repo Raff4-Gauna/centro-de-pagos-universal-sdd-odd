@@ -93,7 +93,7 @@ Donde el diseño y esta lista difieren, manda esta tabla (no cambia reglas ni la
 | T-ENG-04 | DTOs: `ProviderRef` y `CreateChargeRequest` | AC-ENG-07, AC-ENG-17 (pedido), AC-ENG-34 (DTO) | Dominio | `engine/dto/{__init__,refs,charges}.py` | T-ENG-03 | backend-dev | L | Sí | ✅ | #205 · 5480b32 |
 | T-ENG-05 | DTOs: `ChargeResult` y `RefundResult` | AC-ENG-17 (resultados), AC-ENG-19 (`expires_at`), AC-ENG-23 (DTO) | Dominio | `engine/dto/charges.py` | T-ENG-04 | backend-dev | L | Sí | ✅ | #206 · bf2dba0 |
 | T-ENG-06 | DTOs: conexión, aviso y POS | AC-ENG-10 (invariantes), AC-ENG-19 (aviso), AC-ENG-22 (sin estado), AC-ENG-23 (aviso) | Dominio | `engine/dto/{connection,events,pos}.py` | T-ENG-04 | backend-dev | L | Sí | ✅ | #207 · ffd8c61 |
-| T-ENG-07 | `IntegrationContext` y `Credentials` | AC-ENG-05, AC-ENG-27 | Dominio | `engine/context.py` | T-ENG-03 | backend-dev | L | Sí | ☐ | — |
+| T-ENG-07 | `IntegrationContext` y `Credentials` | AC-ENG-05, AC-ENG-27 | Dominio | `engine/context.py` | T-ENG-03 | backend-dev | L | Sí | 🟡 | #208 |
 | T-ENG-08 | `FieldSpec` y tipos de campo | AC-ENG-09 (campo) | Dominio | `engine/fields.py` | T-ENG-03 | backend-dev | L | Sí | ☐ | — |
 | T-ENG-09 | `FieldSchema` | AC-ENG-09 (esquema) | Dominio | `engine/fields.py` | T-ENG-08 | backend-dev | M | Sí | ☐ | — |
 | T-ENG-10 | `run_operation`: log, envoltura y `invalid_provider_response` | AC-ENG-25 (envoltura), AC-ENG-33 (motor) | Dominio | `engine/operations.py` | T-ENG-02 | backend-dev | L | Sí | ☐ | — |
