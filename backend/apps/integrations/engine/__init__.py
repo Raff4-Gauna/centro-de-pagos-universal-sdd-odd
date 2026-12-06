@@ -48,6 +48,7 @@ from apps.integrations.engine.errors import (
     ProviderValidationError,
     WebhookVerificationError,
 )
+from apps.integrations.engine.fields import FieldIssue, FieldSection, FieldSpec, FieldType
 from apps.integrations.engine.values import (
     DurationRange,
     HttpTimeouts,
@@ -82,6 +83,10 @@ __all__ = [
     "EnsureStore",
     "ErrorReason",
     "EventKind",
+    "FieldIssue",
+    "FieldSection",
+    "FieldSpec",
+    "FieldType",
     "HttpTimeouts",
     "IntegrationContext",
     "IntegrationError",
