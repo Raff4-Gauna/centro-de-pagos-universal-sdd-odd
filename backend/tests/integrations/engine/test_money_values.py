@@ -9,7 +9,12 @@ from uuid import uuid4
 import pytest
 
 from apps.integrations.engine import (
+    ChargeResult,
     ContractValueError,
+    ProviderRef,
+    ProviderStatus,
+    RefundResult,
+    RefundStatus,
     provider_amount,
     require_amount,
     require_currency,
@@ -33,6 +38,30 @@ def test_AC_ENG_17_require_amount_keeps_exact_value(raw: str) -> None:
     result = require_amount(value)
     assert result is value
     assert str(result) == raw
+
+
+def _charge_result(amount: Decimal) -> ChargeResult:
+    return ChargeResult(ProviderRef("fake-ref-1"), "chg_01", ProviderStatus.PAID, amount, "ARS")
+
+
+def _refund_result(amount: Decimal) -> RefundResult:
+    return RefundResult(ProviderRef("fake-refund-1"), amount, RefundStatus.SUCCEEDED)
+
+
+RESULT_BUILDERS = [_charge_result, _refund_result]
+
+
+@pytest.mark.parametrize("build", RESULT_BUILDERS)
+def test_AC_ENG_17_charge_and_refund_results_reject_bad_amounts(
+    build: Callable[[Decimal], object],
+) -> None:
+    for raw in ("1500.5", "1500.001", "0.00", "-1.00", "12345678901.23"):
+        with pytest.raises(ContractValueError, match=r"^amount: invalid amount$"):
+            build(Decimal(raw))
+    exact = Decimal("1500.00")
+    built = build(exact)
+    assert built.amount is exact  # type: ignore[attr-defined]
+    assert str(built.amount) == "1500.00"  # type: ignore[attr-defined]
 
 
 @pytest.mark.parametrize(
