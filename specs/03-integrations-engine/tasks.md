@@ -93,8 +93,8 @@ Donde el diseño y esta lista difieren, manda esta tabla (no cambia reglas ni la
 | T-ENG-04 | DTOs: `ProviderRef` y `CreateChargeRequest` | AC-ENG-07, AC-ENG-17 (pedido), AC-ENG-34 (DTO) | Dominio | `engine/dto/{__init__,refs,charges}.py` | T-ENG-03 | backend-dev | L | Sí | ✅ | #205 · 5480b32 |
 | T-ENG-05 | DTOs: `ChargeResult` y `RefundResult` | AC-ENG-17 (resultados), AC-ENG-19 (`expires_at`), AC-ENG-23 (DTO) | Dominio | `engine/dto/charges.py` | T-ENG-04 | backend-dev | L | Sí | ✅ | #206 · bf2dba0 |
 | T-ENG-06 | DTOs: conexión, aviso y POS | AC-ENG-10 (invariantes), AC-ENG-19 (aviso), AC-ENG-22 (sin estado), AC-ENG-23 (aviso) | Dominio | `engine/dto/{connection,events,pos}.py` | T-ENG-04 | backend-dev | L | Sí | ✅ | #207 · ffd8c61 |
-| T-ENG-07 | `IntegrationContext` y `Credentials` | AC-ENG-05, AC-ENG-27 | Dominio | `engine/context.py` | T-ENG-03 | backend-dev | L | Sí | 🟡 | #208 |
-| T-ENG-08 | `FieldSpec` y tipos de campo | AC-ENG-09 (campo) | Dominio | `engine/fields.py` | T-ENG-03 | backend-dev | L | Sí | ☐ | — |
+| T-ENG-07 | `IntegrationContext` y `Credentials` | AC-ENG-05, AC-ENG-27 | Dominio | `engine/context.py` | T-ENG-03 | backend-dev | L | Sí | ✅ | #208 · 9aebfab |
+| T-ENG-08 | `FieldSpec` y tipos de campo | AC-ENG-09 (campo) | Dominio | `engine/fields.py` | T-ENG-03 | backend-dev | L | Sí | 🟡 | #209 |
 | T-ENG-09 | `FieldSchema` | AC-ENG-09 (esquema) | Dominio | `engine/fields.py` | T-ENG-08 | backend-dev | M | Sí | ☐ | — |
 | T-ENG-10 | `run_operation`: log, envoltura y `invalid_provider_response` | AC-ENG-25 (envoltura), AC-ENG-33 (motor) | Dominio | `engine/operations.py` | T-ENG-02 | backend-dev | L | Sí | ☐ | — |
 | T-ENG-11 | `BaseAdapter`: atributos, construcción y `test_connection` | AC-ENG-10 (conversión), AC-ENG-16 (`test_connection` sin capacidades), AC-ENG-31 (valor por defecto) | Dominio | `engine/adapter.py`, `backend/tests/integrations/engine/stubs.py` | T-ENG-06, T-ENG-07, T-ENG-09, T-ENG-10 | backend-dev | L | Sí | ☐ | — |
@@ -669,6 +669,20 @@ worklog (Carril O).
   - `EnsureStore.data` es una copia superficial: un valor anidado se puede seguir modificando desde afuera.
   - El test de AC-ENG-10 se apoya en la lista exacta de campos; buscar la palabra "credential" en el texto prueba
     poco. El escenario completo, con el Fake y los logs, queda para las tareas del Fake y de la suite.
+- **De #208 (`T-ENG-07`):**
+  - El primer veredicto (sobre `afecb0b`) fue RECHAZADO solo porque `deps-audit` cortó por un timeout de `api.osv.dev`.
+    En vez de re-ejecutar CI a mano se sumó `d85acd3`, que bloquea `del` y un segundo `__init__` en `Credentials`; el
+    veredicto sobre ese SHA fue APROBADO.
+  - Desvíos aceptados: el orden de campos de `IntegrationContext` sigue a 04 §3.6/§4.8 (03 lo lista distinto) y todos
+    van por nombre (`kw_only`); las validaciones de tipo son más estrictas que §3.12 sin contradecirlo.
+  - `configuration` es una copia superficial: un valor anidado se puede modificar desde afuera.
+  - `credentials._values` y el descriptor del slot siguen dando acceso al dict; Python no permite ocultarlo. Se puede
+    sumar una regla de arquitectura que prohíba `._values` fuera de `engine/context.py`.
+  - `Credentials` exige valores `str`, pero la sección `credentials` del esquema admite campos no secretos
+    `integer`/`boolean`/`decimal`/`choice` que 04 guarda en `public_fields`. Falta decidir quién los pasa a texto:
+    04 §4.8 al armar el contexto, o una restricción en `FieldSchema` (`T-ENG-09`).
+  - `copy.copy(context)` y `dataclasses.replace(...)` funcionan y comparten la misma `Credentials`; no serializan nada
+    y no contradicen AC-ENG-27.
 
 ## Conciliación con git (generada, no editar a mano)
 
@@ -684,7 +698,7 @@ worklog (Carril O).
 | T-ENG-04 | #205 | 5480b32 | ✅ |
 | T-ENG-05 | #206 | bf2dba0 | ✅ |
 | T-ENG-06 | #207 | ffd8c61 | ✅ |
-| T-ENG-07 | — | — | ☐ |
+| T-ENG-07 | #208 | 9aebfab | ✅ |
 | T-ENG-08 | — | — | ☐ |
 | T-ENG-09 | — | — | ☐ |
 | T-ENG-10 | — | — | ☐ |
