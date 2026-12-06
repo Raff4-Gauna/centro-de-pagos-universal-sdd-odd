@@ -1,12 +1,12 @@
 ---
 spec: SPEC-03
 estado: Aprobado         # Draft | Aprobado — aprobado por el dueño el 2026-12-04
-actualizado: 2026-12-04
+actualizado: 2026-12-05
 ---
 # Diseño — Módulo de Motor de Integraciones
 
-> Parte de `spec.sdd.md` **1.0.0 (*Approved*, OK del dueño del 2026-12-04)** y de `clarifications.md` (Q-301…Q-327, todas decididas por el dueño el
-> 2026-12-04). No cambia reglas de negocio: donde la spec delega un detalle ("se fija en `design.md`") se decide acá.
+> Parte de `spec.sdd.md` **1.0.2 (*Approved*, OK del dueño del 2026-12-04; 1.0.1 y 1.0.2 solo tocan este diseño)** y de
+> `clarifications.md` (Q-301…Q-328, todas decididas por el dueño: Q-301…Q-327 el 2026-12-04, Q-328 el 2026-12-05). No cambia reglas de negocio: donde la spec delega un detalle ("se fija en `design.md`") se decide acá.
 > Decisiones no obvias: **ADR-0012** (contrato con métodos plantilla y controles del motor) y **ADR-0013** (cliente
 > HTTP del motor), los dos **Aceptados** por el dueño el 2026-12-04.
 >
@@ -333,8 +333,11 @@ de cuerpo crudo, `extra` ni `raw` (RN-ENG-18). Campos nuevos, siempre con valor 
 - `require_utc(x)`: `datetime` *aware* con `utcoffset() == 0`; *naive* u otro desplazamiento → error (el adaptador
   convierte, RN-ENG-15).
 - `require_idempotency_key(x)`: `^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$` (RN-ENG-06).
-- `require_text(x, max_length, pattern=None)`: `str` no vacío, sin caracteres de control.
-- `DurationRange(min, max)`: `timedelta` con `0 < min ≤ max`; `contains(d)`.
+- `require_text(x, max_length, pattern=None)`: `str` no vacío, sin caracteres de control. "De control" = categorías
+  Unicode Cc, Cf (incluye bidi y zero-width), Zl y Zp (Q-328). Con `pattern`, el texto entero debe coincidir (`fullmatch`).
+  Un valor inválido lanza `ContractValueError`, cuyo mensaje nombra el campo pero no el valor (RN-ENG-08).
+- `DurationRange(min, max)`: `timedelta` con `0 < min ≤ max`; `contains(d)`. Si no, `EngineConfigurationError` (es una
+  declaración del adaptador, como `HttpTimeouts`).
 - `HttpTimeouts(connect, read, write, pool)`: cuatro `timedelta` (sin `float` en el motor), obligatorios y > 0; si no, `EngineConfigurationError`.
   Vive acá y no en `engine/http/` para que `BaseAdapter` (T-ENG-11) y el registry (T-ENG-14/T-ENG-15) lo declaren y
   validen sin depender de `httpx` ni de la tarea del cliente (T-ENG-25), que solo lo traduce a `httpx.Timeout`

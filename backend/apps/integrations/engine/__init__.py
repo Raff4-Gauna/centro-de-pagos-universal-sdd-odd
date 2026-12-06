@@ -14,6 +14,7 @@ from apps.integrations.engine.capabilities import (
     ChargeMethod,
     Operation,
 )
+from apps.integrations.engine.dto import CreateChargeRequest, ProviderRef
 from apps.integrations.engine.errors import (
     AdapterContractError,
     CapabilityNotSupported,
@@ -54,6 +55,7 @@ __all__ = [
     "CapabilityNotSupported",
     "ChargeMethod",
     "ContractValueError",
+    "CreateChargeRequest",
     "DurationRange",
     "EngineConfigurationError",
     "ErrorReason",
@@ -64,6 +66,7 @@ __all__ = [
     "ProviderNotFound",
     "ProviderNotRegistered",
     "ProviderRateLimited",
+    "ProviderRef",
     "ProviderRejected",
     "ProviderUnavailable",
     "ProviderUnknown",

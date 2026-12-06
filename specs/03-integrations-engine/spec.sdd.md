@@ -3,9 +3,9 @@ id: SPEC-03
 modulo: integrations-engine
 estado: Approved
 track: S
-version: 1.0.1
+version: 1.0.2
 depende_de: [SPEC-00]
-actualizado: 2026-12-04
+actualizado: 2026-12-05
 ---
 
 # Módulo de Motor de Integraciones
@@ -253,3 +253,4 @@ Se completa al generar `tasks.md`. Decisiones → IDs: Q-301 → RN-ENG-12, AC-E
 | 0.5.2 | 2026-12-04 | Sigue *Designed*. §16: "Pendientes de aplicar en otras specs" pasa a "Aplicados en otras specs (2026-12-04)" para SPEC-04 1.0.2 (`design.md`), SPEC-05 0.2.0, SPEC-06 0.2.0 y `context/02-glossary.md` (*Refund*); quedan como pendientes solo SPEC-07, SPEC-08 y SPEC-12 (sin `spec.sdd.md` redactada) y las variantes de Mercado Pago que dependen de S-001. Sin cambios en RN, RF, RNF ni AC | Aplicación en otras specs de las decisiones del 2026-12-04 (Q-433 a) de SPEC-04) |
 | 1.0.0 | 2026-12-04 | Pasa a *Approved* (OK del dueño, 2026-12-04). Sin cambios en RN, RF, RNF ni AC (21 RN, 9 RF, 3 RNF, 34 AC). `design.md` pasa a Aprobado con ajustes que no cambian reglas (no bloqueantes del reviewer de #198): `HttpTimeouts` en `engine/values.py`, `invalid_provider_response` en el log de alertas, texto del flujo §4.1 y §11.4 al día | OK del dueño (2026-12-04) |
 | 1.0.1 | 2026-12-04 | Sigue *Approved*. Correcciones editoriales en `design.md`, sin cambio de RN, RF, RNF ni AC: §3.5 (`HttpTimeouts`) cita las tareas con la numeración de `tasks.md` (T-ENG-03, T-ENG-11, T-ENG-14/15, T-ENG-25); §11.5 renumera su esquema como `E-01..E-11` y remite a `tasks.md` para la numeración definitiva; §11.4 corrige el canal de `connection_failed`, `response_unreadable` e `invalid_provider_response` (llegan como `connection_reason`, no por el `503`, 04 `design.md §6.2`) | No bloqueantes del reviewer de #199 |
+| 1.0.2 | 2026-12-05 | Sigue *Approved*. Sin cambio de RN, RF, RNF ni AC. En `design.md §3.5`, "caracteres de control" (AC-ENG-34, `require_text`) pasa a definirse como las categorías Unicode Cc, Cf, Zl y Zp (Q-328 a)), y `DurationRange` inválido lanza `EngineConfigurationError` | Q-328, abierta en T-ENG-04 a partir del `reviewer` de #203; no bloqueante 4 de #203 |
