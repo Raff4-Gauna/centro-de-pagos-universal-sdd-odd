@@ -14,7 +14,14 @@ from apps.integrations.engine.capabilities import (
     ChargeMethod,
     Operation,
 )
-from apps.integrations.engine.dto import CreateChargeRequest, ProviderRef
+from apps.integrations.engine.dto import (
+    ChargeResult,
+    CreateChargeRequest,
+    ProviderRef,
+    ProviderStatus,
+    RefundResult,
+    RefundStatus,
+)
 from apps.integrations.engine.errors import (
     AdapterContractError,
     CapabilityNotSupported,
@@ -54,6 +61,7 @@ __all__ = [
     "Capability",
     "CapabilityNotSupported",
     "ChargeMethod",
+    "ChargeResult",
     "ContractValueError",
     "CreateChargeRequest",
     "DurationRange",
@@ -68,9 +76,12 @@ __all__ = [
     "ProviderRateLimited",
     "ProviderRef",
     "ProviderRejected",
+    "ProviderStatus",
     "ProviderUnavailable",
     "ProviderUnknown",
     "ProviderValidationError",
+    "RefundResult",
+    "RefundStatus",
     "WebhookVerificationError",
     "provider_amount",
     "require_amount",
