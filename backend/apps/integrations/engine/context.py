@@ -40,6 +40,8 @@ class Credentials:
             isinstance(name, str) and isinstance(value, str) for name, value in values.items()
         ):
             raise TypeError("Credentials: names and values must be str")
+        if hasattr(self, "_values"):
+            raise AttributeError("Credentials is read-only")
         object.__setattr__(self, "_values", dict(values))
 
     def get(self, name: str) -> str:
@@ -59,6 +61,9 @@ class Credentials:
     __str__ = __repr__
 
     def __setattr__(self, name: str, value: object) -> NoReturn:
+        raise AttributeError("Credentials is read-only")
+
+    def __delattr__(self, name: str) -> NoReturn:
         raise AttributeError("Credentials is read-only")
 
     def __reduce_ex__(self, protocol: object) -> NoReturn:

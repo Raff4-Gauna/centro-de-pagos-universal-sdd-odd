@@ -1,4 +1,4 @@
-"""``IntegrationContext`` and ``Credentials`` (SPEC-03, design §3.12 rows 10-11, §7). Pure."""
+"""``IntegrationContext`` and ``Credentials`` (SPEC-03, design §3.12 rows 10-11, §7). No DB."""
 
 from __future__ import annotations
 
@@ -98,6 +98,11 @@ def test_RN_ENG_08_credentials_is_not_a_mapping() -> None:
         iter(credentials)  # type: ignore[call-overload]
     with pytest.raises(AttributeError):
         credentials.extra = "x"
+    with pytest.raises(AttributeError):
+        del credentials._values
+    with pytest.raises(AttributeError):
+        credentials.__init__({FAKE_FIELD: "other"})  # type: ignore[misc]
+    assert credentials.get(FAKE_FIELD) == FAKE_VALUE
     with pytest.raises(TypeError):
         Credentials({FAKE_FIELD: 1})  # type: ignore[dict-item]
 
