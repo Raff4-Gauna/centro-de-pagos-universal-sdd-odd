@@ -1,12 +1,12 @@
 ---
 spec: SPEC-03
 estado: Aprobado         # Draft | Aprobado — aprobado por el dueño el 2026-12-04
-actualizado: 2026-12-05
+actualizado: 2026-12-07
 ---
 # Diseño — Módulo de Motor de Integraciones
 
-> Parte de `spec.sdd.md` **1.0.2 (*Approved*, OK del dueño del 2026-12-04; 1.0.1 y 1.0.2 solo tocan este diseño)** y de
-> `clarifications.md` (Q-301…Q-328, todas decididas por el dueño: Q-301…Q-327 el 2026-12-04, Q-328 el 2026-12-05). No cambia reglas de negocio: donde la spec delega un detalle ("se fija en `design.md`") se decide acá.
+> Parte de `spec.sdd.md` **1.0.3 (*Approved*, OK del dueño del 2026-12-04; 1.0.1 a 1.0.3 solo tocan este diseño)** y de
+> `clarifications.md` (Q-301…Q-329, todas decididas por el dueño: Q-301…Q-327 el 2026-12-04, Q-328 el 2026-12-05, Q-329 el 2026-12-07). No cambia reglas de negocio: donde la spec delega un detalle ("se fija en `design.md`") se decide acá.
 > Decisiones no obvias: **ADR-0012** (contrato con métodos plantilla y controles del motor) y **ADR-0013** (cliente
 > HTTP del motor), los dos **Aceptados** por el dueño el 2026-12-04.
 >
@@ -404,7 +404,9 @@ class FieldIssue:                  # resultado de validate_fields; nunca lleva e
     code: Literal["invalid"] = "invalid"
 ```
 Invariantes de `FieldSchema` (al construir): nombres únicos por sección; a lo sumo 32 campos por sección (04 §7);
-`secret=True` solo en `credentials` (un campo secreto en `configuration` se guardaría en claro en `jsonb`). El registry
+`secret=True` solo en `credentials` (un campo secreto en `configuration` se guardaría en claro en `jsonb`); en
+`credentials`, solo campos `STRING` y `CHOICE`, porque `Credentials.get()` devuelve `str` (Q-329); los parámetros
+numéricos o booleanos van en `configuration`. Si no, `EngineConfigurationError`. El registry
 exige además que `branch_link` esté vacío si el adaptador no declara `POS_MANAGEMENT`. `DECIMAL` no es dinero: es un
 parámetro de configuración y igual viaja como `Decimal` (nunca `float`, C-02); 04 lo serializa como string en el
 catálogo.
