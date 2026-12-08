@@ -2,21 +2,20 @@
 spec: SPEC-03
 fecha: 2026-12-08
 resultado: Pendiente     # Aprobada | Con hallazgos | Rechazada
-alcance: parcial (T-ENG-01..17, T-ENG-31 y T-ENG-32, de 32)
+alcance: parcial (T-ENG-01..18, T-ENG-31 y T-ENG-32, de 32)
 verificado_por: qa-verifier + reviewer
 version_spec: 1.0.7
-commit_verificado: 645bb16
+commit_verificado: 21f9b3b
 ---
 
 # Verificación parcial — Módulo de Motor de Integraciones (SPEC-03)
 
-> **Esta verificación es parcial y NO habilita `Verified`.** Cubre `T-ENG-01..16`, `T-ENG-31` y `T-ENG-32` (en `main`; la
-> última, `T-ENG-16`, PR #221, `5bcb5fe`) y `T-ENG-17` (PR #222, `eb6319d` y `645bb16`, sin mergear). El `qa-verifier` trabajó sobre el árbol
-> de `T-ENG-17` antes de su commit. Después cambiaron los tests del Fake y, en `world.py`, cómo se toma el guion
-> (§3.10); la sesión principal repitió los tests, `mypy` y `ruff`, con el mismo resultado. Si `providers/fake/`, `engine/adapter.py`, `engine/operations.py`, `dev.py` o sus tests
-> cambian después, hay que repetir la ejecución y las filas de AC-ENG-10, AC-ENG-11 y AC-ENG-27. `T-ENG-18..30` no están hechas.
+> **Esta verificación es parcial y NO habilita `Verified`.** Cubre `T-ENG-01..17`, `T-ENG-31` y `T-ENG-32` (en `main`; la
+> última, `T-ENG-17`, PR #222, `294755c`) y `T-ENG-18` (PR #223, `21f9b3b`, sin mergear). El `qa-verifier` trabajó sobre el árbol de
+> `T-ENG-18` antes de su commit. Si `providers/fake/`, `engine/adapter_core.py`, `engine/registry.py` o los tests del Fake
+> cambian después, hay que repetir la ejecución y las filas de AC-ENG-09 y AC-ENG-16. `T-ENG-19..30` no están hechas.
 
-**Conteo:** 34 AC: **8 ✔ · 17 ⚠ parciales · 9 ✘ pendientes**.
+**Conteo:** 34 AC: **9 ✔ · 16 ⚠ parciales · 9 ✘ pendientes**.
 
 ## 1. Matriz AC → test
 
@@ -33,14 +32,14 @@ una parte, también en verde. ✘: pendiente, sin test del AC. "Falta" sigue la 
 | AC-ENG-06 | — | ✘ | T-ENG-19 |
 | AC-ENG-07 | `test_charge_request.py::test_AC_ENG_07_decimal_passes_exact_and_float_is_rejected`: solo `CreateChargeRequest` | ⚠ | T-ENG-28 (sin `float` en el núcleo) |
 | AC-ENG-08 | `test_http_timeouts.py::test_AC_ENG_08_http_timeouts_require_four_positive_values`: solo `HttpTimeouts` | ⚠ | T-ENG-25 (construir el cliente) |
-| AC-ENG-09 | `test_fields.py::test_AC_ENG_09_field_spec_keeps_declared_attributes`, `test_field_schema.py::test_AC_ENG_09_schema_keeps_sections_and_order` | ⚠ | T-ENG-18 (lectura por el registry), T-ENG-21 (dato del vínculo), T-ENG-27 (contrato) |
+| AC-ENG-09 | `test_fields.py::test_AC_ENG_09_field_spec_keeps_declared_attributes`, `test_field_schema.py::test_AC_ENG_09_schema_keeps_sections_and_order`. Leído por el registry, en `fake/test_fake_schema.py`: `test_AC_ENG_09_fake_schema_read_through_registry` (los cinco campos del Fake con todos sus atributos, entre ellos `api_token`, secreto y obligatorio) y `test_AC_ENG_09_schema_of_a_variant_read_through_registry` (un campo no secreto con `pattern` y ayuda; cada código devuelve su propio esquema) | ⚠ | T-ENG-21 (dato del vínculo), T-ENG-27 (contrato) |
 | AC-ENG-10 | DTO: `test_dto_connection_events_pos.py::test_AC_ENG_10_connection_status_invariants`, `…_repr_has_no_credentials`. Conversión, con un adaptador de prueba: `test_adapter_base.py::test_AC_ENG_10_auth_error_becomes_auth_invalid` y `…_unavailable_or_rate_limited_becomes_unreachable` (mismo `reason`; el log conserva `error`). `CONNECTED` con su cuenta: `test_AC_ENG_16_test_connection_without_capabilities`. Con el `FakeAdapter`, en `fake/test_fake_connection.py`: `test_AC_ENG_10_fake_connection_outcomes` (`CONNECTED` con dos cuentas elegidas, `AUTH_INVALID`, y `UNREACHABLE` por caída y por 429, cada uno con su `reason`) y `test_AC_ENG_10_connection_status_never_contains_credentials` (con las dos credenciales en el contexto y los tres resultados: ninguna aparece en `repr`, `str`, JSON ni log) | ✔ | — |
 | AC-ENG-11 | Solo el Fake: `fake/test_fake_connection.py::test_AC_ENG_11_fake_test_connection_records_no_mutation` (dos llamadas seguidas, con cada resultado: devuelven lo mismo y queda registrado solo `test_connection`, dos veces) | ⚠ | T-ENG-27 (en el contrato de cada adaptador registrado, y que falle si a uno le falta el caso) |
 | AC-ENG-12 | Sin la capacidad, con un adaptador de prueba: `test_pos_templates.py::test_AC_ENG_12_list_stores_without_pos_management_never_calls_hook` (`CapabilityNotSupported` con capacidad y operación, sin gancho ni log; como el gancho no corre, tampoco hay red) | ⚠ | T-ENG-21 (con la capacidad: referencia y nombre, sin efectos), T-ENG-27 (suite de contrato) |
 | AC-ENG-13 | — | ✘ | T-ENG-21, T-ENG-27 |
 | AC-ENG-14 | — | ✘ | T-ENG-21 |
 | AC-ENG-15 | Al registrar, en `test_registry_validation.py`: `test_AC_ENG_15_charge_capability_without_payment_status_rejected_naming_class` (`QR_PAYMENT` y `POS_PAYMENT`, cada una sola → `EngineConfigurationError` con la clase y el código, y el registry queda vacío; con `PAYMENT_STATUS` pasa) y `test_AC_ENG_15_complete_declarations_are_accepted`. Al iniciar: `test_loading.py::test_AC_ENG_15_invalid_adapter_fails_start_naming_class` (`ready()` con `QR_PAYMENT` sola → `ImproperlyConfigured` con la clase, el código y el motivo) | ✔ | — |
-| AC-ENG-16 | `test_capabilities.py::test_AC_ENG_16_capability_values_are_the_seven_lowercase`; `test_adapter_base.py::test_AC_ENG_16_test_connection_without_capabilities`. El control común, llamado directo y no desde una operación: `test_RN_ENG_02_missing_capability_is_rejected` (`REFUND`, `QR_PAYMENT`, `POS_PAYMENT`). Desde la operación: `test_capability_enforcement.py::test_AC_ENG_16_capabilities_enforced_before_hook`, sin `QR_PAYMENT`, `POS_PAYMENT` (`create_charge`, según el método), `PAYMENT_STATUS` (`get_charge` y `find_charge`), `CANCEL_CHARGE`, `REFUND`, `WEBHOOKS` (`verify_webhook` y `parse_webhook`) o `POS_MANAGEMENT` (`list_pos`, `ensure_store` y `ensure_pos`; `list_stores`, en el test de AC-ENG-12): error con capacidad, operación y proveedor, antes de mirar los demás argumentos, sin gancho ni log | ⚠ | T-ENG-18 (un caso por capacidad con el Fake) |
+| AC-ENG-16 | `test_capabilities.py::test_AC_ENG_16_capability_values_are_the_seven_lowercase`; `test_adapter_base.py::test_AC_ENG_16_test_connection_without_capabilities`. El control común, llamado directo y no desde una operación: `test_RN_ENG_02_missing_capability_is_rejected` (`REFUND`, `QR_PAYMENT`, `POS_PAYMENT`). Desde la operación: `test_capability_enforcement.py::test_AC_ENG_16_capabilities_enforced_before_hook`, sin `QR_PAYMENT`, `POS_PAYMENT` (`create_charge`, según el método), `PAYMENT_STATUS` (`get_charge` y `find_charge`), `CANCEL_CHARGE`, `REFUND`, `WEBHOOKS` (`verify_webhook` y `parse_webhook`) o `POS_MANAGEMENT` (`list_pos`, `ensure_store` y `ensure_pos`; `list_stores`, en el test de AC-ENG-12): error con capacidad, operación y proveedor, antes de mirar los demás argumentos, sin gancho ni log. Con el Fake: `fake/test_fake_variants.py::test_AC_ENG_16_fake_missing_each_capability_never_invokes_hook`, un caso por cada una de las siete, con una variante que declara las otras seis: error con la capacidad y la operación, sin log ni operación registrada (ver §3.11) | ✔ | — |
 | AC-ENG-17 | `test_money_values.py::test_AC_ENG_17_*` (3), `test_charge_request.py::test_AC_ENG_17_create_charge_request_rejects_bad_amounts`: los cinco montos en los tres DTO. Valor exacto: `test_money_values.py` (resultados) y `test_AC_ENG_07_decimal_passes_exact_and_float_is_rejected` (pedido). `test_charge_templates.py::test_AC_ENG_17_refund_rejects_bad_amounts_before_hook`: los cinco montos, un `float` y un `bool` en `refund`, sin gancho ni log | ✔ | — |
 | AC-ENG-18 | Con un adaptador de prueba, en `test_charge_templates.py`: `test_AC_ENG_18_undeclared_currency_rejected_before_hook` (`USD` sobre un adaptador solo `ARS` → `currency_not_supported`, sin gancho ni log) y `test_AC_ENG_18_templates_return_what_the_hook_reports` (`create_charge`, `get_charge` y `find_charge` devuelven el mismo objeto, con `999.99 USD`) | ⚠ | T-ENG-19 (con el Fake, monto reportado distinto del pedido) |
 | AC-ENG-19 | `test_dates.py::test_AC_ENG_19_require_utc_rejects_naive_and_offset`, `test_charge_results.py::test_AC_ENG_19_charge_result_rejects_naive_expires_at`, `test_dto_connection_events_pos.py::test_AC_ENG_19_provider_event_rejects_naive_occurred_at`. Rango, con un adaptador de prueba: `test_charge_templates.py::test_AC_ENG_19_expiration_out_of_range_rejected_before_hook` (un segundo afuera de cada borde, y sin rango declarado → `expiration_out_of_range`, sin gancho ni log; los dos bordes pasan) | ⚠ | T-ENG-19 (con el Fake, vencimiento propio) |
@@ -62,20 +61,18 @@ una parte, también en verde. ✘: pendiente, sin test del AC. "Falta" sigue la 
 
 ## 2. Ejecución (2026-12-08)
 
-Sobre el árbol de `T-ENG-17` (ver la cabecera), en el contenedor `backend` salvo `ruff` y `check_spec_state.py`.
+Sobre el árbol de `T-ENG-18` (ver la cabecera), en el contenedor `backend` salvo `ruff` y `check_spec_state.py`.
 
 | Comando | Resultado |
 |---|---|
-| `pytest tests/integrations/engine` | 475 pasan |
-| `pytest tests/architecture` | 249 pasan, 1 falla de entorno conocida: `test_RN_PLT_09_architecture_job_runs_architecture_tests` (`.github/` no está montado) |
+| `pytest tests/config tests/architecture tests/integrations/engine`, con `infra/`, `env.example`, `.github/` y `frontend/src` montados, como en CI | 885 pasan, ninguno omitido |
+| `pytest tests/integrations/engine --cov=apps.integrations.engine --cov=apps.integrations.providers --cov-branch` | 487 pasan; 98 % en total y 100 % en `providers/fake/`. Dato informativo: el gate de RNF-ENG-03 es `T-ENG-30` |
+| `pytest tests/integrations/engine/fake` | 27 pasan; 12 son de `T-ENG-18` |
 | `pytest tests/integrations/test_keyring_settings.py` | 39 pasan |
-| `pytest tests/config`, con `FEATURE_IDENTITY_GOOGLE_LOGIN` y `PLATFORM_OPERATOR_EMAILS` vacías | 146 pasan, 2 omitidos |
-| `pytest tests/integrations/engine --cov=apps.integrations.engine --cov=apps.integrations.providers --cov-branch` | 98 % en total; `providers/fake/` y `operations.py`, 100 %. Dato informativo: el gate de RNF-ENG-03 es `T-ENG-30` |
-| `mypy .` | Sin errores, 589 archivos |
-| `ruff check` y `ruff format --check` sobre `apps/integrations`, `config`, `tests/integrations/engine` y `tests/fakes` (`ruff` del host, `0.17.3`; el del repo es `0.17.6`) | Sin hallazgos |
+| `mypy .` | Sin errores, 592 archivos |
+| `ruff check` y `ruff format --check` sobre `apps/integrations` y `tests/integrations/engine` (`ruff` del host, `0.17.3`; el del repo es `0.17.6`) | Sin hallazgos |
 | `python scripts/check_spec_state.py` | Sin drift |
-| Arranque en dev con el Fake registrado y el flag apagado (DoD; lo corrió la sesión principal) | `backend`, `worker` y `beat` llegan a *healthy* |
-| `pytest tests/config tests/architecture tests/integrations/engine` con `infra/`, `env.example`, `.github/` y `frontend/src` montados (sesión principal, sobre `645bb16`) | 873 pasan, ninguno omitido. Antes, el CI de `f8c3ebe` falló en `test_AC_PLT_01_every_compose_variable_is_in_env_example`, que sin esos archivos se omite: Compose tomaba el flag de `.env` |
+| Arranque en dev con el Fake registrado | No se repitió: `T-ENG-18` no toca settings ni Compose, y solo los tests importan `variants.py`. En `T-ENG-17`, `backend`, `worker` y `beat` llegaron a *healthy* |
 | Suite completa de backend, frontend, scripts y `pre-commit` | No ejecutados en esta pasada |
 
 ## 3. Tareas contra el diseño
@@ -215,7 +212,7 @@ de un código ajeno sobre el registry cargado desde settings, y el test del flag
 | Regla | Comprobado | Resultado |
 |---|---|---|
 | design §3.4 paso 5, Q-332, RF-ENG-07 | Si el gancho devuelve `AUTH_INVALID` o `UNREACHABLE`, es `AdapterContractError` y el log dice `error` (`test_adapter_base.py::test_RF_ENG_07_returned_failure_is_a_contract_error`). Un guion del Fake con ese resultado da lo mismo (sonda) | Cumple; cierra O-4 |
-| design §3.9 (clase), RF-ENG-06 | Código, nombre, ambientes y los cinco campos, con los límites del diseño (leídos en el registry de dev, sonda). Sin capacidades ni vínculo, como pide la ficha | Cumple en parte: las capacidades entran de `T-ENG-19` a `T-ENG-22`; ver §4 |
+| design §3.9 (clase), RF-ENG-06 | Código, nombre, ambientes y los cinco campos, con los límites del diseño (leídos en el registry de dev, sonda). Sin capacidades ni vínculo, como pide la ficha | Cumple en parte: las capacidades entran de `T-ENG-19` a `T-ENG-22`. Los tests de la declaración llegaron con `T-ENG-18` (§3.11) |
 | design §3.9 (estado), RF-ENG-05 | Los guiones salen en orden y una sola vez, para cualquier instancia; `reset()` borra guiones y operaciones | Cumple. Las cuentas se derivan del token y no se guardan; cobros, Stores y POS son de las tareas siguientes |
 | design §3.9 (registro), RN-ENG-08 | Cada llamada queda en `world.operations`, también si falla, sin credenciales ni pedido | Cumple |
 | design §3.9 (modo dev) | Sin guion: cuenta derivada del token, distinta para cada uno, sin el token adentro; `fake-auth-invalid…` → `AUTH_INVALID`; `fake-unreachable…` → `UNREACHABLE(timeout)` | Cumple |
@@ -225,11 +222,25 @@ de un código ajeno sobre el registry cargado desde settings, y el test del flag
 Comprobación fuera de la suite, en una copia: los tests detectaron 22 de 40 mutaciones de `providers/fake/`,
 `test_connection`, `require_connected` y los settings. Las que afectan AC-ENG-10, AC-ENG-11 o AC-ENG-27 (resultado, `reason`,
 cuenta, token filtrado, operación mutante registrada) se detectan. De las 18 restantes, una solo cambia el texto de un error
-y dos se cubrieron antes del commit: el registro de una llamada que falla y `OperationRecord.mutating`. Las otras 15 están
-en §4. También antes del commit, dos hilos que compiten por el último guion dejaron de poder dar `IndexError`, y el fixture
+y dos se cubrieron antes del commit: el registro de una llamada que falla y `OperationRecord.mutating`. De las otras 15, `T-ENG-18`
+cubrió las 8 de la declaración del Fake (§3.11) y 7 siguen en §4. También antes del commit, dos hilos que compiten por el último guion dejaron de poder dar `IndexError`, y el fixture
 vacía `world` al empezar y al terminar cada test.
 
-## 4. Tests faltantes de T-ENG-01..17, T-ENG-31 y T-ENG-32
+### 3.11 T-ENG-18
+
+| Regla | Comprobado | Resultado |
+|---|---|---|
+| design §3.9 (variantes), RN-ENG-02 | `fake_adapter_class` devuelve cada vez una subclase nueva de `FakeAdapter` con los atributos pedidos, y `FakeAdapter` no cambia (`test_RF_ENG_05_variant_classes_are_fixed_and_registrable`, los nueve atributos que admite) | Cumple. Además de lo que enumera el diseño, admite `display_name` y `environments`; no admite `http_timeouts`, porque el Fake no hace red |
+| RF-ENG-05 | Un nombre que no es una declaración da `TypeError`: un error de tipeo no deja el valor por defecto en silencio (`test_RF_ENG_05_unknown_declaration_is_rejected`) | Cumple |
+| RF-ENG-01, RN-ENG-13 | La variante no se valida al crearla sino al registrarla: con `QR_PAYMENT` sola, `register` la rechaza (`test_RF_ENG_05_variant_is_validated_by_the_registry`) | Cumple |
+| RN-ENG-02, RN-ENG-13, AC-ENG-16 | Sin cada capacidad, la operación falla antes del gancho. Las variantes no se registran, como pide la ficha: al Fake le faltan esos ganchos | Cumple. Hoy `world.operations == []` no prueba nada por sí solo, porque ningún gancho de esas operaciones registra. Lo prueban el tipo de error y la falta de log: sin el control, la operación llega al gancho y da otro error. La aserción empieza a pesar de `T-ENG-19` a `T-ENG-22` |
+| RF-ENG-06, AC-ENG-09 | Nombre, ambientes y los cinco campos del Fake, con los valores de design §3.9, leídos por `get_registry()` | Cumple en parte: `location` es de `T-ENG-21` |
+
+Comprobación fuera de la suite, en una copia: los 12 tests nuevos detectaron 34 de 38 mutaciones de `providers/fake/`,
+`adapter_core.py` y `registry.py`. Se detectan las 15 del nombre, los ambientes y el esquema del Fake, y quitar el control de
+cada capacidad hace fallar solo su caso. De las cuatro restantes, una cambia el nombre interno de la clase y tres están en §4.
+
+## 4. Tests faltantes de T-ENG-01..18, T-ENG-31 y T-ENG-32
 
 Están todos los tests que nombran las fichas. Faltan estos casos menores, ninguno exigido por un AC:
 
@@ -239,9 +250,9 @@ Están todos los tests que nombran las fichas. Faltan estos casos menores, ningu
 | T-ENG-07 | `IntegrationContext` con `integration_id`/`organization_id` que no son UUID, `credentials` o `configuration` de otro tipo (`context.py:99,105,107`) |
 | T-ENG-08 | `pattern` que no es `str` (`fields.py:104`) y `decimal_places=True` (ya anotados en #209); `FieldIssue` con campos inválidos (`fields.py:210,212,214`) |
 | T-ENG-10 | `run_operation` sin `idempotency_key` (el log lleva `null`; la sonda manual dio bien) |
-| T-ENG-17 | La declaración del Fake (8 mutaciones): nombre, ambientes, `secret` de las dos credenciales, `pattern` y límites (`fake/adapter.py:33-77`). Con `api_token` sin `secret`, la suite pasa igual. El campo secreto obligatorio lo cubre `T-ENG-18` (AC-ENG-09); conviene que fije el esquema completo |
 | T-ENG-17 | `dev.py` registra el Fake y `base.py`/`prod.py` no (2 mutaciones). Una ruta mala en `dev.py` sí la detecta `tests/config`. Lo de `prod` es de `T-INT-21` |
 | T-ENG-17 | Detalles del modo dev (5 mutaciones): el prefijo exacto y solo al comienzo del token, `sha256` con 12 caracteres, y el `provider_code` del error |
+| T-ENG-18 | Los demás atributos por defecto del Fake (3 mutaciones): `capabilities`, `supported_currencies` y `list_limit` (`fake/adapter.py:32-77`). `test_fake_schema.py:22` no los mira. Los valores finales llegan de `T-ENG-19` a `T-ENG-22`: conviene que cada una fije los suyos |
 
 Los ganchos sin implementar de `T-ENG-11`, `12`, `13`, `31` y `32` salen de esta lista: el registry rechaza la clase
 (`test_RN_ENG_13_missing_hook_of_declared_capability_rejected`, los 12 ganchos).
@@ -250,7 +261,7 @@ Los ganchos sin implementar de `T-ENG-11`, `12`, `13`, `31` y `32` salen de esta
 
 | Prueba | Estado |
 |---|---|
-| Aislamiento entre organizaciones | N/A: el motor no lee datos de negocio (design §9); lo cubren 04, 06 y 07. `FakeWorld` es uno por proceso, compartido por todas las organizaciones: es un proveedor simulado, sin credenciales ni datos reales |
+| Aislamiento entre organizaciones | N/A: el motor no lee datos de negocio (design §9); lo cubren 04, 06 y 07. `FakeWorld` es uno por proceso, compartido por todas las organizaciones: es un proveedor simulado, sin credenciales ni datos reales. Las variantes también lo comparten, aunque tengan otro `provider_code`; separar cobros y Stores por cuenta es de `T-ENG-19` y `T-ENG-21` |
 | Permisos por rol | N/A: sin endpoints |
 | Idempotencia y duplicados | Pendiente: están el formato de la clave (`test_RN_ENG_06_*`, en `values.py` y en `cancel_charge`/`refund`), su paso al gancho y al log, y el mapeo por defecto (AC-ENG-31); falta `T-ENG-19`, `T-ENG-27`. Repetir `test_connection` con el Fake da lo mismo (AC-ENG-11). En `ensure_*`, "crear si no existe" por `external_key` es de `T-ENG-21` y `T-ENG-27` |
 | Orden y reenvío de eventos | Pendiente: `T-ENG-22` y `T-ENG-27` (`dedup_key`); el proceso del aviso es de SPEC-07 |
@@ -263,12 +274,12 @@ No aplica: el módulo no tiene UI ni endpoints. El humo con el Fake es de 04 (`T
 
 ## 7. Revisión de código (reviewer)
 
-`T-ENG-01..16`, `T-ENG-31` y `T-ENG-32` se revisaron en sus PR (#201 a #221). `T-ENG-17` está sin veredicto al escribir
+`T-ENG-01..17`, `T-ENG-31` y `T-ENG-32` se revisaron en sus PR (#201 a #222). `T-ENG-18` está sin veredicto al escribir
 esto: va como comentario en su PR. La revisión del módulo completo se hace al mergear la última tarea.
 
 ## 8. Hallazgos
 
-Ningún defecto de producción en `T-ENG-17` ni bloqueante en `T-ENG-01..16`, `T-ENG-31` y `T-ENG-32`. Observaciones (en los seguimientos de `tasks.md`: O-1 y
+Ningún defecto ni observación nueva en `T-ENG-18`, ni bloqueante en `T-ENG-01..17`, `T-ENG-31` y `T-ENG-32`. Observaciones (en los seguimientos de `tasks.md`: O-1 y
 O-2 en #211, O-3 en #212; O-5 en #217; O-4, resuelta):
 
 | ID | Observación | Archivo:línea | Regla | Sugerencia |
