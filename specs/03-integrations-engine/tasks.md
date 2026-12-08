@@ -6,7 +6,7 @@ actualizado: 2026-12-08
 
 Reglas: rebanada vertical · ≤ ~300 líneas de diff · mergeable sola · cita AC · lista archivos esperados · incluye su plan de pruebas.
 
-> Entradas: `spec.sdd.md` **Approved 1.0.5** (1.0.1 a 1.0.5 solo tocan `design.md`, sin cambiar reglas; 21 RN, 9 RF, 3 RNF, 34 AC), `design.md` **Aprobado** (2026-12-04),
+> Entradas: `spec.sdd.md` **Approved 1.0.6** (1.0.1 a 1.0.6 solo tocan `design.md`, sin cambiar reglas; 21 RN, 9 RF, 3 RNF, 34 AC), `design.md` **Aprobado** (2026-12-04),
 > `clarifications.md` (Q-301…Q-331, todas decididas), ADR-0012 y ADR-0013 **Aceptados**, ADR-0011 (SOLID por
 > fronteras), `context/08-control-de-versiones-ci-cd.md`.
 > **Base:** el esquema de `design.md §11.5` (T-ENG-01..11) partido para respetar ~300 líneas por tarea; la tabla
@@ -36,11 +36,11 @@ Reglas: rebanada vertical · ≤ ~300 líneas de diff · mergeable sola · cita 
   en logs, errores o `repr` (RN-ENG-08, RN-ENG-18, `C-06`); `Decimal` siempre (`C-02`); `mypy` estricto en verde (el
   override llega en `T-ENG-01`).
 - **C-14 (≤ ~400 líneas por archivo), divisiones fijadas de antemano** (design §3.1 estima el tamaño final):
-  - `engine/adapter.py` (~290: atributos, `__init_subclass__`, construcción, `test_connection`, cobros, webhooks,
-    `validate_fields`, `provider_idempotency_value`) y **`engine/adapter_pos.py`** (~90: los cuatro métodos plantilla de
-    `POS_MANAGEMENT`, como mixin que `BaseAdapter` hereda). Es la partición que design §3.1 prevé; se fija desde
-    `T-ENG-13`.
-  - `engine/operations.py` (~180) crece en `T-ENG-10`, `T-ENG-12`, `T-ENG-31` y `T-ENG-13`; `engine/registry.py` (~220) en
+  - `engine/adapter_core.py` (~90: atributos, construcción y controles comunes; `T-ENG-13`), `engine/adapter.py` (~270:
+    `__init_subclass__`, `test_connection`, cobros, webhooks, `validate_fields`, `provider_idempotency_value`) y
+    **`engine/adapter_pos.py`** (~110: los cuatro métodos plantilla de `POS_MANAGEMENT`, como mixin que `BaseAdapter`
+    hereda; `T-ENG-32`).
+  - `engine/operations.py` (~180) crece en `T-ENG-10`, `T-ENG-12`, `T-ENG-31`, `T-ENG-13` y `T-ENG-32`; `engine/registry.py` (~220) en
     `T-ENG-14` y `T-ENG-15`; `engine/dto/charges.py` (~200) en `T-ENG-04` y `T-ENG-05`; `engine/fields.py` (~220) en
     `T-ENG-08` y `T-ENG-09`.
   - Fake: `providers/fake/adapter.py` (clase, esquema, conexión y cobros; ~260), `providers/fake/world.py` (cuentas,
@@ -71,7 +71,7 @@ Donde el diseño y esta lista difieren, manda esta tabla (no cambia reglas ni la
 
 | `design.md` dice | Se implementa | Por qué |
 |---|---|---|
-| 11 tareas (§11.5) | 31 tareas. Esquema → tareas: 01 → `T-ENG-01..03` · 02 → `T-ENG-04..06` · 03 → `T-ENG-07` · 04 → `T-ENG-08..09` · 05 → `T-ENG-10..13` y `T-ENG-31` · 06 → `T-ENG-14..16` · 07 → `T-ENG-17..20` · 08 → `T-ENG-21..23` · 09 → `T-ENG-24..26` · 10 → `T-ENG-27` · 11 → `T-ENG-28..30` | Tope de ~300 líneas de diff con tests: cada tarea de §11.5 suma entre 400 y 800 |
+| 11 tareas (§11.5) | 32 tareas. Esquema → tareas: 01 → `T-ENG-01..03` · 02 → `T-ENG-04..06` · 03 → `T-ENG-07` · 04 → `T-ENG-08..09` · 05 → `T-ENG-10..13`, `T-ENG-31` y `T-ENG-32` · 06 → `T-ENG-14..16` · 07 → `T-ENG-17..20` · 08 → `T-ENG-21..23` · 09 → `T-ENG-24..26` · 10 → `T-ENG-27` · 11 → `T-ENG-28..30` | Tope de ~300 líneas de diff con tests: cada tarea de §11.5 suma entre 400 y 800 |
 | §11.5 06: "settings + flag `FAKE`" en la tarea del loader | El loader (`T-ENG-16`) agrega `INTEGRATIONS_PROVIDERS = ()` en `base.py`/`test.py` y el flag `INTEGRATIONS_PROVIDER_FAKE`; la línea del Fake en `dev.py` llega con el Fake (`T-ENG-17`) | Con la ruta en `dev.py` antes de que exista el Fake, `ready()` no arranca en dev |
 | Tests de AC-ENG-02/12/16/17/18/19/20/24 con el Fake (§2.3) | Las tareas de métodos plantilla (`T-ENG-11..13`) prueban el motor con un adaptador de prueba mínimo (`backend/tests/integrations/engine/stubs.py`); las del Fake (`T-ENG-17..21`) repiten el AC con el `FakeAdapter` donde el AC lo nombra | El Fake depende de `BaseAdapter`: sin un adaptador de prueba, las plantillas quedarían sin test hasta el Fake |
 | `providers/fake/` con `adapter.py`, `world.py`, `webhooks.py`, `variants.py` (§3.1) | Suma `providers/fake/pos.py` (Stores y POS) | `C-14`: `adapter.py` y `world.py` quedarían cerca de 400 con `POS_MANAGEMENT` adentro |
@@ -80,11 +80,13 @@ Donde el diseño y esta lista difieren, manda esta tabla (no cambia reglas ni la
 | Marcador de cuerpo crudo del Fake (§3.9, una tarea) | Cada tarea del Fake que arma DTOs desde el `dict` simulado (`T-ENG-19`, `T-ENG-20`, `T-ENG-22`) incluye el campo marcador; `T-ENG-23` agrega el test de AC-ENG-23 sobre los tres DTO | El marcador vive en la respuesta simulada, que se escribe con cada operación |
 | Tope de ~300 líneas por tarea L | `T-ENG-02` entra con 399 líneas de diff (189 de `errors.py`, 178 de tests, 32 de exports) en un solo PR (#202) | La lista cerrada de `ErrorReason` y sus clases (9 subclases de `IntegrationError` y 4 errores fuera de la taxonomía) no tienen un corte con sentido; partirla da PRs artificiales. Lo decidió el dueño (2026-12-05) |
 | Tope de ~300 líneas por tarea L | `T-ENG-10` entra con 388 líneas de diff de código (122 de `operations.py`, 266 de tests) en un solo PR (#211) | Es una sola función con sus pruebas; partirla separaría código de zona roja de sus tests, y tres de ellos los pidió la revisión previa. Lo decidió el dueño (2026-12-07) |
+| Tope de ~300 líneas por tarea L | `T-ENG-31` entra con 348 líneas de diff de código (120 de producción, 228 de tests) en un solo PR (#214) | Ya sale de dividir `T-ENG-12`; el exceso son tests de zona roja. Lo decidió el dueño (2026-12-08) |
 | Métodos plantilla de cobro en una tarea (§11.5 05) | `T-ENG-12` queda con las lecturas (`get_charge`, `find_charge`) y `T-ENG-31`, nueva, con las escrituras (`create_charge`, `cancel_charge`, `refund`). Lleva el número 31 para no renumerar las demás | Juntas sumaban 565 líneas de diff. La regla de esta lista es partir una tarea L que pasa de ~300 |
+| `adapter.py` con los doce métodos plantilla, o `adapter_pos.py` aparte (§3.1) | Suma `engine/adapter_core.py`: atributos de clase, construcción y controles comunes. `T-ENG-13` queda con los webhooks y `T-ENG-32`, nueva, con `POS_MANAGEMENT` | `adapter.py` llegó a 282 líneas, y el mixin de `adapter_pos.py` necesita esos controles sin importar `adapter.py` (ciclo). Todo junto sumaría unas 500 líneas |
 
 ## Resumen
 
-> 31 tareas (30 del plan original y `T-ENG-31`, separada de `T-ENG-12`); ninguna bloqueada. La columna **Evidencia** es
+> 32 tareas (30 del plan original; `T-ENG-31`, separada de `T-ENG-12`; `T-ENG-32`, de `T-ENG-13`); ninguna bloqueada. La columna **Evidencia** es
 > obligatoria para `✅` y para `⛔` y la verifica `scripts/check_spec_state.py`.
 
 | ID | Título | AC | Capa | Archivos esperados (ver detalle) | Depende de | Agente | Tamaño | Zona roja | Estado | Evidencia |
@@ -101,10 +103,11 @@ Donde el diseño y esta lista difieren, manda esta tabla (no cambia reglas ni la
 | T-ENG-10 | `run_operation`: log, envoltura y `invalid_provider_response` | AC-ENG-25 (envoltura), AC-ENG-33 (motor) | Dominio | `engine/operations.py` | T-ENG-02 | backend-dev | L | Sí | ✅ | #211 · 6395ea3 |
 | T-ENG-11 | `BaseAdapter`: atributos, construcción y `test_connection` | AC-ENG-10 (conversión), AC-ENG-16 (`test_connection` sin capacidades), AC-ENG-31 (valor por defecto) | Dominio | `engine/adapter.py`, `backend/tests/integrations/engine/stubs.py` | T-ENG-06, T-ENG-07, T-ENG-09, T-ENG-10 | backend-dev | L | Sí | ✅ | #212 · da400d1 |
 | T-ENG-12 | Métodos plantilla de consulta de cobros | AC-ENG-16 (`PAYMENT_STATUS`), AC-ENG-18 (`get_charge`, monto reportado) | Dominio | `engine/{adapter,operations}.py` | T-ENG-05, T-ENG-11 | backend-dev | L | Sí | ✅ | #213 · 43f946f |
-| T-ENG-31 | Métodos plantilla de cobro que escriben | AC-ENG-02, AC-ENG-16 (cobro, cancelar, devolver), AC-ENG-17 (`refund`), AC-ENG-18 (moneda), AC-ENG-19 (rango), AC-ENG-20 (`None`), AC-ENG-24 (postcondición) | Dominio | `engine/{adapter,operations}.py` | T-ENG-12 | backend-dev | L | Sí | 🟡 | #214 |
-| T-ENG-13 | Métodos plantilla de webhooks y `POS_MANAGEMENT` | AC-ENG-12 (sin capacidad), AC-ENG-16 (webhooks, POS), AC-ENG-22 (argumentos), AC-ENG-30 (motor) | Dominio | `engine/{adapter,adapter_pos,operations}.py` | T-ENG-31 | backend-dev | L | Sí | ☐ | — |
+| T-ENG-31 | Métodos plantilla de cobro que escriben | AC-ENG-02, AC-ENG-16 (cobro, cancelar, devolver), AC-ENG-17 (`refund`), AC-ENG-18 (moneda), AC-ENG-19 (rango), AC-ENG-20 (`None`), AC-ENG-24 (postcondición) | Dominio | `engine/{adapter,operations}.py` | T-ENG-12 | backend-dev | L | Sí | ✅ | #214 · 7b4e86e |
+| T-ENG-13 | Métodos plantilla de webhooks | AC-ENG-16 (webhooks), AC-ENG-22 (argumentos) | Dominio | `engine/{adapter,adapter_core,operations}.py` | T-ENG-31 | backend-dev | L | Sí | ☐ | — |
+| T-ENG-32 | Métodos plantilla de `POS_MANAGEMENT` | AC-ENG-12 (sin capacidad), AC-ENG-16 (POS), AC-ENG-30 (motor) | Dominio | `engine/{adapter,adapter_pos,operations}.py` | T-ENG-13 | backend-dev | L | Sí | ☐ | — |
 | T-ENG-14 | `ProviderRegistry` y `registry_override` | AC-ENG-01, AC-ENG-29 (`get`, `codes`) | Dominio | `engine/registry.py`, `backend/tests/fakes/engine.py` | T-ENG-11 | backend-dev | L | Sí | ☐ | — |
-| T-ENG-15 | Validación de la clase al registrar | AC-ENG-15 | Dominio | `engine/registry.py` | T-ENG-13, T-ENG-14 | backend-dev | L | Sí | ☐ | — |
+| T-ENG-15 | Validación de la clase al registrar | AC-ENG-15 | Dominio | `engine/registry.py` | T-ENG-32, T-ENG-14 | backend-dev | L | Sí | ☐ | — |
 | T-ENG-16 | Carga desde settings, `ready()` y flag del Fake | AC-ENG-01 (inicio), AC-ENG-15 (inicio), AC-ENG-29 (flag) | Config | `engine/loading.py`, `apps/integrations/apps.py`, `config/settings/{base,test}.py`, `apps/common/feature_flags.py` | T-ENG-15 | backend-dev | L | Sí | ☐ | — |
 | T-ENG-17 | Fake I: clase, esquema, `FakeWorld` y conexión | AC-ENG-10 (Fake), AC-ENG-11 (Fake), AC-ENG-27 (Fake) | Adaptador | `apps/integrations/providers/{__init__,fake/__init__,fake/adapter,fake/world}.py`, `config/settings/dev.py` | T-ENG-16 | backend-dev | L | Sí | ☐ | — |
 | T-ENG-18 | Fake II: variantes y esquema por el registry | AC-ENG-09 (Fake), AC-ENG-16 (Fake) | Adaptador | `providers/fake/variants.py` | T-ENG-17 | backend-dev | L | Sí | ☐ | — |
@@ -135,11 +138,11 @@ Donde el diseño y esta lista difieren, manda esta tabla (no cambia reglas ni la
 | AC-ENG-09 | T-ENG-08, T-ENG-09, T-ENG-18, T-ENG-27 |
 | AC-ENG-10 | T-ENG-06, T-ENG-11, T-ENG-17 |
 | AC-ENG-11 | T-ENG-17, T-ENG-27 |
-| AC-ENG-12 | T-ENG-13, T-ENG-21, T-ENG-27 |
+| AC-ENG-12 | T-ENG-32, T-ENG-21, T-ENG-27 |
 | AC-ENG-13 | T-ENG-21, T-ENG-27 |
 | AC-ENG-14 | T-ENG-21 |
 | AC-ENG-15 | T-ENG-15, T-ENG-16 |
-| AC-ENG-16 | T-ENG-01, T-ENG-11, T-ENG-12, T-ENG-31, T-ENG-13, T-ENG-18 |
+| AC-ENG-16 | T-ENG-01, T-ENG-11, T-ENG-12, T-ENG-31, T-ENG-13, T-ENG-32, T-ENG-18 |
 | AC-ENG-17 | T-ENG-03, T-ENG-04, T-ENG-05, T-ENG-31 |
 | AC-ENG-18 | T-ENG-12, T-ENG-31, T-ENG-19 |
 | AC-ENG-19 | T-ENG-03, T-ENG-05, T-ENG-06, T-ENG-31, T-ENG-19 |
@@ -153,19 +156,19 @@ Donde el diseño y esta lista difieren, manda esta tabla (no cambia reglas ni la
 | AC-ENG-27 | T-ENG-07, T-ENG-17 |
 | AC-ENG-28 | T-ENG-29 |
 | AC-ENG-29 | T-ENG-14, T-ENG-16 |
-| AC-ENG-30 | T-ENG-13, T-ENG-21 |
+| AC-ENG-30 | T-ENG-32, T-ENG-21 |
 | AC-ENG-31 | T-ENG-11 (valor por defecto), T-ENG-27 |
 | AC-ENG-32 | T-ENG-24, T-ENG-26 |
 | AC-ENG-33 | T-ENG-03, T-ENG-10, T-ENG-20 |
 | AC-ENG-34 | T-ENG-04, T-ENG-19 |
 
-**RN → tareas:** RN-ENG-01 → T-ENG-14, T-ENG-16 · RN-ENG-02 → T-ENG-01, T-ENG-11, T-ENG-12, T-ENG-31, T-ENG-13, T-ENG-15,
-T-ENG-18 · RN-ENG-03 → T-ENG-07, T-ENG-29 · RN-ENG-04 → T-ENG-03, T-ENG-04, T-ENG-05, T-ENG-28 · RN-ENG-05 → T-ENG-02,
+**RN → tareas:** RN-ENG-01 → T-ENG-14, T-ENG-16 · RN-ENG-02 → T-ENG-01, T-ENG-11, T-ENG-12, T-ENG-31, T-ENG-13, T-ENG-32,
+T-ENG-15, T-ENG-18 · RN-ENG-03 → T-ENG-07, T-ENG-29 · RN-ENG-04 → T-ENG-03, T-ENG-04, T-ENG-05, T-ENG-28 · RN-ENG-05 → T-ENG-02,
 T-ENG-10, T-ENG-20, T-ENG-24, T-ENG-26 · RN-ENG-06 → T-ENG-03, T-ENG-11, T-ENG-31, T-ENG-19, T-ENG-27 · RN-ENG-07 →
 T-ENG-02 (`retry_after`), T-ENG-03, T-ENG-24, T-ENG-25 · RN-ENG-08 → T-ENG-07, T-ENG-10, T-ENG-26 · RN-ENG-09 →
 T-ENG-13, T-ENG-15, T-ENG-22 · RN-ENG-10 → T-ENG-16, T-ENG-28 (tabla `providers`: H-04, Q-416 de 04) · RN-ENG-11 →
-T-ENG-02, T-ENG-12, T-ENG-31, T-ENG-19, T-ENG-24, T-ENG-26 · RN-ENG-12 → T-ENG-13, T-ENG-21, T-ENG-27 · RN-ENG-13 → T-ENG-01,
-T-ENG-12, T-ENG-31, T-ENG-13, T-ENG-15, T-ENG-18 · RN-ENG-14 → T-ENG-03, T-ENG-04, T-ENG-05, T-ENG-12, T-ENG-31, T-ENG-19 · RN-ENG-15 →
+T-ENG-02, T-ENG-12, T-ENG-31, T-ENG-19, T-ENG-24, T-ENG-26 · RN-ENG-12 → T-ENG-32, T-ENG-21, T-ENG-27 · RN-ENG-13 → T-ENG-01,
+T-ENG-12, T-ENG-31, T-ENG-13, T-ENG-32, T-ENG-15, T-ENG-18 · RN-ENG-14 → T-ENG-03, T-ENG-04, T-ENG-05, T-ENG-12, T-ENG-31, T-ENG-19 · RN-ENG-15 →
 T-ENG-03, T-ENG-04, T-ENG-05, T-ENG-06, T-ENG-31, T-ENG-19 · RN-ENG-16 → T-ENG-05, T-ENG-12, T-ENG-31, T-ENG-20 · **RN-ENG-17 →
 cobertura parcial:** T-ENG-06 (aviso sin estado), T-ENG-22 (`dedup_key` estable), T-ENG-23 (`check_event_account`,
 soporte); el descarte con alerta por cuenta distinta y el proceso con alerta sin cuenta conocida (Q-323) **no tienen AC
@@ -174,7 +177,7 @@ RN-ENG-19 → T-ENG-31, T-ENG-20 · RN-ENG-20 → T-ENG-25, T-ENG-29 · RN-ENG-2
 T-ENG-27 (suite sobre todo adaptador registrado).
 
 **RF → tareas:** RF-ENG-01 → T-ENG-14, T-ENG-16 · RF-ENG-02 → T-ENG-01 · RF-ENG-03 → T-ENG-04, T-ENG-11, T-ENG-12, T-ENG-31,
-T-ENG-13 · RF-ENG-04 → T-ENG-05 · RF-ENG-05 → T-ENG-17 a T-ENG-23 · RF-ENG-06 → T-ENG-08, T-ENG-09, T-ENG-11
+T-ENG-13, T-ENG-32 · RF-ENG-04 → T-ENG-05 · RF-ENG-05 → T-ENG-17 a T-ENG-23 · RF-ENG-06 → T-ENG-08, T-ENG-09, T-ENG-11
 (`validate_fields`), T-ENG-15 (`branch_link` sin `POS_MANAGEMENT`) · RF-ENG-07 → T-ENG-06, T-ENG-11, T-ENG-17 ·
 RF-ENG-08 → T-ENG-05, T-ENG-20 · RF-ENG-09 → T-ENG-06, T-ENG-22.
 
@@ -193,7 +196,7 @@ T-ENG-26 · RNF-ENG-03 → T-ENG-30.
 |---|---|---|
 | 0 | T-ENG-01 → T-ENG-02 → T-ENG-03 | Base: enums, errores y valores |
 | 1 | T-ENG-04 → {T-ENG-05, T-ENG-06} · T-ENG-07 · T-ENG-08 → T-ENG-09 · T-ENG-10 (desde T-ENG-02) · T-ENG-24 (desde T-ENG-02) | Piezas puras en paralelo; ninguna comparte archivo salvo `engine/__init__.py` (conflicto trivial) |
-| 2 | T-ENG-11 → T-ENG-12 → T-ENG-31 → T-ENG-13 · T-ENG-11 → T-ENG-14 → T-ENG-25 → T-ENG-26 | `adapter.py` y `operations.py` en serie; `T-ENG-25` después de `T-ENG-14` porque las dos editan `backend/tests/fakes/engine.py` |
+| 2 | T-ENG-11 → T-ENG-12 → T-ENG-31 → T-ENG-13 → T-ENG-32 · T-ENG-11 → T-ENG-14 → T-ENG-25 → T-ENG-26 | `adapter.py` y `operations.py` en serie; `T-ENG-25` después de `T-ENG-14` porque las dos editan `backend/tests/fakes/engine.py` |
 | 3 | T-ENG-15 → T-ENG-16 → T-ENG-17 → T-ENG-18 → T-ENG-19 → T-ENG-20 → T-ENG-21 → T-ENG-22 → T-ENG-23 · T-ENG-28 (desde T-ENG-16) · T-ENG-29 (desde T-ENG-17) | El Fake en serie (comparte `adapter.py` y `world.py`) |
 | 4 | T-ENG-27 → T-ENG-30 | El gate de cobertura va al final: mide todo `engine/**` y `providers/fake/**` |
 
@@ -320,7 +323,7 @@ T-ENG-26 · RNF-ENG-03 → T-ENG-30.
   lectura se propaga), AC-ENG-33 (todo `ContractValueError` que sale del gancho → `ProviderUnknown(invalid_provider_response)`
   con alerta, en lecturas y escrituras). RN-ENG-05, RN-ENG-08; RNF-ENG-02; Q-310, Q-327 a); design §3.4 pasos 3 y 6,
   §3.11. **Zona roja:** sí. **Depende:** T-ENG-02. **DoR:** lista.
-- **Archivos:** `engine/operations.py` (`run_operation`; las postcondiciones llegan con `T-ENG-12`, `T-ENG-31` y `T-ENG-13`),
+- **Archivos:** `engine/operations.py` (`run_operation`; las postcondiciones llegan con `T-ENG-12`, `T-ENG-31`, `T-ENG-13` y `T-ENG-32`),
   `backend/tests/integrations/engine/test_operations.py`.
 - **Pruebas:** `test_AC_ENG_25_foreign_exception_in_mutating_becomes_unknown_with_alert`,
   `test_AC_ENG_25_foreign_exception_in_read_propagates`,
@@ -372,20 +375,33 @@ T-ENG-26 · RNF-ENG-03 → T-ENG-30.
   `test_RN_ENG_11_bad_result_of_a_mutation_is_unknown` (incluye otro `provider_ref` al cancelar, Q-330),
   `test_RN_ENG_16_refund_returns_the_reported_amount` (Q-331).
 
-### T-ENG-13 — Métodos plantilla de webhooks y `POS_MANAGEMENT`
-- **AC:** AC-ENG-12 (sin `POS_MANAGEMENT` → `CapabilityNotSupported` sin red), AC-ENG-16 (`WEBHOOKS`, `POS_MANAGEMENT`),
-  AC-ENG-22 (`verify_webhook` exige `bytes` y `now` *aware* UTC), AC-ENG-30 (tope `list_limit` y filtro por `store_ref`
-  como postcondición del motor). RN-ENG-09, RN-ENG-12, RN-ENG-13; RF-ENG-03; Q-316; design §3.3 ("mutante"), §3.4.
-  **Zona roja:** sí. **Depende:** T-ENG-31. **DoR:** lista.
-- **Archivos:** `engine/adapter.py` (`verify_webhook`, `parse_webhook`; hereda el mixin), `engine/adapter_pos.py`
-  (`list_stores`, `list_pos`, `ensure_store`, `ensure_pos`), `engine/operations.py` (postcondiciones de `list_*`),
-  `backend/tests/integrations/engine/stubs.py`, `backend/tests/integrations/engine/test_capability_enforcement.py`,
-  `backend/tests/integrations/engine/test_pos_and_webhook_templates.py`.
+### T-ENG-13 — Métodos plantilla de webhooks
+- **AC:** AC-ENG-16 (`WEBHOOKS`), AC-ENG-22 (`verify_webhook` exige `bytes` y `now` *aware* UTC). RN-ENG-09, RN-ENG-13;
+  RF-ENG-03; design §3.4 pasos 1, 2, 5. **Zona roja:** sí (webhooks). **Depende:** T-ENG-31. **DoR:** lista.
+- **Archivos:** `engine/adapter_core.py` (nuevo: recibe de `adapter.py`, sin cambios de comportamiento, los atributos de
+  clase, la construcción, `require_capability` y la llamada a `run_operation`), `engine/adapter.py` (`verify_webhook`,
+  `parse_webhook`), `engine/operations.py` (postcondición de `verify_webhook`), `backend/tests/integrations/engine/stubs.py`,
+  `backend/tests/integrations/engine/{test_adapter_base,test_capability_enforcement,test_webhook_templates}.py`.
+- **Pruebas:** `test_AC_ENG_16_charge_capabilities_enforced_before_hook` pasa a `test_AC_ENG_16_capabilities_enforced_before_hook`
+  y suma `WEBHOOKS`, `test_AC_ENG_22_verify_webhook_requires_bytes_and_aware_now`,
+  `test_RN_ENG_09_header_keys_are_lowercased`, `test_RN_ENG_09_ambiguous_or_bad_headers_rejected_before_hook`,
+  `test_RN_ENG_09_verify_webhook_fails_closed` (un gancho que devuelve `False` no verifica), `test_RN_ENG_09_parse_webhook_*`.
+- **Fuera:** `POS_MANAGEMENT` (`T-ENG-32`).
+- **DoD extra:** `adapter.py` ≤ ~300 líneas.
+
+### T-ENG-32 — Métodos plantilla de `POS_MANAGEMENT`
+- **AC:** AC-ENG-12 (sin `POS_MANAGEMENT` → `CapabilityNotSupported` sin red), AC-ENG-16 (`POS_MANAGEMENT`), AC-ENG-30 (tope
+  `list_limit` y filtro por `store_ref` como postcondición del motor). RN-ENG-12, RN-ENG-13; RF-ENG-03; Q-316; design §3.3
+  ("mutante"), §3.4. **Zona roja:** sí. **Depende:** T-ENG-13. **DoR:** lista.
+- **Archivos:** `engine/adapter_pos.py` (`list_stores`, `list_pos`, `ensure_store`, `ensure_pos`, como mixin sobre
+  `adapter_core.py`), `engine/adapter.py` (hereda el mixin), `engine/operations.py` (postcondiciones de `list_*`),
+  `backend/tests/integrations/engine/stubs.py`,
+  `backend/tests/integrations/engine/{test_capability_enforcement,test_pos_templates}.py`.
 - **Pruebas:** `test_AC_ENG_12_list_stores_without_pos_management_never_calls_hook`,
-  `test_AC_ENG_16_webhooks_and_pos_capabilities_enforced_before_hook`, `test_AC_ENG_30_list_over_limit_is_too_many_resources`,
-  `test_AC_ENG_30_list_pos_with_store_ref_rejects_other_store`, `test_AC_ENG_22_verify_webhook_requires_bytes_and_aware_now`,
-  `test_RN_ENG_12_foreign_exception_in_ensure_becomes_unknown`, `test_RN_ENG_09_header_keys_are_lowercased`.
-- **DoD extra:** `adapter.py` ≤ ~300 líneas y `adapter_pos.py` ≤ ~120 (división de "Convenciones").
+  `test_AC_ENG_16_capabilities_enforced_before_hook` (suma `POS_MANAGEMENT`),
+  `test_AC_ENG_30_list_over_limit_is_too_many_resources`, `test_AC_ENG_30_list_pos_with_store_ref_rejects_other_store`,
+  `test_RN_ENG_12_foreign_exception_in_ensure_becomes_unknown`.
+- **DoD extra:** `adapter_pos.py` ≤ ~120 líneas (división de "Convenciones").
 
 ### T-ENG-14 — `ProviderRegistry` y `registry_override`
 - **AC:** AC-ENG-01, AC-ENG-29 (`get` de un código no registrado → `ProviderNotRegistered`; `codes()` exacto). RN-ENG-01;
@@ -400,7 +416,7 @@ T-ENG-26 · RNF-ENG-03 → T-ENG-30.
 
 ### T-ENG-15 — Validación de la clase al registrar
 - **AC:** AC-ENG-15. RN-ENG-02, RN-ENG-09, RN-ENG-13, RN-ENG-14, RN-ENG-15; RF-ENG-06; RNF-ENG-01; design §3.8 (lista de
-  rechazos). **Zona roja:** sí. **Depende:** T-ENG-13, T-ENG-14. **DoR:** lista.
+  rechazos). **Zona roja:** sí. **Depende:** T-ENG-32, T-ENG-14. **DoR:** lista.
 - **Archivos:** `engine/registry.py` (validación de una clase de adaptador), `backend/tests/integrations/engine/stubs.py`,
   `backend/tests/integrations/engine/test_registry_validation.py`.
 - **Pruebas:** `test_AC_ENG_15_charge_capability_without_payment_status_rejected_naming_class` (`QR_PAYMENT` y
@@ -633,7 +649,7 @@ worklog (Carril O).
 - **De #201 (`T-ENG-01`):**
   - En `OPERATION_CAPABILITY`, `None` significa "siempre disponible", y `create_charge` no figura en esa tabla. Si
     alguien la consulta con `.get(Operation.CREATE_CHARGE)`, recibe `None` y el chequeo de capacidad se saltea.
-    `T-ENG-10` y `T-ENG-13` deben leerla con `[]` y resolver `create_charge` siempre por `METHOD_CAPABILITY`
+    `T-ENG-10`, `T-ENG-13` y `T-ENG-32` deben leerla con `[]` y resolver `create_charge` siempre por `METHOD_CAPABILITY`
     (RN-ENG-02, AC-ENG-16).
   - Ningún test comprueba que `OPERATION_CAPABILITY`, `METHOD_CAPABILITY` y `HOOKS_BY_CAPABILITY` sean de solo
     lectura (`MappingProxyType`). Falta un caso con `pytest.raises(TypeError)` al asignar una clave; puede sumarse en
@@ -730,7 +746,7 @@ worklog (Carril O).
     `KeyboardInterrupt`/`SystemExit`, las rutas de tres componentes y el tope de 30 `frames`, y que `adapter_error` e
     `invalid_provider_response` los pone solo el motor (si los lanza un adaptador, hoy no hay alerta).
 - **De #212 (`T-ENG-11`), de la revisión previa y de la verificación parcial:**
-  - **Para `T-ENG-12`, `T-ENG-31` y `T-ENG-13`:** leer `supported_currencies`, `charge_expiration` y `list_limit` desde `type(self)`,
+  - **Para `T-ENG-12`, `T-ENG-31` y `T-ENG-32`:** leer `supported_currencies`, `charge_expiration` y `list_limit` desde `type(self)`,
     como ya se hace con `capabilities`; comprobar que el pedido es un `CreateChargeRequest` antes de leer su `method`; y
     definir cada gancho en la base con `NotImplementedError`, como `_test_connection`.
   - **Para `T-ENG-14` y `T-ENG-15`:** `register` repite el control de plantillas, porque `__init_subclass__` corre solo al
@@ -748,8 +764,6 @@ worklog (Carril O).
     la misma forma en que lo entregó; si el proveedor cambia mayúsculas, ceros o prefijos, lo normaliza el adaptador. Y un
     `_find_charge` que devuelve `None` por error se lee como "no existe": eso solo lo detecta la suite de contrato.
 - **De #214 (`T-ENG-31`), de la revisión previa:**
-  - **Antes de `T-ENG-13`:** `adapter.py` tiene 282 líneas y su DoD pide ≤ ~300. Decidir antes de empezar qué sale a otro
-    módulo (los controles, los webhooks o las dos cosas), además de `adapter_pos.py`.
   - **Para `T-ENG-15`:** un gancho de escritura sin implementar llega hoy como `ProviderUnknown(adapter_error)`, que sugiere un
     resultado ambiguo; el registro debe rechazar la clase antes.
 
@@ -773,8 +787,9 @@ worklog (Carril O).
 | T-ENG-10 | #211 | 6395ea3 | ✅ |
 | T-ENG-11 | #212 | da400d1 | ✅ |
 | T-ENG-12 | #213 | 43f946f | ✅ |
-| T-ENG-31 | — | — | ☐ |
+| T-ENG-31 | #214 | 7b4e86e | ✅ |
 | T-ENG-13 | — | — | ☐ |
+| T-ENG-32 | — | — | ☐ |
 | T-ENG-14 | — | — | ☐ |
 | T-ENG-15 | — | — | ☐ |
 | T-ENG-16 | — | — | ☐ |

@@ -3,7 +3,7 @@ id: SPEC-03
 modulo: integrations-engine
 estado: Approved
 track: S
-version: 1.0.5
+version: 1.0.6
 depende_de: [SPEC-00]
 actualizado: 2026-12-08
 ---
@@ -257,3 +257,4 @@ Se completa al generar `tasks.md`. Decisiones → IDs: Q-301 → RN-ENG-12, AC-E
 | 1.0.3 | 2026-12-07 | Sigue *Approved*. Sin cambio de RN, RF, RNF ni AC. En `design.md §3.6`, `FieldSchema` suma un invariante: la sección `credentials` solo admite campos `string` y `choice`, porque `Credentials.get()` devuelve `str` (Q-329 a)) | Q-329, abierta antes de T-ENG-09 a partir del `reviewer` de #208 |
 | 1.0.4 | 2026-12-07 | Sigue *Approved*. Sin cambio de RN, RF, RNF ni AC. En `design.md §3.4` paso 5, `cancel_charge` suma una postcondición: el resultado es del `provider_ref` pedido, comprobado antes de mirar su estado (Q-330 a)) | Q-330, abierta en T-ENG-12 |
 | 1.0.5 | 2026-12-08 | Sigue *Approved*. Sin cambio de RN, RF, RNF ni AC. En `design.md §3.4`: `refund` devuelve el monto que informa el proveedor aunque difiera del pedido, y SPEC-06 lo compara (Q-331 a)); paso 1, `create_charge` comprueba el tipo del pedido antes que la capacidad; paso 2, `find_charge` valida el formato de `external_reference` | Q-331, abierta en T-ENG-12; seguimientos del `reviewer` de #213 |
+| 1.0.6 | 2026-12-08 | Sigue *Approved*. Sin cambio de RN, RF, RNF ni AC. En `design.md §3.4`, `verify_webhook` falla cerrado en dos casos que no estaban escritos: headers repetidos que solo difieren en mayúsculas, y un gancho que devuelve un valor en vez de lanzar. §3.1 suma `adapter_core.py` y `adapter_pos.py` | T-ENG-13 y su división (`tasks.md`, "Ajustes al diseño") |
