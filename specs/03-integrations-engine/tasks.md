@@ -96,7 +96,7 @@ Donde el diseño y esta lista difieren, manda esta tabla (no cambia reglas ni la
 | T-ENG-07 | `IntegrationContext` y `Credentials` | AC-ENG-05, AC-ENG-27 | Dominio | `engine/context.py` | T-ENG-03 | backend-dev | L | Sí | ✅ | #208 · 9aebfab |
 | T-ENG-08 | `FieldSpec` y tipos de campo | AC-ENG-09 (campo) | Dominio | `engine/fields.py` | T-ENG-03 | backend-dev | L | Sí | ✅ | #209 · d643939 |
 | T-ENG-09 | `FieldSchema` | AC-ENG-09 (esquema) | Dominio | `engine/fields.py` | T-ENG-08 | backend-dev | M | Sí | ✅ | #210 · 5cece48 |
-| T-ENG-10 | `run_operation`: log, envoltura y `invalid_provider_response` | AC-ENG-25 (envoltura), AC-ENG-33 (motor) | Dominio | `engine/operations.py` | T-ENG-02 | backend-dev | L | Sí | ☐ | — |
+| T-ENG-10 | `run_operation`: log, envoltura y `invalid_provider_response` | AC-ENG-25 (envoltura), AC-ENG-33 (motor) | Dominio | `engine/operations.py` | T-ENG-02 | backend-dev | L | Sí | 🟡 | #211 |
 | T-ENG-11 | `BaseAdapter`: atributos, construcción y `test_connection` | AC-ENG-10 (conversión), AC-ENG-16 (`test_connection` sin capacidades), AC-ENG-31 (valor por defecto) | Dominio | `engine/adapter.py`, `backend/tests/integrations/engine/stubs.py` | T-ENG-06, T-ENG-07, T-ENG-09, T-ENG-10 | backend-dev | L | Sí | ☐ | — |
 | T-ENG-12 | Métodos plantilla de cobro | AC-ENG-02, AC-ENG-16 (cobro), AC-ENG-17 (`refund`), AC-ENG-18 (moneda), AC-ENG-19 (rango), AC-ENG-20 (`None`), AC-ENG-24 (postcondición) | Dominio | `engine/{adapter,operations}.py` | T-ENG-05, T-ENG-11 | backend-dev | L | Sí | ☐ | — |
 | T-ENG-13 | Métodos plantilla de webhooks y `POS_MANAGEMENT` | AC-ENG-12 (sin capacidad), AC-ENG-16 (webhooks, POS), AC-ENG-22 (argumentos), AC-ENG-30 (motor) | Dominio | `engine/{adapter,adapter_pos,operations}.py` | T-ENG-12 | backend-dev | L | Sí | ☐ | — |
@@ -698,6 +698,22 @@ worklog (Carril O).
     contradicen; se completan en la próxima edición de cada uno, con Historial.
   - SPEC-05 (Draft, `spec.sdd.md`) pone `webhook_secret` bajo "Configuración". Con `FieldSchema`
     tiene que ir en `credentials`: un campo secreto no se admite en otra sección. Queda para el `/clarify` de 05.
+- **De #211 (`T-ENG-10`), de la revisión previa y de la verificación parcial:**
+  - **Para `T-ENG-11..13`:** las postcondiciones corren **dentro** del callable que recibe `run_operation`; afuera, un
+    `AdapterContractError` en una mutante no se envuelve y el log dice `ok`. La validación de argumentos va **afuera**;
+    adentro, un error del llamador saldría como `invalid_provider_response`. La lectura de `OPERATION_CAPABILITY` con
+    `[]` (nota de #201) también es de esas tareas: `T-ENG-10` no chequea capacidades.
+  - **Para `T-ENG-24..27`:** un error de la taxonomía lanzado dentro de un `except` conserva la excepción ajena, con su
+    mensaje, en `__cause__` o `__context__`, aun con `from None`. El cliente HTTP y los adaptadores deben lanzarlo fuera
+    del bloque, y la suite de contrato, comprobarlo (RN-ENG-08).
+  - **Para SPEC-04 y SPEC-06:** `SoftTimeLimitExceeded` de Celery hereda de `Exception`, así que en una mutante llega como
+    `ProviderUnknown(adapter_error)` con alerta. La tarea tiene que persistir y terminar antes del límite duro. Con
+    `KeyboardInterrupt`/`SystemExit` no hay error tipado: el intento debe estar guardado antes de llamar.
+  - La redacción de `apps/common` borra la línea y la función de un frame si el archivo se llama, por ejemplo,
+    `signature.py` o `credentials.py`. No filtra nada; se evita con otros nombres de módulo en `providers/`.
+  - Para la próxima edición de §3.11, con Historial: `reason=None` en una lectura con excepción ajena, el log de
+    `KeyboardInterrupt`/`SystemExit`, las rutas de tres componentes y el tope de 30 `frames`, y que `adapter_error` e
+    `invalid_provider_response` los pone solo el motor (si los lanza un adaptador, hoy no hay alerta).
 
 ## Conciliación con git (generada, no editar a mano)
 
