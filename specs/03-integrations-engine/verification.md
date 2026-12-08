@@ -2,20 +2,21 @@
 spec: SPEC-03
 fecha: 2026-12-08
 resultado: Pendiente     # Aprobada | Con hallazgos | Rechazada
-alcance: parcial (T-ENG-01..13, T-ENG-31 y T-ENG-32, de 32)
+alcance: parcial (T-ENG-01..14, T-ENG-31 y T-ENG-32, de 32)
 verificado_por: qa-verifier + reviewer
 version_spec: 1.0.6
-commit_verificado: de14dee
+commit_verificado: 1ee52ec
 ---
 
 # Verificación parcial — Módulo de Motor de Integraciones (SPEC-03)
 
-> **Esta verificación es parcial y NO habilita `Verified`.** Cubre `T-ENG-01..13` y `T-ENG-31` (en `main`; la última,
-> PR #217, `fb4a2f4`) y `T-ENG-32` (`de14dee`, PR #218, sin mergear). El `qa-verifier` trabajó sobre el árbol de `T-ENG-32` antes
-> de su commit; después se reforzaron dos tests y un comentario, y §2 se repitió sobre el código de `de14dee`. Si `adapter.py`, `adapter_core.py`, `adapter_pos.py`, `operations.py` o sus tests cambian después, hay que
-> repetir la ejecución y las filas de AC-ENG-02, 10, 12, 16 a 20, 22, 24 y 30. `T-ENG-14..30` no están hechas.
+> **Esta verificación es parcial y NO habilita `Verified`.** Cubre `T-ENG-01..13`, `T-ENG-31` y `T-ENG-32` (en `main`; la
+> última, PR #218, `26abce3`) y `T-ENG-14` (`1ee52ec`, PR #219, sin mergear). El `qa-verifier` trabajó sobre el árbol de
+> `T-ENG-14` antes de su commit; después se sumó un caso de test y el módulo a los mensajes de error, y §2 se repitió sobre
+> el código de `1ee52ec`. Si `registry.py`, `tests/fakes/engine.py` o `test_registry.py` cambian después, hay que
+> repetir la ejecución y las filas de AC-ENG-01 y 29. `T-ENG-15..30` no están hechas.
 
-**Conteo:** 34 AC: **3 ✔ · 18 ⚠ parciales · 13 ✘ pendientes**.
+**Conteo:** 34 AC: **3 ✔ · 20 ⚠ parciales · 11 ✘ pendientes**.
 
 ## 1. Matriz AC → test
 
@@ -24,7 +25,7 @@ una parte, también en verde. ✘: pendiente, sin test del AC. "Falta" sigue la 
 
 | AC | Test(s) ejecutados y qué comprueban | Resultado | Falta |
 |---|---|---|---|
-| AC-ENG-01 | — | ✘ | T-ENG-14, T-ENG-16 |
+| AC-ENG-01 | Con adaptadores de prueba, en `test_registry.py`: `test_AC_ENG_01_get_returns_registered_class` (dos códigos, cada uno con su clase) y `test_AC_ENG_01_duplicate_code_rejected` (otra clase con el mismo código, o la misma dos veces → `EngineConfigurationError` que nombra las dos clases y el código; queda la primera) | ⚠ | T-ENG-16 (un duplicado en la lista hace fallar el inicio) |
 | AC-ENG-02 | `test_capability_enforcement.py::test_AC_ENG_02_refund_without_capability_never_calls_hook_nor_network`: sin `REFUND`, `CapabilityNotSupported`, sin gancho, log ni red. El gancho de prueba abre un socket bloqueado; con `REFUND`, el mismo test comprueba que el bloqueo salta | ✔ | — |
 | AC-ENG-03 | — (la regla base `test_AC_PLT_14_adapter_boundary.py` pasa, pero todavía no existe `providers/`) | ✘ | T-ENG-28 |
 | AC-ENG-04 | — | ✘ | T-ENG-24, T-ENG-26 |
@@ -52,7 +53,7 @@ una parte, también en verde. ✘: pendiente, sin test del AC. "Falta" sigue la 
 | AC-ENG-26 | — | ✘ | T-ENG-25 |
 | AC-ENG-27 | `test_context.py::test_AC_ENG_27_credentials_pickle_json_and_copy_fail`, `…_context_exposes_account_id_or_none` | ⚠ | T-ENG-17 (el adaptador lee `account_id`) |
 | AC-ENG-28 | — | ✘ | T-ENG-29 |
-| AC-ENG-29 | — | ✘ | T-ENG-14, T-ENG-16 |
+| AC-ENG-29 | Registry armado a mano, en `test_registry.py`: `test_AC_ENG_29_get_unknown_raises_provider_not_registered` (código ajeno, en mayúsculas, con un espacio o vacío; el error lleva el código pedido) y `test_AC_ENG_29_codes_returns_exactly_registered` (vacío y con dos; es una copia) | ⚠ | T-ENG-16 (carga desde settings; sin *feature flag*, el inicio falla) |
 | AC-ENG-30 | El motor, con un adaptador de prueba, en `test_pos_templates.py`: `test_AC_ENG_30_list_over_limit_is_too_many_resources` (`list_stores`, y `list_pos` con y sin `store_ref`, con un elemento más que el tope; el tope exacto pasa en `test_RF_ENG_03_pos_templates_return_what_the_hook_returns`), `test_AC_ENG_30_list_pos_with_store_ref_rejects_other_store` (un POS de otro Store o sin Store → `AdapterContractError`) y `test_AC_ENG_30_list_pos_without_store_ref_asks_for_all` | ⚠ | T-ENG-21 (con el Fake, POS en dos Stores: el filtro lo hace el adaptador; el motor solo rechaza) |
 | AC-ENG-31 | `test_adapter_base.py::test_AC_ENG_31_default_provider_idempotency_value_is_identity`: solo el valor por defecto, que devuelve la misma clave | ⚠ | T-ENG-27 (dos llamadas y reintento, en el contrato de cada adaptador) |
 | AC-ENG-32 | — | ✘ | T-ENG-24, T-ENG-26 |
@@ -61,13 +62,13 @@ una parte, también en verde. ✘: pendiente, sin test del AC. "Falta" sigue la 
 
 ## 2. Ejecución (2026-12-08)
 
-Sobre el código de `de14dee` (ver la cabecera).
+Sobre el código de `1ee52ec` (ver la cabecera).
 
 | Comando | Resultado |
 |---|---|
-| `pytest tests/integrations/engine tests/architecture` (contenedor `backend`) | 618 pasan, 1 falla de entorno conocida: `test_RN_PLT_09_architecture_job_runs_architecture_tests` (`.github/` no está montado) |
-| `pytest tests/integrations/engine --cov=apps.integrations.engine --cov-branch` | 369 pasan; 97 % en total, `operations.py` y `adapter_core.py` 100 %, `adapter.py` 95 % y `adapter_pos.py` 94 % (sin cubrir: los doce ganchos por defecto). Dato informativo: el gate de RNF-ENG-03 es `T-ENG-30` |
-| `mypy .` (contenedor `backend`) | Sin errores, 576 archivos |
+| `pytest tests/integrations/engine tests/architecture` (contenedor `backend`) | 643 pasan, 1 falla de entorno conocida: `test_RN_PLT_09_architecture_job_runs_architecture_tests` (`.github/` no está montado) |
+| `pytest tests/integrations/engine --cov=apps.integrations.engine --cov-branch` | 394 pasan; 98 % en total, `registry.py`, `operations.py` y `adapter_core.py` 100 %, `adapter.py` 95 % y `adapter_pos.py` 94 % (sin cubrir: los doce ganchos por defecto). Dato informativo: el gate de RNF-ENG-03 es `T-ENG-30` |
+| `mypy .` (contenedor `backend`) | Sin errores, 579 archivos |
 | `ruff check` y `ruff format --check` sobre el motor y sus tests (`0.17.6`, con el `ruff.toml` del repo) | Sin hallazgos |
 | Suite completa de backend, frontend, scripts y `pre-commit` | No ejecutados en esta pasada |
 
@@ -154,7 +155,19 @@ Comprobación fuera de la suite, en una copia: los tests detectaron 46 de 47 mut
 `adapter_core.py` y `MUTATING_OPERATIONS`. La restante (`list_pos("")`) y otra que encontró la
 revisión previa (filtrar por Store antes de mirar el tope) las detectan los tests reforzados.
 
-## 4. Tests faltantes de T-ENG-01..13, T-ENG-31 y T-ENG-32
+### 3.7 T-ENG-14
+
+| Regla | Comprobado | Resultado |
+|---|---|---|
+| design §3.8, RN-ENG-01 | `register` acepta solo una subclase de `BaseAdapter` con un `provider_code` que cumple `^[a-z][a-z0-9_]{1,31}$` (2 y 32 caracteres pasan; 1 y 33, no) y que no esté registrado. El rechazo nombra la clase y, si el problema es el código, también el código; el registry no cambia | Cumple; ver §4. El resto de la validación de la clase es de `T-ENG-15` |
+| design §3.8, §3.12 fila 2, RF-ENG-01 | `get` y `codes` son de instancia; dos registries no comparten nada. `get_registry()` devuelve siempre la misma instancia, vacía al iniciar con los settings de test (sonda) | Cumple. Poblarla en `ready()` es de `T-ENG-16` |
+| design §3.8, §3.12 fila 20 | `registry_override` deja solo las clases pedidas, admite anidarse y repone el registry anterior aunque el bloque falle; con una lista inválida no llega a cambiarlo (`test_RF_ENG_01_registry_override_swaps_the_registry_of_the_process`) | Cumple. Usarlo con el `FakeAdapter` es de `T-ENG-17` |
+
+Comprobación fuera de la suite, en una copia: los tests detectaron 30 de 32 mutaciones de `registry.py` y
+`registry_override`. De las dos restantes, admitir mayúsculas después de la primera letra del código tiene ahora su caso
+(`mercadoPago`); quitar `from None` en `get` solo cambia el traceback.
+
+## 4. Tests faltantes de T-ENG-01..14, T-ENG-31 y T-ENG-32
 
 Están todos los tests que nombran las fichas. Faltan estos casos menores, ninguno exigido por un AC:
 
@@ -187,12 +200,12 @@ No aplica: el módulo no tiene UI ni endpoints. El humo con el Fake es de 04 (`T
 
 ## 7. Revisión de código (reviewer)
 
-`T-ENG-01..13` y `T-ENG-31` se revisaron en sus PR (#201 a #217). `T-ENG-32` está sin veredicto al escribir esto: va como
-comentario en su PR. La revisión del módulo completo se hace al mergear la última tarea.
+`T-ENG-01..13`, `T-ENG-31` y `T-ENG-32` se revisaron en sus PR (#201 a #218). `T-ENG-14` está sin veredicto al escribir
+esto: va como comentario en su PR. La revisión del módulo completo se hace al mergear la última tarea.
 
 ## 8. Hallazgos
 
-Ningún defecto en `T-ENG-32` ni bloqueante en `T-ENG-01..13` y `T-ENG-31`. Observaciones (en los seguimientos de `tasks.md`: O-1 y
+Ningún defecto en `T-ENG-14` ni bloqueante en `T-ENG-01..13`, `T-ENG-31` y `T-ENG-32`. Observaciones (en los seguimientos de `tasks.md`: O-1 y
 O-2 en #211, O-3 y O-4 en #212; O-5 en #217):
 
 | ID | Observación | Archivo:línea | Regla | Sugerencia |

@@ -56,6 +56,7 @@ from apps.integrations.engine.fields import (
     FieldSpec,
     FieldType,
 )
+from apps.integrations.engine.registry import ProviderRegistry, get_registry
 from apps.integrations.engine.values import (
     DurationRange,
     HttpTimeouts,
@@ -109,6 +110,7 @@ __all__ = [
     "ProviderPos",
     "ProviderRateLimited",
     "ProviderRef",
+    "ProviderRegistry",
     "ProviderRejected",
     "ProviderStatus",
     "ProviderStore",
@@ -118,6 +120,7 @@ __all__ = [
     "RefundResult",
     "RefundStatus",
     "WebhookVerificationError",
+    "get_registry",
     "provider_amount",
     "require_amount",
     "require_currency",
