@@ -98,7 +98,7 @@ Donde el diseño y esta lista difieren, manda esta tabla (no cambia reglas ni la
 | T-ENG-08 | `FieldSpec` y tipos de campo | AC-ENG-09 (campo) | Dominio | `engine/fields.py` | T-ENG-03 | backend-dev | L | Sí | ✅ | #209 · d643939 |
 | T-ENG-09 | `FieldSchema` | AC-ENG-09 (esquema) | Dominio | `engine/fields.py` | T-ENG-08 | backend-dev | M | Sí | ✅ | #210 · 5cece48 |
 | T-ENG-10 | `run_operation`: log, envoltura y `invalid_provider_response` | AC-ENG-25 (envoltura), AC-ENG-33 (motor) | Dominio | `engine/operations.py` | T-ENG-02 | backend-dev | L | Sí | ✅ | #211 · 6395ea3 |
-| T-ENG-11 | `BaseAdapter`: atributos, construcción y `test_connection` | AC-ENG-10 (conversión), AC-ENG-16 (`test_connection` sin capacidades), AC-ENG-31 (valor por defecto) | Dominio | `engine/adapter.py`, `backend/tests/integrations/engine/stubs.py` | T-ENG-06, T-ENG-07, T-ENG-09, T-ENG-10 | backend-dev | L | Sí | ☐ | — |
+| T-ENG-11 | `BaseAdapter`: atributos, construcción y `test_connection` | AC-ENG-10 (conversión), AC-ENG-16 (`test_connection` sin capacidades), AC-ENG-31 (valor por defecto) | Dominio | `engine/adapter.py`, `backend/tests/integrations/engine/stubs.py` | T-ENG-06, T-ENG-07, T-ENG-09, T-ENG-10 | backend-dev | L | Sí | 🟡 | #212 |
 | T-ENG-12 | Métodos plantilla de cobro | AC-ENG-02, AC-ENG-16 (cobro), AC-ENG-17 (`refund`), AC-ENG-18 (moneda), AC-ENG-19 (rango), AC-ENG-20 (`None`), AC-ENG-24 (postcondición) | Dominio | `engine/{adapter,operations}.py` | T-ENG-05, T-ENG-11 | backend-dev | L | Sí | ☐ | — |
 | T-ENG-13 | Métodos plantilla de webhooks y `POS_MANAGEMENT` | AC-ENG-12 (sin capacidad), AC-ENG-16 (webhooks, POS), AC-ENG-22 (argumentos), AC-ENG-30 (motor) | Dominio | `engine/{adapter,adapter_pos,operations}.py` | T-ENG-12 | backend-dev | L | Sí | ☐ | — |
 | T-ENG-14 | `ProviderRegistry` y `registry_override` | AC-ENG-01, AC-ENG-29 (`get`, `codes`) | Dominio | `engine/registry.py`, `backend/tests/fakes/engine.py` | T-ENG-11 | backend-dev | L | Sí | ☐ | — |
@@ -715,6 +715,18 @@ worklog (Carril O).
   - Para la próxima edición de §3.11, con Historial: `reason=None` en una lectura con excepción ajena, el log de
     `KeyboardInterrupt`/`SystemExit`, las rutas de tres componentes y el tope de 30 `frames`, y que `adapter_error` e
     `invalid_provider_response` los pone solo el motor (si los lanza un adaptador, hoy no hay alerta).
+- **De #212 (`T-ENG-11`), de la revisión previa y de la verificación parcial:**
+  - **Para `T-ENG-12` y `T-ENG-13`:** leer `supported_currencies`, `charge_expiration` y `list_limit` desde `type(self)`,
+    como ya se hace con `capabilities`; comprobar que el pedido es un `CreateChargeRequest` antes de leer su `method`; y
+    definir cada gancho en la base con `NotImplementedError`, como `_test_connection`.
+  - **Para `T-ENG-14` y `T-ENG-15`:** `register` repite el control de plantillas, porque `__init_subclass__` corre solo al
+    crear la clase: no ve una asignación posterior ni una clase intermedia que lo redefine sin `super()`. Un gancho sin
+    implementar se detecta comparando con el de `BaseAdapter`; `hasattr` daría siempre verdadero.
+  - **Para `T-ENG-27`:** ningún nombre de `Operation` puede aparecer en `vars(adapter)`. Un `self.refund = …` en el
+    `__init__` taparía la plantilla y saltearía sus controles.
+  - **Antes de `T-ENG-17`:** si `_test_connection` **devuelve** `AUTH_INVALID` o `UNREACHABLE` en vez de lanzar el error, se
+    acepta y el log dice `ok`. §3.4 espera que lo lance, pero §3.9 dice que el Fake los "devuelve". Hay que precisar el
+    diseño, con Historial: aceptar del gancho solo `CONNECTED`, o permitir los tres.
 
 ## Conciliación con git (generada, no editar a mano)
 
