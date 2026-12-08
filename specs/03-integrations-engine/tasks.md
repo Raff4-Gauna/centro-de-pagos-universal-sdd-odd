@@ -83,6 +83,7 @@ Donde el diseño y esta lista difieren, manda esta tabla (no cambia reglas ni la
 | Tope de ~300 líneas por tarea L | `T-ENG-31` entra con 348 líneas de diff de código (120 de producción, 228 de tests) en un solo PR (#214) | Ya sale de dividir `T-ENG-12`; el exceso son tests de zona roja. Lo decidió el dueño (2026-12-08) |
 | Métodos plantilla de cobro en una tarea (§11.5 05) | `T-ENG-12` queda con las lecturas (`get_charge`, `find_charge`) y `T-ENG-31`, nueva, con las escrituras (`create_charge`, `cancel_charge`, `refund`). Lleva el número 31 para no renumerar las demás | Juntas sumaban 565 líneas de diff. La regla de esta lista es partir una tarea L que pasa de ~300 |
 | `adapter.py` con los doce métodos plantilla, o `adapter_pos.py` aparte (§3.1) | Suma `engine/adapter_core.py`: atributos de clase, construcción y controles comunes. `T-ENG-13` queda con los webhooks y `T-ENG-32`, nueva, con `POS_MANAGEMENT` | `adapter.py` llegó a 282 líneas, y el mixin de `adapter_pos.py` necesita esos controles sin importar `adapter.py` (ciclo). Todo junto sumaría unas 500 líneas |
+| `load_providers(paths=settings.INTEGRATIONS_PROVIDERS)` (§3.8) | `load_providers()`, sin parámetro: lee settings al llamarla | Python evalúa ese valor por defecto una sola vez, al importar el módulo; los tests que cambian settings usarían la lista vieja |
 
 ## Resumen
 
@@ -107,8 +108,8 @@ Donde el diseño y esta lista difieren, manda esta tabla (no cambia reglas ni la
 | T-ENG-13 | Métodos plantilla de webhooks | AC-ENG-16 (webhooks), AC-ENG-22 (argumentos) | Dominio | `engine/{adapter,adapter_core,operations}.py` | T-ENG-31 | backend-dev | L | Sí | ✅ | #217 · fb4a2f4 |
 | T-ENG-32 | Métodos plantilla de `POS_MANAGEMENT` | AC-ENG-12 (sin capacidad), AC-ENG-16 (POS), AC-ENG-30 (motor) | Dominio | `engine/{adapter,adapter_core,adapter_pos,operations}.py` | T-ENG-13 | backend-dev | L | Sí | ✅ | #218 · 26abce3 |
 | T-ENG-14 | `ProviderRegistry` y `registry_override` | AC-ENG-01, AC-ENG-29 (`get`, `codes`) | Dominio | `engine/registry.py`, `backend/tests/fakes/engine.py` | T-ENG-11 | backend-dev | L | Sí | ✅ | #219 · 89aa5b9 |
-| T-ENG-15 | Validación de la clase al registrar | AC-ENG-15 | Dominio | `engine/registry.py` | T-ENG-32, T-ENG-14 | backend-dev | L | Sí | 🟡 | #220 |
-| T-ENG-16 | Carga desde settings, `ready()` y flag del Fake | AC-ENG-01 (inicio), AC-ENG-15 (inicio), AC-ENG-29 (flag) | Config | `engine/loading.py`, `apps/integrations/apps.py`, `config/settings/{base,test}.py`, `apps/common/feature_flags.py` | T-ENG-15 | backend-dev | L | Sí | ☐ | — |
+| T-ENG-15 | Validación de la clase al registrar | AC-ENG-15 | Dominio | `engine/registry.py` | T-ENG-32, T-ENG-14 | backend-dev | L | Sí | ✅ | #220 · 31f6836 |
+| T-ENG-16 | Carga desde settings, `ready()` y flag del Fake | AC-ENG-01 (inicio), AC-ENG-15 (inicio), AC-ENG-29 (flag) | Config | `engine/loading.py`, `apps/integrations/apps.py`, `config/settings/{base,test}.py`, `apps/common/feature_flags.py` | T-ENG-15 | backend-dev | L | Sí | 🟡 | #221 |
 | T-ENG-17 | Fake I: clase, esquema, `FakeWorld` y conexión | AC-ENG-10 (Fake), AC-ENG-11 (Fake), AC-ENG-27 (Fake) | Adaptador | `apps/integrations/providers/{__init__,fake/__init__,fake/adapter,fake/world}.py`, `config/settings/dev.py` | T-ENG-16 | backend-dev | L | Sí | ☐ | — |
 | T-ENG-18 | Fake II: variantes y esquema por el registry | AC-ENG-09 (Fake), AC-ENG-16 (Fake) | Adaptador | `providers/fake/variants.py` | T-ENG-17 | backend-dev | L | Sí | ☐ | — |
 | T-ENG-19 | Fake III: crear, consultar y buscar cobros | AC-ENG-06, AC-ENG-18 (Fake), AC-ENG-19 (Fake), AC-ENG-21, AC-ENG-25 (conflicto de clave), AC-ENG-34 (`pos_ref_required`) | Adaptador | `providers/fake/{adapter,world}.py` | T-ENG-18 | backend-dev | L | Sí | ☐ | — |
@@ -450,7 +451,8 @@ T-ENG-26 · RNF-ENG-03 → T-ENG-30.
 - **Archivos:** `apps/integrations/providers/__init__.py` (vacío), `apps/integrations/providers/fake/__init__.py`,
   `apps/integrations/providers/fake/adapter.py` (`FakeAdapter`: atributos, esquema por defecto, `_test_connection`),
   `apps/integrations/providers/fake/world.py` (`FakeWorld`: cuentas, guiones, `operations`, `reset()`),
-  `config/settings/dev.py` (`INTEGRATIONS_PROVIDERS` con el Fake), `backend/tests/integrations/engine/fake/__init__.py`,
+  `config/settings/dev.py` (`INTEGRATIONS_PROVIDERS` con el Fake), `env.example` e `infra/docker-compose.yml`
+  (`FEATURE_INTEGRATIONS_PROVIDER_FAKE`: documentarla y pasarla a los servicios), `backend/tests/integrations/engine/fake/__init__.py`,
   `backend/tests/integrations/engine/fake/conftest.py` (`reset()` *autouse*),
   `backend/tests/integrations/engine/fake/test_fake_connection.py`.
 - **Pruebas:** `test_AC_ENG_10_fake_connection_outcomes` (parametrizado por resultado y cuenta),
@@ -797,6 +799,11 @@ worklog (Carril O).
   - **Para `T-ENG-27`:** el registry no puede ver un gancho con cuerpo vacío, por ejemplo heredado de un `Protocol`. Un
     `_verify_webhook` así daría por válido cualquier aviso: la suite exige que una firma inválida lance. También debe llamar
     a `validate_fields` y `provider_idempotency_value`, que el registry no valida.
+  - Al volver a tocar `test_registry_validation.py`: sumar un gancho que no es `None` ni invocable (una `property` o un `int`).
+    El registry lo rechaza, pero ningún test lo fija.
+- **De #221 (`T-ENG-16`), de la revisión previa:**
+  - **Para SPEC-05 y los adaptadores siguientes:** el módulo de un proveedor no lee secretos al importarse. Si falla, el
+    mensaje de su excepción sale en el `ImproperlyConfigured` del inicio, y de ahí en los logs.
 
 ## Conciliación con git (generada, no editar a mano)
 
@@ -822,8 +829,8 @@ worklog (Carril O).
 | T-ENG-13 | #217 | fb4a2f4 | ✅ |
 | T-ENG-32 | #218 | 26abce3 | ✅ |
 | T-ENG-14 | #219 | 89aa5b9 | ✅ |
-| T-ENG-15 | — | — | ☐ |
-| T-ENG-16 | — | — | ☐ |
+| T-ENG-15 | #220 | 31f6836 | ✅ |
+| T-ENG-16 | — | f32aef9 | 🟡 |
 | T-ENG-17 | — | — | ☐ |
 | T-ENG-18 | — | — | ☐ |
 | T-ENG-19 | — | — | ☐ |

@@ -2,21 +2,21 @@
 spec: SPEC-03
 fecha: 2026-12-08
 resultado: Pendiente     # Aprobada | Con hallazgos | Rechazada
-alcance: parcial (T-ENG-01..15, T-ENG-31 y T-ENG-32, de 32)
+alcance: parcial (T-ENG-01..16, T-ENG-31 y T-ENG-32, de 32)
 verificado_por: qa-verifier + reviewer
 version_spec: 1.0.6
-commit_verificado: f1bdfa6
+commit_verificado: f32aef9
 ---
 
 # Verificación parcial — Módulo de Motor de Integraciones (SPEC-03)
 
-> **Esta verificación es parcial y NO habilita `Verified`.** Cubre `T-ENG-01..14`, `T-ENG-31` y `T-ENG-32` (en `main`; la
-> última, `T-ENG-14`, PR #219, `89aa5b9`) y `T-ENG-15` (`f1bdfa6`, PR #220, sin mergear). El `qa-verifier` trabajó sobre el
-> árbol de `T-ENG-15` antes de su commit; después se sumó el rechazo de ganchos abstractos y tres casos de test, y §2 se
-> repitió sobre el código de `f1bdfa6`. Si `registry.py`, `stubs.py` o `test_registry_validation.py` cambian después,
-> hay que repetir la ejecución y la fila de AC-ENG-15. `T-ENG-16..30` no están hechas.
+> **Esta verificación es parcial y NO habilita `Verified`.** Cubre `T-ENG-01..15`, `T-ENG-31` y `T-ENG-32` (en `main`; la
+> última, `T-ENG-15`, PR #220, `31f6836`) y `T-ENG-16` (PR #221, `f32aef9`, sin mergear). El `qa-verifier` trabajó sobre el árbol
+> de `T-ENG-16` antes de su commit; después solo cambiaron tres tests de `test_loading.py` (§3.9), y la sesión principal
+> repitió los tests, `mypy` y `ruff`, con el mismo resultado. Si `loading.py`, `apps.py`, los settings, `feature_flags.py`
+> o `test_loading.py` cambian después, hay que repetir la ejecución y las filas de AC-ENG-01, AC-ENG-15 y AC-ENG-29. `T-ENG-17..30` no están hechas.
 
-**Conteo:** 34 AC: **3 ✔ · 21 ⚠ parciales · 10 ✘ pendientes**.
+**Conteo:** 34 AC: **6 ✔ · 18 ⚠ parciales · 10 ✘ pendientes**.
 
 ## 1. Matriz AC → test
 
@@ -25,7 +25,7 @@ una parte, también en verde. ✘: pendiente, sin test del AC. "Falta" sigue la 
 
 | AC | Test(s) ejecutados y qué comprueban | Resultado | Falta |
 |---|---|---|---|
-| AC-ENG-01 | Con adaptadores de prueba, en `test_registry.py`: `test_AC_ENG_01_get_returns_registered_class` (dos códigos, cada uno con su clase) y `test_AC_ENG_01_duplicate_code_rejected` (otra clase con el mismo código, o la misma dos veces → `EngineConfigurationError` que nombra las dos clases y el código; queda la primera) | ⚠ | T-ENG-16 (un duplicado en la lista hace fallar el inicio) |
+| AC-ENG-01 | Con adaptadores de prueba, en `test_registry.py`: `test_AC_ENG_01_get_returns_registered_class` (dos códigos, cada uno con su clase) y `test_AC_ENG_01_duplicate_code_rejected` (otra clase con el mismo código, o la misma dos veces → `EngineConfigurationError` que nombra las dos clases y el código; queda la primera). Al iniciar: `test_loading.py::test_AC_ENG_01_duplicate_path_fails_start` (`ready()` con la misma ruta dos veces → `ImproperlyConfigured` con la ruta y el código) | ✔ | — |
 | AC-ENG-02 | `test_capability_enforcement.py::test_AC_ENG_02_refund_without_capability_never_calls_hook_nor_network`: sin `REFUND`, `CapabilityNotSupported`, sin gancho, log ni red. El gancho de prueba abre un socket bloqueado; con `REFUND`, el mismo test comprueba que el bloqueo salta | ✔ | — |
 | AC-ENG-03 | — (la regla base `test_AC_PLT_14_adapter_boundary.py` pasa, pero todavía no existe `providers/`) | ✘ | T-ENG-28 |
 | AC-ENG-04 | — | ✘ | T-ENG-24, T-ENG-26 |
@@ -39,7 +39,7 @@ una parte, también en verde. ✘: pendiente, sin test del AC. "Falta" sigue la 
 | AC-ENG-12 | Sin la capacidad, con un adaptador de prueba: `test_pos_templates.py::test_AC_ENG_12_list_stores_without_pos_management_never_calls_hook` (`CapabilityNotSupported` con capacidad y operación, sin gancho ni log; como el gancho no corre, tampoco hay red) | ⚠ | T-ENG-21 (con la capacidad: referencia y nombre, sin efectos), T-ENG-27 (suite de contrato) |
 | AC-ENG-13 | — | ✘ | T-ENG-21, T-ENG-27 |
 | AC-ENG-14 | — | ✘ | T-ENG-21 |
-| AC-ENG-15 | Al registrar, en `test_registry_validation.py`: `test_AC_ENG_15_charge_capability_without_payment_status_rejected_naming_class` (`QR_PAYMENT` y `POS_PAYMENT`, cada una sola → `EngineConfigurationError` con la clase y el código, y el registry queda vacío; con `PAYMENT_STATUS` pasa) y `test_AC_ENG_15_complete_declarations_are_accepted` | ⚠ | T-ENG-16 (el inicio de la app falla y nombra el adaptador) |
+| AC-ENG-15 | Al registrar, en `test_registry_validation.py`: `test_AC_ENG_15_charge_capability_without_payment_status_rejected_naming_class` (`QR_PAYMENT` y `POS_PAYMENT`, cada una sola → `EngineConfigurationError` con la clase y el código, y el registry queda vacío; con `PAYMENT_STATUS` pasa) y `test_AC_ENG_15_complete_declarations_are_accepted`. Al iniciar: `test_loading.py::test_AC_ENG_15_invalid_adapter_fails_start_naming_class` (`ready()` con `QR_PAYMENT` sola → `ImproperlyConfigured` con la clase, el código y el motivo) | ✔ | — |
 | AC-ENG-16 | `test_capabilities.py::test_AC_ENG_16_capability_values_are_the_seven_lowercase`; `test_adapter_base.py::test_AC_ENG_16_test_connection_without_capabilities`. El control común, llamado directo y no desde una operación: `test_RN_ENG_02_missing_capability_is_rejected` (`REFUND`, `QR_PAYMENT`, `POS_PAYMENT`). Desde la operación: `test_capability_enforcement.py::test_AC_ENG_16_capabilities_enforced_before_hook`, sin `QR_PAYMENT`, `POS_PAYMENT` (`create_charge`, según el método), `PAYMENT_STATUS` (`get_charge` y `find_charge`), `CANCEL_CHARGE`, `REFUND`, `WEBHOOKS` (`verify_webhook` y `parse_webhook`) o `POS_MANAGEMENT` (`list_pos`, `ensure_store` y `ensure_pos`; `list_stores`, en el test de AC-ENG-12): error con capacidad, operación y proveedor, antes de mirar los demás argumentos, sin gancho ni log | ⚠ | T-ENG-18 (un caso por capacidad con el Fake) |
 | AC-ENG-17 | `test_money_values.py::test_AC_ENG_17_*` (3), `test_charge_request.py::test_AC_ENG_17_create_charge_request_rejects_bad_amounts`: los cinco montos en los tres DTO. Valor exacto: `test_money_values.py` (resultados) y `test_AC_ENG_07_decimal_passes_exact_and_float_is_rejected` (pedido). `test_charge_templates.py::test_AC_ENG_17_refund_rejects_bad_amounts_before_hook`: los cinco montos, un `float` y un `bool` en `refund`, sin gancho ni log | ✔ | — |
 | AC-ENG-18 | Con un adaptador de prueba, en `test_charge_templates.py`: `test_AC_ENG_18_undeclared_currency_rejected_before_hook` (`USD` sobre un adaptador solo `ARS` → `currency_not_supported`, sin gancho ni log) y `test_AC_ENG_18_templates_return_what_the_hook_reports` (`create_charge`, `get_charge` y `find_charge` devuelven el mismo objeto, con `999.99 USD`) | ⚠ | T-ENG-19 (con el Fake, monto reportado distinto del pedido) |
@@ -53,7 +53,7 @@ una parte, también en verde. ✘: pendiente, sin test del AC. "Falta" sigue la 
 | AC-ENG-26 | — | ✘ | T-ENG-25 |
 | AC-ENG-27 | `test_context.py::test_AC_ENG_27_credentials_pickle_json_and_copy_fail`, `…_context_exposes_account_id_or_none` | ⚠ | T-ENG-17 (el adaptador lee `account_id`) |
 | AC-ENG-28 | — | ✘ | T-ENG-29 |
-| AC-ENG-29 | Registry armado a mano, en `test_registry.py`: `test_AC_ENG_29_get_unknown_raises_provider_not_registered` (código ajeno, en mayúsculas, con un espacio o vacío; el error lleva el código pedido) y `test_AC_ENG_29_codes_returns_exactly_registered` (vacío y con dos; es una copia) | ⚠ | T-ENG-16 (carga desde settings; sin *feature flag*, el inicio falla) |
+| AC-ENG-29 | `get` y `codes()`, con el registry armado a mano, en `test_registry.py`: `test_AC_ENG_29_get_unknown_raises_provider_not_registered` (código ajeno, en mayúsculas, con un espacio o vacío; el error lleva el código pedido) y `test_AC_ENG_29_codes_returns_exactly_registered` (vacío y con dos; es una copia). Desde settings, en `test_loading.py`: `test_AC_ENG_29_providers_of_the_settings_are_registered` (`codes()` exacto con dos rutas, al repetir la carga y con la lista vacía), `test_AC_ENG_29_adapter_without_flag_fails_start` (`ImproperlyConfigured` con la ruta y el flag que falta) y `test_AC_ENG_29_flag_may_be_off` (el flag tiene que existir, no estar encendido) | ✔ | — |
 | AC-ENG-30 | El motor, con un adaptador de prueba, en `test_pos_templates.py`: `test_AC_ENG_30_list_over_limit_is_too_many_resources` (`list_stores`, y `list_pos` con y sin `store_ref`, con un elemento más que el tope; el tope exacto pasa en `test_RF_ENG_03_pos_templates_return_what_the_hook_returns`), `test_AC_ENG_30_list_pos_with_store_ref_rejects_other_store` (un POS de otro Store o sin Store → `AdapterContractError`) y `test_AC_ENG_30_list_pos_without_store_ref_asks_for_all` | ⚠ | T-ENG-21 (con el Fake, POS en dos Stores: el filtro lo hace el adaptador; el motor solo rechaza) |
 | AC-ENG-31 | `test_adapter_base.py::test_AC_ENG_31_default_provider_idempotency_value_is_identity`: solo el valor por defecto, que devuelve la misma clave | ⚠ | T-ENG-27 (dos llamadas y reintento, en el contrato de cada adaptador) |
 | AC-ENG-32 | — | ✘ | T-ENG-24, T-ENG-26 |
@@ -62,14 +62,16 @@ una parte, también en verde. ✘: pendiente, sin test del AC. "Falta" sigue la 
 
 ## 2. Ejecución (2026-12-08)
 
-Sobre el código de `f1bdfa6` (ver la cabecera).
+Sobre el árbol de `T-ENG-16` (ver la cabecera), en el contenedor `backend` salvo `ruff`.
 
 | Comando | Resultado |
 |---|---|
-| `pytest tests/integrations/engine tests/architecture` (contenedor `backend`) | 687 pasan, 1 falla de entorno conocida: `test_RN_PLT_09_architecture_job_runs_architecture_tests` (`.github/` no está montado) |
-| `pytest tests/integrations/engine --cov=apps.integrations.engine --cov-branch` | 438 pasan; 98 % en total, `registry.py`, `operations.py` y `adapter_core.py` 100 %, `adapter.py` 95 % y `adapter_pos.py` 94 % (sin cubrir: los doce ganchos por defecto). Dato informativo: el gate de RNF-ENG-03 es `T-ENG-30` |
-| `mypy .` (contenedor `backend`) | Sin errores, 580 archivos |
-| `ruff check` y `ruff format --check` sobre el motor y sus tests (`0.17.6`, con el `ruff.toml` del repo) | Sin hallazgos |
+| `pytest tests/integrations/engine tests/architecture tests/integrations/test_keyring_settings.py` | 746 pasan, 1 falla de entorno conocida: `test_RN_PLT_09_architecture_job_runs_architecture_tests` (`.github/` no está montado) |
+| `pytest tests/config`, con `FEATURE_IDENTITY_GOOGLE_LOGIN` y `PLATFORM_OPERATOR_EMAILS` vacías | 146 pasan, 2 omitidos |
+| `pytest tests/integrations/engine --cov=apps.integrations.engine --cov-branch` | 458 pasan; 98 % en total, `loading.py` y `registry.py` 100 %. Dato informativo: el gate de RNF-ENG-03 es `T-ENG-30` |
+| `mypy .` | Sin errores, 582 archivos |
+| `ruff check` y `ruff format --check` sobre `apps/integrations`, `feature_flags.py`, `config` y los tests del motor (`ruff` del host, `0.17.3`; el del repo es `0.17.6`) | Sin hallazgos |
+| Arranque con la lista vacía (DoD; lo corrió la sesión principal) | `backend`, `worker` y `beat` llegan a *healthy*; `gunicorn --check-config config.wsgi` pasa. Con una ruta mala, `django.setup()` lanza `ImproperlyConfigured` que nombra la ruta |
 | Suite completa de backend, frontend, scripts y `pre-commit` | No ejecutados en esta pasada |
 
 ## 3. Tareas contra el diseño
@@ -160,7 +162,7 @@ revisión previa (filtrar por Store antes de mirar el tope) las detectan los tes
 | Regla | Comprobado | Resultado |
 |---|---|---|
 | design §3.8, RN-ENG-01 | `register` acepta solo una subclase de `BaseAdapter` con un `provider_code` que cumple `^[a-z][a-z0-9_]{1,31}$` (2 y 32 caracteres pasan; 1 y 33, no) y que no esté registrado. El rechazo nombra la clase y, si el problema es el código, también el código; el registry no cambia | Cumple. El resto de la validación de la clase: §3.8 |
-| design §3.8, §3.12 fila 2, RF-ENG-01 | `get` y `codes` son de instancia; dos registries no comparten nada. `get_registry()` devuelve siempre la misma instancia, vacía al iniciar con los settings de test (sonda) | Cumple. Poblarla en `ready()` es de `T-ENG-16` |
+| design §3.8, §3.12 fila 2, RF-ENG-01 | `get` y `codes` son de instancia; dos registries no comparten nada. `get_registry()` devuelve siempre la misma instancia, vacía al iniciar con los settings de test (sonda) | Cumple. Poblarla en `ready()`: §3.9 |
 | design §3.8, §3.12 fila 20 | `registry_override` deja solo las clases pedidas, admite anidarse y repone el registry anterior aunque el bloque falle; con una lista inválida no llega a cambiarlo (`test_RF_ENG_01_registry_override_swaps_the_registry_of_the_process`) | Cumple. Usarlo con el `FakeAdapter` es de `T-ENG-17` |
 
 Comprobación fuera de la suite, en una copia: los tests detectaron 30 de 32 mutaciones de `registry.py` y
@@ -174,12 +176,12 @@ Rechazos de design §3.8. Cada uno es un `EngineConfigurationError` que nombra l
 | Regla | Comprobado | Resultado |
 |---|---|---|
 | RN-ENG-02, design §3.4 (atributos) | Se rechaza un atributo que falta o de otro tipo: `capabilities` y `environments` solo como `frozenset` de su enum (ni `set` ni strings sueltos) y `environments` no vacío; `display_name` no vacío; `field_schema`; monedas con formato ISO 4217; `charge_expiration`; `webhook_max_age` positivo | Cumple; ver §4 |
-| RN-ENG-13, C-04 | Una capacidad de cobro sin `PAYMENT_STATUS` | Cumple; el inicio de la app es de `T-ENG-16` |
+| RN-ENG-13, C-04 | Una capacidad de cobro sin `PAYMENT_STATUS` | Cumple; al iniciar la app: §3.9 |
 | RN-ENG-13 | Cada uno de los 12 ganchos sin implementar, o que no se puede llamar, si su capacidad está declarada; `_test_connection`, siempre. Sin la capacidad, el gancho no se exige. Un gancho que aporta un mixin vale (sonda) | Cumple |
 | RN-ENG-14, RN-ENG-15 | Una capacidad de cobro sin `supported_currencies` o sin `charge_expiration`; sin capacidad de cobro son opcionales | Cumple |
 | RN-ENG-09 | `WEBHOOKS` sin `webhook_max_age` | Cumple |
 | RF-ENG-06 | `branch_link` no vacío sin `POS_MANAGEMENT` | Cumple |
-| RF-ENG-06, "un esquema que no se pudo construir" | `FieldSchema` falla al definir la clase, antes de `register` (`test_field_schema.py`). Ese error nombra el campo, no la clase ni el código | Cumple en parte: nombrar el adaptador queda para el loader (`T-ENG-16`) |
+| RF-ENG-06, "un esquema que no se pudo construir" | `FieldSchema` falla al definir la clase, antes de `register` (`test_field_schema.py`). Ese error nombra el campo, no la clase ni el código | Cumple: al iniciar, el loader agrega la ruta del adaptador (§3.9) |
 | RNF-ENG-01, Q-316 | `http_timeouts` es `None` o `HttpTimeouts`; `list_limit` es un `int` de 1 a 10 000 (los bordes pasan; `0`, `10001` y `True`, no) | Cumple. El registry no sabe si el adaptador usa red: exigir los timeouts en ese caso es de `T-ENG-25` |
 | RN-ENG-02 (O-3) | Una plantilla del motor reemplazada después de crear la clase (las 12), o en una clase cuya base anula `__init_subclass__` (sonda) | Cumple; ver §4 |
 
@@ -187,7 +189,24 @@ Comprobación fuera de la suite, en una copia: los tests detectaron 48 de 54 mut
 restantes, tres no cambian el comportamiento y las otras tres correspondían a dos casos sin test, agregados después
 (plantilla tapada en una clase intermedia y `webhook_max_age` corto).
 
-## 4. Tests faltantes de T-ENG-01..15, T-ENG-31 y T-ENG-32
+### 3.9 T-ENG-16
+
+| Regla | Comprobado | Resultado |
+|---|---|---|
+| RF-ENG-01, design §3.8 | `ready()` carga la lista de settings en un registry nuevo y lo reemplaza solo al final: si una ruta falla, queda el anterior, sin cambios | Cumple |
+| RF-ENG-01, RF-ENG-06 | Una ruta mal escrita, que no existe, que no es un adaptador o cuyo módulo falla al importarse (incluido un `FieldSchema` inválido) → `ImproperlyConfigured` que nombra la ruta. La lista tiene que ser una tupla | Cumple |
+| RN-ENG-01, RN-ENG-13, AC-ENG-29 | Un duplicado, un cobro sin `PAYMENT_STATUS` o un flag que falta detienen, en un proceso nuevo, `django.setup()`, la importación de `config.wsgi`, la app de Celery, `manage.py check` e `integrations_generate_key`; con la lista válida, los cinco arrancan (sonda) | Cumple |
+| design §10 | `load_providers()` corre antes que `require_keyring()` | Cumple |
+| RN-ENG-10, Q-318 | Un proveedor entra con su ruta en settings y su flag, sin tocar `engine/`. `INTEGRATIONS_PROVIDER_FAKE` existe y está apagado por defecto. Una variable de entorno `INTEGRATIONS_PROVIDERS` no cambia la lista (sonda) | Cumple en parte: la regla de arquitectura es de `T-ENG-28`; el primer paquete en `providers/`, de `T-ENG-17`; la tabla `providers`, de Q-416 de 04 |
+| design §3.8 (Django) | `loading.py` es el único archivo del motor que importa Django | Cumple hoy (búsqueda); la regla es de `T-ENG-28` |
+
+Comprobación fuera de la suite, en una copia: los tests detectaron 24 de 27 mutaciones de `loading.py`, `apps.py`,
+`registry.py`, el flag y `test.py`. De las tres restantes, quitar `from error` solo cambia el traceback, quitar la lista de
+`test.py` no cambia nada mientras la de `base.py` esté vacía, y la tercera (`load_providers()` adentro del `if` de
+`ready()`) ya la detecta `test_RF_ENG_01_ready_loads_providers_before_keyring`. También se corrigieron en este PR: el `get`
+de un código ajeno sobre el registry cargado desde settings, y el test del flag del Fake, que dependía del entorno.
+
+## 4. Tests faltantes de T-ENG-01..16, T-ENG-31 y T-ENG-32
 
 Están todos los tests que nombran las fichas. Faltan estos casos menores, ninguno exigido por un AC:
 
@@ -218,12 +237,12 @@ No aplica: el módulo no tiene UI ni endpoints. El humo con el Fake es de 04 (`T
 
 ## 7. Revisión de código (reviewer)
 
-`T-ENG-01..14`, `T-ENG-31` y `T-ENG-32` se revisaron en sus PR (#201 a #219). `T-ENG-15` está sin veredicto al escribir
+`T-ENG-01..15`, `T-ENG-31` y `T-ENG-32` se revisaron en sus PR (#201 a #220). `T-ENG-16` está sin veredicto al escribir
 esto: va como comentario en su PR. La revisión del módulo completo se hace al mergear la última tarea.
 
 ## 8. Hallazgos
 
-Ningún defecto en `T-ENG-15` ni bloqueante en `T-ENG-01..14`, `T-ENG-31` y `T-ENG-32`. Observaciones (en los seguimientos de `tasks.md`: O-1 y
+Ningún defecto de producción en `T-ENG-16` ni bloqueante en `T-ENG-01..15`, `T-ENG-31` y `T-ENG-32`. Observaciones (en los seguimientos de `tasks.md`: O-1 y
 O-2 en #211, O-3 y O-4 en #212; O-5 en #217):
 
 | ID | Observación | Archivo:línea | Regla | Sugerencia |
