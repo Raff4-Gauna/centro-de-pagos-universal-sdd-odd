@@ -109,7 +109,7 @@ Donde el diseño y esta lista difieren, manda esta tabla (no cambia reglas ni la
 | T-ENG-14 | `ProviderRegistry` y `registry_override` | AC-ENG-01, AC-ENG-29 (`get`, `codes`) | Dominio | `engine/registry.py`, `backend/tests/fakes/engine.py` | T-ENG-11 | backend-dev | L | Sí | ✅ | #219 · 89aa5b9 |
 | T-ENG-15 | Validación de la clase al registrar | AC-ENG-15 | Dominio | `engine/registry.py` | T-ENG-32, T-ENG-14 | backend-dev | L | Sí | ✅ | #220 · 31f6836 |
 | T-ENG-16 | Carga desde settings, `ready()` y flag del Fake | AC-ENG-01 (inicio), AC-ENG-15 (inicio), AC-ENG-29 (flag) | Config | `engine/loading.py`, `apps/integrations/apps.py`, `config/settings/{base,test}.py`, `apps/common/feature_flags.py` | T-ENG-15 | backend-dev | L | Sí | ✅ | #221 · 5bcb5fe |
-| T-ENG-17 | Fake I: clase, esquema, `FakeWorld` y conexión | AC-ENG-10 (Fake), AC-ENG-11 (Fake), AC-ENG-27 (Fake) | Adaptador | `apps/integrations/providers/{__init__,fake/__init__,fake/adapter,fake/world}.py`, `engine/{adapter,operations}.py`, `config/settings/dev.py`, `env.example`, `infra/docker-compose.yml` | T-ENG-16 | backend-dev | L | Sí | 🟡 | #222 |
+| T-ENG-17 | Fake I: clase, esquema, `FakeWorld` y conexión | AC-ENG-10 (Fake), AC-ENG-11 (Fake), AC-ENG-27 (Fake) | Adaptador | `apps/integrations/providers/{__init__,fake/__init__,fake/adapter,fake/world}.py`, `engine/{adapter,operations}.py`, `config/settings/dev.py`, `env.example`, `infra/docker-compose.yml` | T-ENG-16 | backend-dev | L | Sí | ✅ | #222 · 294755c |
 | T-ENG-18 | Fake II: variantes y esquema por el registry | AC-ENG-09 (Fake), AC-ENG-16 (Fake) | Adaptador | `providers/fake/variants.py` | T-ENG-17 | backend-dev | L | Sí | ☐ | — |
 | T-ENG-19 | Fake III: crear, consultar y buscar cobros | AC-ENG-06, AC-ENG-18 (Fake), AC-ENG-19 (Fake), AC-ENG-21, AC-ENG-25 (conflicto de clave), AC-ENG-34 (`pos_ref_required`) | Adaptador | `providers/fake/{adapter,world}.py` | T-ENG-18 | backend-dev | L | Sí | ☐ | — |
 | T-ENG-20 | Fake IV: cancelar, devolver, datos inválidos y excepción ajena | AC-ENG-20, AC-ENG-24 (Fake), AC-ENG-25 (Fake), AC-ENG-33 (Fake) | Adaptador | `providers/fake/{adapter,world}.py` | T-ENG-19 | backend-dev | L | Sí | ☐ | — |
@@ -815,6 +815,8 @@ worklog (Carril O).
     `engine/fake/conftest.py`.
   - **Antes de `T-INT-52`:** `FakeWorld` es por proceso y el backend corre con 2 workers, más Celery. Un cobro o un Store creado
     en uno no existe en otro, y la prueba manual sería intermitente: usar un solo proceso en dev o documentar el límite.
+  - **Antes de `T-INT-52`:** sumar a `infra/README.md` un ejemplo de override que prenda `FEATURE_INTEGRATIONS_PROVIDER_FAKE` en
+    todos los servicios que lo leen; Compose remite ahí y hoy solo hay ejemplos de puertos y del frontend.
   - **Para la validación manual de 04:** cada token da otra cuenta y 04 rechaza un reemplazo de credenciales de otra cuenta
     (RN-INT-19), así que en dev no se puede probar uno exitoso. Hace falta una convención de tokens que compartan cuenta
     (cambia §3.9, con Historial).
@@ -845,7 +847,7 @@ worklog (Carril O).
 | T-ENG-14 | #219 | 89aa5b9 | ✅ |
 | T-ENG-15 | #220 | 31f6836 | ✅ |
 | T-ENG-16 | #221 | 5bcb5fe | ✅ |
-| T-ENG-17 | — | eb6319d | 🟡 |
+| T-ENG-17 | #222 | 294755c | ✅ |
 | T-ENG-18 | — | — | ☐ |
 | T-ENG-19 | — | — | ☐ |
 | T-ENG-20 | — | — | ☐ |
