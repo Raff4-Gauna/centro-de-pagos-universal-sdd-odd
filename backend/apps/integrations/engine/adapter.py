@@ -9,29 +9,24 @@ Pure Python: no Django, no network.
 from __future__ import annotations
 
 import inspect
-from collections.abc import Callable, Mapping
-from datetime import timedelta
+from collections.abc import Mapping
+from datetime import datetime
 from decimal import Decimal
-from typing import ClassVar, final
+from typing import final
 
-from apps.integrations.engine.capabilities import (
-    METHOD_CAPABILITY,
-    OPERATION_CAPABILITY,
-    Capability,
-    ChargeMethod,
-    Operation,
-)
-from apps.integrations.engine.context import IntegrationContext, ProviderEnvironment
+from apps.integrations.engine.adapter_core import AdapterCore, require_capability, run_hook
+from apps.integrations.engine.capabilities import Operation
+from apps.integrations.engine.context import ProviderEnvironment
 from apps.integrations.engine.dto import (
     ChargeResult,
     ConnectionResult,
     ConnectionStatus,
     CreateChargeRequest,
+    ProviderEvent,
     ProviderRef,
     RefundResult,
 )
 from apps.integrations.engine.errors import (
-    CapabilityNotSupported,
     ContractValueError,
     ErrorReason,
     ProviderAuthError,
@@ -39,35 +34,23 @@ from apps.integrations.engine.errors import (
     ProviderUnavailable,
     ProviderValidationError,
 )
-from apps.integrations.engine.fields import FieldIssue, FieldSchema, FieldSection
+from apps.integrations.engine.fields import FieldIssue, FieldSection
 from apps.integrations.engine.operations import (
     require_canceled,
+    require_nothing,
     require_result,
     require_same,
-    run_operation,
 )
 from apps.integrations.engine.values import (
-    DurationRange,
-    HttpTimeouts,
     require_amount,
     require_external_reference,
     require_idempotency_key,
+    require_utc,
 )
 
 
-class BaseAdapter:
-    """One provider for one integration. The registry validates the class attributes (§3.8)."""
-
-    provider_code: ClassVar[str]
-    display_name: ClassVar[str]
-    environments: ClassVar[frozenset[ProviderEnvironment]]
-    capabilities: ClassVar[frozenset[Capability]]
-    field_schema: ClassVar[FieldSchema]
-    supported_currencies: ClassVar[frozenset[str]] = frozenset()
-    charge_expiration: ClassVar[DurationRange | None] = None
-    list_limit: ClassVar[int] = 500
-    webhook_max_age: ClassVar[timedelta | None] = None
-    http_timeouts: ClassVar[HttpTimeouts | None] = None
+class BaseAdapter(AdapterCore):
+    """The operations of one provider for one integration."""
 
     def __init_subclass__(cls) -> None:
         """Reject a class where an operation name resolves to anything but the engine's template.
@@ -84,11 +67,6 @@ class BaseAdapter:
                     f"implement _{operation.value} instead"
                 )
 
-    def __init__(self, context: IntegrationContext) -> None:
-        if not isinstance(context, IntegrationContext):
-            raise ContractValueError("context: must be an IntegrationContext")
-        self.context = context
-
     @final
     def test_connection(self) -> ConnectionStatus:
         """Check the credentials, without effects at the provider; always available (RF-ENG-07)."""
@@ -100,7 +78,7 @@ class BaseAdapter:
 
         # Converted out here so that the operation log keeps the error and its reason.
         try:
-            return _run(self, operation, hook)
+            return run_hook(self, operation, hook)
         except ProviderAuthError as error:
             return ConnectionStatus(ConnectionResult.AUTH_INVALID, reason=error.reason)
         except (ProviderUnavailable, ProviderRateLimited) as error:
@@ -130,7 +108,7 @@ class BaseAdapter:
             require_same(operation, "external_reference", returned, requested)
             return charge
 
-        return _run(self, operation, hook, request.idempotency_key)
+        return run_hook(self, operation, hook, request.idempotency_key)
 
     @final
     def get_charge(self, ref: ProviderRef) -> ChargeResult:
@@ -144,7 +122,7 @@ class BaseAdapter:
             require_same(operation, "provider_ref", charge.provider_ref, ref)
             return charge
 
-        return _run(self, operation, hook)
+        return run_hook(self, operation, hook)
 
     @final
     def find_charge(self, external_reference: str) -> ChargeResult | None:
@@ -162,7 +140,7 @@ class BaseAdapter:
             require_same(operation, "external_reference", returned, external_reference)
             return charge
 
-        return _run(self, operation, hook)
+        return run_hook(self, operation, hook)
 
     @final
     def cancel_charge(self, ref: ProviderRef, idempotency_key: str) -> ChargeResult:
@@ -178,7 +156,7 @@ class BaseAdapter:
             require_same(operation, "provider_ref", charge.provider_ref, ref)  # Q-330
             return require_canceled(charge, provider_code=type(self).provider_code)
 
-        return _run(self, operation, hook, idempotency_key)
+        return run_hook(self, operation, hook, idempotency_key)
 
     @final
     def refund(self, ref: ProviderRef, amount: Decimal, idempotency_key: str) -> RefundResult:
@@ -196,7 +174,41 @@ class BaseAdapter:
             refunded = self._refund(ref, amount, idempotency_key)
             return require_result(operation, refunded, RefundResult)
 
-        return _run(self, operation, hook, idempotency_key)
+        return run_hook(self, operation, hook, idempotency_key)
+
+    @final
+    def verify_webhook(
+        self, headers: Mapping[str, str], query: Mapping[str, str], raw_body: bytes, now: datetime
+    ) -> None:
+        """Return only if the notice is authentic and recent; any exception rejects it (RN-ENG-09).
+
+        The hook gets the header names in lowercase.
+        """
+        operation = Operation.VERIFY_WEBHOOK
+        require_capability(type(self), operation)
+        lowered = _lowercase_names(_require_strings(headers, "headers"))
+        _require_strings(query, "query")
+        _require_bytes(raw_body)
+        require_utc(now, field="now")
+
+        def hook() -> None:
+            # mypy knows that the hook returns nothing; an adapter may still do it.
+            result: object = self._verify_webhook(lowered, query, raw_body, now)  # type: ignore[func-returns-value]
+            require_nothing(operation, result)
+
+        run_hook(self, operation, hook)
+
+    @final
+    def parse_webhook(self, raw_body: bytes) -> ProviderEvent:
+        """Read a verified notice: it says what to look up, never a status (RN-ENG-17)."""
+        operation = Operation.PARSE_WEBHOOK
+        require_capability(type(self), operation)
+        _require_bytes(raw_body)
+
+        def hook() -> ProviderEvent:
+            return require_result(operation, self._parse_webhook(raw_body), ProviderEvent)
+
+        return run_hook(self, operation, hook)
 
     # Hooks of the capabilities in ``HOOKS_BY_CAPABILITY``: implement those of the declared ones.
 
@@ -213,6 +225,15 @@ class BaseAdapter:
         raise NotImplementedError
 
     def _refund(self, ref: ProviderRef, amount: Decimal, idempotency_key: str) -> RefundResult:
+        raise NotImplementedError
+
+    def _verify_webhook(
+        self, headers: Mapping[str, str], query: Mapping[str, str], raw_body: bytes, now: datetime
+    ) -> None:
+        """Raise ``WebhookVerificationError`` if the signature or the age is wrong."""
+        raise NotImplementedError
+
+    def _parse_webhook(self, raw_body: bytes) -> ProviderEvent:
         raise NotImplementedError
 
     @classmethod
@@ -232,24 +253,6 @@ class BaseAdapter:
         return idempotency_key
 
 
-def require_capability(
-    adapter_cls: type[BaseAdapter], operation: Operation, method: ChargeMethod | None = None
-) -> None:
-    """Raise ``CapabilityNotSupported`` if the adapter lacks what ``operation`` needs (RN-ENG-13).
-
-    A function and not a method, so an adapter can't override it. ``create_charge`` needs its
-    ``method``: without one the lookup raises ``KeyError`` instead of letting the call through.
-    """
-    if operation is Operation.CREATE_CHARGE and method is not None:
-        capability: Capability | None = METHOD_CAPABILITY[method]
-    else:
-        capability = OPERATION_CAPABILITY[operation]
-    if capability is not None and capability not in adapter_cls.capabilities:
-        raise CapabilityNotSupported(
-            provider_code=adapter_cls.provider_code, capability=capability, operation=operation
-        )
-
-
 def _require_declared_terms(adapter_cls: type[BaseAdapter], request: CreateChargeRequest) -> None:
     """Currency and expiration must be declared by the adapter; nothing declared, nothing passes."""
     allowed = adapter_cls.charge_expiration
@@ -267,16 +270,21 @@ def _require_ref(ref: object) -> None:
         raise ContractValueError("ref: must be a ProviderRef")
 
 
-def _run[T](
-    adapter: BaseAdapter,
-    operation: Operation,
-    hook: Callable[[], T],
-    idempotency_key: str | None = None,
-) -> T:
-    return run_operation(
-        operation,
-        hook,
-        provider_code=type(adapter).provider_code,
-        integration_id=adapter.context.integration_id,
-        idempotency_key=idempotency_key,
-    )
+def _require_bytes(raw_body: object) -> None:
+    if not isinstance(raw_body, bytes):  # the signature covers the exact bytes received
+        raise ContractValueError("raw_body: must be bytes")
+
+
+def _require_strings(values: Mapping[str, str], field: str) -> Mapping[str, str]:
+    if not isinstance(values, Mapping) or not all(
+        isinstance(text, str) for item in values.items() for text in item
+    ):
+        raise ContractValueError(f"{field}: must be a mapping of str to str")
+    return values
+
+
+def _lowercase_names(headers: Mapping[str, str]) -> dict[str, str]:
+    lowered = {name.lower(): value for name, value in headers.items()}
+    if len(lowered) != len(headers):  # which of the two values was signed?
+        raise ContractValueError("headers: repeated name")
+    return lowered

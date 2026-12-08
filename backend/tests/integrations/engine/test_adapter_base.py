@@ -12,7 +12,7 @@ from apps.integrations import engine
 from apps.integrations.engine import BaseAdapter, Capability, ChargeMethod, Operation
 from apps.integrations.engine import ConnectionResult as Result
 from apps.integrations.engine import ConnectionStatus as Status
-from apps.integrations.engine.adapter import require_capability
+from apps.integrations.engine.adapter_core import require_capability
 from tests.integrations.engine.stubs import StubAdapter, make_context
 
 CONNECTED = Status(Result.CONNECTED, account_id="fake-account-1")

@@ -63,9 +63,11 @@ def test_AC_ENG_02_refund_without_capability_never_calls_hook_nor_network(
         (Capability.PAYMENT_STATUS, Operation.FIND_CHARGE, [None]),
         (Capability.CANCEL_CHARGE, Operation.CANCEL_CHARGE, [None, None]),
         (Capability.REFUND, Operation.REFUND, [None, None, None]),
+        (Capability.WEBHOOKS, Operation.VERIFY_WEBHOOK, [None, None, None, None]),
+        (Capability.WEBHOOKS, Operation.PARSE_WEBHOOK, [None]),
     ],
 )
-def test_AC_ENG_16_charge_capabilities_enforced_before_hook(
+def test_AC_ENG_16_capabilities_enforced_before_hook(
     missing: Capability, operation: Operation, args: list[object]
 ) -> None:
     class Lacks(ChargeStub):
