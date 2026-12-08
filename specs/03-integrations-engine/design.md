@@ -5,8 +5,8 @@ actualizado: 2026-12-07
 ---
 # Diseño — Módulo de Motor de Integraciones
 
-> Parte de `spec.sdd.md` **1.0.3 (*Approved*, OK del dueño del 2026-12-04; 1.0.1 a 1.0.3 solo tocan este diseño)** y de
-> `clarifications.md` (Q-301…Q-329, todas decididas por el dueño: Q-301…Q-327 el 2026-12-04, Q-328 el 2026-12-05, Q-329 el 2026-12-07). No cambia reglas de negocio: donde la spec delega un detalle ("se fija en `design.md`") se decide acá.
+> Parte de `spec.sdd.md` **1.0.4 (*Approved*, OK del dueño del 2026-12-04; 1.0.1 a 1.0.4 solo tocan este diseño)** y de
+> `clarifications.md` (Q-301…Q-330, todas decididas por el dueño: Q-301…Q-327 el 2026-12-04, Q-328 el 2026-12-05, Q-329 y Q-330 el 2026-12-07). No cambia reglas de negocio: donde la spec delega un detalle ("se fija en `design.md`") se decide acá.
 > Decisiones no obvias: **ADR-0012** (contrato con métodos plantilla y controles del motor) y **ADR-0013** (cliente
 > HTTP del motor), los dos **Aceptados** por el dueño el 2026-12-04.
 >
@@ -306,7 +306,8 @@ Cada método plantilla hace, en este orden y **sin red** hasta el paso 4:
      `external_reference` pedida; `create_charge` devuelve la `external_reference` del pedido; `list_*` devuelve a lo
      sumo `list_limit` elementos (si el gancho devuelve más, `ProviderValidationError(too_many_resources)`) y
      `list_pos(store_ref=S)` solo POS de `S`;
-   - `cancel_charge` (RN-ENG-19): resultado `CANCELED`/`EXPIRED`/`FAILED` → se devuelve; `PAID`/`REFUNDED`/
+   - `cancel_charge` (RN-ENG-19): devuelve el `provider_ref` pedido (si no, `AdapterContractError`, antes de mirar el
+     estado; Q-330); resultado `CANCELED`/`EXPIRED`/`FAILED` → se devuelve; `PAID`/`REFUNDED`/
      `PARTIALLY_REFUNDED` → `ProviderRejected(charge_not_cancelable)`; `UNKNOWN` → `ProviderUnknown`; `PENDING` → se
      devuelve tal cual (el proveedor aún no lo informó cerrado; SPEC-06 confirma con `get_charge`). El gancho puede
      además lanzar `ProviderRejected(charge_not_cancelable)` directamente si el proveedor rechaza la cancelación;
