@@ -1048,6 +1048,10 @@ por worklog (Carril O). Las líneas son las del momento de la revisión.
   `clean_changes` valida el cuerpo antes de `ensure_writable` y del lock (400 aunque la organización esté suspendida;
   mismo orden que `update_branch`, no revela existencia). Falta una prueba de la secuencia renombrar una Caja inactiva
   con el nombre de una activa → reactivar → `400 taken`.
+- **De #218 (`T-ENG-32` de 03), antes de `T-INT-39`:** un vínculo `none` guarda `store_ref` vacía, y `design.md §4.6` pasa
+  `link.store_ref` directo a `list_pos` y a `EnsurePos`. El motor exige un `ProviderRef`, o `None` solo en `list_pos`. Falta
+  decidir qué responde `create` sobre un vínculo sin Store: abrir una `Q-xxx` y preguntar al dueño. También precisar si
+  `import` lista entonces todos los POS de la cuenta.
 
 ## Conciliación con git (generada, no editar a mano)
 
