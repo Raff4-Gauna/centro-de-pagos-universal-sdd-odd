@@ -18,7 +18,12 @@ from uuid import UUID
 
 from apps.common.logging import get_logger
 from apps.integrations.engine.capabilities import Operation
-from apps.integrations.engine.dto import ChargeResult, ProviderStatus
+from apps.integrations.engine.dto import (
+    ChargeResult,
+    ConnectionResult,
+    ConnectionStatus,
+    ProviderStatus,
+)
 from apps.integrations.engine.errors import (
     AdapterContractError,
     ContractValueError,
@@ -115,6 +120,13 @@ def require_list[T](
         reason = ErrorReason.TOO_MANY_RESOURCES
         raise ProviderValidationError(provider_code=provider_code, reason=reason)
     return result
+
+
+def require_connected(operation: Operation, status: ConnectionStatus) -> ConnectionStatus:
+    """The hook raises a failure: a returned one would be logged as ``ok`` (Q-332)."""
+    if status.result is not ConnectionResult.CONNECTED:
+        raise AdapterContractError(f"_{operation.value}: must return CONNECTED or raise")
+    return status
 
 
 def require_nothing(operation: Operation, result: object) -> None:

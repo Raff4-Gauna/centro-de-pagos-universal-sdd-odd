@@ -94,6 +94,15 @@ def test_RF_ENG_07_result_of_another_type_is_a_contract_error() -> None:
     assert [log["outcome"] for log in logs] == ["error"]
 
 
+@pytest.mark.parametrize("result", [Result.AUTH_INVALID, Result.UNREACHABLE])
+def test_RF_ENG_07_returned_failure_is_a_contract_error(result: Result) -> None:
+    """The hook raises its failures: returned, they would be logged as ``ok`` (Q-332)."""
+    returned = Status(result, reason=engine.ErrorReason.TIMEOUT)
+    with capture_logs() as logs, pytest.raises(engine.AdapterContractError):
+        stub(returned).test_connection()
+    assert [log["outcome"] for log in logs] == ["error"]
+
+
 @pytest.mark.parametrize("name", list(Operation))
 def test_RN_ENG_02_subclass_cannot_override_a_template(name: str) -> None:
     body = {str(name): lambda self: CONNECTED}

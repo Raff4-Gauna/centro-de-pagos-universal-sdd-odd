@@ -53,6 +53,8 @@ x-backend-environment: &backend-environment
   # Feature flags (RF-PLT-19). On in the dev stack on purpose, like DJANGO_DEBUG: prod leaves it
   # off until login with Google is verified there (design.md §10 of SPEC-01).
   FEATURE_IDENTITY_GOOGLE_LOGIN: "true"
+  # The fake payment provider (SPEC-03): off unless .env turns it on.
+  FEATURE_INTEGRATIONS_PROVIDER_FAKE: ${FEATURE_INTEGRATIONS_PROVIDER_FAKE:-}
   # The source is bind-mounted from the host: no root-owned __pycache__ in the host tree.
   PYTHONDONTWRITEBYTECODE: "1"
 
