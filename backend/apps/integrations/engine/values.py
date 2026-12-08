@@ -87,6 +87,11 @@ def require_text(
     return value
 
 
+def require_external_reference(value: object) -> str:
+    """Return the core's charge reference: 1-64 characters of ``[A-Za-z0-9_-]`` (RF-ENG-03)."""
+    return require_text(value, 64, r"[A-Za-z0-9_-]+", field="external_reference")
+
+
 def _positive_timedelta(value: object) -> bool:
     return type(value) is timedelta and value > timedelta(0)
 

@@ -17,12 +17,11 @@ from apps.integrations.engine.errors import ContractValueError
 from apps.integrations.engine.values import (
     require_amount,
     require_currency,
+    require_external_reference,
     require_idempotency_key,
     require_text,
     require_utc,
 )
-
-_EXTERNAL_REFERENCE = r"[A-Za-z0-9_-]+"
 
 
 @dataclass(frozen=True, slots=True)
@@ -43,7 +42,7 @@ class CreateChargeRequest:
             raise ContractValueError("method: invalid charge method")
         require_amount(self.amount)
         require_currency(self.currency)
-        require_text(self.external_reference, 64, _EXTERNAL_REFERENCE, field="external_reference")
+        require_external_reference(self.external_reference)
         require_idempotency_key(self.idempotency_key)
         if type(self.expires_in) is not timedelta or self.expires_in <= timedelta(0):
             raise ContractValueError("expires_in: must be a positive timedelta")
@@ -111,7 +110,7 @@ class ChargeResult:
     def __post_init__(self) -> None:
         if not isinstance(self.provider_ref, ProviderRef):
             raise ContractValueError("provider_ref: must be a ProviderRef")
-        require_text(self.external_reference, 64, _EXTERNAL_REFERENCE, field="external_reference")
+        require_external_reference(self.external_reference)
         if not isinstance(self.status, ProviderStatus):
             raise ContractValueError("status: invalid provider status")
         require_amount(self.amount)
