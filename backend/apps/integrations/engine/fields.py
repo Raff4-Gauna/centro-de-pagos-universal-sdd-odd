@@ -1,8 +1,8 @@
 """Field declarations an adapter asks the core to collect (SPEC-03, design.md §3.6; RF-ENG-06).
 
-A ``FieldSpec`` declared wrong is an adapter declared wrong: it raises ``EngineConfigurationError``
-with a fixed message that names the field and the attribute, never a value (RN-ENG-08, C-06).
-Cross-field invariants (unique names, ``secret`` only in ``credentials``) belong to ``FieldSchema``.
+A ``FieldSpec`` or ``FieldSchema`` declared wrong is an adapter declared wrong: it raises
+``EngineConfigurationError`` with a fixed message that names the field and the attribute or section,
+never a value (RN-ENG-08, C-06). ``FieldSpec`` checks one field; ``FieldSchema``, each section.
 Pure Python: no Django, no network.
 """
 
@@ -22,6 +22,7 @@ _LABEL_MAX = 80
 _HELP_TEXT_MAX = 300
 _MAX_LENGTH_RANGE = range(1, 2049)
 _DECIMAL_PLACES_RANGE = range(0, 7)
+_SECTION_MAX_FIELDS = 32
 
 
 class FieldType(StrEnum):
@@ -157,6 +158,43 @@ class FieldSpec:
             and self.min_value > self.max_value
         ):
             self._fail("min_value", "must be <= max_value")
+
+
+@dataclass(frozen=True, slots=True)
+class FieldSchema:
+    """The fields an adapter declares, by section and in declared order (RF-ENG-06, AC-ENG-09)."""
+
+    credentials: tuple[FieldSpec, ...] = ()
+    configuration: tuple[FieldSpec, ...] = ()
+    branch_link: tuple[FieldSpec, ...] = ()
+
+    def __post_init__(self) -> None:
+        for section in FieldSection:
+            self._check_section(section, getattr(self, section.value))
+
+    @staticmethod
+    def _check_section(section: FieldSection, specs: object) -> None:
+        where = f"field_schema.{section.value}"
+        if not isinstance(specs, tuple) or not all(isinstance(spec, FieldSpec) for spec in specs):
+            raise EngineConfigurationError(f"{where}: must be a tuple of FieldSpec")
+        if len(specs) > _SECTION_MAX_FIELDS:
+            raise EngineConfigurationError(f"{where}: must have at most 32 fields")
+        seen: set[str] = set()
+        for spec in specs:
+            if spec.name in seen:
+                raise EngineConfigurationError(f"{where}[{spec.name}]: name must not repeat")
+            seen.add(spec.name)
+            if section is FieldSection.CREDENTIALS:
+                # Credentials.get() returns str, so other types go in configuration (Q-329).
+                if spec.type not in (FieldType.STRING, FieldType.CHOICE):
+                    raise EngineConfigurationError(
+                        f"{where}[{spec.name}]: only string and choice fields are allowed"
+                    )
+            elif spec.secret:
+                # Outside credentials the value would be stored in clear text.
+                raise EngineConfigurationError(
+                    f"{where}[{spec.name}]: secret is only allowed in credentials"
+                )
 
 
 @dataclass(frozen=True, slots=True)

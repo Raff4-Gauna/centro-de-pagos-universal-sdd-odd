@@ -1,13 +1,13 @@
 ---
 spec: SPEC-03
-actualizado: 2026-12-05
+actualizado: 2026-12-07
 ---
 # Tareas — Módulo de Motor de Integraciones (contrato, registry, cliente HTTP y `FakeAdapter`)
 
 Reglas: rebanada vertical · ≤ ~300 líneas de diff · mergeable sola · cita AC · lista archivos esperados · incluye su plan de pruebas.
 
-> Entradas: `spec.sdd.md` **Approved 1.0.2** (1.0.1 y 1.0.2 solo tocan `design.md`, sin cambiar reglas; 21 RN, 9 RF, 3 RNF, 34 AC), `design.md` **Aprobado** (2026-12-04),
-> `clarifications.md` (Q-301…Q-328, todas decididas), ADR-0012 y ADR-0013 **Aceptados**, ADR-0011 (SOLID por
+> Entradas: `spec.sdd.md` **Approved 1.0.3** (1.0.1 a 1.0.3 solo tocan `design.md`, sin cambiar reglas; 21 RN, 9 RF, 3 RNF, 34 AC), `design.md` **Aprobado** (2026-12-04),
+> `clarifications.md` (Q-301…Q-329, todas decididas), ADR-0012 y ADR-0013 **Aceptados**, ADR-0011 (SOLID por
 > fronteras), `context/08-control-de-versiones-ci-cd.md`.
 > **Base:** el esquema de `design.md §11.5` (T-ENG-01..11) partido para respetar ~300 líneas por tarea; la tabla
 > "esquema → tareas" está en "Ajustes al diseño". El motor no tiene tablas, migraciones ni endpoints (spec §9, §11).
@@ -94,8 +94,8 @@ Donde el diseño y esta lista difieren, manda esta tabla (no cambia reglas ni la
 | T-ENG-05 | DTOs: `ChargeResult` y `RefundResult` | AC-ENG-17 (resultados), AC-ENG-19 (`expires_at`), AC-ENG-23 (DTO) | Dominio | `engine/dto/charges.py` | T-ENG-04 | backend-dev | L | Sí | ✅ | #206 · bf2dba0 |
 | T-ENG-06 | DTOs: conexión, aviso y POS | AC-ENG-10 (invariantes), AC-ENG-19 (aviso), AC-ENG-22 (sin estado), AC-ENG-23 (aviso) | Dominio | `engine/dto/{connection,events,pos}.py` | T-ENG-04 | backend-dev | L | Sí | ✅ | #207 · ffd8c61 |
 | T-ENG-07 | `IntegrationContext` y `Credentials` | AC-ENG-05, AC-ENG-27 | Dominio | `engine/context.py` | T-ENG-03 | backend-dev | L | Sí | ✅ | #208 · 9aebfab |
-| T-ENG-08 | `FieldSpec` y tipos de campo | AC-ENG-09 (campo) | Dominio | `engine/fields.py` | T-ENG-03 | backend-dev | L | Sí | 🟡 | #209 |
-| T-ENG-09 | `FieldSchema` | AC-ENG-09 (esquema) | Dominio | `engine/fields.py` | T-ENG-08 | backend-dev | M | Sí | ☐ | — |
+| T-ENG-08 | `FieldSpec` y tipos de campo | AC-ENG-09 (campo) | Dominio | `engine/fields.py` | T-ENG-03 | backend-dev | L | Sí | ✅ | #209 · d643939 |
+| T-ENG-09 | `FieldSchema` | AC-ENG-09 (esquema) | Dominio | `engine/fields.py` | T-ENG-08 | backend-dev | M | Sí | 🟡 | #210 |
 | T-ENG-10 | `run_operation`: log, envoltura y `invalid_provider_response` | AC-ENG-25 (envoltura), AC-ENG-33 (motor) | Dominio | `engine/operations.py` | T-ENG-02 | backend-dev | L | Sí | ☐ | — |
 | T-ENG-11 | `BaseAdapter`: atributos, construcción y `test_connection` | AC-ENG-10 (conversión), AC-ENG-16 (`test_connection` sin capacidades), AC-ENG-31 (valor por defecto) | Dominio | `engine/adapter.py`, `backend/tests/integrations/engine/stubs.py` | T-ENG-06, T-ENG-07, T-ENG-09, T-ENG-10 | backend-dev | L | Sí | ☐ | — |
 | T-ENG-12 | Métodos plantilla de cobro | AC-ENG-02, AC-ENG-16 (cobro), AC-ENG-17 (`refund`), AC-ENG-18 (moneda), AC-ENG-19 (rango), AC-ENG-20 (`None`), AC-ENG-24 (postcondición) | Dominio | `engine/{adapter,operations}.py` | T-ENG-05, T-ENG-11 | backend-dev | L | Sí | ☐ | — |
@@ -303,13 +303,14 @@ T-ENG-26 · RNF-ENG-03 → T-ENG-30.
   fuera de 0…6), `test_RF_ENG_06_decimal_bounds_are_never_float`, `test_RF_ENG_06_field_issue_carries_no_value`.
 
 ### T-ENG-09 — `FieldSchema`
-- **AC:** AC-ENG-09 (el esquema conserva secciones y orden). RF-ENG-06; design §3.6 (invariantes de `FieldSchema`).
+- **AC:** AC-ENG-09 (el esquema conserva secciones y orden). RF-ENG-06; Q-329; design §3.6 (invariantes de `FieldSchema`).
   **Zona roja:** sí. **Depende:** T-ENG-08. **DoR:** lista.
 - **Archivos:** `engine/fields.py` (`FieldSchema`), `engine/__init__.py`,
   `backend/tests/integrations/engine/test_field_schema.py`.
 - **Fuera:** la regla "`branch_link` vacío sin `POS_MANAGEMENT`" es del registry (`T-ENG-15`).
 - **Pruebas:** `test_AC_ENG_09_schema_keeps_sections_and_order`,
-  `test_RF_ENG_06_schema_rejects_duplicates_over_32_and_secret_outside_credentials`.
+  `test_RF_ENG_06_schema_rejects_duplicates_over_32_and_secret_outside_credentials`,
+  `test_RF_ENG_06_credentials_section_only_admits_string_and_choice` (Q-329).
 
 ### T-ENG-10 — `run_operation`: log, envoltura y `invalid_provider_response`
 - **AC:** AC-ENG-25 (excepción ajena en una operación mutante → `ProviderUnknown(adapter_error)` con alerta; en una
@@ -679,10 +680,19 @@ worklog (Carril O).
   - `credentials._values` y el descriptor del slot siguen dando acceso al dict; Python no permite ocultarlo. Se puede
     sumar una regla de arquitectura que prohíba `._values` fuera de `engine/context.py`.
   - `Credentials` exige valores `str`, pero la sección `credentials` del esquema admite campos no secretos
-    `integer`/`boolean`/`decimal`/`choice` que 04 guarda en `public_fields`. Falta decidir quién los pasa a texto:
-    04 §4.8 al armar el contexto, o una restricción en `FieldSchema` (`T-ENG-09`).
+    `integer`/`boolean`/`decimal` que 04 guarda en `public_fields`. Resuelto por Q-329 a) (2026-12-07): `FieldSchema`
+    solo admite `string` y `choice` en esa sección (`T-ENG-09`).
   - `copy.copy(context)` y `dataclasses.replace(...)` funcionan y comparten la misma `Credentials`; no serializan nada
     y no contradicen AC-ENG-27.
+- **De #209 (`T-ENG-08`):**
+  - Para la próxima edición de §3.6, con entrada en el Historial: los límites `Decimal` deben ser finitos y no tener más
+    decimales que `decimal_places`; `label` y `help_text` rechazan los caracteres de control de Q-328; `FieldIssue`
+    valida sus campos al construirse (`ContractValueError`).
+  - En `FieldSpec`, el error de `pattern`, `label` y `help_text` queda encadenado a la excepción original, y `re.error`
+    guarda el patrón en `.pattern`. El patrón no es secreto; se corta con `raise ... from None`.
+  - `choices` acepta caracteres de control y no tiene tope de largo por opción. Queda para 04 o la próxima edición de §3.6.
+  - En `test_fields.py`, el caso `help-text-control` usa un U+200B literal e invisible, y faltan los casos de `pattern`
+    que no es `str` y `decimal_places=True` (probados a mano por el `reviewer`).
 
 ## Conciliación con git (generada, no editar a mano)
 
@@ -699,7 +709,7 @@ worklog (Carril O).
 | T-ENG-05 | #206 | bf2dba0 | ✅ |
 | T-ENG-06 | #207 | ffd8c61 | ✅ |
 | T-ENG-07 | #208 | 9aebfab | ✅ |
-| T-ENG-08 | — | — | ☐ |
+| T-ENG-08 | #209 | d643939 | ✅ |
 | T-ENG-09 | — | — | ☐ |
 | T-ENG-10 | — | — | ☐ |
 | T-ENG-11 | — | — | ☐ |
