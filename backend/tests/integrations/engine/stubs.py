@@ -20,12 +20,16 @@ from apps.integrations.engine import (
     CreateChargeRequest,
     Credentials,
     DurationRange,
+    EnsurePos,
+    EnsureStore,
     FieldSchema,
     IntegrationContext,
     Operation,
     ProviderEnvironment,
     ProviderEvent,
+    ProviderPos,
     ProviderRef,
+    ProviderStore,
     RefundResult,
 )
 
@@ -100,6 +104,22 @@ class StubAdapter(BaseAdapter):
     def _parse_webhook(self, raw_body: bytes) -> ProviderEvent:
         event: ProviderEvent = self._play(Operation.PARSE_WEBHOOK, raw_body)
         return event
+
+    def _list_stores(self) -> tuple[ProviderStore, ...]:
+        stores: tuple[ProviderStore, ...] = self._play(Operation.LIST_STORES)
+        return stores
+
+    def _list_pos(self, store_ref: ProviderRef | None) -> tuple[ProviderPos, ...]:
+        found: tuple[ProviderPos, ...] = self._play(Operation.LIST_POS, store_ref)
+        return found
+
+    def _ensure_store(self, request: EnsureStore) -> ProviderRef:
+        ref: ProviderRef = self._play(Operation.ENSURE_STORE, request)
+        return ref
+
+    def _ensure_pos(self, request: EnsurePos) -> ProviderRef:
+        ref: ProviderRef = self._play(Operation.ENSURE_POS, request)
+        return ref
 
 
 class ChargeStub(StubAdapter):
