@@ -18,6 +18,7 @@ from uuid import UUID
 from apps.common.logging import get_logger
 from apps.integrations.engine.capabilities import Operation
 from apps.integrations.engine.errors import (
+    AdapterContractError,
     ContractValueError,
     ErrorReason,
     IntegrationError,
@@ -88,6 +89,23 @@ def run_operation[T](
     # Outside the ``except`` block on purpose: ``from None`` inside it only hides the original
     # exception, which would stay in ``__context__`` with its message (RN-ENG-08).
     raise ProviderUnknown(provider_code=provider_code, reason=reason) from None
+
+
+# Postconditions (§3.4 step 5). They run inside the callable that ``run_operation`` receives, so a
+# violation is logged and, in a mutating operation, wrapped. Messages carry no value (RN-ENG-08).
+
+
+def require_result[T](operation: Operation, result: object, expected: type[T]) -> T:
+    """Return what the hook returned if it has the ``expected`` type."""
+    if not isinstance(result, expected):
+        raise AdapterContractError(f"_{operation.value}: must return a {expected.__name__}")
+    return result
+
+
+def require_same(operation: Operation, field: str, returned: object, requested: object) -> None:
+    """The hook must answer about the charge it was asked for."""
+    if returned != requested:
+        raise AdapterContractError(f"_{operation.value}: returned another {field}")
 
 
 def _reason(operation: Operation, error: BaseException) -> ErrorReason | None:

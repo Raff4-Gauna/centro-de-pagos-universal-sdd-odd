@@ -9,7 +9,7 @@ Pure Python: no Django, no network.
 from __future__ import annotations
 
 import inspect
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from datetime import timedelta
 from typing import ClassVar, final
 
@@ -21,9 +21,13 @@ from apps.integrations.engine.capabilities import (
     Operation,
 )
 from apps.integrations.engine.context import IntegrationContext, ProviderEnvironment
-from apps.integrations.engine.dto import ConnectionResult, ConnectionStatus
+from apps.integrations.engine.dto import (
+    ChargeResult,
+    ConnectionResult,
+    ConnectionStatus,
+    ProviderRef,
+)
 from apps.integrations.engine.errors import (
-    AdapterContractError,
     CapabilityNotSupported,
     ContractValueError,
     ProviderAuthError,
@@ -31,8 +35,8 @@ from apps.integrations.engine.errors import (
     ProviderUnavailable,
 )
 from apps.integrations.engine.fields import FieldIssue, FieldSchema, FieldSection
-from apps.integrations.engine.operations import run_operation
-from apps.integrations.engine.values import DurationRange, HttpTimeouts
+from apps.integrations.engine.operations import require_result, require_same, run_operation
+from apps.integrations.engine.values import DurationRange, HttpTimeouts, require_external_reference
 
 
 class BaseAdapter:
@@ -72,22 +76,15 @@ class BaseAdapter:
     @final
     def test_connection(self) -> ConnectionStatus:
         """Check the credentials, without effects at the provider; always available (RF-ENG-07)."""
-        require_capability(type(self), Operation.TEST_CONNECTION)
+        operation = Operation.TEST_CONNECTION
+        require_capability(type(self), operation)
 
         def hook() -> ConnectionStatus:
-            status: object = self._test_connection()
-            if not isinstance(status, ConnectionStatus):
-                raise AdapterContractError("_test_connection: must return a ConnectionStatus")
-            return status
+            return require_result(operation, self._test_connection(), ConnectionStatus)
 
         # Converted out here so that the operation log keeps the error and its reason.
         try:
-            return run_operation(
-                Operation.TEST_CONNECTION,
-                hook,
-                provider_code=type(self).provider_code,
-                integration_id=self.context.integration_id,
-            )
+            return _run(self, operation, hook)
         except ProviderAuthError as error:
             return ConnectionStatus(ConnectionResult.AUTH_INVALID, reason=error.reason)
         except (ProviderUnavailable, ProviderRateLimited) as error:
@@ -99,6 +96,46 @@ class BaseAdapter:
         Return only ``CONNECTED``; raise the typed error of a failure, which the template converts
         and logs (design §3.4).
         """
+        raise NotImplementedError
+
+    @final
+    def get_charge(self, ref: ProviderRef) -> ChargeResult:
+        """Read the charge ``ref``, with the refunds the provider reports (RN-ENG-16)."""
+        operation = Operation.GET_CHARGE
+        require_capability(type(self), operation)
+        _require_ref(ref)
+
+        def hook() -> ChargeResult:
+            charge = require_result(operation, self._get_charge(ref), ChargeResult)
+            require_same(operation, "provider_ref", charge.provider_ref, ref)
+            return charge
+
+        return _run(self, operation, hook)
+
+    @final
+    def find_charge(self, external_reference: str) -> ChargeResult | None:
+        """Find a charge by the core's reference; ``None`` if it was not created (RN-ENG-11)."""
+        operation = Operation.FIND_CHARGE
+        require_capability(type(self), operation)
+        require_external_reference(external_reference)
+
+        def hook() -> ChargeResult | None:
+            found = self._find_charge(external_reference)
+            if found is None:
+                return None
+            charge = require_result(operation, found, ChargeResult)
+            returned = charge.external_reference
+            require_same(operation, "external_reference", returned, external_reference)
+            return charge
+
+        return _run(self, operation, hook)
+
+    # Hooks of the capabilities in ``HOOKS_BY_CAPABILITY``: implement those of the declared ones.
+
+    def _get_charge(self, ref: ProviderRef) -> ChargeResult:
+        raise NotImplementedError
+
+    def _find_charge(self, external_reference: str) -> ChargeResult | None:
         raise NotImplementedError
 
     @classmethod
@@ -134,3 +171,17 @@ def require_capability(
         raise CapabilityNotSupported(
             provider_code=adapter_cls.provider_code, capability=capability, operation=operation
         )
+
+
+def _require_ref(ref: object) -> None:
+    if not isinstance(ref, ProviderRef):
+        raise ContractValueError("ref: must be a ProviderRef")
+
+
+def _run[T](adapter: BaseAdapter, operation: Operation, hook: Callable[[], T]) -> T:
+    return run_operation(
+        operation,
+        hook,
+        provider_code=type(adapter).provider_code,
+        integration_id=adapter.context.integration_id,
+    )

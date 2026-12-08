@@ -6,15 +6,19 @@ from typing import Any
 from uuid import UUID
 
 import pytest
+from structlog.testing import capture_logs
 
 from apps.integrations.engine import (
     BaseAdapter,
+    Capability,
+    ChargeResult,
     ConnectionStatus,
     Credentials,
     FieldSchema,
     IntegrationContext,
     Operation,
     ProviderEnvironment,
+    ProviderRef,
 )
 
 
@@ -56,3 +60,28 @@ class StubAdapter(BaseAdapter):
     def _test_connection(self) -> ConnectionStatus:
         status: ConnectionStatus = self._play(Operation.TEST_CONNECTION)
         return status
+
+    def _get_charge(self, ref: ProviderRef) -> ChargeResult:
+        charge: ChargeResult = self._play(Operation.GET_CHARGE, ref)
+        return charge
+
+    def _find_charge(self, external_reference: str) -> ChargeResult | None:
+        charge: ChargeResult | None = self._play(Operation.FIND_CHARGE, external_reference)
+        return charge
+
+
+class ChargeStub(StubAdapter):
+    """Every capability."""
+
+    capabilities = frozenset(Capability)
+
+
+def rejected_before_hook[E: Exception](
+    error: type[E], adapter: StubAdapter, operation: Operation, *args: object
+) -> E:
+    """The ``error`` that ``operation`` raises without running, nor logging, the hook."""
+    with capture_logs() as logs, pytest.raises(error) as caught:
+        getattr(adapter, operation)(*args)
+    assert adapter.calls == []
+    assert logs == []
+    return caught.value
