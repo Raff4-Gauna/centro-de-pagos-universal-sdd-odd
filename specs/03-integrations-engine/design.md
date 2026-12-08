@@ -504,7 +504,7 @@ Celery y `manage.py`: se llama desde `IntegrationsConfig.ready()`, antes de `req
   `provider_code`, capacidades, esquema, monedas, rango, tope o tolerancia. Así cada AC usa un Fake con atributos de
   clase **fijos** (inmutables, RN-ENG-02) en vez de mutar el Fake.
 - **Estado:** `world.py::FakeWorld`, en memoria, por proceso, compartido entre instancias (04 construye un adaptador por
-  operación): cuentas (por `account_id` derivado del token: `"fake-acct-" + sha256(token)[:12]`), cobros por
+  operación). La cuenta no se guarda, se deriva del token: `"fake-acct-" + sha256(token)[:12]`. Guarda cobros por
   `provider_ref`, índice por `external_reference` y por valor de idempotencia, Stores/POS por `external_key`, y una
   cola de **guiones** por operación (`world.script(Operation, Outcome)`), que los tests cargan. `reset()` en un fixture
   `autouse` de los tests que lo usan.
