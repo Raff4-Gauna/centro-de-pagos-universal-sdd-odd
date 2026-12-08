@@ -294,11 +294,12 @@ Cada método plantilla hace, en este orden y **sin red** hasta el paso 4:
 1. **Capacidad** (RN-ENG-02/13): si falta → `CapabilityNotSupported(capability, operation)`. El gancho no se
    invoca (AC-ENG-02, 12, 16). En `create_charge` la capacidad depende de `request.method`: antes se comprueba que
    `request` es un `CreateChargeRequest` (si no, `ContractValueError`).
-2. **Argumentos**: tipos; en `find_charge`, el formato de `external_reference` (RF-ENG-03); `require_idempotency_key` (create/cancel/refund); en `refund`, `require_amount(amount)`
-   (`None`, `float`, mal cuantizado, ≤ 0 o > 12 dígitos → `ContractValueError`, AC-ENG-17/20); en `create_charge`,
-   `request.currency ∈ supported_currencies` (si no, `ProviderValidationError(currency_not_supported)`) y
-   `request.expires_in ∈ charge_expiration` (si no, `ProviderValidationError(expiration_out_of_range)`), AC-ENG-18/19;
-   en `verify_webhook`, `raw_body` es `bytes` y `now` es *aware* UTC; las claves de `headers` pasan a minúscula.
+2. **Argumentos**: tipos; en `find_charge`, el formato de `external_reference` (RF-ENG-03); `require_idempotency_key`
+   (create/cancel/refund); en `refund`, `require_amount(amount)` (`None`, `float`, mal cuantizado, ≤ 0 o > 12 dígitos
+   → `ContractValueError`, AC-ENG-17/20); en `create_charge`, `request.currency ∈ supported_currencies` (si no,
+   `ProviderValidationError(currency_not_supported)`) y `request.expires_in ∈ charge_expiration` (si no,
+   `ProviderValidationError(expiration_out_of_range)`), AC-ENG-18/19; en `verify_webhook`, `raw_body` es `bytes` y
+   `now` es *aware* UTC; las claves de `headers` pasan a minúscula.
 3. **Registro**: `run_operation` (`engine/operations.py`) mide la duración y emite `integrations.provider_operation`.
 4. **Gancho** del adaptador.
 5. **Resultado**:
