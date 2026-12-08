@@ -54,6 +54,11 @@ IDENTITY_BFF_CREDENTIALS = load_bff_credentials()
 INTEGRATIONS_CREDENTIAL_KEYS, INTEGRATIONS_CREDENTIAL_ACTIVE_KEY = load_credential_keyring()
 INTEGRATIONS_REJECT_TEST_KEYRING = False
 
+# Dotted path of each provider adapter (SPEC-03 design §3.8), loaded by IntegrationsConfig.ready().
+# Fixed here, not from the environment: a deployment can't register an adapter with a variable. Each
+# one also needs its INTEGRATIONS_PROVIDER_<CODE> in apps.common.feature_flags.
+INTEGRATIONS_PROVIDERS: tuple[str, ...] = ()
+
 # The charges module's answer to "does this integration have pending charges?" before disconnecting
 # it (RN-INT-24, design.md §3.7). A fixed dotted path, not from the environment: SPEC-06 replaces
 # NoChargesModule with its own port; apps.integrations.checks refuses apps.charges without it.

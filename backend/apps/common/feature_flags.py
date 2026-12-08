@@ -15,6 +15,10 @@ from collections.abc import Mapping
 from django.conf import settings
 
 REGISTRY: dict[str, str] = {
+    "INTEGRATIONS_PROVIDER_FAKE": (
+        "Gates the fake payment provider (SPEC-03 design §3.9), which moves no money: for tests "
+        "and for trying the integrations UI in dev, never in production. Stays while it exists."
+    ),
     "IDENTITY_GOOGLE_LOGIN": (
         "Gates login/start and login/complete (503 login_disabled); refresh, logout and open "
         "sessions go on. Goes away once login with Google is verified in production (ADR-0004 §14)."

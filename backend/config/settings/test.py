@@ -87,6 +87,9 @@ IDENTITY_FAKE_OIDC_BASE_URL = "http://testserver"
 INTEGRATIONS_CREDENTIAL_KEYS = SecretStr(TEST_KEYRING_TEXT)
 INTEGRATIONS_CREDENTIAL_ACTIVE_KEY = SecretStr(TEST_KEYRING_ACTIVE_ID)
 
+# No adapter, whatever base.py has: a test registers its own (tests.fakes.engine.registry_override).
+INTEGRATIONS_PROVIDERS = ()
+
 # Every audit event of the suite stays in memory, where the tests read it (design.md §9).
 AUDIT_SINK = "apps.common.audit.sinks.RecordingSink"
 

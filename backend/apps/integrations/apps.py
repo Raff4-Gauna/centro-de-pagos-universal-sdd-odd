@@ -12,12 +12,15 @@ class IntegrationsConfig(AppConfig):
     label = "integrations"
 
     def ready(self) -> None:
-        """Refuses to start without a valid keyring (ADR-0003 §4, Q-435; ``checks.py``).
+        """Loads the provider adapters (SPEC-03 design §3.8) and refuses to start without a keyring.
 
-        Here, not as a system check: gunicorn and Celery never run checks. The one exception is
+        Here, not as a system check: gunicorn and Celery never run checks. Both raise if something
+        is wrong (ADR-0003 §4, Q-435; ``checks.py``). The one exception, for the keyring, is
         ``integrations_generate_key`` on the command line, which makes the first key.
         """
         from apps.integrations import checks
+        from apps.integrations.engine import loading
 
+        loading.load_providers()
         if not checks.generating_a_key(sys.argv):
             checks.require_keyring()
