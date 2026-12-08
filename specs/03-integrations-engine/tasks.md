@@ -95,7 +95,7 @@ Donde el diseño y esta lista difieren, manda esta tabla (no cambia reglas ni la
 | T-ENG-06 | DTOs: conexión, aviso y POS | AC-ENG-10 (invariantes), AC-ENG-19 (aviso), AC-ENG-22 (sin estado), AC-ENG-23 (aviso) | Dominio | `engine/dto/{connection,events,pos}.py` | T-ENG-04 | backend-dev | L | Sí | ✅ | #207 · ffd8c61 |
 | T-ENG-07 | `IntegrationContext` y `Credentials` | AC-ENG-05, AC-ENG-27 | Dominio | `engine/context.py` | T-ENG-03 | backend-dev | L | Sí | ✅ | #208 · 9aebfab |
 | T-ENG-08 | `FieldSpec` y tipos de campo | AC-ENG-09 (campo) | Dominio | `engine/fields.py` | T-ENG-03 | backend-dev | L | Sí | ✅ | #209 · d643939 |
-| T-ENG-09 | `FieldSchema` | AC-ENG-09 (esquema) | Dominio | `engine/fields.py` | T-ENG-08 | backend-dev | M | Sí | 🟡 | #210 |
+| T-ENG-09 | `FieldSchema` | AC-ENG-09 (esquema) | Dominio | `engine/fields.py` | T-ENG-08 | backend-dev | M | Sí | ✅ | #210 · 5cece48 |
 | T-ENG-10 | `run_operation`: log, envoltura y `invalid_provider_response` | AC-ENG-25 (envoltura), AC-ENG-33 (motor) | Dominio | `engine/operations.py` | T-ENG-02 | backend-dev | L | Sí | ☐ | — |
 | T-ENG-11 | `BaseAdapter`: atributos, construcción y `test_connection` | AC-ENG-10 (conversión), AC-ENG-16 (`test_connection` sin capacidades), AC-ENG-31 (valor por defecto) | Dominio | `engine/adapter.py`, `backend/tests/integrations/engine/stubs.py` | T-ENG-06, T-ENG-07, T-ENG-09, T-ENG-10 | backend-dev | L | Sí | ☐ | — |
 | T-ENG-12 | Métodos plantilla de cobro | AC-ENG-02, AC-ENG-16 (cobro), AC-ENG-17 (`refund`), AC-ENG-18 (moneda), AC-ENG-19 (rango), AC-ENG-20 (`None`), AC-ENG-24 (postcondición) | Dominio | `engine/{adapter,operations}.py` | T-ENG-05, T-ENG-11 | backend-dev | L | Sí | ☐ | — |
@@ -693,6 +693,11 @@ worklog (Carril O).
   - `choices` acepta caracteres de control y no tiene tope de largo por opción. Queda para 04 o la próxima edición de §3.6.
   - En `test_fields.py`, el caso `help-text-control` usa un U+200B literal e invisible, y faltan los casos de `pattern`
     que no es `str` y `decimal_places=True` (probados a mano por el `reviewer`).
+- **De #210 (`T-ENG-09`):**
+  - `design.md §3.12` (fila 4) y 04 `design.md §3.6` listan los invariantes de `FieldSchema` sin el de Q-329. No se
+    contradicen; se completan en la próxima edición de cada uno, con Historial.
+  - SPEC-05 (Draft, `spec.sdd.md`) pone `webhook_secret` bajo "Configuración". Con `FieldSchema`
+    tiene que ir en `credentials`: un campo secreto no se admite en otra sección. Queda para el `/clarify` de 05.
 
 ## Conciliación con git (generada, no editar a mano)
 
@@ -710,7 +715,7 @@ worklog (Carril O).
 | T-ENG-06 | #207 | ffd8c61 | ✅ |
 | T-ENG-07 | #208 | 9aebfab | ✅ |
 | T-ENG-08 | #209 | d643939 | ✅ |
-| T-ENG-09 | — | — | ☐ |
+| T-ENG-09 | #210 | 5cece48 | ✅ |
 | T-ENG-10 | — | — | ☐ |
 | T-ENG-11 | — | — | ☐ |
 | T-ENG-12 | — | — | ☐ |
