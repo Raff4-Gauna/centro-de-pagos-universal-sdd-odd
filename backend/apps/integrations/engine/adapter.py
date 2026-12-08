@@ -14,7 +14,8 @@ from datetime import datetime
 from decimal import Decimal
 from typing import final
 
-from apps.integrations.engine.adapter_core import AdapterCore, require_capability, run_hook
+from apps.integrations.engine.adapter_core import require_capability, require_ref, run_hook
+from apps.integrations.engine.adapter_pos import PosTemplates
 from apps.integrations.engine.capabilities import Operation
 from apps.integrations.engine.context import ProviderEnvironment
 from apps.integrations.engine.dto import (
@@ -49,8 +50,8 @@ from apps.integrations.engine.values import (
 )
 
 
-class BaseAdapter(AdapterCore):
-    """The operations of one provider for one integration."""
+class BaseAdapter(PosTemplates):
+    """The operations of one provider for one integration; those of Stores and POS are inherited."""
 
     def __init_subclass__(cls) -> None:
         """Reject a class where an operation name resolves to anything but the engine's template.
@@ -115,7 +116,7 @@ class BaseAdapter(AdapterCore):
         """Read the charge ``ref``, with the refunds the provider reports (RN-ENG-16)."""
         operation = Operation.GET_CHARGE
         require_capability(type(self), operation)
-        _require_ref(ref)
+        require_ref(ref)
 
         def hook() -> ChargeResult:
             charge = require_result(operation, self._get_charge(ref), ChargeResult)
@@ -147,7 +148,7 @@ class BaseAdapter(AdapterCore):
         """Cancel ``ref``; a charge already closed is returned as it is (RN-ENG-19)."""
         operation = Operation.CANCEL_CHARGE
         require_capability(type(self), operation)
-        _require_ref(ref)
+        require_ref(ref)
         require_idempotency_key(idempotency_key)
 
         def hook() -> ChargeResult:
@@ -166,7 +167,7 @@ class BaseAdapter(AdapterCore):
         """
         operation = Operation.REFUND
         require_capability(type(self), operation)
-        _require_ref(ref)
+        require_ref(ref)
         require_amount(amount)
         require_idempotency_key(idempotency_key)
 
@@ -263,11 +264,6 @@ def _require_declared_terms(adapter_cls: type[BaseAdapter], request: CreateCharg
     else:
         return
     raise ProviderValidationError(provider_code=adapter_cls.provider_code, reason=reason)
-
-
-def _require_ref(ref: object) -> None:
-    if not isinstance(ref, ProviderRef):
-        raise ContractValueError("ref: must be a ProviderRef")
 
 
 def _require_bytes(raw_body: object) -> None:

@@ -105,6 +105,18 @@ def require_result[T](operation: Operation, result: object, expected: type[T]) -
     return result
 
 
+def require_list[T](
+    operation: Operation, result: object, item: type[T], limit: int, provider_code: str
+) -> tuple[T, ...]:
+    """Return a tuple of ``item`` of up to ``limit`` elements, never a truncated one (Q-316)."""
+    if not isinstance(result, tuple) or not all(isinstance(element, item) for element in result):
+        raise AdapterContractError(f"_{operation.value}: must return a tuple of {item.__name__}")
+    if len(result) > limit:
+        reason = ErrorReason.TOO_MANY_RESOURCES
+        raise ProviderValidationError(provider_code=provider_code, reason=reason)
+    return result
+
+
 def require_nothing(operation: Operation, result: object) -> None:
     """The hook raises to reject: a returned ``False`` must not pass as accepted (C-07)."""
     if result is not None:
@@ -112,7 +124,7 @@ def require_nothing(operation: Operation, result: object) -> None:
 
 
 def require_same(operation: Operation, field: str, returned: object, requested: object) -> None:
-    """The hook must answer about the charge it was asked for."""
+    """The hook must answer about what it was asked for."""
     if returned != requested:
         raise AdapterContractError(f"_{operation.value}: returned another {field}")
 

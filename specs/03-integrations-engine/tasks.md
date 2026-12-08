@@ -104,8 +104,8 @@ Donde el diseño y esta lista difieren, manda esta tabla (no cambia reglas ni la
 | T-ENG-11 | `BaseAdapter`: atributos, construcción y `test_connection` | AC-ENG-10 (conversión), AC-ENG-16 (`test_connection` sin capacidades), AC-ENG-31 (valor por defecto) | Dominio | `engine/adapter.py`, `backend/tests/integrations/engine/stubs.py` | T-ENG-06, T-ENG-07, T-ENG-09, T-ENG-10 | backend-dev | L | Sí | ✅ | #212 · da400d1 |
 | T-ENG-12 | Métodos plantilla de consulta de cobros | AC-ENG-16 (`PAYMENT_STATUS`), AC-ENG-18 (`get_charge`, monto reportado) | Dominio | `engine/{adapter,operations}.py` | T-ENG-05, T-ENG-11 | backend-dev | L | Sí | ✅ | #213 · 43f946f |
 | T-ENG-31 | Métodos plantilla de cobro que escriben | AC-ENG-02, AC-ENG-16 (cobro, cancelar, devolver), AC-ENG-17 (`refund`), AC-ENG-18 (moneda), AC-ENG-19 (rango), AC-ENG-20 (`None`), AC-ENG-24 (postcondición) | Dominio | `engine/{adapter,operations}.py` | T-ENG-12 | backend-dev | L | Sí | ✅ | #214 · 7b4e86e |
-| T-ENG-13 | Métodos plantilla de webhooks | AC-ENG-16 (webhooks), AC-ENG-22 (argumentos) | Dominio | `engine/{adapter,adapter_core,operations}.py` | T-ENG-31 | backend-dev | L | Sí | 🟡 | #217 |
-| T-ENG-32 | Métodos plantilla de `POS_MANAGEMENT` | AC-ENG-12 (sin capacidad), AC-ENG-16 (POS), AC-ENG-30 (motor) | Dominio | `engine/{adapter,adapter_pos,operations}.py` | T-ENG-13 | backend-dev | L | Sí | ☐ | — |
+| T-ENG-13 | Métodos plantilla de webhooks | AC-ENG-16 (webhooks), AC-ENG-22 (argumentos) | Dominio | `engine/{adapter,adapter_core,operations}.py` | T-ENG-31 | backend-dev | L | Sí | ✅ | #217 · fb4a2f4 |
+| T-ENG-32 | Métodos plantilla de `POS_MANAGEMENT` | AC-ENG-12 (sin capacidad), AC-ENG-16 (POS), AC-ENG-30 (motor) | Dominio | `engine/{adapter,adapter_core,adapter_pos,operations}.py` | T-ENG-13 | backend-dev | L | Sí | 🟡 | #218 |
 | T-ENG-14 | `ProviderRegistry` y `registry_override` | AC-ENG-01, AC-ENG-29 (`get`, `codes`) | Dominio | `engine/registry.py`, `backend/tests/fakes/engine.py` | T-ENG-11 | backend-dev | L | Sí | ☐ | — |
 | T-ENG-15 | Validación de la clase al registrar | AC-ENG-15 | Dominio | `engine/registry.py` | T-ENG-32, T-ENG-14 | backend-dev | L | Sí | ☐ | — |
 | T-ENG-16 | Carga desde settings, `ready()` y flag del Fake | AC-ENG-01 (inicio), AC-ENG-15 (inicio), AC-ENG-29 (flag) | Config | `engine/loading.py`, `apps/integrations/apps.py`, `config/settings/{base,test}.py`, `apps/common/feature_flags.py` | T-ENG-15 | backend-dev | L | Sí | ☐ | — |
@@ -394,7 +394,8 @@ T-ENG-26 · RNF-ENG-03 → T-ENG-30.
   `list_limit` y filtro por `store_ref` como postcondición del motor). RN-ENG-12, RN-ENG-13; RF-ENG-03; Q-316; design §3.3
   ("mutante"), §3.4. **Zona roja:** sí. **Depende:** T-ENG-13. **DoR:** lista.
 - **Archivos:** `engine/adapter_pos.py` (`list_stores`, `list_pos`, `ensure_store`, `ensure_pos`, como mixin sobre
-  `adapter_core.py`), `engine/adapter.py` (hereda el mixin), `engine/operations.py` (postcondiciones de `list_*`),
+  `adapter_core.py`), `engine/adapter.py` (hereda el mixin), `engine/adapter_core.py` (`require_ref`, que
+  ahora comparten los dos), `engine/operations.py` (postcondiciones de `list_*`),
   `backend/tests/integrations/engine/stubs.py`,
   `backend/tests/integrations/engine/{test_capability_enforcement,test_pos_templates}.py`.
 - **Pruebas:** `test_AC_ENG_12_list_stores_without_pos_management_never_calls_hook`,
@@ -767,6 +768,7 @@ worklog (Carril O).
   - **Para `T-ENG-15`:** un gancho de escritura sin implementar llega hoy como `ProviderUnknown(adapter_error)`, que sugiere un
     resultado ambiguo; el registro debe rechazar la clase antes.
 - **De #217 (`T-ENG-13`), de la revisión previa y de la verificación parcial:**
+  - Para la próxima edición de `design.md`, con Historial: §11.5 dice que `tasks.md` partió el esquema en `T-ENG-01..31`; son 32.
   - **Para SPEC-07 y H-02:** la query puede traer una clave repetida. El motor no conoce `QueryDict` y ve solo el último
     valor: quien llama rechaza las repetidas y pasa un `dict` plano. Importa más si `parse_webhook` llega a recibir la query.
   - **Para SPEC-07:** una excepción ajena que sale de `verify_webhook` o `parse_webhook` puede llevar el cuerpo del aviso
@@ -774,6 +776,11 @@ worklog (Carril O).
   - **Para `T-ENG-22`, `T-ENG-27` y SPEC-05:** un dato ilegible antes de verificar es `WebhookVerificationError`. Si sale
     como `ContractValueError`, el aviso se rechaza igual, pero con alerta, y cualquiera que conozca la URL podría
     dispararlas. Un cuerpo ilegible al leer es un error de la taxonomía, sin referencia a la excepción original.
+- **De #218 (`T-ENG-32`), de la revisión previa y de la verificación parcial:**
+  - **Para `T-ENG-21`, `T-ENG-27` y SPEC-05:** con `store_ref`, un POS sin Store o de otro hace fallar toda la lista. El
+    adaptador descarta los ajenos, o completa el Store si el proveedor filtra pero no lo repite. El tope se mira sobre lo
+    que devuelve el gancho: una lista recortada justo en `list_limit` parece completa y el motor no puede detectarla.
+  - **Para 04 (`T-INT-39`):** ver "Seguimientos técnicos" de su `tasks.md` (vínculo sin Store).
 
 ## Conciliación con git (generada, no editar a mano)
 
@@ -796,7 +803,7 @@ worklog (Carril O).
 | T-ENG-11 | #212 | da400d1 | ✅ |
 | T-ENG-12 | #213 | 43f946f | ✅ |
 | T-ENG-31 | #214 | 7b4e86e | ✅ |
-| T-ENG-13 | — | — | ☐ |
+| T-ENG-13 | #217 | fb4a2f4 | ✅ |
 | T-ENG-32 | — | — | ☐ |
 | T-ENG-14 | — | — | ☐ |
 | T-ENG-15 | — | — | ☐ |

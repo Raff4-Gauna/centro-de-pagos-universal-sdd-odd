@@ -65,6 +65,9 @@ def test_AC_ENG_02_refund_without_capability_never_calls_hook_nor_network(
         (Capability.REFUND, Operation.REFUND, [None, None, None]),
         (Capability.WEBHOOKS, Operation.VERIFY_WEBHOOK, [None, None, None, None]),
         (Capability.WEBHOOKS, Operation.PARSE_WEBHOOK, [None]),
+        (Capability.POS_MANAGEMENT, Operation.LIST_POS, ["store-1"]),
+        (Capability.POS_MANAGEMENT, Operation.ENSURE_STORE, [None]),
+        (Capability.POS_MANAGEMENT, Operation.ENSURE_POS, [None]),
     ],
 )
 def test_AC_ENG_16_capabilities_enforced_before_hook(

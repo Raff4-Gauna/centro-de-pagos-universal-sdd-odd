@@ -20,6 +20,7 @@ from apps.integrations.engine.capabilities import (
     Operation,
 )
 from apps.integrations.engine.context import IntegrationContext, ProviderEnvironment
+from apps.integrations.engine.dto import ProviderRef
 from apps.integrations.engine.errors import CapabilityNotSupported, ContractValueError
 from apps.integrations.engine.fields import FieldSchema
 from apps.integrations.engine.operations import run_operation
@@ -62,6 +63,11 @@ def require_capability(
         raise CapabilityNotSupported(
             provider_code=adapter_cls.provider_code, capability=capability, operation=operation
         )
+
+
+def require_ref(ref: object, *, field: str = "ref") -> None:
+    if not isinstance(ref, ProviderRef):
+        raise ContractValueError(f"{field}: must be a ProviderRef")
 
 
 def run_hook[T](
