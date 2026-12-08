@@ -107,7 +107,7 @@ Donde el diseño y esta lista difieren, manda esta tabla (no cambia reglas ni la
 | T-ENG-13 | Métodos plantilla de webhooks | AC-ENG-16 (webhooks), AC-ENG-22 (argumentos) | Dominio | `engine/{adapter,adapter_core,operations}.py` | T-ENG-31 | backend-dev | L | Sí | ✅ | #217 · fb4a2f4 |
 | T-ENG-32 | Métodos plantilla de `POS_MANAGEMENT` | AC-ENG-12 (sin capacidad), AC-ENG-16 (POS), AC-ENG-30 (motor) | Dominio | `engine/{adapter,adapter_core,adapter_pos,operations}.py` | T-ENG-13 | backend-dev | L | Sí | ✅ | #218 · 26abce3 |
 | T-ENG-14 | `ProviderRegistry` y `registry_override` | AC-ENG-01, AC-ENG-29 (`get`, `codes`) | Dominio | `engine/registry.py`, `backend/tests/fakes/engine.py` | T-ENG-11 | backend-dev | L | Sí | ✅ | #219 · 89aa5b9 |
-| T-ENG-15 | Validación de la clase al registrar | AC-ENG-15 | Dominio | `engine/registry.py` | T-ENG-32, T-ENG-14 | backend-dev | L | Sí | 🟡 | #220 |
+| T-ENG-15 | Validación de la clase al registrar | AC-ENG-15 | Dominio | `engine/registry.py` | T-ENG-32, T-ENG-14 | backend-dev | L | Sí | ✅ | #220 · 31f6836 |
 | T-ENG-16 | Carga desde settings, `ready()` y flag del Fake | AC-ENG-01 (inicio), AC-ENG-15 (inicio), AC-ENG-29 (flag) | Config | `engine/loading.py`, `apps/integrations/apps.py`, `config/settings/{base,test}.py`, `apps/common/feature_flags.py` | T-ENG-15 | backend-dev | L | Sí | ☐ | — |
 | T-ENG-17 | Fake I: clase, esquema, `FakeWorld` y conexión | AC-ENG-10 (Fake), AC-ENG-11 (Fake), AC-ENG-27 (Fake) | Adaptador | `apps/integrations/providers/{__init__,fake/__init__,fake/adapter,fake/world}.py`, `config/settings/dev.py` | T-ENG-16 | backend-dev | L | Sí | ☐ | — |
 | T-ENG-18 | Fake II: variantes y esquema por el registry | AC-ENG-09 (Fake), AC-ENG-16 (Fake) | Adaptador | `providers/fake/variants.py` | T-ENG-17 | backend-dev | L | Sí | ☐ | — |
@@ -797,6 +797,8 @@ worklog (Carril O).
   - **Para `T-ENG-27`:** el registry no puede ver un gancho con cuerpo vacío, por ejemplo heredado de un `Protocol`. Un
     `_verify_webhook` así daría por válido cualquier aviso: la suite exige que una firma inválida lance. También debe llamar
     a `validate_fields` y `provider_idempotency_value`, que el registry no valida.
+  - Al volver a tocar `test_registry_validation.py`: sumar un gancho que no es `None` ni invocable (una `property` o un `int`).
+    El registry lo rechaza, pero ningún test lo fija.
 
 ## Conciliación con git (generada, no editar a mano)
 
@@ -822,7 +824,7 @@ worklog (Carril O).
 | T-ENG-13 | #217 | fb4a2f4 | ✅ |
 | T-ENG-32 | #218 | 26abce3 | ✅ |
 | T-ENG-14 | #219 | 89aa5b9 | ✅ |
-| T-ENG-15 | — | — | ☐ |
+| T-ENG-15 | #220 | 31f6836 | ✅ |
 | T-ENG-16 | — | — | ☐ |
 | T-ENG-17 | — | — | ☐ |
 | T-ENG-18 | — | — | ☐ |
