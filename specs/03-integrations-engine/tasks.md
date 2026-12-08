@@ -106,7 +106,7 @@ Donde el diseño y esta lista difieren, manda esta tabla (no cambia reglas ni la
 | T-ENG-31 | Métodos plantilla de cobro que escriben | AC-ENG-02, AC-ENG-16 (cobro, cancelar, devolver), AC-ENG-17 (`refund`), AC-ENG-18 (moneda), AC-ENG-19 (rango), AC-ENG-20 (`None`), AC-ENG-24 (postcondición) | Dominio | `engine/{adapter,operations}.py` | T-ENG-12 | backend-dev | L | Sí | ✅ | #214 · 7b4e86e |
 | T-ENG-13 | Métodos plantilla de webhooks | AC-ENG-16 (webhooks), AC-ENG-22 (argumentos) | Dominio | `engine/{adapter,adapter_core,operations}.py` | T-ENG-31 | backend-dev | L | Sí | ✅ | #217 · fb4a2f4 |
 | T-ENG-32 | Métodos plantilla de `POS_MANAGEMENT` | AC-ENG-12 (sin capacidad), AC-ENG-16 (POS), AC-ENG-30 (motor) | Dominio | `engine/{adapter,adapter_core,adapter_pos,operations}.py` | T-ENG-13 | backend-dev | L | Sí | ✅ | #218 · 26abce3 |
-| T-ENG-14 | `ProviderRegistry` y `registry_override` | AC-ENG-01, AC-ENG-29 (`get`, `codes`) | Dominio | `engine/registry.py`, `backend/tests/fakes/engine.py` | T-ENG-11 | backend-dev | L | Sí | 🟡 | #219 |
+| T-ENG-14 | `ProviderRegistry` y `registry_override` | AC-ENG-01, AC-ENG-29 (`get`, `codes`) | Dominio | `engine/registry.py`, `backend/tests/fakes/engine.py` | T-ENG-11 | backend-dev | L | Sí | ✅ | #219 · 89aa5b9 |
 | T-ENG-15 | Validación de la clase al registrar | AC-ENG-15 | Dominio | `engine/registry.py` | T-ENG-32, T-ENG-14 | backend-dev | L | Sí | ☐ | — |
 | T-ENG-16 | Carga desde settings, `ready()` y flag del Fake | AC-ENG-01 (inicio), AC-ENG-15 (inicio), AC-ENG-29 (flag) | Config | `engine/loading.py`, `apps/integrations/apps.py`, `config/settings/{base,test}.py`, `apps/common/feature_flags.py` | T-ENG-15 | backend-dev | L | Sí | ☐ | — |
 | T-ENG-17 | Fake I: clase, esquema, `FakeWorld` y conexión | AC-ENG-10 (Fake), AC-ENG-11 (Fake), AC-ENG-27 (Fake) | Adaptador | `apps/integrations/providers/{__init__,fake/__init__,fake/adapter,fake/world}.py`, `config/settings/dev.py` | T-ENG-16 | backend-dev | L | Sí | ☐ | — |
@@ -782,7 +782,9 @@ worklog (Carril O).
     que devuelve el gancho: una lista recortada justo en `list_limit` parece completa y el motor no puede detectarla.
   - **Carril O, aparte:** `scripts/spec_state_baseline.json` todavía lista los 34 AC de 03; quitar los que ya tienen test.
   - **Para 04 (`T-INT-39`):** ver "Seguimientos técnicos" de su `tasks.md` (vínculo sin Store).
-- **De #219 (`T-ENG-14`), de la revisión previa:**
+- **De #219 (`T-ENG-14`), de sus dos revisiones:**
+  - **Para `T-ENG-16`:** el `ImproperlyConfigured` nombra la ruta de settings. Si no apunta a una clase de adaptador, el error
+    del registry solo dice su tipo.
   - **Para 04 (`T-INT-21` y las que reciban un `provider_code`):** validar formato y largo en el serializer antes de `get`, y
     no devolver `str(exc)`: `ProviderNotRegistered` repite el código pedido tal como llegó.
 
@@ -809,7 +811,7 @@ worklog (Carril O).
 | T-ENG-31 | #214 | 7b4e86e | ✅ |
 | T-ENG-13 | #217 | fb4a2f4 | ✅ |
 | T-ENG-32 | #218 | 26abce3 | ✅ |
-| T-ENG-14 | — | — | ☐ |
+| T-ENG-14 | #219 | 89aa5b9 | ✅ |
 | T-ENG-15 | — | — | ☐ |
 | T-ENG-16 | — | — | ☐ |
 | T-ENG-17 | — | — | ☐ |
