@@ -104,7 +104,7 @@ Donde el diseño y esta lista difieren, manda esta tabla (no cambia reglas ni la
 | T-ENG-11 | `BaseAdapter`: atributos, construcción y `test_connection` | AC-ENG-10 (conversión), AC-ENG-16 (`test_connection` sin capacidades), AC-ENG-31 (valor por defecto) | Dominio | `engine/adapter.py`, `backend/tests/integrations/engine/stubs.py` | T-ENG-06, T-ENG-07, T-ENG-09, T-ENG-10 | backend-dev | L | Sí | ✅ | #212 · da400d1 |
 | T-ENG-12 | Métodos plantilla de consulta de cobros | AC-ENG-16 (`PAYMENT_STATUS`), AC-ENG-18 (`get_charge`, monto reportado) | Dominio | `engine/{adapter,operations}.py` | T-ENG-05, T-ENG-11 | backend-dev | L | Sí | ✅ | #213 · 43f946f |
 | T-ENG-31 | Métodos plantilla de cobro que escriben | AC-ENG-02, AC-ENG-16 (cobro, cancelar, devolver), AC-ENG-17 (`refund`), AC-ENG-18 (moneda), AC-ENG-19 (rango), AC-ENG-20 (`None`), AC-ENG-24 (postcondición) | Dominio | `engine/{adapter,operations}.py` | T-ENG-12 | backend-dev | L | Sí | ✅ | #214 · 7b4e86e |
-| T-ENG-13 | Métodos plantilla de webhooks | AC-ENG-16 (webhooks), AC-ENG-22 (argumentos) | Dominio | `engine/{adapter,adapter_core,operations}.py` | T-ENG-31 | backend-dev | L | Sí | 🟡 | #217 |
+| T-ENG-13 | Métodos plantilla de webhooks | AC-ENG-16 (webhooks), AC-ENG-22 (argumentos) | Dominio | `engine/{adapter,adapter_core,operations}.py` | T-ENG-31 | backend-dev | L | Sí | ✅ | #217 · fb4a2f4 |
 | T-ENG-32 | Métodos plantilla de `POS_MANAGEMENT` | AC-ENG-12 (sin capacidad), AC-ENG-16 (POS), AC-ENG-30 (motor) | Dominio | `engine/{adapter,adapter_pos,operations}.py` | T-ENG-13 | backend-dev | L | Sí | ☐ | — |
 | T-ENG-14 | `ProviderRegistry` y `registry_override` | AC-ENG-01, AC-ENG-29 (`get`, `codes`) | Dominio | `engine/registry.py`, `backend/tests/fakes/engine.py` | T-ENG-11 | backend-dev | L | Sí | ☐ | — |
 | T-ENG-15 | Validación de la clase al registrar | AC-ENG-15 | Dominio | `engine/registry.py` | T-ENG-32, T-ENG-14 | backend-dev | L | Sí | ☐ | — |
@@ -767,6 +767,7 @@ worklog (Carril O).
   - **Para `T-ENG-15`:** un gancho de escritura sin implementar llega hoy como `ProviderUnknown(adapter_error)`, que sugiere un
     resultado ambiguo; el registro debe rechazar la clase antes.
 - **De #217 (`T-ENG-13`), de la revisión previa y de la verificación parcial:**
+  - Para la próxima edición de `design.md`, con Historial: §11.5 dice que `tasks.md` partió el esquema en `T-ENG-01..31`; son 32.
   - **Para SPEC-07 y H-02:** la query puede traer una clave repetida. El motor no conoce `QueryDict` y ve solo el último
     valor: quien llama rechaza las repetidas y pasa un `dict` plano. Importa más si `parse_webhook` llega a recibir la query.
   - **Para SPEC-07:** una excepción ajena que sale de `verify_webhook` o `parse_webhook` puede llevar el cuerpo del aviso
@@ -796,7 +797,7 @@ worklog (Carril O).
 | T-ENG-11 | #212 | da400d1 | ✅ |
 | T-ENG-12 | #213 | 43f946f | ✅ |
 | T-ENG-31 | #214 | 7b4e86e | ✅ |
-| T-ENG-13 | — | — | ☐ |
+| T-ENG-13 | #217 | fb4a2f4 | ✅ |
 | T-ENG-32 | — | — | ☐ |
 | T-ENG-14 | — | — | ☐ |
 | T-ENG-15 | — | — | ☐ |
