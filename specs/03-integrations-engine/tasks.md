@@ -73,7 +73,7 @@ Donde el diseño y esta lista difieren, manda esta tabla (no cambia reglas ni la
 |---|---|---|
 | 11 tareas (§11.5) | 32 tareas. Esquema → tareas: 01 → `T-ENG-01..03` · 02 → `T-ENG-04..06` · 03 → `T-ENG-07` · 04 → `T-ENG-08..09` · 05 → `T-ENG-10..13`, `T-ENG-31` y `T-ENG-32` · 06 → `T-ENG-14..16` · 07 → `T-ENG-17..20` · 08 → `T-ENG-21..23` · 09 → `T-ENG-24..26` · 10 → `T-ENG-27` · 11 → `T-ENG-28..30` | Tope de ~300 líneas de diff con tests: cada tarea de §11.5 suma entre 400 y 800 |
 | §11.5 06: "settings + flag `FAKE`" en la tarea del loader | El loader (`T-ENG-16`) agrega `INTEGRATIONS_PROVIDERS = ()` en `base.py`/`test.py` y el flag `INTEGRATIONS_PROVIDER_FAKE`; la línea del Fake en `dev.py` llega con el Fake (`T-ENG-17`) | Con la ruta en `dev.py` antes de que exista el Fake, `ready()` no arranca en dev |
-| Tests de AC-ENG-02/12/16/17/18/19/20/24 con el Fake (§2.3) | Las tareas de métodos plantilla (`T-ENG-11..13`) prueban el motor con un adaptador de prueba mínimo (`backend/tests/integrations/engine/stubs.py`); las del Fake (`T-ENG-17..21`) repiten el AC con el `FakeAdapter` donde el AC lo nombra | El Fake depende de `BaseAdapter`: sin un adaptador de prueba, las plantillas quedarían sin test hasta el Fake |
+| Tests de AC-ENG-02/12/16/17/18/19/20/24 con el Fake (§2.3) | Las tareas de métodos plantilla (`T-ENG-11..13`, `T-ENG-31` y `T-ENG-32`) prueban el motor con un adaptador de prueba mínimo (`backend/tests/integrations/engine/stubs.py`); las del Fake (`T-ENG-17..21`) repiten el AC con el `FakeAdapter` donde el AC lo nombra | El Fake depende de `BaseAdapter`: sin un adaptador de prueba, las plantillas quedarían sin test hasta el Fake |
 | `providers/fake/` con `adapter.py`, `world.py`, `webhooks.py`, `variants.py` (§3.1) | Suma `providers/fake/pos.py` (Stores y POS) | `C-14`: `adapter.py` y `world.py` quedarían cerca de 400 con `POS_MANAGEMENT` adentro |
 | Regla de pureza del motor en `test_AC_ENG_03_engine_boundary.py` (§3.1) | La regla en `backend/tests/architecture/engine_rules.py`; el test solo la aplica | `ast_rules.py` tiene 295 líneas; mismo patrón que `money_rules.py` |
 | AC-ENG-04 con `httpx.MockTransport` (§2.3) | `T-ENG-24` prueba la clasificación como función pura; `T-ENG-26` repite la lectura con 503 a través del cliente y el transporte simulado | El cliente (`T-ENG-25`) llega después de la clasificación |
@@ -104,7 +104,7 @@ Donde el diseño y esta lista difieren, manda esta tabla (no cambia reglas ni la
 | T-ENG-11 | `BaseAdapter`: atributos, construcción y `test_connection` | AC-ENG-10 (conversión), AC-ENG-16 (`test_connection` sin capacidades), AC-ENG-31 (valor por defecto) | Dominio | `engine/adapter.py`, `backend/tests/integrations/engine/stubs.py` | T-ENG-06, T-ENG-07, T-ENG-09, T-ENG-10 | backend-dev | L | Sí | ✅ | #212 · da400d1 |
 | T-ENG-12 | Métodos plantilla de consulta de cobros | AC-ENG-16 (`PAYMENT_STATUS`), AC-ENG-18 (`get_charge`, monto reportado) | Dominio | `engine/{adapter,operations}.py` | T-ENG-05, T-ENG-11 | backend-dev | L | Sí | ✅ | #213 · 43f946f |
 | T-ENG-31 | Métodos plantilla de cobro que escriben | AC-ENG-02, AC-ENG-16 (cobro, cancelar, devolver), AC-ENG-17 (`refund`), AC-ENG-18 (moneda), AC-ENG-19 (rango), AC-ENG-20 (`None`), AC-ENG-24 (postcondición) | Dominio | `engine/{adapter,operations}.py` | T-ENG-12 | backend-dev | L | Sí | ✅ | #214 · 7b4e86e |
-| T-ENG-13 | Métodos plantilla de webhooks | AC-ENG-16 (webhooks), AC-ENG-22 (argumentos) | Dominio | `engine/{adapter,adapter_core,operations}.py` | T-ENG-31 | backend-dev | L | Sí | ☐ | — |
+| T-ENG-13 | Métodos plantilla de webhooks | AC-ENG-16 (webhooks), AC-ENG-22 (argumentos) | Dominio | `engine/{adapter,adapter_core,operations}.py` | T-ENG-31 | backend-dev | L | Sí | 🟡 | #217 |
 | T-ENG-32 | Métodos plantilla de `POS_MANAGEMENT` | AC-ENG-12 (sin capacidad), AC-ENG-16 (POS), AC-ENG-30 (motor) | Dominio | `engine/{adapter,adapter_pos,operations}.py` | T-ENG-13 | backend-dev | L | Sí | ☐ | — |
 | T-ENG-14 | `ProviderRegistry` y `registry_override` | AC-ENG-01, AC-ENG-29 (`get`, `codes`) | Dominio | `engine/registry.py`, `backend/tests/fakes/engine.py` | T-ENG-11 | backend-dev | L | Sí | ☐ | — |
 | T-ENG-15 | Validación de la clase al registrar | AC-ENG-15 | Dominio | `engine/registry.py` | T-ENG-32, T-ENG-14 | backend-dev | L | Sí | ☐ | — |
@@ -730,7 +730,7 @@ worklog (Carril O).
   - SPEC-05 (Draft, `spec.sdd.md`) pone `webhook_secret` bajo "Configuración". Con `FieldSchema`
     tiene que ir en `credentials`: un campo secreto no se admite en otra sección. Queda para el `/clarify` de 05.
 - **De #211 (`T-ENG-10`), de la revisión previa y de la verificación parcial:**
-  - **Para `T-ENG-11..13`:** las postcondiciones corren **dentro** del callable que recibe `run_operation`; afuera, un
+  - **Para `T-ENG-11..13`, `T-ENG-31` y `T-ENG-32`:** las postcondiciones corren **dentro** del callable que recibe `run_operation`; afuera, un
     `AdapterContractError` en una mutante no se envuelve y el log dice `ok`. La validación de argumentos va **afuera**;
     adentro, un error del llamador saldría como `invalid_provider_response`. La lectura de `OPERATION_CAPABILITY` con
     `[]` (nota de #201) también es de esas tareas: `T-ENG-10` no chequea capacidades.
@@ -766,6 +766,14 @@ worklog (Carril O).
 - **De #214 (`T-ENG-31`), de la revisión previa:**
   - **Para `T-ENG-15`:** un gancho de escritura sin implementar llega hoy como `ProviderUnknown(adapter_error)`, que sugiere un
     resultado ambiguo; el registro debe rechazar la clase antes.
+- **De #217 (`T-ENG-13`), de la revisión previa y de la verificación parcial:**
+  - **Para SPEC-07 y H-02:** la query puede traer una clave repetida. El motor no conoce `QueryDict` y ve solo el último
+    valor: quien llama rechaza las repetidas y pasa un `dict` plano. Importa más si `parse_webhook` llega a recibir la query.
+  - **Para SPEC-07:** una excepción ajena que sale de `verify_webhook` o `parse_webhook` puede llevar el cuerpo del aviso
+    (`UnicodeDecodeError`, `JSONDecodeError.doc`): no loguear su `repr`, su mensaje ni sus variables locales.
+  - **Para `T-ENG-22`, `T-ENG-27` y SPEC-05:** un dato ilegible antes de verificar es `WebhookVerificationError`. Si sale
+    como `ContractValueError`, el aviso se rechaza igual, pero con alerta, y cualquiera que conozca la URL podría
+    dispararlas. Un cuerpo ilegible al leer es un error de la taxonomía, sin referencia a la excepción original.
 
 ## Conciliación con git (generada, no editar a mano)
 
