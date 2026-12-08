@@ -107,7 +107,7 @@ Donde el diseño y esta lista difieren, manda esta tabla (no cambia reglas ni la
 | T-ENG-13 | Métodos plantilla de webhooks | AC-ENG-16 (webhooks), AC-ENG-22 (argumentos) | Dominio | `engine/{adapter,adapter_core,operations}.py` | T-ENG-31 | backend-dev | L | Sí | ✅ | #217 · fb4a2f4 |
 | T-ENG-32 | Métodos plantilla de `POS_MANAGEMENT` | AC-ENG-12 (sin capacidad), AC-ENG-16 (POS), AC-ENG-30 (motor) | Dominio | `engine/{adapter,adapter_core,adapter_pos,operations}.py` | T-ENG-13 | backend-dev | L | Sí | ✅ | #218 · 26abce3 |
 | T-ENG-14 | `ProviderRegistry` y `registry_override` | AC-ENG-01, AC-ENG-29 (`get`, `codes`) | Dominio | `engine/registry.py`, `backend/tests/fakes/engine.py` | T-ENG-11 | backend-dev | L | Sí | ✅ | #219 · 89aa5b9 |
-| T-ENG-15 | Validación de la clase al registrar | AC-ENG-15 | Dominio | `engine/registry.py` | T-ENG-32, T-ENG-14 | backend-dev | L | Sí | ☐ | — |
+| T-ENG-15 | Validación de la clase al registrar | AC-ENG-15 | Dominio | `engine/registry.py` | T-ENG-32, T-ENG-14 | backend-dev | L | Sí | 🟡 | #220 |
 | T-ENG-16 | Carga desde settings, `ready()` y flag del Fake | AC-ENG-01 (inicio), AC-ENG-15 (inicio), AC-ENG-29 (flag) | Config | `engine/loading.py`, `apps/integrations/apps.py`, `config/settings/{base,test}.py`, `apps/common/feature_flags.py` | T-ENG-15 | backend-dev | L | Sí | ☐ | — |
 | T-ENG-17 | Fake I: clase, esquema, `FakeWorld` y conexión | AC-ENG-10 (Fake), AC-ENG-11 (Fake), AC-ENG-27 (Fake) | Adaptador | `apps/integrations/providers/{__init__,fake/__init__,fake/adapter,fake/world}.py`, `config/settings/dev.py` | T-ENG-16 | backend-dev | L | Sí | ☐ | — |
 | T-ENG-18 | Fake II: variantes y esquema por el registry | AC-ENG-09 (Fake), AC-ENG-16 (Fake) | Adaptador | `providers/fake/variants.py` | T-ENG-17 | backend-dev | L | Sí | ☐ | — |
@@ -787,6 +787,16 @@ worklog (Carril O).
     del registry solo dice su tipo.
   - **Para 04 (`T-INT-21` y las que reciban un `provider_code`):** validar formato y largo en el serializer antes de `get`, y
     no devolver `str(exc)`: `ProviderNotRegistered` repite el código pedido tal como llegó.
+- **De #220 (`T-ENG-15`), de la revisión previa y de la verificación parcial:**
+  - **Antes de `T-ENG-17`, ajustar el plan del Fake:** `register` rechaza una capacidad sin sus ganchos, y §3.9 le da las siete
+    desde el comienzo. El Fake declara cada capacidad (y `location` junto con `POS_MANAGEMENT`) en la tarea que trae sus
+    ganchos. La parte del vínculo de AC-ENG-09 pasa entonces de `T-ENG-18` a `T-ENG-21`. Una variante sin `POS_MANAGEMENT`
+    también cambia el esquema.
+  - **Para `T-ENG-16`:** un `FieldSchema` inválido falla al importar el módulo, antes de `register`, y su error nombra solo el
+    campo: el `ImproperlyConfigured` también necesita ahí la ruta de settings.
+  - **Para `T-ENG-27`:** el registry no puede ver un gancho con cuerpo vacío, por ejemplo heredado de un `Protocol`. Un
+    `_verify_webhook` así daría por válido cualquier aviso: la suite exige que una firma inválida lance. También debe llamar
+    a `validate_fields` y `provider_idempotency_value`, que el registry no valida.
 
 ## Conciliación con git (generada, no editar a mano)
 
