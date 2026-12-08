@@ -12,7 +12,7 @@ commit_verificado: 52b27fa
 
 > **Esta verificación es parcial y NO habilita `Verified`.** Cubre `T-ENG-01..11` (en `main`; la última, PR #212,
 > `da400d1`) y `T-ENG-12` (`52b27fa`, PR #213). El `qa-verifier` trabajó antes del commit; después, la revisión previa movió la
-> regla de `external_reference` a `values.py` y sumó dos tests, y se repitieron los tests del motor y de arquitectura (525
+> regla de `external_reference` a `values.py` y sumó dos casos de prueba, y se repitieron los tests del motor y de arquitectura (525
 > pasan). Si `adapter.py` u `operations.py` cambian antes del merge, hay que repetir la ejecución y las filas de
 > AC-ENG-10, 16, 18, 25, 31 y 33. `T-ENG-13..31` no están hechas. `T-ENG-12` quedó con las lecturas (`get_charge`,
 > `find_charge`); las escrituras (`create_charge`, `cancel_charge`, `refund`) y Q-330 son de `T-ENG-31`.
@@ -66,7 +66,7 @@ una parte, también en verde. ✘: pendiente, sin test del AC. "Falta" sigue la 
 | Comando | Resultado |
 |---|---|
 | `pytest tests/integrations/engine tests/architecture` (contenedor `backend`) | Sobre `52b27fa`: 525 pasan, 1 falla de entorno conocida: `test_RN_PLT_09_architecture_job_runs_architecture_tests` (`.github/` no está montado) |
-| `pytest tests/integrations/engine --cov=apps.integrations.engine --cov-branch` | Antes de los dos tests agregados: 275 pasan (11 de `T-ENG-12`); 98 % en total, `operations.py` 100 %, `adapter.py` 97 % (sin cubrir: los tres ganchos por defecto). Dato informativo: el gate de RNF-ENG-03 es `T-ENG-30` |
+| `pytest tests/integrations/engine --cov=apps.integrations.engine --cov-branch` | Antes de los dos casos agregados: 275 pasan (11 de `T-ENG-12`); 98 % en total, `operations.py` 100 %, `adapter.py` 97 % (sin cubrir: los tres ganchos por defecto). Dato informativo: el gate de RNF-ENG-03 es `T-ENG-30` |
 | `mypy .` (contenedor `backend`) | Sin errores, 572 archivos |
 | `ruff check` y `ruff format --check` sobre el motor y sus tests (host, `0.17.3`; el repo fija `0.17.6`) | Sin hallazgos |
 | Suite completa de backend, frontend, scripts y `pre-commit` | No ejecutados en esta pasada |
@@ -105,7 +105,7 @@ una parte, también en verde. ✘: pendiente, sin test del AC. "Falta" sigue la 
 | RN-ENG-14, RN-ENG-16 | La plantilla devuelve el mismo objeto del gancho: no cambia monto, moneda ni devoluciones | Cumple en las lecturas |
 
 Comprobación fuera de la suite, en una copia: los tests detectan 15 de 16 mutaciones de `adapter.py` y `operations.py`;
-la que pasa altera el monto en `find_charge` (§4). Una sonda con las dos lecturas confirmó que los errores tipados y la
+la que pasaba altera el monto en `find_charge`, y por eso se sumó ese caso. Una sonda con las dos lecturas confirmó que los errores tipados y la
 excepción ajena se propagan, y que un `ContractValueError` del gancho da `invalid_provider_response` con alerta.
 
 ## 4. Tests faltantes de T-ENG-01..12
