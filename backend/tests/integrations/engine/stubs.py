@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from datetime import timedelta
+from collections.abc import Mapping
+from datetime import datetime, timedelta
 from decimal import Decimal
 from typing import Any, ClassVar
 from uuid import UUID
@@ -23,6 +24,7 @@ from apps.integrations.engine import (
     IntegrationContext,
     Operation,
     ProviderEnvironment,
+    ProviderEvent,
     ProviderRef,
     RefundResult,
 )
@@ -88,6 +90,16 @@ class StubAdapter(BaseAdapter):
     def _refund(self, ref: ProviderRef, amount: Decimal, idempotency_key: str) -> RefundResult:
         refund: RefundResult = self._play(Operation.REFUND, ref, amount, idempotency_key)
         return refund
+
+    def _verify_webhook(
+        self, headers: Mapping[str, str], query: Mapping[str, str], raw_body: bytes, now: datetime
+    ) -> None:
+        result: None = self._play(Operation.VERIFY_WEBHOOK, headers, query, raw_body, now)
+        return result
+
+    def _parse_webhook(self, raw_body: bytes) -> ProviderEvent:
+        event: ProviderEvent = self._play(Operation.PARSE_WEBHOOK, raw_body)
+        return event
 
 
 class ChargeStub(StubAdapter):
