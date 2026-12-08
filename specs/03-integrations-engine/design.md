@@ -772,7 +772,7 @@ H-03). La lista de abajo queda como registro de qué se pidió.
 ### 11.5 Esquema de tareas sugerido (para `task-planner`; ≤ ~300 líneas de diff cada una)
 
 > **Numeración definitiva en `specs/03-integrations-engine/tasks.md`.** Esta tabla es el esquema que recibió el
-> `task-planner` (`E-01..E-11`); `tasks.md` lo partió en `T-ENG-01..30` y la correspondencia está en su sección
+> `task-planner` (`E-01..E-11`); `tasks.md` lo partió en `T-ENG-01..31` y la correspondencia está en su sección
 > "Ajustes al diseño". Las referencias a tareas de este diseño usan la numeración de `tasks.md`.
 
 | # | Tarea sugerida | AC | Desbloquea en 04 |

@@ -71,7 +71,7 @@ Donde el diseño y esta lista difieren, manda esta tabla (no cambia reglas ni la
 
 | `design.md` dice | Se implementa | Por qué |
 |---|---|---|
-| 11 tareas (§11.5) | 30 tareas. Esquema → tareas: 01 → `T-ENG-01..03` · 02 → `T-ENG-04..06` · 03 → `T-ENG-07` · 04 → `T-ENG-08..09` · 05 → `T-ENG-10..13` · 06 → `T-ENG-14..16` · 07 → `T-ENG-17..20` · 08 → `T-ENG-21..23` · 09 → `T-ENG-24..26` · 10 → `T-ENG-27` · 11 → `T-ENG-28..30` | Tope de ~300 líneas de diff con tests: cada tarea de §11.5 suma entre 400 y 800 |
+| 11 tareas (§11.5) | 31 tareas. Esquema → tareas: 01 → `T-ENG-01..03` · 02 → `T-ENG-04..06` · 03 → `T-ENG-07` · 04 → `T-ENG-08..09` · 05 → `T-ENG-10..13` y `T-ENG-31` · 06 → `T-ENG-14..16` · 07 → `T-ENG-17..20` · 08 → `T-ENG-21..23` · 09 → `T-ENG-24..26` · 10 → `T-ENG-27` · 11 → `T-ENG-28..30` | Tope de ~300 líneas de diff con tests: cada tarea de §11.5 suma entre 400 y 800 |
 | §11.5 06: "settings + flag `FAKE`" en la tarea del loader | El loader (`T-ENG-16`) agrega `INTEGRATIONS_PROVIDERS = ()` en `base.py`/`test.py` y el flag `INTEGRATIONS_PROVIDER_FAKE`; la línea del Fake en `dev.py` llega con el Fake (`T-ENG-17`) | Con la ruta en `dev.py` antes de que exista el Fake, `ready()` no arranca en dev |
 | Tests de AC-ENG-02/12/16/17/18/19/20/24 con el Fake (§2.3) | Las tareas de métodos plantilla (`T-ENG-11..13`) prueban el motor con un adaptador de prueba mínimo (`backend/tests/integrations/engine/stubs.py`); las del Fake (`T-ENG-17..21`) repiten el AC con el `FakeAdapter` donde el AC lo nombra | El Fake depende de `BaseAdapter`: sin un adaptador de prueba, las plantillas quedarían sin test hasta el Fake |
 | `providers/fake/` con `adapter.py`, `world.py`, `webhooks.py`, `variants.py` (§3.1) | Suma `providers/fake/pos.py` (Stores y POS) | `C-14`: `adapter.py` y `world.py` quedarían cerca de 400 con `POS_MANAGEMENT` adentro |
@@ -100,7 +100,7 @@ Donde el diseño y esta lista difieren, manda esta tabla (no cambia reglas ni la
 | T-ENG-09 | `FieldSchema` | AC-ENG-09 (esquema) | Dominio | `engine/fields.py` | T-ENG-08 | backend-dev | M | Sí | ✅ | #210 · 5cece48 |
 | T-ENG-10 | `run_operation`: log, envoltura y `invalid_provider_response` | AC-ENG-25 (envoltura), AC-ENG-33 (motor) | Dominio | `engine/operations.py` | T-ENG-02 | backend-dev | L | Sí | ✅ | #211 · 6395ea3 |
 | T-ENG-11 | `BaseAdapter`: atributos, construcción y `test_connection` | AC-ENG-10 (conversión), AC-ENG-16 (`test_connection` sin capacidades), AC-ENG-31 (valor por defecto) | Dominio | `engine/adapter.py`, `backend/tests/integrations/engine/stubs.py` | T-ENG-06, T-ENG-07, T-ENG-09, T-ENG-10 | backend-dev | L | Sí | ✅ | #212 · da400d1 |
-| T-ENG-12 | Métodos plantilla de consulta de cobros | AC-ENG-16 (`PAYMENT_STATUS`), AC-ENG-18 (`get_charge`, monto reportado) | Dominio | `engine/{adapter,operations}.py` | T-ENG-05, T-ENG-11 | backend-dev | L | Sí | ☐ | — |
+| T-ENG-12 | Métodos plantilla de consulta de cobros | AC-ENG-16 (`PAYMENT_STATUS`), AC-ENG-18 (`get_charge`, monto reportado) | Dominio | `engine/{adapter,operations}.py` | T-ENG-05, T-ENG-11 | backend-dev | L | Sí | 🟡 | #213 |
 | T-ENG-31 | Métodos plantilla de cobro que escriben | AC-ENG-02, AC-ENG-16 (cobro, cancelar, devolver), AC-ENG-17 (`refund`), AC-ENG-18 (moneda), AC-ENG-19 (rango), AC-ENG-20 (`None`), AC-ENG-24 (postcondición) | Dominio | `engine/{adapter,operations}.py` | T-ENG-12 | backend-dev | L | Sí | ☐ | — |
 | T-ENG-13 | Métodos plantilla de webhooks y `POS_MANAGEMENT` | AC-ENG-12 (sin capacidad), AC-ENG-16 (webhooks, POS), AC-ENG-22 (argumentos), AC-ENG-30 (motor) | Dominio | `engine/{adapter,adapter_pos,operations}.py` | T-ENG-31 | backend-dev | L | Sí | ☐ | — |
 | T-ENG-14 | `ProviderRegistry` y `registry_override` | AC-ENG-01, AC-ENG-29 (`get`, `codes`) | Dominio | `engine/registry.py`, `backend/tests/fakes/engine.py` | T-ENG-11 | backend-dev | L | Sí | ☐ | — |
@@ -165,7 +165,7 @@ T-ENG-10, T-ENG-20, T-ENG-24, T-ENG-26 · RN-ENG-06 → T-ENG-03, T-ENG-11, T-EN
 T-ENG-02 (`retry_after`), T-ENG-03, T-ENG-24, T-ENG-25 · RN-ENG-08 → T-ENG-07, T-ENG-10, T-ENG-26 · RN-ENG-09 →
 T-ENG-13, T-ENG-15, T-ENG-22 · RN-ENG-10 → T-ENG-16, T-ENG-28 (tabla `providers`: H-04, Q-416 de 04) · RN-ENG-11 →
 T-ENG-02, T-ENG-12, T-ENG-31, T-ENG-19, T-ENG-24, T-ENG-26 · RN-ENG-12 → T-ENG-13, T-ENG-21, T-ENG-27 · RN-ENG-13 → T-ENG-01,
-T-ENG-12, T-ENG-31, T-ENG-13, T-ENG-15, T-ENG-18 · RN-ENG-14 → T-ENG-03, T-ENG-04, T-ENG-05, T-ENG-31, T-ENG-19 · RN-ENG-15 →
+T-ENG-12, T-ENG-31, T-ENG-13, T-ENG-15, T-ENG-18 · RN-ENG-14 → T-ENG-03, T-ENG-04, T-ENG-05, T-ENG-12, T-ENG-31, T-ENG-19 · RN-ENG-15 →
 T-ENG-03, T-ENG-04, T-ENG-05, T-ENG-06, T-ENG-31, T-ENG-19 · RN-ENG-16 → T-ENG-05, T-ENG-12, T-ENG-31, T-ENG-20 · **RN-ENG-17 →
 cobertura parcial:** T-ENG-06 (aviso sin estado), T-ENG-22 (`dedup_key` estable), T-ENG-23 (`check_event_account`,
 soporte); el descarte con alerta por cuenta distinta y el proceso con alerta sin cuenta conocida (Q-323) **no tienen AC
@@ -345,10 +345,11 @@ T-ENG-26 · RNF-ENG-03 → T-ENG-30.
 
 ### T-ENG-12 — Métodos plantilla de consulta de cobros
 - **AC:** AC-ENG-16 (`PAYMENT_STATUS`), AC-ENG-18 (`get_charge` devuelve el monto y la moneda reportados). RN-ENG-02,
-  RN-ENG-11, RN-ENG-13, RN-ENG-16; RF-ENG-03; design §3.4 pasos 1, 2, 5. **Zona roja:** sí (estados del cobro).
+  RN-ENG-11, RN-ENG-13, RN-ENG-14, RN-ENG-16; RF-ENG-03; design §3.4 pasos 1, 2, 5. **Zona roja:** sí (estados del cobro).
   **Depende:** T-ENG-05, T-ENG-11. **DoR:** lista.
 - **Archivos:** `engine/adapter.py` (`get_charge`, `find_charge`; `test_connection` pasa a usar las piezas comunes),
-  `engine/operations.py` (tipo del resultado y referencia pedida), `backend/tests/integrations/engine/stubs.py`,
+  `engine/operations.py` (tipo del resultado y referencia pedida), `engine/values.py` y `engine/dto/charges.py`
+  (`require_external_reference`, una sola regla para los tres usos), `engine/__init__.py`, `backend/tests/integrations/engine/stubs.py`,
   `backend/tests/integrations/engine/{test_capability_enforcement,test_charge_templates}.py`.
 - **Pruebas:** `test_AC_ENG_16_charge_capabilities_enforced_before_hook` (parametrizado),
   `test_AC_ENG_18_templates_return_what_the_hook_reports`, `test_RF_ENG_03_bad_reference_rejected_before_hook`,
@@ -739,6 +740,15 @@ worklog (Carril O).
   - **Antes de `T-ENG-17`:** si `_test_connection` **devuelve** `AUTH_INVALID` o `UNREACHABLE` en vez de lanzar el error, se
     acepta y el log dice `ok`. §3.4 espera que lo lance, pero §3.9 dice que el Fake los "devuelve". Hay que precisar el
     diseño, con Historial: aceptar del gancho solo `CONNECTED`, o permitir los tres.
+- **De #213 (`T-ENG-12`), de la revisión previa:**
+  - **Antes de S-001:** agregar a `design.md §11.2` (H-01), a SPEC-05 §16 y al paso 8 del spike que hay que confirmar si
+    cancelar conserva el identificador del cobro en Mercado Pago (supuesto de Q-330).
+  - **Para SPEC-05 y `T-ENG-27`:** la comparación de referencias es exacta. El adaptador debe devolver el identificador en
+    la misma forma en que lo entregó; si el proveedor cambia mayúsculas, ceros o prefijos, lo normaliza el adaptador. Y un
+    `_find_charge` que devuelve `None` por error se lee como "no existe": eso solo lo detecta la suite de contrato.
+  - **Para `T-ENG-31`:** `create_charge` comprueba el tipo del pedido antes que la capacidad, que depende de `method`;
+    precisarlo en §3.4, con Historial. `_run` suma la `idempotency_key`. Falta un test de que el `provider_code` del log
+    sale de la clase y no de la instancia.
 
 ## Conciliación con git (generada, no editar a mano)
 
