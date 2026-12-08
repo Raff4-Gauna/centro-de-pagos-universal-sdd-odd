@@ -109,9 +109,9 @@ Donde el diseño y esta lista difieren, manda esta tabla (no cambia reglas ni la
 | T-ENG-14 | `ProviderRegistry` y `registry_override` | AC-ENG-01, AC-ENG-29 (`get`, `codes`) | Dominio | `engine/registry.py`, `backend/tests/fakes/engine.py` | T-ENG-11 | backend-dev | L | Sí | ✅ | #219 · 89aa5b9 |
 | T-ENG-15 | Validación de la clase al registrar | AC-ENG-15 | Dominio | `engine/registry.py` | T-ENG-32, T-ENG-14 | backend-dev | L | Sí | ✅ | #220 · 31f6836 |
 | T-ENG-16 | Carga desde settings, `ready()` y flag del Fake | AC-ENG-01 (inicio), AC-ENG-15 (inicio), AC-ENG-29 (flag) | Config | `engine/loading.py`, `apps/integrations/apps.py`, `config/settings/{base,test}.py`, `apps/common/feature_flags.py` | T-ENG-15 | backend-dev | L | Sí | ✅ | #221 · 5bcb5fe |
-| T-ENG-17 | Fake I: clase, esquema, `FakeWorld` y conexión | AC-ENG-10 (Fake), AC-ENG-11 (Fake), AC-ENG-27 (Fake) | Adaptador | `apps/integrations/providers/{__init__,fake/__init__,fake/adapter,fake/world}.py`, `engine/{adapter,operations}.py`, `config/settings/dev.py`, `env.example`, `infra/docker-compose.yml` | T-ENG-16 | backend-dev | L | Sí | 🟡 | #222 |
-| T-ENG-18 | Fake II: variantes y esquema por el registry | AC-ENG-09 (Fake), AC-ENG-16 (Fake) | Adaptador | `providers/fake/variants.py` | T-ENG-17 | backend-dev | L | Sí | ☐ | — |
-| T-ENG-19 | Fake III: crear, consultar y buscar cobros | AC-ENG-06, AC-ENG-18 (Fake), AC-ENG-19 (Fake), AC-ENG-21, AC-ENG-25 (conflicto de clave), AC-ENG-34 (`pos_ref_required`) | Adaptador | `providers/fake/{adapter,world}.py` | T-ENG-18 | backend-dev | L | Sí | ☐ | — |
+| T-ENG-17 | Fake I: clase, esquema, `FakeWorld` y conexión | AC-ENG-10 (Fake), AC-ENG-11 (Fake), AC-ENG-27 (Fake) | Adaptador | `apps/integrations/providers/{__init__,fake/__init__,fake/adapter,fake/world}.py`, `engine/{adapter,operations}.py`, `config/settings/dev.py`, `env.example`, `infra/docker-compose.yml` | T-ENG-16 | backend-dev | L | Sí | ✅ | #222 · 294755c |
+| T-ENG-18 | Fake II: variantes y esquema por el registry | AC-ENG-09 (Fake), AC-ENG-16 (Fake) | Adaptador | `providers/fake/variants.py` | T-ENG-17 | backend-dev | L | Sí | 🟡 | #223 |
+| T-ENG-19 | Fake III: crear, consultar y buscar cobros | AC-ENG-06, AC-ENG-18 (Fake), AC-ENG-19 (Fake), AC-ENG-21, AC-ENG-25 (conflicto de clave), AC-ENG-34 (`pos_ref_required`) | Adaptador | `providers/fake/{adapter,world,variants}.py` | T-ENG-18 | backend-dev | L | Sí | ☐ | — |
 | T-ENG-20 | Fake IV: cancelar, devolver, datos inválidos y excepción ajena | AC-ENG-20, AC-ENG-24 (Fake), AC-ENG-25 (Fake), AC-ENG-33 (Fake) | Adaptador | `providers/fake/{adapter,world}.py` | T-ENG-19 | backend-dev | L | Sí | ☐ | — |
 | T-ENG-21 | Fake V: Stores y POS | AC-ENG-09 (vínculo), AC-ENG-12 (con capacidad), AC-ENG-13, AC-ENG-14, AC-ENG-30 (Fake) | Adaptador | `providers/fake/{pos,adapter,world}.py` | T-ENG-20 | backend-dev | L | Sí | ☐ | — |
 | T-ENG-22 | Fake VI: webhooks firmados | AC-ENG-22 (Fake) | Adaptador | `providers/fake/{webhooks,adapter}.py` | T-ENG-21 | backend-dev | L | Sí | ☐ | — |
@@ -471,7 +471,9 @@ T-ENG-26 · RNF-ENG-03 → T-ENG-30.
   `backend/tests/integrations/engine/fake/{test_fake_variants,test_fake_schema}.py`.
 - **Pruebas:** `test_AC_ENG_16_fake_missing_each_capability_never_invokes_hook` (parametrizado por las siete: cada caso usa
   una variante que declara las otras seis, sin registrarla, porque al Fake le faltan sus ganchos),
-  `test_AC_ENG_09_fake_schema_read_through_registry`, `test_RF_ENG_05_variant_classes_are_fixed_and_registrable`.
+  `test_AC_ENG_09_fake_schema_read_through_registry`, `test_RF_ENG_05_variant_classes_are_fixed_and_registrable`,
+  `test_AC_ENG_09_schema_of_a_variant_read_through_registry`, `test_RF_ENG_05_variant_is_validated_by_the_registry`,
+  `test_RF_ENG_05_unknown_declaration_is_rejected`.
 
 ### T-ENG-19 — Fake III: crear, consultar y buscar cobros
 - **AC:** AC-ENG-06, AC-ENG-18 (Fake solo `ARS`; monto reportado distinto del pedido), AC-ENG-19 (rango del Fake;
@@ -481,7 +483,8 @@ T-ENG-26 · RNF-ENG-03 → T-ENG-30.
 - **Archivos:** `providers/fake/adapter.py` (`_create_charge`, `_get_charge`, `_find_charge`), `providers/fake/world.py`
   (cobros por `provider_ref`, índices por `external_reference` y valor de idempotencia, guiones de timeout ambiguo
   "creó"/"no creó"; respuesta simulada como `dict` con el campo marcador de AC-ENG-23),
-  `backend/tests/integrations/engine/fake/test_fake_charges.py`.
+  `providers/fake/variants.py` (exigir `pos_ref` para `QR`: atributo nuevo del Fake y su clave en `Declarations`),
+  `backend/tests/integrations/engine/fake/{test_fake_charges,test_fake_variants}.py`.
 - **Declara:** `QR_PAYMENT`, `POS_PAYMENT`, `PAYMENT_STATUS`, `supported_currencies` y `charge_expiration`.
 - **Pruebas:** `test_AC_ENG_06_retry_with_same_key_after_ambiguous_timeout_returns_same_result`,
   `test_AC_ENG_18_ars_only_fake_rejects_usd_without_calls`, `test_AC_ENG_18_reported_amount_differs_from_requested`
@@ -806,8 +809,6 @@ worklog (Carril O).
 - **De #222 (`T-ENG-17`), de la revisión previa y de la verificación parcial:**
   - Si una tarea toca `env.example` o `infra/`, correr `tests/config` con `infra/`, `env.example`, `.github/` y `frontend/src`
     montados: sin ellos, el contenedor omite los tests de paridad y la falla aparece recién en CI.
-  - **Para `T-ENG-18`:** fijar el esquema completo del Fake (`secret`, `pattern`, límites), su nombre y sus ambientes: hoy
-    ningún test lo hace.
   - **Para `T-ENG-19`:** un guion de hoy lanza antes de que el gancho haga algo; "timeout que sí creó el cobro" necesita un
     tipo propio. El registro de una operación que crea va después del efecto, cuando se conocen `created` y `provider_ref`.
     Cobros y Stores se indexan por cuenta, para que una integración no vea los de otra.
@@ -815,9 +816,13 @@ worklog (Carril O).
     `engine/fake/conftest.py`.
   - **Antes de `T-INT-52`:** `FakeWorld` es por proceso y el backend corre con 2 workers, más Celery. Un cobro o un Store creado
     en uno no existe en otro, y la prueba manual sería intermitente: usar un solo proceso en dev o documentar el límite.
+  - **Antes de `T-INT-52`:** sumar a `infra/README.md` un ejemplo de override que prenda `FEATURE_INTEGRATIONS_PROVIDER_FAKE` en
+    todos los servicios que lo leen; Compose remite ahí y hoy solo hay ejemplos de puertos y del frontend.
   - **Para la validación manual de 04:** cada token da otra cuenta y 04 rechaza un reemplazo de credenciales de otra cuenta
     (RN-INT-19), así que en dev no se puede probar uno exitoso. Hace falta una convención de tokens que compartan cuenta
     (cambia §3.9, con Historial).
+- **De #223 (`T-ENG-18`), de la revisión previa y de la verificación parcial:**
+  - **Para `T-ENG-19` a `T-ENG-22`:** cada una fija en un test las capacidades y los atributos por defecto que suma al Fake.
 
 ## Conciliación con git (generada, no editar a mano)
 
@@ -845,8 +850,8 @@ worklog (Carril O).
 | T-ENG-14 | #219 | 89aa5b9 | ✅ |
 | T-ENG-15 | #220 | 31f6836 | ✅ |
 | T-ENG-16 | #221 | 5bcb5fe | ✅ |
-| T-ENG-17 | — | eb6319d | 🟡 |
-| T-ENG-18 | — | — | ☐ |
+| T-ENG-17 | #222 | 294755c | ✅ |
+| T-ENG-18 | — | 21f9b3b | 🟡 |
 | T-ENG-19 | — | — | ☐ |
 | T-ENG-20 | — | — | ☐ |
 | T-ENG-21 | — | — | ☐ |
