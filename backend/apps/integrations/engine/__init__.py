@@ -3,6 +3,7 @@
 04, 06 and 07 import only from this package, never from ``providers/``.
 """
 
+from apps.integrations.engine.adapter import BaseAdapter
 from apps.integrations.engine.capabilities import (
     HOOKS_BY_CAPABILITY,
     IDEMPOTENCY_KEY_OPERATIONS,
@@ -74,6 +75,7 @@ __all__ = [
     "OPERATION_CAPABILITY",
     "PAYMENT_CAPABILITIES",
     "AdapterContractError",
+    "BaseAdapter",
     "Capability",
     "CapabilityNotSupported",
     "ChargeMethod",
