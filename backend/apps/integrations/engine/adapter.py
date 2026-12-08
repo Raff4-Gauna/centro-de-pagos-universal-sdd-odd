@@ -38,6 +38,7 @@ from apps.integrations.engine.errors import (
 from apps.integrations.engine.fields import FieldIssue, FieldSection
 from apps.integrations.engine.operations import (
     require_canceled,
+    require_connected,
     require_nothing,
     require_result,
     require_same,
@@ -75,7 +76,8 @@ class BaseAdapter(PosTemplates):
         require_capability(type(self), operation)
 
         def hook() -> ConnectionStatus:
-            return require_result(operation, self._test_connection(), ConnectionStatus)
+            status = require_result(operation, self._test_connection(), ConnectionStatus)
+            return require_connected(operation, status)
 
         # Converted out here so that the operation log keeps the error and its reason.
         try:
@@ -89,7 +91,7 @@ class BaseAdapter(PosTemplates):
         """Hook, required in every adapter: the registry rejects a class that keeps this one.
 
         Return only ``CONNECTED``; raise the typed error of a failure, which the template converts
-        and logs (design §3.4).
+        and logs. A returned failure is an ``AdapterContractError`` (design §3.4, Q-332).
         """
         raise NotImplementedError
 

@@ -67,5 +67,9 @@ PLATFORM_OPERATOR_EMAILS = tuple(_env.PLATFORM_OPERATOR_EMAILS)
 IDENTITY_FAKE_OIDC_ALLOWED = True
 IDENTITY_FAKE_OIDC_BASE_URL = "http://localhost:8000"
 
+# The fake payment provider (SPEC-03 design §3.9). Registered is not enabled: SPEC-04 offers it
+# only with FEATURE_INTEGRATIONS_PROVIDER_FAKE=true.
+INTEGRATIONS_PROVIDERS = ("apps.integrations.providers.fake.adapter.FakeAdapter",)
+
 # Drop the env object: it must not outlive the settings it fed (C-06).
 del _env

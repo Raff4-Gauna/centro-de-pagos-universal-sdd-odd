@@ -6,8 +6,8 @@ actualizado: 2026-12-08
 
 Reglas: rebanada vertical · ≤ ~300 líneas de diff · mergeable sola · cita AC · lista archivos esperados · incluye su plan de pruebas.
 
-> Entradas: `spec.sdd.md` **Approved 1.0.6** (1.0.1 a 1.0.6 solo tocan `design.md`, sin cambiar reglas; 21 RN, 9 RF, 3 RNF, 34 AC), `design.md` **Aprobado** (2026-12-04),
-> `clarifications.md` (Q-301…Q-331, todas decididas), ADR-0012 y ADR-0013 **Aceptados**, ADR-0011 (SOLID por
+> Entradas: `spec.sdd.md` **Approved 1.0.7** (1.0.1 a 1.0.7 solo tocan `design.md`, sin cambiar reglas; 21 RN, 9 RF, 3 RNF, 34 AC), `design.md` **Aprobado** (2026-12-04),
+> `clarifications.md` (Q-301…Q-332, todas decididas), ADR-0012 y ADR-0013 **Aceptados**, ADR-0011 (SOLID por
 > fronteras), `context/08-control-de-versiones-ci-cd.md`.
 > **Base:** el esquema de `design.md §11.5` (T-ENG-01..11) partido para respetar ~300 líneas por tarea; la tabla
 > "esquema → tareas" está en "Ajustes al diseño". El motor no tiene tablas, migraciones ni endpoints (spec §9, §11).
@@ -83,7 +83,6 @@ Donde el diseño y esta lista difieren, manda esta tabla (no cambia reglas ni la
 | Tope de ~300 líneas por tarea L | `T-ENG-31` entra con 348 líneas de diff de código (120 de producción, 228 de tests) en un solo PR (#214) | Ya sale de dividir `T-ENG-12`; el exceso son tests de zona roja. Lo decidió el dueño (2026-12-08) |
 | Métodos plantilla de cobro en una tarea (§11.5 05) | `T-ENG-12` queda con las lecturas (`get_charge`, `find_charge`) y `T-ENG-31`, nueva, con las escrituras (`create_charge`, `cancel_charge`, `refund`). Lleva el número 31 para no renumerar las demás | Juntas sumaban 565 líneas de diff. La regla de esta lista es partir una tarea L que pasa de ~300 |
 | `adapter.py` con los doce métodos plantilla, o `adapter_pos.py` aparte (§3.1) | Suma `engine/adapter_core.py`: atributos de clase, construcción y controles comunes. `T-ENG-13` queda con los webhooks y `T-ENG-32`, nueva, con `POS_MANAGEMENT` | `adapter.py` llegó a 282 líneas, y el mixin de `adapter_pos.py` necesita esos controles sin importar `adapter.py` (ciclo). Todo junto sumaría unas 500 líneas |
-| `load_providers(paths=settings.INTEGRATIONS_PROVIDERS)` (§3.8) | `load_providers()`, sin parámetro: lee settings al llamarla | Python evalúa ese valor por defecto una sola vez, al importar el módulo; los tests que cambian settings usarían la lista vieja |
 
 ## Resumen
 
@@ -109,12 +108,12 @@ Donde el diseño y esta lista difieren, manda esta tabla (no cambia reglas ni la
 | T-ENG-32 | Métodos plantilla de `POS_MANAGEMENT` | AC-ENG-12 (sin capacidad), AC-ENG-16 (POS), AC-ENG-30 (motor) | Dominio | `engine/{adapter,adapter_core,adapter_pos,operations}.py` | T-ENG-13 | backend-dev | L | Sí | ✅ | #218 · 26abce3 |
 | T-ENG-14 | `ProviderRegistry` y `registry_override` | AC-ENG-01, AC-ENG-29 (`get`, `codes`) | Dominio | `engine/registry.py`, `backend/tests/fakes/engine.py` | T-ENG-11 | backend-dev | L | Sí | ✅ | #219 · 89aa5b9 |
 | T-ENG-15 | Validación de la clase al registrar | AC-ENG-15 | Dominio | `engine/registry.py` | T-ENG-32, T-ENG-14 | backend-dev | L | Sí | ✅ | #220 · 31f6836 |
-| T-ENG-16 | Carga desde settings, `ready()` y flag del Fake | AC-ENG-01 (inicio), AC-ENG-15 (inicio), AC-ENG-29 (flag) | Config | `engine/loading.py`, `apps/integrations/apps.py`, `config/settings/{base,test}.py`, `apps/common/feature_flags.py` | T-ENG-15 | backend-dev | L | Sí | 🟡 | #221 |
-| T-ENG-17 | Fake I: clase, esquema, `FakeWorld` y conexión | AC-ENG-10 (Fake), AC-ENG-11 (Fake), AC-ENG-27 (Fake) | Adaptador | `apps/integrations/providers/{__init__,fake/__init__,fake/adapter,fake/world}.py`, `config/settings/dev.py` | T-ENG-16 | backend-dev | L | Sí | ☐ | — |
+| T-ENG-16 | Carga desde settings, `ready()` y flag del Fake | AC-ENG-01 (inicio), AC-ENG-15 (inicio), AC-ENG-29 (flag) | Config | `engine/loading.py`, `apps/integrations/apps.py`, `config/settings/{base,test}.py`, `apps/common/feature_flags.py` | T-ENG-15 | backend-dev | L | Sí | ✅ | #221 · 5bcb5fe |
+| T-ENG-17 | Fake I: clase, esquema, `FakeWorld` y conexión | AC-ENG-10 (Fake), AC-ENG-11 (Fake), AC-ENG-27 (Fake) | Adaptador | `apps/integrations/providers/{__init__,fake/__init__,fake/adapter,fake/world}.py`, `engine/{adapter,operations}.py`, `config/settings/dev.py`, `env.example`, `infra/docker-compose.yml` | T-ENG-16 | backend-dev | L | Sí | 🟡 | #222 |
 | T-ENG-18 | Fake II: variantes y esquema por el registry | AC-ENG-09 (Fake), AC-ENG-16 (Fake) | Adaptador | `providers/fake/variants.py` | T-ENG-17 | backend-dev | L | Sí | ☐ | — |
 | T-ENG-19 | Fake III: crear, consultar y buscar cobros | AC-ENG-06, AC-ENG-18 (Fake), AC-ENG-19 (Fake), AC-ENG-21, AC-ENG-25 (conflicto de clave), AC-ENG-34 (`pos_ref_required`) | Adaptador | `providers/fake/{adapter,world}.py` | T-ENG-18 | backend-dev | L | Sí | ☐ | — |
 | T-ENG-20 | Fake IV: cancelar, devolver, datos inválidos y excepción ajena | AC-ENG-20, AC-ENG-24 (Fake), AC-ENG-25 (Fake), AC-ENG-33 (Fake) | Adaptador | `providers/fake/{adapter,world}.py` | T-ENG-19 | backend-dev | L | Sí | ☐ | — |
-| T-ENG-21 | Fake V: Stores y POS | AC-ENG-12 (con capacidad), AC-ENG-13, AC-ENG-14, AC-ENG-30 (Fake) | Adaptador | `providers/fake/{pos,adapter,world}.py` | T-ENG-20 | backend-dev | L | Sí | ☐ | — |
+| T-ENG-21 | Fake V: Stores y POS | AC-ENG-09 (vínculo), AC-ENG-12 (con capacidad), AC-ENG-13, AC-ENG-14, AC-ENG-30 (Fake) | Adaptador | `providers/fake/{pos,adapter,world}.py` | T-ENG-20 | backend-dev | L | Sí | ☐ | — |
 | T-ENG-22 | Fake VI: webhooks firmados | AC-ENG-22 (Fake) | Adaptador | `providers/fake/{webhooks,adapter}.py` | T-ENG-21 | backend-dev | L | Sí | ☐ | — |
 | T-ENG-23 | Cuerpo crudo ausente y `check_event_account` (soporte de RN-ENG-17) | AC-ENG-23 (Fake) | Dominio/Adaptador | `engine/events.py` | T-ENG-22 | backend-dev | M | Sí | ☐ | — |
 | T-ENG-24 | Clasificación HTTP de errores | AC-ENG-04, AC-ENG-25 (timeout de lectura), AC-ENG-32 (tabla) | HTTP | `engine/http/{__init__,errors}.py` | T-ENG-02 | backend-dev | L | Sí | ☐ | — |
@@ -136,7 +135,7 @@ Donde el diseño y esta lista difieren, manda esta tabla (no cambia reglas ni la
 | AC-ENG-06 | T-ENG-19 |
 | AC-ENG-07 | T-ENG-04, T-ENG-28 |
 | AC-ENG-08 | T-ENG-03, T-ENG-25 |
-| AC-ENG-09 | T-ENG-08, T-ENG-09, T-ENG-18, T-ENG-27 |
+| AC-ENG-09 | T-ENG-08, T-ENG-09, T-ENG-18, T-ENG-21, T-ENG-27 |
 | AC-ENG-10 | T-ENG-06, T-ENG-11, T-ENG-17 |
 | AC-ENG-11 | T-ENG-17, T-ENG-27 |
 | AC-ENG-12 | T-ENG-32, T-ENG-21, T-ENG-27 |
@@ -445,29 +444,33 @@ T-ENG-26 · RNF-ENG-03 → T-ENG-30.
 ### T-ENG-17 — Fake I: clase, esquema, `FakeWorld` y conexión
 - **AC:** AC-ENG-10 (`CONNECTED` con la cuenta configurada, `AUTH_INVALID` o `UNREACHABLE` con su `reason`; sin
   credenciales en ninguna representación), AC-ENG-11 (`test_connection` no registra mutaciones; nivel Fake),
-  AC-ENG-27 (el adaptador lee `account_id` del contexto). RF-ENG-05, RF-ENG-07; design §3.9 (clase por defecto,
+  AC-ENG-27 (el adaptador lee `account_id` del contexto). RF-ENG-05, RF-ENG-07; Q-332; design §3.4 paso 5, §3.9 (clase por defecto,
   estado, registro de operaciones, modo dev). **Zona roja:** sí (adaptador, settings). **Depende:** T-ENG-16.
   **DoR:** lista.
 - **Archivos:** `apps/integrations/providers/__init__.py` (vacío), `apps/integrations/providers/fake/__init__.py`,
-  `apps/integrations/providers/fake/adapter.py` (`FakeAdapter`: atributos, esquema por defecto, `_test_connection`),
-  `apps/integrations/providers/fake/world.py` (`FakeWorld`: cuentas, guiones, `operations`, `reset()`),
+  `apps/integrations/providers/fake/adapter.py` (`FakeAdapter`: atributos, esquema por defecto, `_test_connection`;
+  sin capacidades ni vínculo todavía),
+  `apps/integrations/providers/fake/world.py` (`FakeWorld`: guiones, `operations`, `reset()`),
   `config/settings/dev.py` (`INTEGRATIONS_PROVIDERS` con el Fake), `env.example` e `infra/docker-compose.yml`
-  (`FEATURE_INTEGRATIONS_PROVIDER_FAKE`: documentarla y pasarla a los servicios), `backend/tests/integrations/engine/fake/__init__.py`,
+  (`FEATURE_INTEGRATIONS_PROVIDER_FAKE`: documentarla y fijarla en `"false"` en los servicios), `backend/tests/integrations/engine/fake/__init__.py`,
   `backend/tests/integrations/engine/fake/conftest.py` (`reset()` *autouse*),
-  `backend/tests/integrations/engine/fake/test_fake_connection.py`.
+  `backend/tests/integrations/engine/fake/test_fake_connection.py`; y, por Q-332, `engine/adapter.py`
+  y `engine/operations.py` (`test_connection` acepta del gancho solo `CONNECTED`) y `backend/tests/integrations/engine/test_adapter_base.py`.
 - **Pruebas:** `test_AC_ENG_10_fake_connection_outcomes` (parametrizado por resultado y cuenta),
   `test_AC_ENG_10_connection_status_never_contains_credentials` (`repr`, log, serialización),
-  `test_AC_ENG_11_fake_test_connection_records_no_mutation`, `test_AC_ENG_27_fake_reads_account_id_from_context`,
-  `test_RF_ENG_05_dev_tokens_without_script` (`fake-auth-invalid…`, `fake-unreachable…`), `test_RF_ENG_05_world_reset`.
+  `test_AC_ENG_11_fake_test_connection_records_no_mutation`, `test_AC_ENG_27_account_id_of_context_does_not_change_the_answer`,
+  `test_RF_ENG_05_dev_tokens_without_script` (`fake-auth-invalid…`, `fake-unreachable…`), `test_RF_ENG_05_world_reset`,
+  `test_RF_ENG_07_returned_failure_is_a_contract_error`.
 - **DoD extra:** solo valores sintéticos; `DC up --wait` arranca en dev con el Fake registrado.
 
 ### T-ENG-18 — Fake II: variantes y esquema por el registry
-- **AC:** AC-ENG-09 (el núcleo lee por el registry un campo secreto obligatorio, uno no secreto con formato y, con
-  `POS_MANAGEMENT`, un dato del vínculo), AC-ENG-16 (un caso por capacidad faltante con el Fake). RN-ENG-02, RN-ENG-13;
+- **AC:** AC-ENG-09 (el núcleo lee por el registry un campo secreto obligatorio y uno no secreto con formato; el dato
+  del vínculo es de `T-ENG-21`), AC-ENG-16 (un caso por capacidad faltante con el Fake). RN-ENG-02, RN-ENG-13;
   RF-ENG-05, RF-ENG-06; design §3.9 (variantes). **Zona roja:** sí. **Depende:** T-ENG-17. **DoR:** lista.
 - **Archivos:** `providers/fake/variants.py` (`fake_adapter_class(**overrides)`),
   `backend/tests/integrations/engine/fake/{test_fake_variants,test_fake_schema}.py`.
-- **Pruebas:** `test_AC_ENG_16_fake_missing_each_capability_never_invokes_hook` (parametrizado por las siete),
+- **Pruebas:** `test_AC_ENG_16_fake_missing_each_capability_never_invokes_hook` (parametrizado por las siete: cada caso usa
+  una variante que declara las otras seis, sin registrarla, porque al Fake le faltan sus ganchos),
   `test_AC_ENG_09_fake_schema_read_through_registry`, `test_RF_ENG_05_variant_classes_are_fixed_and_registrable`.
 
 ### T-ENG-19 — Fake III: crear, consultar y buscar cobros
@@ -479,6 +482,7 @@ T-ENG-26 · RNF-ENG-03 → T-ENG-30.
   (cobros por `provider_ref`, índices por `external_reference` y valor de idempotencia, guiones de timeout ambiguo
   "creó"/"no creó"; respuesta simulada como `dict` con el campo marcador de AC-ENG-23),
   `backend/tests/integrations/engine/fake/test_fake_charges.py`.
+- **Declara:** `QR_PAYMENT`, `POS_PAYMENT`, `PAYMENT_STATUS`, `supported_currencies` y `charge_expiration`.
 - **Pruebas:** `test_AC_ENG_06_retry_with_same_key_after_ambiguous_timeout_returns_same_result`,
   `test_AC_ENG_18_ars_only_fake_rejects_usd_without_calls`, `test_AC_ENG_18_reported_amount_differs_from_requested`
   (`create_charge` y `get_charge`), `test_AC_ENG_19_out_of_range_expiration_rejected_without_calls`,
@@ -493,6 +497,7 @@ T-ENG-26 · RNF-ENG-03 → T-ENG-30.
 - **Archivos:** `providers/fake/adapter.py` (`_cancel_charge`, `_refund`), `providers/fake/world.py` (devoluciones
   reflejadas en el cobro, monto devolvible, guiones de rechazo, datos inválidos y excepción ajena),
   `backend/tests/integrations/engine/fake/{test_fake_cancel,test_fake_refunds,test_fake_invalid_provider_data}.py`.
+- **Declara:** `CANCEL_CHARGE` y `REFUND`.
 - **Pruebas:** `test_AC_ENG_24_cancel_closed_charge_returns_current`, `test_AC_ENG_24_cancel_paid_or_refunded_is_not_cancelable`,
   `test_AC_ENG_24_cancel_unknown_raises_provider_unknown`, `test_AC_ENG_20_refund_none_fails_without_calls`,
   `test_AC_ENG_20_refund_reflected_in_get_charge`, `test_AC_ENG_20_refund_over_refundable_is_rejected`,
@@ -501,14 +506,15 @@ T-ENG-26 · RNF-ENG-03 → T-ENG-30.
   `test_RF_ENG_05_rejection_script`.
 
 ### T-ENG-21 — Fake V: Stores y POS
-- **AC:** AC-ENG-12 (con `POS_MANAGEMENT`: referencia y nombre, sin efectos), AC-ENG-13, AC-ENG-14, AC-ENG-30 (filtro
+- **AC:** AC-ENG-09 (dato del vínculo, leído por el registry), AC-ENG-12 (con `POS_MANAGEMENT`: referencia y nombre, sin efectos), AC-ENG-13, AC-ENG-14, AC-ENG-30 (filtro
   por Store y tope con el Fake). RN-ENG-12; RF-ENG-03, RF-ENG-05; Q-301, Q-316; design §3.9, §4.4. **Zona roja:** sí.
   **Depende:** T-ENG-20. **DoR:** lista.
 - **Archivos:** `providers/fake/pos.py` (Stores/POS por `external_key`, consulta de existencia guionable, lógica de los
   cuatro ganchos), `providers/fake/adapter.py` (`_list_stores`, `_list_pos`, `_ensure_store`, `_ensure_pos` delegan en
   `pos.py`), `providers/fake/world.py` (engancha el directorio de `pos.py` y su `reset()`),
   `backend/tests/integrations/engine/fake/test_fake_pos.py`.
-- **Pruebas:** `test_AC_ENG_12_list_stores_returns_refs_and_names_without_effects`,
+- **Declara:** `POS_MANAGEMENT` y el campo `location` del vínculo. Una variante sin la capacidad también cambia el esquema.
+- **Pruebas:** `test_AC_ENG_09_fake_branch_link_read_through_registry`, `test_AC_ENG_12_list_stores_returns_refs_and_names_without_effects`,
   `test_AC_ENG_13_ensure_store_reuses_existing_unchanged`, `test_AC_ENG_14_ensure_pos_of_other_store_is_mismatch_without_mutation`,
   `test_AC_ENG_14_existence_check_failure_creates_nothing` (timeout → `ProviderUnavailable`; ambigua → `ProviderUnknown`),
   `test_AC_ENG_30_list_pos_filters_by_store`, `test_AC_ENG_30_fake_over_limit_is_too_many_resources`.
@@ -520,6 +526,7 @@ T-ENG-26 · RNF-ENG-03 → T-ENG-30.
 - **Archivos:** `providers/fake/webhooks.py` (HMAC-SHA256 sobre `timestamp + "." + raw_body`, `hmac.compare_digest`,
   `x-fake-signature`/`x-fake-timestamp`, armado y parseo con campo marcador), `providers/fake/adapter.py`
   (`_verify_webhook`, `_parse_webhook`), `backend/tests/integrations/engine/fake/test_fake_webhooks.py`.
+- **Declara:** `WEBHOOKS` y `webhook_max_age`.
 - **Pruebas:** `test_AC_ENG_22_altered_byte_rejected`, `test_AC_ENG_22_older_than_tolerance_rejected`,
   `test_AC_ENG_22_resent_event_same_dedup_key_without_state`, `test_RN_ENG_09_unparseable_body_is_webhook_unparseable`.
 - **Fuera:** qué hace el núcleo con el aviso (persistir, descartar por cuenta) es de SPEC-07.
@@ -757,9 +764,6 @@ worklog (Carril O).
     implementar se detecta comparando con el de `BaseAdapter`; `hasattr` daría siempre verdadero.
   - **Para `T-ENG-27`:** ningún nombre de `Operation` puede aparecer en `vars(adapter)`. Un `self.refund = …` en el
     `__init__` taparía la plantilla y saltearía sus controles.
-  - **Antes de `T-ENG-17`:** si `_test_connection` **devuelve** `AUTH_INVALID` o `UNREACHABLE` en vez de lanzar el error, se
-    acepta y el log dice `ok`. §3.4 espera que lo lance, pero §3.9 dice que el Fake los "devuelve". Hay que precisar el
-    diseño, con Historial: aceptar del gancho solo `CONNECTED`, o permitir los tres.
 - **De #213 (`T-ENG-12`), de la revisión previa:**
   - **Antes de S-001:** agregar a `design.md §11.2` (H-01), a SPEC-05 §16 y al paso 8 del spike que hay que confirmar si
     cancelar conserva el identificador del cobro en Mercado Pago (supuesto de Q-330).
@@ -770,7 +774,6 @@ worklog (Carril O).
   - **Para `T-ENG-15`:** un gancho de escritura sin implementar llega hoy como `ProviderUnknown(adapter_error)`, que sugiere un
     resultado ambiguo; el registro debe rechazar la clase antes.
 - **De #217 (`T-ENG-13`), de la revisión previa y de la verificación parcial:**
-  - Para la próxima edición de `design.md`, con Historial: §11.5 dice que `tasks.md` partió el esquema en `T-ENG-01..31`; son 32.
   - **Para SPEC-07 y H-02:** la query puede traer una clave repetida. El motor no conoce `QueryDict` y ve solo el último
     valor: quien llama rechaza las repetidas y pasa un `dict` plano. Importa más si `parse_webhook` llega a recibir la query.
   - **Para SPEC-07:** una excepción ajena que sale de `verify_webhook` o `parse_webhook` puede llevar el cuerpo del aviso
@@ -790,10 +793,6 @@ worklog (Carril O).
   - **Para 04 (`T-INT-21` y las que reciban un `provider_code`):** validar formato y largo en el serializer antes de `get`, y
     no devolver `str(exc)`: `ProviderNotRegistered` repite el código pedido tal como llegó.
 - **De #220 (`T-ENG-15`), de la revisión previa y de la verificación parcial:**
-  - **Antes de `T-ENG-17`, ajustar el plan del Fake:** `register` rechaza una capacidad sin sus ganchos, y §3.9 le da las siete
-    desde el comienzo. El Fake declara cada capacidad (y `location` junto con `POS_MANAGEMENT`) en la tarea que trae sus
-    ganchos. La parte del vínculo de AC-ENG-09 pasa entonces de `T-ENG-18` a `T-ENG-21`. Una variante sin `POS_MANAGEMENT`
-    también cambia el esquema.
   - **Para `T-ENG-16`:** un `FieldSchema` inválido falla al importar el módulo, antes de `register`, y su error nombra solo el
     campo: el `ImproperlyConfigured` también necesita ahí la ruta de settings.
   - **Para `T-ENG-27`:** el registry no puede ver un gancho con cuerpo vacío, por ejemplo heredado de un `Protocol`. Un
@@ -804,6 +803,21 @@ worklog (Carril O).
 - **De #221 (`T-ENG-16`), de la revisión previa:**
   - **Para SPEC-05 y los adaptadores siguientes:** el módulo de un proveedor no lee secretos al importarse. Si falla, el
     mensaje de su excepción sale en el `ImproperlyConfigured` del inicio, y de ahí en los logs.
+- **De #222 (`T-ENG-17`), de la revisión previa y de la verificación parcial:**
+  - Si una tarea toca `env.example` o `infra/`, correr `tests/config` con `infra/`, `env.example`, `.github/` y `frontend/src`
+    montados: sin ellos, el contenedor omite los tests de paridad y la falla aparece recién en CI.
+  - **Para `T-ENG-18`:** fijar el esquema completo del Fake (`secret`, `pattern`, límites), su nombre y sus ambientes: hoy
+    ningún test lo hace.
+  - **Para `T-ENG-19`:** un guion de hoy lanza antes de que el gancho haga algo; "timeout que sí creó el cobro" necesita un
+    tipo propio. El registro de una operación que crea va después del efecto, cuando se conocen `created` y `provider_ref`.
+    Cobros y Stores se indexan por cuenta, para que una integración no vea los de otra.
+  - **Para 04 (`T-INT-24`, `T-INT-28`):** sus tests con el Fake necesitan el mismo fixture de `reset()`, que hoy está solo en
+    `engine/fake/conftest.py`.
+  - **Antes de `T-INT-52`:** `FakeWorld` es por proceso y el backend corre con 2 workers, más Celery. Un cobro o un Store creado
+    en uno no existe en otro, y la prueba manual sería intermitente: usar un solo proceso en dev o documentar el límite.
+  - **Para la validación manual de 04:** cada token da otra cuenta y 04 rechaza un reemplazo de credenciales de otra cuenta
+    (RN-INT-19), así que en dev no se puede probar uno exitoso. Hace falta una convención de tokens que compartan cuenta
+    (cambia §3.9, con Historial).
 
 ## Conciliación con git (generada, no editar a mano)
 
@@ -830,8 +844,8 @@ worklog (Carril O).
 | T-ENG-32 | #218 | 26abce3 | ✅ |
 | T-ENG-14 | #219 | 89aa5b9 | ✅ |
 | T-ENG-15 | #220 | 31f6836 | ✅ |
-| T-ENG-16 | — | f32aef9 | 🟡 |
-| T-ENG-17 | — | — | ☐ |
+| T-ENG-16 | #221 | 5bcb5fe | ✅ |
+| T-ENG-17 | — | eb6319d | 🟡 |
 | T-ENG-18 | — | — | ☐ |
 | T-ENG-19 | — | — | ☐ |
 | T-ENG-20 | — | — | ☐ |

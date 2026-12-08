@@ -5,8 +5,8 @@ actualizado: 2026-12-08
 ---
 # Diseño — Módulo de Motor de Integraciones
 
-> Parte de `spec.sdd.md` **1.0.6 (*Approved*, OK del dueño del 2026-12-04; 1.0.1 a 1.0.6 solo tocan este diseño)** y de
-> `clarifications.md` (Q-301…Q-331, todas decididas por el dueño: Q-301…Q-327 el 2026-12-04, Q-328 el 2026-12-05, Q-329 y Q-330 el 2026-12-07, Q-331 el 2026-12-08). No cambia reglas de negocio: donde la spec delega un detalle ("se fija en `design.md`") se decide acá.
+> Parte de `spec.sdd.md` **1.0.7 (*Approved*, OK del dueño del 2026-12-04; 1.0.1 a 1.0.7 solo tocan este diseño)** y de
+> `clarifications.md` (Q-301…Q-332, todas decididas por el dueño: Q-301…Q-327 el 2026-12-04, Q-328 el 2026-12-05, Q-329 y Q-330 el 2026-12-07, Q-331 y Q-332 el 2026-12-08). No cambia reglas de negocio: donde la spec delega un detalle ("se fija en `design.md`") se decide acá.
 > Decisiones no obvias: **ADR-0012** (contrato con métodos plantilla y controles del motor) y **ADR-0013** (cliente
 > HTTP del motor), los dos **Aceptados** por el dueño el 2026-12-04.
 >
@@ -173,7 +173,7 @@ apps/integrations/
 │   └── fake/
 │       ├── __init__.py
 │       ├── adapter.py               FakeAdapter (ganchos)                                         ~320
-│       ├── world.py                 FakeWorld: cuentas, cobros, Stores/POS, guiones, registro    ~300
+│       ├── world.py                 FakeWorld: cobros, Stores/POS, guiones, registro             ~300
 │       │                            de operaciones (OperationRecord)
 │       ├── webhooks.py              firma HMAC sintética, armado y parseo de avisos               ~110
 │       └── variants.py              fake_adapter_class(**overrides): subclases con otras          ~90
@@ -322,7 +322,8 @@ Cada método plantilla hace, en este orden y **sin red** hasta el paso 4:
    - `test_connection` (RF-ENG-07): si el gancho lanza `ProviderAuthError` → `ConnectionStatus(AUTH_INVALID,
      reason=e.reason)`; `ProviderUnavailable`/`ProviderRateLimited` → `ConnectionStatus(UNREACHABLE, reason=e.reason)`
      (un timeout llega como `ProviderUnavailable(timeout)`, por ser lectura); el resto de la taxonomía se propaga
-     (Q-425 de 04). Así cada adaptador solo lanza errores tipados y la conversión es única.
+     (Q-425 de 04). El gancho solo devuelve `CONNECTED`: si devuelve `AUTH_INVALID` o `UNREACHABLE` en vez de lanzar,
+     es `AdapterContractError` (Q-332), porque el log diría `ok`. Así la conversión es única y toda falla queda como tal;
 6. **Excepciones fuera de la taxonomía** (RN-ENG-05, Q-310): primero, un `ContractValueError` que sale del gancho
    (dato del proveedor que no cumple RN-ENG-14/15, §3.5) → `ProviderUnknown(reason=invalid_provider_response)` + alerta,
    en cualquier operación (Q-327 a), AC-ENG-33). El resto: en una operación de `MUTATING_OPERATIONS` (incluida
@@ -473,7 +474,7 @@ def get_registry() -> ProviderRegistry                           # instancia del
 `webhook_max_age`; un gancho de `HOOKS_BY_CAPABILITY` de una capacidad declarada sin implementar (o
 `_test_connection`); `branch_link` no vacío sin `POS_MANAGEMENT`; un esquema que no se pudo construir.
 
-`load_providers(paths=settings.INTEGRATIONS_PROVIDERS)` (único archivo del motor que importa Django: `settings`,
+`load_providers()`, que lee `settings.INTEGRATIONS_PROVIDERS` al llamarla (único archivo del motor que importa Django: `settings`,
 `import_string`, `ImproperlyConfigured`, `apps.common.feature_flags.REGISTRY`): arma un registry **nuevo**, importa
 cada ruta, exige que `INTEGRATIONS_PROVIDER_<CODE.upper()>` exista en `feature_flags.REGISTRY` (AC-ENG-29) y recién al
 final reemplaza la instancia del proceso. Cualquier error → `ImproperlyConfigured` y el proceso no arranca (gunicorn,
@@ -497,11 +498,13 @@ Celery y `manage.py`: se llama desde `IntegrationsConfig.ready()`, antes de `req
   (secreto, obligatorio, `pattern=fake-[A-Za-z0-9-]{4,64}`) y `webhook_secret` (secreto, opcional); configuración
   `statement_label` (string ≤ 22, opcional), `max_items` (integer 1…100, opcional), `amount_hint` (decimal 0…100,
   2 decimales, opcional); vínculo `location` (string, obligatorio). Solo valores sintéticos (`fake-secret-…`).
+  Así queda al terminar `T-ENG-22`: `register` rechaza una capacidad sin ganchos, así que cada una entra, con los
+  atributos que exige (`location` con `POS_MANAGEMENT`), en la tarea que trae los suyos.
 - **Variantes:** `variants.fake_adapter_class(**overrides) -> type[FakeAdapter]` crea una subclase con otro
   `provider_code`, capacidades, esquema, monedas, rango, tope o tolerancia. Así cada AC usa un Fake con atributos de
   clase **fijos** (inmutables, RN-ENG-02) en vez de mutar el Fake.
 - **Estado:** `world.py::FakeWorld`, en memoria, por proceso, compartido entre instancias (04 construye un adaptador por
-  operación): cuentas (por `account_id` derivado del token: `"fake-acct-" + sha256(token)[:12]`), cobros por
+  operación). La cuenta no se guarda, se deriva del token: `"fake-acct-" + sha256(token)[:12]`. Guarda cobros por
   `provider_ref`, índice por `external_reference` y por valor de idempotencia, Stores/POS por `external_key`, y una
   cola de **guiones** por operación (`world.script(Operation, Outcome)`), que los tests cargan. `reset()` en un fixture
   `autouse` de los tests que lo usan.
@@ -516,8 +519,9 @@ Celery y `manage.py`: se llama desde `IntegrationsConfig.ready()`, antes de `req
   misma `external_key` (otros datos u otro Store) y consulta de existencia que falla (`ProviderUnavailable(timeout)`
   o `ProviderUnknown(existence_ambiguous)`); avisos con `dedup_key` y `account_id` elegidos; una excepción fuera de la
   taxonomía; y los tres resultados de `test_connection` con la cuenta elegida.
-- **Sin guion (modo dev):** `test_connection` devuelve `CONNECTED` con la cuenta derivada del token, salvo tokens
-  que empiezan con `fake-auth-invalid` (`AUTH_INVALID`) o `fake-unreachable` (`UNREACHABLE(timeout)`): sirve a la
+- **Sin guion (modo dev):** `test_connection` da `CONNECTED` con la cuenta derivada del token, salvo tokens que
+  empiezan con `fake-auth-invalid` (el gancho lanza `ProviderAuthError` → `AUTH_INVALID`) o `fake-unreachable` (lanza
+  `ProviderUnavailable(timeout)` → `UNREACHABLE(timeout)`). Un guion también lanza el error (Q-332). Sirve a la
   validación manual de la UI de 04 antes de SPEC-05.
 - **Cuerpo crudo:** el Fake arma sus DTOs desde un `dict` que imita la respuesta del proveedor e incluye un campo
   marcador que el contrato no normaliza; el test de AC-ENG-23 verifica que el marcador no aparece en ningún campo ni
@@ -780,7 +784,7 @@ H-03). La lista de abajo queda como registro de qué se pidió.
 ### 11.5 Esquema de tareas sugerido (para `task-planner`; ≤ ~300 líneas de diff cada una)
 
 > **Numeración definitiva en `specs/03-integrations-engine/tasks.md`.** Esta tabla es el esquema que recibió el
-> `task-planner` (`E-01..E-11`); `tasks.md` lo partió en `T-ENG-01..31` y la correspondencia está en su sección
+> `task-planner` (`E-01..E-11`); `tasks.md` lo partió en `T-ENG-01..32` y la correspondencia está en su sección
 > "Ajustes al diseño". Las referencias a tareas de este diseño usan la numeración de `tasks.md`.
 
 | # | Tarea sugerida | AC | Desbloquea en 04 |
