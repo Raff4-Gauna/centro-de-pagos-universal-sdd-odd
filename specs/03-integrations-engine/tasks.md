@@ -452,7 +452,7 @@ T-ENG-26 · RNF-ENG-03 → T-ENG-30.
   sin capacidades ni vínculo todavía),
   `apps/integrations/providers/fake/world.py` (`FakeWorld`: guiones, `operations`, `reset()`),
   `config/settings/dev.py` (`INTEGRATIONS_PROVIDERS` con el Fake), `env.example` e `infra/docker-compose.yml`
-  (`FEATURE_INTEGRATIONS_PROVIDER_FAKE`: documentarla y pasarla a los servicios), `backend/tests/integrations/engine/fake/__init__.py`,
+  (`FEATURE_INTEGRATIONS_PROVIDER_FAKE`: documentarla y fijarla en `"false"` en los servicios), `backend/tests/integrations/engine/fake/__init__.py`,
   `backend/tests/integrations/engine/fake/conftest.py` (`reset()` *autouse*),
   `backend/tests/integrations/engine/fake/test_fake_connection.py`; y, por Q-332, `engine/adapter.py`
   y `engine/operations.py` (`test_connection` acepta del gancho solo `CONNECTED`) y `backend/tests/integrations/engine/test_adapter_base.py`.
@@ -804,6 +804,8 @@ worklog (Carril O).
   - **Para SPEC-05 y los adaptadores siguientes:** el módulo de un proveedor no lee secretos al importarse. Si falla, el
     mensaje de su excepción sale en el `ImproperlyConfigured` del inicio, y de ahí en los logs.
 - **De #222 (`T-ENG-17`), de la revisión previa y de la verificación parcial:**
+  - Si una tarea toca `env.example` o `infra/`, correr `tests/config` con `infra/`, `env.example`, `.github/` y `frontend/src`
+    montados: sin ellos, el contenedor omite los tests de paridad y la falla aparece recién en CI.
   - **Para `T-ENG-18`:** fijar el esquema completo del Fake (`secret`, `pattern`, límites), su nombre y sus ambientes: hoy
     ningún test lo hace.
   - **Para `T-ENG-19`:** un guion de hoy lanza antes de que el gancho haga algo; "timeout que sí creó el cobro" necesita un

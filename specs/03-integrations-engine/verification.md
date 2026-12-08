@@ -5,13 +5,13 @@ resultado: Pendiente     # Aprobada | Con hallazgos | Rechazada
 alcance: parcial (T-ENG-01..17, T-ENG-31 y T-ENG-32, de 32)
 verificado_por: qa-verifier + reviewer
 version_spec: 1.0.7
-commit_verificado: eb6319d
+commit_verificado: 645bb16
 ---
 
 # Verificación parcial — Módulo de Motor de Integraciones (SPEC-03)
 
 > **Esta verificación es parcial y NO habilita `Verified`.** Cubre `T-ENG-01..16`, `T-ENG-31` y `T-ENG-32` (en `main`; la
-> última, `T-ENG-16`, PR #221, `5bcb5fe`) y `T-ENG-17` (PR #222, `eb6319d`, sin mergear). El `qa-verifier` trabajó sobre el árbol
+> última, `T-ENG-16`, PR #221, `5bcb5fe`) y `T-ENG-17` (PR #222, `eb6319d` y `645bb16`, sin mergear). El `qa-verifier` trabajó sobre el árbol
 > de `T-ENG-17` antes de su commit. Después cambiaron los tests del Fake y, en `world.py`, cómo se toma el guion
 > (§3.10); la sesión principal repitió los tests, `mypy` y `ruff`, con el mismo resultado. Si `providers/fake/`, `engine/adapter.py`, `engine/operations.py`, `dev.py` o sus tests
 > cambian después, hay que repetir la ejecución y las filas de AC-ENG-10, AC-ENG-11 y AC-ENG-27. `T-ENG-18..30` no están hechas.
@@ -75,6 +75,7 @@ Sobre el árbol de `T-ENG-17` (ver la cabecera), en el contenedor `backend` salv
 | `ruff check` y `ruff format --check` sobre `apps/integrations`, `config`, `tests/integrations/engine` y `tests/fakes` (`ruff` del host, `0.17.3`; el del repo es `0.17.6`) | Sin hallazgos |
 | `python scripts/check_spec_state.py` | Sin drift |
 | Arranque en dev con el Fake registrado y el flag apagado (DoD; lo corrió la sesión principal) | `backend`, `worker` y `beat` llegan a *healthy* |
+| `pytest tests/config tests/architecture tests/integrations/engine` con `infra/`, `env.example`, `.github/` y `frontend/src` montados (sesión principal, sobre `645bb16`) | 873 pasan, ninguno omitido. Antes, el CI de `f8c3ebe` falló en `test_AC_PLT_01_every_compose_variable_is_in_env_example`, que sin esos archivos se omite: Compose tomaba el flag de `.env` |
 | Suite completa de backend, frontend, scripts y `pre-commit` | No ejecutados en esta pasada |
 
 ## 3. Tareas contra el diseño
@@ -219,7 +220,7 @@ de un código ajeno sobre el registry cargado desde settings, y el test del flag
 | design §3.9 (registro), RN-ENG-08 | Cada llamada queda en `world.operations`, también si falla, sin credenciales ni pedido | Cumple |
 | design §3.9 (modo dev) | Sin guion: cuenta derivada del token, distinta para cada uno, sin el token adentro; `fake-auth-invalid…` → `AUTH_INVALID`; `fake-unreachable…` → `UNREACHABLE(timeout)` | Cumple |
 | RN-ENG-03, AC-ENG-27 | El `FakeAdapter` recibe `account_id` en su contexto, pero ninguna operación suya lo usa todavía. El test fija que está disponible y que no reemplaza a la cuenta que informa el proveedor (SPEC-04 las compara) | Cumple |
-| RN-ENG-10, Q-318 | El Fake entra solo con su paquete y la ruta en `dev.py` (el cambio en `engine/` es por Q-332). Con settings de dev, `codes()` es `{"fake"}` y el flag está apagado; con los de test, vacío (sonda). `base.py` y `prod.py` no lo registran. Compose pasa el flag vacío, que cuenta como apagado, o el valor de `.env` (`docker compose config` con `env.example`) | Cumple. Impedir el arranque con `fake` en `prod` es de 04 (`T-INT-21`) |
+| RN-ENG-10, Q-318 | El Fake entra solo con su paquete y la ruta en `dev.py` (el cambio en `engine/` es por Q-332). Con settings de dev, `codes()` es `{"fake"}` y el flag está apagado; con los de test, vacío (sonda). `base.py` y `prod.py` no lo registran. Compose fija el flag en `"false"`: para probar el Fake se prende con un override fuera del repo | Cumple. Impedir el arranque con `fake` en `prod` es de 04 (`T-INT-21`) |
 
 Comprobación fuera de la suite, en una copia: los tests detectaron 22 de 40 mutaciones de `providers/fake/`,
 `test_connection`, `require_connected` y los settings. Las que afectan AC-ENG-10, AC-ENG-11 o AC-ENG-27 (resultado, `reason`,
@@ -268,7 +269,7 @@ esto: va como comentario en su PR. La revisión del módulo completo se hace al 
 ## 8. Hallazgos
 
 Ningún defecto de producción en `T-ENG-17` ni bloqueante en `T-ENG-01..16`, `T-ENG-31` y `T-ENG-32`. Observaciones (en los seguimientos de `tasks.md`: O-1 y
-O-2 en #211, O-3 y O-4 en #212; O-5 en #217):
+O-2 en #211, O-3 en #212; O-5 en #217; O-4, resuelta):
 
 | ID | Observación | Archivo:línea | Regla | Sugerencia |
 |---|---|---|---|---|

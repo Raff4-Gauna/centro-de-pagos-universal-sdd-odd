@@ -173,7 +173,7 @@ apps/integrations/
 │   └── fake/
 │       ├── __init__.py
 │       ├── adapter.py               FakeAdapter (ganchos)                                         ~320
-│       ├── world.py                 FakeWorld: cuentas, cobros, Stores/POS, guiones, registro    ~300
+│       ├── world.py                 FakeWorld: cobros, Stores/POS, guiones, registro             ~300
 │       │                            de operaciones (OperationRecord)
 │       ├── webhooks.py              firma HMAC sintética, armado y parseo de avisos               ~110
 │       └── variants.py              fake_adapter_class(**overrides): subclases con otras          ~90
