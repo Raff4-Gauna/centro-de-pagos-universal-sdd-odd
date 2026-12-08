@@ -13,15 +13,18 @@ import time
 import traceback
 from collections.abc import Callable
 from pathlib import PurePath
+from typing import assert_never
 from uuid import UUID
 
 from apps.common.logging import get_logger
 from apps.integrations.engine.capabilities import Operation
+from apps.integrations.engine.dto import ChargeResult, ProviderStatus
 from apps.integrations.engine.errors import (
     AdapterContractError,
     ContractValueError,
     ErrorReason,
     IntegrationError,
+    ProviderRejected,
     ProviderUnknown,
     ProviderValidationError,
 )
@@ -106,6 +109,25 @@ def require_same(operation: Operation, field: str, returned: object, requested: 
     """The hook must answer about the charge it was asked for."""
     if returned != requested:
         raise AdapterContractError(f"_{operation.value}: returned another {field}")
+
+
+def require_canceled(charge: ChargeResult, *, provider_code: str) -> ChargeResult:
+    """Return a closed or still pending ``charge``; raise if it has payments or is unknown.
+
+    A status without its own case fails type checking and, at run time, raises (RN-ENG-19).
+    """
+    match charge.status:
+        case ProviderStatus.CANCELED | ProviderStatus.EXPIRED | ProviderStatus.FAILED:
+            return charge
+        case ProviderStatus.PENDING:  # not reported as closed yet: SPEC-06 confirms it
+            return charge
+        case ProviderStatus.PAID | ProviderStatus.REFUNDED | ProviderStatus.PARTIALLY_REFUNDED:
+            reason = ErrorReason.CHARGE_NOT_CANCELABLE
+            raise ProviderRejected(provider_code=provider_code, reason=reason)
+        case ProviderStatus.UNKNOWN:
+            raise ProviderUnknown(provider_code=provider_code)
+        case unlisted:
+            assert_never(unlisted)
 
 
 def _reason(operation: Operation, error: BaseException) -> ErrorReason | None:
