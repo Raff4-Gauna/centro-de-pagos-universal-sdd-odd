@@ -1,12 +1,12 @@
 ---
 spec: SPEC-03
 estado: Aprobado         # Draft | Aprobado — aprobado por el dueño el 2026-12-04
-actualizado: 2026-12-07
+actualizado: 2026-12-08
 ---
 # Diseño — Módulo de Motor de Integraciones
 
-> Parte de `spec.sdd.md` **1.0.4 (*Approved*, OK del dueño del 2026-12-04; 1.0.1 a 1.0.4 solo tocan este diseño)** y de
-> `clarifications.md` (Q-301…Q-330, todas decididas por el dueño: Q-301…Q-327 el 2026-12-04, Q-328 el 2026-12-05, Q-329 y Q-330 el 2026-12-07). No cambia reglas de negocio: donde la spec delega un detalle ("se fija en `design.md`") se decide acá.
+> Parte de `spec.sdd.md` **1.0.5 (*Approved*, OK del dueño del 2026-12-04; 1.0.1 a 1.0.5 solo tocan este diseño)** y de
+> `clarifications.md` (Q-301…Q-331, todas decididas por el dueño: Q-301…Q-327 el 2026-12-04, Q-328 el 2026-12-05, Q-329 y Q-330 el 2026-12-07, Q-331 el 2026-12-08). No cambia reglas de negocio: donde la spec delega un detalle ("se fija en `design.md`") se decide acá.
 > Decisiones no obvias: **ADR-0012** (contrato con métodos plantilla y controles del motor) y **ADR-0013** (cliente
 > HTTP del motor), los dos **Aceptados** por el dueño el 2026-12-04.
 >
@@ -292,12 +292,14 @@ def provider_idempotency_value(cls, idempotency_key: str) -> str                
 ```
 Cada método plantilla hace, en este orden y **sin red** hasta el paso 4:
 1. **Capacidad** (RN-ENG-02/13): si falta → `CapabilityNotSupported(capability, operation)`. El gancho no se
-   invoca (AC-ENG-02, 12, 16).
-2. **Argumentos**: tipos; `require_idempotency_key` (create/cancel/refund); en `refund`, `require_amount(amount)`
-   (`None`, `float`, mal cuantizado, ≤ 0 o > 12 dígitos → `ContractValueError`, AC-ENG-17/20); en `create_charge`,
-   `request.currency ∈ supported_currencies` (si no, `ProviderValidationError(currency_not_supported)`) y
-   `request.expires_in ∈ charge_expiration` (si no, `ProviderValidationError(expiration_out_of_range)`), AC-ENG-18/19;
-   en `verify_webhook`, `raw_body` es `bytes` y `now` es *aware* UTC; las claves de `headers` pasan a minúscula.
+   invoca (AC-ENG-02, 12, 16). En `create_charge` la capacidad depende de `request.method`: antes se comprueba que
+   `request` es un `CreateChargeRequest` (si no, `ContractValueError`).
+2. **Argumentos**: tipos; en `find_charge`, el formato de `external_reference` (RF-ENG-03); `require_idempotency_key`
+   (create/cancel/refund); en `refund`, `require_amount(amount)` (`None`, `float`, mal cuantizado, ≤ 0 o > 12 dígitos
+   → `ContractValueError`, AC-ENG-17/20); en `create_charge`, `request.currency ∈ supported_currencies` (si no,
+   `ProviderValidationError(currency_not_supported)`) y `request.expires_in ∈ charge_expiration` (si no,
+   `ProviderValidationError(expiration_out_of_range)`), AC-ENG-18/19; en `verify_webhook`, `raw_body` es `bytes` y
+   `now` es *aware* UTC; las claves de `headers` pasan a minúscula.
 3. **Registro**: `run_operation` (`engine/operations.py`) mide la duración y emite `integrations.provider_operation`.
 4. **Gancho** del adaptador.
 5. **Resultado**:
@@ -311,6 +313,8 @@ Cada método plantilla hace, en este orden y **sin red** hasta el paso 4:
      `PARTIALLY_REFUNDED` → `ProviderRejected(charge_not_cancelable)`; `UNKNOWN` → `ProviderUnknown`; `PENDING` → se
      devuelve tal cual (el proveedor aún no lo informó cerrado; SPEC-06 confirma con `get_charge`). El gancho puede
      además lanzar `ProviderRejected(charge_not_cancelable)` directamente si el proveedor rechaza la cancelación;
+   - `refund`: solo el tipo. Si el proveedor informa un monto distinto del pedido, el `RefundResult` se devuelve tal
+     cual, con su `refund_ref`; SPEC-06 compara, registra el monto real y alerta (Q-331);
    - `test_connection` (RF-ENG-07): si el gancho lanza `ProviderAuthError` → `ConnectionStatus(AUTH_INVALID,
      reason=e.reason)`; `ProviderUnavailable`/`ProviderRateLimited` → `ConnectionStatus(UNREACHABLE, reason=e.reason)`
      (un timeout llega como `ProviderUnavailable(timeout)`, por ser lectura); el resto de la taxonomía se propaga

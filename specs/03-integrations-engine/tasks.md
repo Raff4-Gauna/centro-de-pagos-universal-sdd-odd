@@ -1,13 +1,13 @@
 ---
 spec: SPEC-03
-actualizado: 2026-12-07
+actualizado: 2026-12-08
 ---
 # Tareas — Módulo de Motor de Integraciones (contrato, registry, cliente HTTP y `FakeAdapter`)
 
 Reglas: rebanada vertical · ≤ ~300 líneas de diff · mergeable sola · cita AC · lista archivos esperados · incluye su plan de pruebas.
 
-> Entradas: `spec.sdd.md` **Approved 1.0.4** (1.0.1 a 1.0.4 solo tocan `design.md`, sin cambiar reglas; 21 RN, 9 RF, 3 RNF, 34 AC), `design.md` **Aprobado** (2026-12-04),
-> `clarifications.md` (Q-301…Q-330, todas decididas), ADR-0012 y ADR-0013 **Aceptados**, ADR-0011 (SOLID por
+> Entradas: `spec.sdd.md` **Approved 1.0.5** (1.0.1 a 1.0.5 solo tocan `design.md`, sin cambiar reglas; 21 RN, 9 RF, 3 RNF, 34 AC), `design.md` **Aprobado** (2026-12-04),
+> `clarifications.md` (Q-301…Q-331, todas decididas), ADR-0012 y ADR-0013 **Aceptados**, ADR-0011 (SOLID por
 > fronteras), `context/08-control-de-versiones-ci-cd.md`.
 > **Base:** el esquema de `design.md §11.5` (T-ENG-01..11) partido para respetar ~300 líneas por tarea; la tabla
 > "esquema → tareas" está en "Ajustes al diseño". El motor no tiene tablas, migraciones ni endpoints (spec §9, §11).
@@ -100,8 +100,8 @@ Donde el diseño y esta lista difieren, manda esta tabla (no cambia reglas ni la
 | T-ENG-09 | `FieldSchema` | AC-ENG-09 (esquema) | Dominio | `engine/fields.py` | T-ENG-08 | backend-dev | M | Sí | ✅ | #210 · 5cece48 |
 | T-ENG-10 | `run_operation`: log, envoltura y `invalid_provider_response` | AC-ENG-25 (envoltura), AC-ENG-33 (motor) | Dominio | `engine/operations.py` | T-ENG-02 | backend-dev | L | Sí | ✅ | #211 · 6395ea3 |
 | T-ENG-11 | `BaseAdapter`: atributos, construcción y `test_connection` | AC-ENG-10 (conversión), AC-ENG-16 (`test_connection` sin capacidades), AC-ENG-31 (valor por defecto) | Dominio | `engine/adapter.py`, `backend/tests/integrations/engine/stubs.py` | T-ENG-06, T-ENG-07, T-ENG-09, T-ENG-10 | backend-dev | L | Sí | ✅ | #212 · da400d1 |
-| T-ENG-12 | Métodos plantilla de consulta de cobros | AC-ENG-16 (`PAYMENT_STATUS`), AC-ENG-18 (`get_charge`, monto reportado) | Dominio | `engine/{adapter,operations}.py` | T-ENG-05, T-ENG-11 | backend-dev | L | Sí | 🟡 | #213 |
-| T-ENG-31 | Métodos plantilla de cobro que escriben | AC-ENG-02, AC-ENG-16 (cobro, cancelar, devolver), AC-ENG-17 (`refund`), AC-ENG-18 (moneda), AC-ENG-19 (rango), AC-ENG-20 (`None`), AC-ENG-24 (postcondición) | Dominio | `engine/{adapter,operations}.py` | T-ENG-12 | backend-dev | L | Sí | ☐ | — |
+| T-ENG-12 | Métodos plantilla de consulta de cobros | AC-ENG-16 (`PAYMENT_STATUS`), AC-ENG-18 (`get_charge`, monto reportado) | Dominio | `engine/{adapter,operations}.py` | T-ENG-05, T-ENG-11 | backend-dev | L | Sí | ✅ | #213 · 43f946f |
+| T-ENG-31 | Métodos plantilla de cobro que escriben | AC-ENG-02, AC-ENG-16 (cobro, cancelar, devolver), AC-ENG-17 (`refund`), AC-ENG-18 (moneda), AC-ENG-19 (rango), AC-ENG-20 (`None`), AC-ENG-24 (postcondición) | Dominio | `engine/{adapter,operations}.py` | T-ENG-12 | backend-dev | L | Sí | 🟡 | #214 |
 | T-ENG-13 | Métodos plantilla de webhooks y `POS_MANAGEMENT` | AC-ENG-12 (sin capacidad), AC-ENG-16 (webhooks, POS), AC-ENG-22 (argumentos), AC-ENG-30 (motor) | Dominio | `engine/{adapter,adapter_pos,operations}.py` | T-ENG-31 | backend-dev | L | Sí | ☐ | — |
 | T-ENG-14 | `ProviderRegistry` y `registry_override` | AC-ENG-01, AC-ENG-29 (`get`, `codes`) | Dominio | `engine/registry.py`, `backend/tests/fakes/engine.py` | T-ENG-11 | backend-dev | L | Sí | ☐ | — |
 | T-ENG-15 | Validación de la clase al registrar | AC-ENG-15 | Dominio | `engine/registry.py` | T-ENG-13, T-ENG-14 | backend-dev | L | Sí | ☐ | — |
@@ -359,7 +359,7 @@ T-ENG-26 · RNF-ENG-03 → T-ENG-30.
 - **AC:** AC-ENG-02, AC-ENG-16 (`QR_PAYMENT`, `POS_PAYMENT`, `CANCEL_CHARGE`, `REFUND`), AC-ENG-17 (`refund`), AC-ENG-18
   (moneda no declarada), AC-ENG-19 (vencimiento fuera de rango), AC-ENG-20 (`amount=None`), AC-ENG-24 (postcondición de
   `cancel_charge`). RN-ENG-02, RN-ENG-06, RN-ENG-11, RN-ENG-13, RN-ENG-14, RN-ENG-15, RN-ENG-16, RN-ENG-19; RF-ENG-03;
-  Q-330; design §3.4 pasos 1, 2, 5. **Zona roja:** sí (dinero, estados del cobro). **Depende:** T-ENG-12. **DoR:** lista.
+  Q-330, Q-331; design §3.4 pasos 1, 2, 5. **Zona roja:** sí (dinero, estados del cobro). **Depende:** T-ENG-12. **DoR:** lista.
 - **Archivos:** `engine/adapter.py` (`create_charge`, `cancel_charge`, `refund`), `engine/operations.py` (postcondición de
   `cancel_charge`), `backend/tests/integrations/engine/stubs.py`,
   `backend/tests/integrations/engine/{test_capability_enforcement,test_charge_templates}.py`.
@@ -369,7 +369,8 @@ T-ENG-26 · RNF-ENG-03 → T-ENG-30.
   `test_AC_ENG_18_undeclared_currency_rejected_before_hook`, `test_AC_ENG_19_expiration_out_of_range_rejected_before_hook`,
   `test_AC_ENG_24_cancel_postcondition_by_status` (parametrizado: cerrado → resultado; pagado/devuelto → `charge_not_cancelable`;
   `UNKNOWN` → `ProviderUnknown`; `PENDING` → resultado), `test_RN_ENG_06_bad_idempotency_key_rejected_before_hook`,
-  `test_RN_ENG_11_bad_result_of_a_mutation_is_unknown` (incluye otro `provider_ref` al cancelar, Q-330).
+  `test_RN_ENG_11_bad_result_of_a_mutation_is_unknown` (incluye otro `provider_ref` al cancelar, Q-330),
+  `test_RN_ENG_16_refund_returns_the_reported_amount` (Q-331).
 
 ### T-ENG-13 — Métodos plantilla de webhooks y `POS_MANAGEMENT`
 - **AC:** AC-ENG-12 (sin `POS_MANAGEMENT` → `CapabilityNotSupported` sin red), AC-ENG-16 (`WEBHOOKS`, `POS_MANAGEMENT`),
@@ -746,9 +747,11 @@ worklog (Carril O).
   - **Para SPEC-05 y `T-ENG-27`:** la comparación de referencias es exacta. El adaptador debe devolver el identificador en
     la misma forma en que lo entregó; si el proveedor cambia mayúsculas, ceros o prefijos, lo normaliza el adaptador. Y un
     `_find_charge` que devuelve `None` por error se lee como "no existe": eso solo lo detecta la suite de contrato.
-  - **Para `T-ENG-31`:** `create_charge` comprueba el tipo del pedido antes que la capacidad, que depende de `method`;
-    precisarlo en §3.4, con Historial. `_run` suma la `idempotency_key`. Falta un test de que el `provider_code` del log
-    sale de la clase y no de la instancia.
+- **De #214 (`T-ENG-31`), de la revisión previa:**
+  - **Antes de `T-ENG-13`:** `adapter.py` tiene 282 líneas y su DoD pide ≤ ~300. Decidir antes de empezar qué sale a otro
+    módulo (los controles, los webhooks o las dos cosas), además de `adapter_pos.py`.
+  - **Para `T-ENG-15`:** un gancho de escritura sin implementar llega hoy como `ProviderUnknown(adapter_error)`, que sugiere un
+    resultado ambiguo; el registro debe rechazar la clase antes.
 
 ## Conciliación con git (generada, no editar a mano)
 
@@ -769,7 +772,7 @@ worklog (Carril O).
 | T-ENG-09 | #210 | 5cece48 | ✅ |
 | T-ENG-10 | #211 | 6395ea3 | ✅ |
 | T-ENG-11 | #212 | da400d1 | ✅ |
-| T-ENG-12 | — | — | ☐ |
+| T-ENG-12 | #213 | 43f946f | ✅ |
 | T-ENG-31 | — | — | ☐ |
 | T-ENG-13 | — | — | ☐ |
 | T-ENG-14 | — | — | ☐ |

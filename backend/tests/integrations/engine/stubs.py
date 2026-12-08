@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
-from typing import Any
+from datetime import timedelta
+from decimal import Decimal
+from typing import Any, ClassVar
 from uuid import UUID
 
 import pytest
@@ -11,15 +13,21 @@ from structlog.testing import capture_logs
 from apps.integrations.engine import (
     BaseAdapter,
     Capability,
+    ChargeMethod,
     ChargeResult,
     ConnectionStatus,
+    CreateChargeRequest,
     Credentials,
+    DurationRange,
     FieldSchema,
     IntegrationContext,
     Operation,
     ProviderEnvironment,
     ProviderRef,
+    RefundResult,
 )
+
+KEY = str(UUID(int=0xABC))
 
 
 def make_context() -> IntegrationContext:
@@ -61,6 +69,10 @@ class StubAdapter(BaseAdapter):
         status: ConnectionStatus = self._play(Operation.TEST_CONNECTION)
         return status
 
+    def _create_charge(self, request: CreateChargeRequest) -> ChargeResult:
+        charge: ChargeResult = self._play(Operation.CREATE_CHARGE, request)
+        return charge
+
     def _get_charge(self, ref: ProviderRef) -> ChargeResult:
         charge: ChargeResult = self._play(Operation.GET_CHARGE, ref)
         return charge
@@ -69,11 +81,35 @@ class StubAdapter(BaseAdapter):
         charge: ChargeResult | None = self._play(Operation.FIND_CHARGE, external_reference)
         return charge
 
+    def _cancel_charge(self, ref: ProviderRef, idempotency_key: str) -> ChargeResult:
+        charge: ChargeResult = self._play(Operation.CANCEL_CHARGE, ref, idempotency_key)
+        return charge
+
+    def _refund(self, ref: ProviderRef, amount: Decimal, idempotency_key: str) -> RefundResult:
+        refund: RefundResult = self._play(Operation.REFUND, ref, amount, idempotency_key)
+        return refund
+
 
 class ChargeStub(StubAdapter):
-    """Every capability."""
+    """Every capability; charges only in ARS, from 1 to 60 minutes."""
 
     capabilities = frozenset(Capability)
+    supported_currencies = frozenset({"ARS"})
+    charge_expiration: ClassVar[DurationRange | None] = DurationRange(
+        timedelta(minutes=1), timedelta(minutes=60)
+    )
+
+
+def make_request(**overrides: Any) -> CreateChargeRequest:
+    fields: dict[str, Any] = {
+        "method": ChargeMethod.QR,
+        "amount": Decimal("1500.00"),
+        "currency": "ARS",
+        "external_reference": "chg_01",
+        "idempotency_key": KEY,
+        "expires_in": timedelta(minutes=30),
+    }
+    return CreateChargeRequest(**(fields | overrides))
 
 
 def rejected_before_hook[E: Exception](

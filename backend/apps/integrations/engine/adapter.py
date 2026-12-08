@@ -11,6 +11,7 @@ from __future__ import annotations
 import inspect
 from collections.abc import Callable, Mapping
 from datetime import timedelta
+from decimal import Decimal
 from typing import ClassVar, final
 
 from apps.integrations.engine.capabilities import (
@@ -25,18 +26,33 @@ from apps.integrations.engine.dto import (
     ChargeResult,
     ConnectionResult,
     ConnectionStatus,
+    CreateChargeRequest,
     ProviderRef,
+    RefundResult,
 )
 from apps.integrations.engine.errors import (
     CapabilityNotSupported,
     ContractValueError,
+    ErrorReason,
     ProviderAuthError,
     ProviderRateLimited,
     ProviderUnavailable,
+    ProviderValidationError,
 )
 from apps.integrations.engine.fields import FieldIssue, FieldSchema, FieldSection
-from apps.integrations.engine.operations import require_result, require_same, run_operation
-from apps.integrations.engine.values import DurationRange, HttpTimeouts, require_external_reference
+from apps.integrations.engine.operations import (
+    require_canceled,
+    require_result,
+    require_same,
+    run_operation,
+)
+from apps.integrations.engine.values import (
+    DurationRange,
+    HttpTimeouts,
+    require_amount,
+    require_external_reference,
+    require_idempotency_key,
+)
 
 
 class BaseAdapter:
@@ -99,6 +115,24 @@ class BaseAdapter:
         raise NotImplementedError
 
     @final
+    def create_charge(self, request: CreateChargeRequest) -> ChargeResult:
+        """Create a charge; the result has the amount and currency the provider reports."""
+        operation = Operation.CREATE_CHARGE
+        # Before the capability, which depends on the method. The DTO validated its own fields.
+        if not isinstance(request, CreateChargeRequest):
+            raise ContractValueError("request: must be a CreateChargeRequest")
+        require_capability(type(self), operation, request.method)
+        _require_declared_terms(type(self), request)
+
+        def hook() -> ChargeResult:
+            charge = require_result(operation, self._create_charge(request), ChargeResult)
+            returned, requested = charge.external_reference, request.external_reference
+            require_same(operation, "external_reference", returned, requested)
+            return charge
+
+        return _run(self, operation, hook, request.idempotency_key)
+
+    @final
     def get_charge(self, ref: ProviderRef) -> ChargeResult:
         """Read the charge ``ref``, with the refunds the provider reports (RN-ENG-16)."""
         operation = Operation.GET_CHARGE
@@ -130,12 +164,55 @@ class BaseAdapter:
 
         return _run(self, operation, hook)
 
+    @final
+    def cancel_charge(self, ref: ProviderRef, idempotency_key: str) -> ChargeResult:
+        """Cancel ``ref``; a charge already closed is returned as it is (RN-ENG-19)."""
+        operation = Operation.CANCEL_CHARGE
+        require_capability(type(self), operation)
+        _require_ref(ref)
+        require_idempotency_key(idempotency_key)
+
+        def hook() -> ChargeResult:
+            canceled = self._cancel_charge(ref, idempotency_key)
+            charge = require_result(operation, canceled, ChargeResult)
+            require_same(operation, "provider_ref", charge.provider_ref, ref)  # Q-330
+            return require_canceled(charge, provider_code=type(self).provider_code)
+
+        return _run(self, operation, hook, idempotency_key)
+
+    @final
+    def refund(self, ref: ProviderRef, amount: Decimal, idempotency_key: str) -> RefundResult:
+        """Refund ``amount``, always explicit and never rounded (RN-ENG-14/16).
+
+        The result has the amount the provider reports: the core compares it (Q-331).
+        """
+        operation = Operation.REFUND
+        require_capability(type(self), operation)
+        _require_ref(ref)
+        require_amount(amount)
+        require_idempotency_key(idempotency_key)
+
+        def hook() -> RefundResult:
+            refunded = self._refund(ref, amount, idempotency_key)
+            return require_result(operation, refunded, RefundResult)
+
+        return _run(self, operation, hook, idempotency_key)
+
     # Hooks of the capabilities in ``HOOKS_BY_CAPABILITY``: implement those of the declared ones.
+
+    def _create_charge(self, request: CreateChargeRequest) -> ChargeResult:
+        raise NotImplementedError
 
     def _get_charge(self, ref: ProviderRef) -> ChargeResult:
         raise NotImplementedError
 
     def _find_charge(self, external_reference: str) -> ChargeResult | None:
+        raise NotImplementedError
+
+    def _cancel_charge(self, ref: ProviderRef, idempotency_key: str) -> ChargeResult:
+        raise NotImplementedError
+
+    def _refund(self, ref: ProviderRef, amount: Decimal, idempotency_key: str) -> RefundResult:
         raise NotImplementedError
 
     @classmethod
@@ -173,15 +250,33 @@ def require_capability(
         )
 
 
+def _require_declared_terms(adapter_cls: type[BaseAdapter], request: CreateChargeRequest) -> None:
+    """Currency and expiration must be declared by the adapter; nothing declared, nothing passes."""
+    allowed = adapter_cls.charge_expiration
+    if request.currency not in adapter_cls.supported_currencies:
+        reason = ErrorReason.CURRENCY_NOT_SUPPORTED
+    elif allowed is None or not allowed.contains(request.expires_in):
+        reason = ErrorReason.EXPIRATION_OUT_OF_RANGE
+    else:
+        return
+    raise ProviderValidationError(provider_code=adapter_cls.provider_code, reason=reason)
+
+
 def _require_ref(ref: object) -> None:
     if not isinstance(ref, ProviderRef):
         raise ContractValueError("ref: must be a ProviderRef")
 
 
-def _run[T](adapter: BaseAdapter, operation: Operation, hook: Callable[[], T]) -> T:
+def _run[T](
+    adapter: BaseAdapter,
+    operation: Operation,
+    hook: Callable[[], T],
+    idempotency_key: str | None = None,
+) -> T:
     return run_operation(
         operation,
         hook,
         provider_code=type(adapter).provider_code,
         integration_id=adapter.context.integration_id,
+        idempotency_key=idempotency_key,
     )

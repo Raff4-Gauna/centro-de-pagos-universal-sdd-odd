@@ -3,9 +3,9 @@ id: SPEC-03
 modulo: integrations-engine
 estado: Approved
 track: S
-version: 1.0.4
+version: 1.0.5
 depende_de: [SPEC-00]
-actualizado: 2026-12-07
+actualizado: 2026-12-08
 ---
 
 # Módulo de Motor de Integraciones
@@ -256,3 +256,4 @@ Se completa al generar `tasks.md`. Decisiones → IDs: Q-301 → RN-ENG-12, AC-E
 | 1.0.2 | 2026-12-05 | Sigue *Approved*. Sin cambio de RN, RF, RNF ni AC. En `design.md §3.5`, "caracteres de control" (AC-ENG-34, `require_text`) pasa a definirse como las categorías Unicode Cc, Cf, Zl y Zp (Q-328 a)), y `DurationRange` inválido lanza `EngineConfigurationError` | Q-328, abierta en T-ENG-04 a partir del `reviewer` de #203; no bloqueante 4 de #203 |
 | 1.0.3 | 2026-12-07 | Sigue *Approved*. Sin cambio de RN, RF, RNF ni AC. En `design.md §3.6`, `FieldSchema` suma un invariante: la sección `credentials` solo admite campos `string` y `choice`, porque `Credentials.get()` devuelve `str` (Q-329 a)) | Q-329, abierta antes de T-ENG-09 a partir del `reviewer` de #208 |
 | 1.0.4 | 2026-12-07 | Sigue *Approved*. Sin cambio de RN, RF, RNF ni AC. En `design.md §3.4` paso 5, `cancel_charge` suma una postcondición: el resultado es del `provider_ref` pedido, comprobado antes de mirar su estado (Q-330 a)) | Q-330, abierta en T-ENG-12 |
+| 1.0.5 | 2026-12-08 | Sigue *Approved*. Sin cambio de RN, RF, RNF ni AC. En `design.md §3.4`: `refund` devuelve el monto que informa el proveedor aunque difiera del pedido, y SPEC-06 lo compara (Q-331 a)); paso 1, `create_charge` comprueba el tipo del pedido antes que la capacidad; paso 2, `find_charge` valida el formato de `external_reference` | Q-331, abierta en T-ENG-12; seguimientos del `reviewer` de #213 |
