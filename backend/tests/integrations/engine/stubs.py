@@ -130,6 +130,7 @@ class ChargeStub(StubAdapter):
     charge_expiration: ClassVar[DurationRange | None] = DurationRange(
         timedelta(minutes=1), timedelta(minutes=60)
     )
+    webhook_max_age: ClassVar[timedelta | None] = timedelta(minutes=5)
 
 
 def make_request(**overrides: Any) -> CreateChargeRequest:
