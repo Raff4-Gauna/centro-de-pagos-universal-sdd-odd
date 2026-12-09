@@ -49,6 +49,7 @@ from apps.integrations.engine.errors import (
     ProviderValidationError,
     WebhookVerificationError,
 )
+from apps.integrations.engine.events import EventAccountCheck, check_event_account
 from apps.integrations.engine.fields import (
     FieldIssue,
     FieldSchema,
@@ -92,6 +93,7 @@ __all__ = [
     "EnsurePos",
     "EnsureStore",
     "ErrorReason",
+    "EventAccountCheck",
     "EventKind",
     "FieldIssue",
     "FieldSchema",
@@ -120,6 +122,7 @@ __all__ = [
     "RefundResult",
     "RefundStatus",
     "WebhookVerificationError",
+    "check_event_account",
     "get_registry",
     "provider_amount",
     "require_amount",

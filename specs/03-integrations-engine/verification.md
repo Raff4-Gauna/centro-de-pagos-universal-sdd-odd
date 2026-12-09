@@ -2,19 +2,22 @@
 spec: SPEC-03
 fecha: 2026-12-09
 resultado: Pendiente     # Aprobada | Con hallazgos | Rechazada
-alcance: parcial (T-ENG-01..22 y T-ENG-31..33, de 33)
+alcance: parcial (T-ENG-01..23 y T-ENG-31..33, de 33)
 verificado_por: qa-verifier + reviewer
 version_spec: 1.0.8
-commit_verificado: 94fce03
+commit_verificado: 8e20771
 ---
 
 # Verificación parcial — Módulo de Motor de Integraciones (SPEC-03)
 
-> **Esta verificación es parcial y NO habilita `Verified`.** Cubre `T-ENG-01..21` y `T-ENG-31..33` (en `main`; la última,
-> `T-ENG-21`, PR #227, `702ccb7`) y `T-ENG-22` (PR #228, `94fce03`, sin mergear). El `qa-verifier` trabajó sobre el
-> árbol de `T-ENG-22` antes de su commit. Si `providers/fake/webhooks.py`, los ganchos de webhooks de
-> `providers/fake/adapter.py` o `test_fake_webhooks.py` cambian después, hay que repetir la ejecución de §2, §3.16 y la
-> fila de AC-ENG-22. `T-ENG-23..30` no están hechas.
+> **Esta verificación es parcial y NO habilita `Verified`.** Cubre `T-ENG-01..22` y `T-ENG-31..33` (en `main`; la última,
+> `T-ENG-22`, PR #228, `6316a93`) y `T-ENG-23` (PR #229, `8e20771`, sin mergear). El `qa-verifier` trabajó sobre el
+> árbol de `T-ENG-23` antes de su commit. Si `engine/events.py`, `test_event_account.py`, `fake/test_no_raw_body.py` o el
+> armado de los DTO del Fake (`_charge_result`, `_refund_result` de `providers/fake/adapter.py`, `parse` de
+> `providers/fake/webhooks.py`) cambian después, hay que repetir la ejecución de §2, §3.17 y la fila de AC-ENG-23.
+> `T-ENG-24..30` no están hechas. **RN-ENG-17 no queda cubierta:** el descarte con alerta de un aviso de otra cuenta y el
+> proceso con alerta sin cuenta conocida (Q-323) no tienen AC en 03 (hueco H-11); los ejecuta y verifica SPEC-07.
+> `check_event_account` es solo soporte.
 
 **Conteo:** 34 AC: **19 ✔ · 10 ⚠ parciales · 5 ✘ pendientes**.
 
@@ -46,8 +49,8 @@ una parte, también en verde. ✘: pendiente, sin test del AC. "Falta" sigue la 
 | AC-ENG-19 | `test_dates.py::test_AC_ENG_19_require_utc_rejects_naive_and_offset`, `test_charge_results.py::test_AC_ENG_19_charge_result_rejects_naive_expires_at`, `test_dto_connection_events_pos.py::test_AC_ENG_19_provider_event_rejects_naive_occurred_at`. Rango, con un adaptador de prueba: `test_charge_templates.py::test_AC_ENG_19_expiration_out_of_range_rejected_before_hook` (un segundo afuera de cada borde, y sin rango declarado → `expiration_out_of_range`, sin gancho ni log; los dos bordes pasan). Con el Fake, en `fake/test_fake_charges.py`: `test_AC_ENG_19_out_of_range_expiration_rejected_without_calls` (29 s y 3 h + 1 s, sin operación registrada) y `test_AC_ENG_19_fake_own_expiration_is_aware_utc` (`09:00-03:00` → `12:00` UTC) | ✔ | — |
 | AC-ENG-20 | Con un adaptador de prueba: `test_charge_templates.py::test_AC_ENG_20_refund_none_fails_before_hook` (`amount=None`, sin gancho ni log). Con el Fake, en `fake/test_fake_refunds.py`: `test_AC_ENG_20_refund_none_fails_without_calls` (sin operación registrada), `test_AC_ENG_20_refund_reflected_in_get_charge` (dos devoluciones: `get_charge` da las mismas, en orden, con su `refund_ref`, monto y estado; el cobro pasa a `PARTIALLY_REFUNDED` y a `REFUNDED`, y su monto no cambia), `test_AC_ENG_20_refund_not_done_yet_keeps_the_charge_paid` (los otros tres estados, también reflejados) y `test_AC_ENG_20_refund_over_refundable_is_rejected` (un centavo de más, sin devoluciones previas y con una → `ProviderRejected`, sin devolución nueva) | ✔ | — |
 | AC-ENG-21 | `fake/test_fake_charges.py::test_AC_ENG_21_find_charge_after_ambiguous_timeout`, con los dos casos. Si el cobro se creó, `find_charge` lo devuelve, igual al que da después el reintento con la misma clave, y no hay otra creación. Si no se creó, devuelve `None` y el reintento crea el primero | ✔ | — |
-| AC-ENG-22 | `test_dto_connection_events_pos.py::test_AC_ENG_22_provider_event_has_no_state_field`: los campos del DTO. `test_webhook_templates.py::test_AC_ENG_22_verify_webhook_requires_bytes_and_aware_now`: solo los argumentos; un cuerpo que no es `bytes` (en las dos operaciones) o un `now` sin zona, con otra zona o de otro tipo → `ContractValueError`, sin gancho ni log. Con el Fake, en `fake/test_fake_webhooks.py`: `test_AC_ENG_22_altered_byte_rejected` (un bit cambiado al principio, en el medio y al final del cuerpo, y el `timestamp` corrido un segundo con la misma firma → `WebhookVerificationError(webhook_signature_invalid)`), `test_AC_ENG_22_older_than_tolerance_rejected` (5 min + 1 s → `webhook_too_old`; `test_AC_ENG_22_signed_notice_is_accepted` acepta el borde de 5 min, con headers en mayúscula y sin operación registrada) y `test_AC_ENG_22_resent_event_same_dedup_key_without_state` (el mismo aviso reenviado un minuto después, con otra instancia, da el mismo `ProviderEvent`; otro `id`, otra `dedup_key`; sin campo `status`, sin el `id` en claro ni el marcador) | ⚠ | T-ENG-27 (los tres casos en la suite de contrato de cada adaptador registrado) |
-| AC-ENG-23 | `test_charge_results.py::test_AC_ENG_23_results_have_no_raw_fields`, `test_dto_connection_events_pos.py::test_AC_ENG_23_provider_event_has_no_raw_fields`: solo la forma de los DTO | ⚠ | T-ENG-23, T-ENG-27 (respuesta simulada con marcador) |
+| AC-ENG-22 | `test_dto_connection_events_pos.py::test_AC_ENG_22_provider_event_has_no_state_field`: los campos del DTO. `test_webhook_templates.py::test_AC_ENG_22_verify_webhook_requires_bytes_and_aware_now`: solo los argumentos; un cuerpo que no es `bytes` (en las dos operaciones) o un `now` sin zona, con otra zona o de otro tipo → `ContractValueError`, sin gancho ni log. Con el Fake, en `fake/test_fake_webhooks.py`: `test_AC_ENG_22_altered_byte_rejected` (un bit cambiado al principio, en el medio y al final del cuerpo, y el `timestamp` corrido un segundo con la misma firma → `WebhookVerificationError(webhook_signature_invalid)`), `test_AC_ENG_22_older_than_tolerance_rejected` (5 min + 1 s → `webhook_too_old`; `test_AC_ENG_22_signed_notice_is_accepted` acepta el borde de 5 min, con headers en mayúscula y sin operación registrada) y `test_AC_ENG_22_resent_event_same_dedup_key_without_state` (el mismo `id` reenviado con otros bytes —claves en otro orden y la fecha en `-03:00`—, con otra instancia, da el mismo `ProviderEvent` y `dedup_key == sha256(id)`; otro `id`, otra `dedup_key`; sin campo `status`, sin el `id` en claro ni el marcador) | ⚠ | T-ENG-27 (los tres casos en la suite de contrato de cada adaptador registrado) |
+| AC-ENG-23 | La forma de los DTO: `test_charge_results.py::test_AC_ENG_23_results_have_no_raw_fields`, `test_dto_connection_events_pos.py::test_AC_ENG_23_provider_event_has_no_raw_fields`. Con el Fake: `fake/test_no_raw_body.py::test_AC_ENG_23_marker_absent_from_charge_refund_event_and_repr` (el marcador está en la respuesta simulada del cobro y en el cuerpo del aviso —el test lo comprueba, así que no pasa en vacío— y no aparece en el `repr` ni el `str` de ningún campo, anidado incluido, de `get_charge`, `find_charge` —con su devolución—, `refund` y `parse_webhook`). `create_charge` y `cancel_charge` usan el mismo armado y el test no los llama (§4; sonda en verde, §3.17) | ⚠ | T-ENG-27 (los casos en la suite de contrato de cada adaptador registrado) |
 | AC-ENG-24 | `test_charge_templates.py::test_AC_ENG_24_cancel_postcondition_by_status`, con un adaptador de prueba y los ocho estados: `CANCELED`/`EXPIRED`/`FAILED` (y `PENDING`, design §3.4) → el mismo resultado; `PAID`/`REFUNDED`/`PARTIALLY_REFUNDED` → `charge_not_cancelable`; `UNKNOWN` → `ProviderUnknown`. Con el Fake, en `fake/test_fake_cancel.py`: `test_AC_ENG_24_cancel_closed_charge_returns_current` (`CANCELED`, `EXPIRED` y `FAILED`, con dos claves: el mismo `ChargeResult`), `test_AC_ENG_24_cancel_paid_or_refunded_is_not_cancelable` (`PAID`, `REFUNDED` y `PARTIALLY_REFUNDED`) y `test_AC_ENG_24_cancel_unknown_raises_provider_unknown`; en los errores, `get_charge` da después el mismo cobro | ✔ | — |
 | AC-ENG-25 | `test_errors.py::test_AC_ENG_25_*` (3): jerarquía, `retryable`, `provider_code`. `test_operations.py::test_AC_ENG_25_foreign_exception_in_mutating_becomes_unknown_with_alert` (las 5 mutantes) y `…_in_read_propagates` (las 7 lecturas, misma instancia). Alerta del conflicto: `test_RN_ENG_05_idempotency_conflict_logs_alert`. Conflicto de clave con el Fake: `fake/test_fake_charges.py::test_AC_ENG_25_same_key_other_body_is_idempotency_conflict_with_alert` (otro monto, moneda, método, referencia, vencimiento, `pos_ref` o descripción → `idempotency_conflict`, no `retryable`, una alerta y ningún cobro nuevo). Excepción ajena con el Fake: `fake/test_fake_invalid_provider_data.py::test_AC_ENG_25_fake_foreign_exception_mutating_vs_read` (`create_charge` y `cancel_charge` → `adapter_error`, una alerta, sin el mensaje original; `get_charge` y `find_charge` → la misma excepción, sin alerta) | ⚠ | T-ENG-24 (timeout de lectura y conflicto HTTP) |
 | AC-ENG-26 | — | ✘ | T-ENG-25 |
@@ -62,20 +65,22 @@ una parte, también en verde. ✘: pendiente, sin test del AC. "Falta" sigue la 
 
 ## 2. Ejecución (2026-12-08 y 2026-12-09)
 
-Sobre el árbol de `T-ENG-22` (ver la cabecera), en el contenedor `backend` salvo `ruff` y `check_spec_state.py`.
-El `qa-verifier` ejecutó las de `tests/integrations/engine`, `engine/fake`, `test_fake_webhooks.py`, `mypy`, `ruff` y
-`check_spec_state.py`; la de `tests/config tests/architecture`, la sesión principal sobre el mismo árbol.
+Sobre el árbol de `T-ENG-23` (ver la cabecera), en el contenedor `backend` salvo `ruff` y `check_spec_state.py`.
+El `qa-verifier` ejecutó las de `tests/integrations/engine`, `engine/fake`, los dos archivos de `T-ENG-23`, `mypy`, `ruff`
+y `check_spec_state.py`. Las filas que dicen "Con `T-ENG-22`" no se repitieron en esta pasada.
 
 | Comando | Resultado |
 |---|---|
-| `pytest tests/config tests/architecture tests/integrations/engine`, con `infra/`, `env.example`, `.github/` y `frontend/src` montados, como en CI | 1030 pasan (sesión principal) |
-| `pytest tests/integrations/engine --cov=apps.integrations.engine --cov=apps.integrations.providers --cov-branch` | 632 pasan; 98 % en total. En `providers/fake/`, con `webhooks.py`, todas las líneas y ramas. Dato informativo: el gate de RNF-ENG-03 es `T-ENG-30` |
-| `pytest tests/integrations/engine/fake` | 172 pasan; 30 son de `T-ENG-22` (`test_fake_webhooks.py`) |
-| `pytest tests/integrations/test_keyring_settings.py` | No se repitió: `T-ENG-22` no toca settings. Con `T-ENG-21`, 39 pasan |
-| `mypy .` | Sin errores (601 archivos) |
-| `ruff check` y `ruff format --check` | Sin hallazgos |
+| `pytest tests/integrations/engine` | 644 pasan (tras los ajustes de la revisión previa) |
+| `pytest tests/integrations/engine/test_event_account.py tests/integrations/engine/fake/test_no_raw_body.py --cov=apps.integrations.engine.events --cov-branch` | 8 pasan; `engine/events.py` con todas las líneas y ramas |
+| `pytest tests/config tests/architecture tests/integrations/engine`, con `infra/`, `env.example`, `.github/` y `frontend/src` montados, como en CI | Con `T-ENG-22`: 1030 pasan (sesión principal) |
+| `pytest tests/integrations/engine --cov=apps.integrations.engine --cov=apps.integrations.providers --cov-branch` | Con `T-ENG-22`: 632 pasan; 98 % en total. En `providers/fake/`, con `webhooks.py`, todas las líneas y ramas. Dato informativo: el gate de RNF-ENG-03 es `T-ENG-30` |
+| `pytest tests/integrations/engine/fake` | 178 pasan; 1 es de `T-ENG-23` (`test_no_raw_body.py`) y 35 de `T-ENG-22` (`test_fake_webhooks.py`) |
+| `pytest tests/integrations/test_keyring_settings.py` | No se repitió: `T-ENG-22` y `T-ENG-23` no tocan settings. Con `T-ENG-21`, 39 pasan |
+| `mypy .` | Sin errores (604 archivos) |
+| `ruff check` y `ruff format --check` | Sin hallazgos (`ruff` 0.17.3 del host; el fijado es 0.17.6, el de CI y `pre-commit`) |
 | `python scripts/check_spec_state.py` | Sin drift |
-| Arranque en dev con el Fake registrado | No se repitió: `T-ENG-22` no toca settings ni Compose. El registry acepta la clase con sus siete capacidades y `webhook_max_age` (`test_AC_ENG_09_fake_schema_read_through_registry` la registra). En `T-ENG-17`, `backend`, `worker` y `beat` llegaron a *healthy* |
+| Arranque en dev con el Fake registrado | No se repitió: `T-ENG-22` y `T-ENG-23` no tocan settings ni Compose. El registry acepta la clase con sus siete capacidades y `webhook_max_age` (`test_AC_ENG_09_fake_schema_read_through_registry` la registra). En `T-ENG-17`, `backend`, `worker` y `beat` llegaron a *healthy* |
 | Suite completa de backend, frontend, scripts y `pre-commit` | No ejecutados en esta pasada |
 
 ## 3. Tareas contra el diseño
@@ -349,7 +354,27 @@ que cambió en `adapter.py`. De las 10 restantes, tres no cambian nada observabl
 de `[0-9]` porque la firma se calcula sobre `int(stamp)`, y quitar el `from None` interno, que el adaptador ya corta);
 las otras siete están en §4.
 
-## 4. Tests faltantes de T-ENG-01..22 y T-ENG-31..33
+### 3.17 T-ENG-23
+
+| Regla | Comprobado | Resultado |
+|---|---|---|
+| RN-ENG-18, AC-ENG-23 | El marcador (`RAW_MARKER`, en `internal_note`) está en la respuesta simulada del cobro, de la devolución y del aviso, y no llega a ningún campo, anidado incluido, ni al `repr`/`str` de `ChargeResult`, `RefundResult` ni `ProviderEvent`. El test comprueba que la respuesta y el cuerpo sí lo tienen, así que no pasa en vacío | Cumple |
+| RN-ENG-18, otras operaciones y log | El test llama `create_charge`, `get_charge`, `find_charge`, `refund`, `parse_webhook` y también `test_connection` (`ConnectionStatus`, que nombra RN-ENG-18 aunque no el AC); los dos primeros se sumaron tras la revisión previa. Sonda con `create_charge` (QR, con `qr_data`) y `cancel_charge`: sin el marcador en el DTO; y sin el marcador en ninguno de los cinco registros `integrations.provider_operation` de las cinco operaciones (texto y `__dict__` del registro) | Cumple; falta el test de `cancel_charge` y de `create_charge` con QR (§4) |
+| RN-ENG-17 (soporte), design §4.5 | `check_event_account(event, integration)`: sin cuenta en el aviso → `NOT_IN_EVENT` (también si la integración tampoco tiene: no hay nada que comparar ni alerta, como dice RN-ENG-17); con cuenta y la integración sin una → `INTEGRATION_ACCOUNT_UNKNOWN`; iguales → `MATCH`; distintas → `MISMATCH`, con comparación exacta (`fake-acct-1` contra `FAKE-ACCT-1` da `MISMATCH`). Seis casos parametrizados en `test_RN_ENG_17_check_event_account_cases` (los cuatro de la ficha, ambos sin cuenta y mayúsculas). Los textos de los valores no se fijan: un test que lo hacía se quitó en la revisión previa por especulativo | Cumple como soporte. Comparación exacta: O-16 |
+| RN-ENG-17, la regla | El descarte sin consultar y con alerta de un aviso de otra cuenta, y el proceso con alerta de un aviso sobre una integración sin cuenta conocida (Q-323), **no se ejecutan en 03**: no tienen AC acá (hueco H-11, design §2.1 fila RN-ENG-17). Los tests de `check_event_account` son soporte y **no** verifican la regla | **No cubierta en 03**: la ejecuta y la verifica SPEC-07 |
+| Función pura | `events.py` no importa nada del motor ni de Django, no lee ni escribe estado y no loguea. Confía en que los dos valores ya pasaron por sus DTO (`ProviderEvent` e `IntegrationContext` rechazan `""` y blancos con `require_text(..., r"\S+")`) | Cumple |
+| API pública | `EventAccountCheck` y `check_event_account` exportados en `engine/__init__.py` (`__all__` en orden) | Cumple |
+| `C-14` | `events.py` tiene 34 líneas, `test_event_account.py` 30 y `test_no_raw_body.py` 60 | Cumple |
+
+Comprobación fuera de la suite, en una copia: 14 mutaciones. Los tests de `T-ENG-23` detectan 11: el marcador en
+`qr_data` o `external_reference` del cobro, en `refund_ref` de la devolución, en `account_id` o `provider_ref` del aviso, y seis de
+`check_event_account` (invertir `MATCH`/`MISMATCH`, `MISMATCH` → `INTEGRATION_ACCOUNT_UNKNOWN`, cambiar el orden de los
+dos `if`, comparar sin mayúsculas, `INTEGRATION_ACCOUNT_UNKNOWN` → `MATCH` y renombrar un valor). Tras la revisión previa: renombrar un valor ya no lo
+detecta ningún test (se quitó el que fijaba los textos), y el marcador en el resultado de `create_charge` sí lo detecta el
+de AC-ENG-23. El marcador solo en el de `cancel_charge` lo detectan otros tests del Fake, no el de AC-ENG-23 (§4).
+La restante, `is None` → `not` en la cuenta del aviso, no cambia nada observable: los DTO no admiten `""`.
+
+## 4. Tests faltantes de T-ENG-01..23 y T-ENG-31..33
 
 Están todos los tests que nombran las fichas. Faltan estos casos, ninguno exigido por un AC.
 
@@ -378,6 +403,8 @@ Están todos los tests que nombran las fichas. Faltan estos casos, ninguno exigi
 | T-ENG-21 | Un guion de `ensure_*` no puede cambiar el `id` (2 mutaciones de `CHANGEABLE`) |
 | T-ENG-22 | Un vector de firma calculado fuera de `webhooks.sign` (sin el `.` y con SHA-1 en vez de SHA-256, 2 mutaciones). La sonda dio bien; lo necesita quien firme avisos a mano en dev |
 | T-ENG-22 | La tolerancia sale de la clase: una variante con otro `webhook_max_age` (1 mutación, fijarla en 5 min). La sonda dio bien |
+| T-ENG-23 | El marcador en el resultado de `cancel_charge` (1 mutación que solo detectan otros tests del Fake, por otro motivo). `create_charge` se sumó al test tras la revisión previa. Lo puede sumar `T-ENG-27` |
+| T-ENG-23 | El aviso del test de AC-ENG-23 va sin `account`: el caso de un aviso con cuenta no está. La mutación `account_id` ← marcador sí la detecta |
 
 `T-ENG-33` cerró una fila de `T-ENG-20`: `refunded` llega como `REFUNDED` (`test_AC_ENG_20_refund_reflected_in_get_charge` y
 `test_RN_ENG_16_only_a_paid_charge_is_refunded`). Las demás de `T-ENG-20` siguen abiertas.
@@ -389,10 +416,10 @@ Los ganchos sin implementar de `T-ENG-11`, `12`, `13`, `31` y `32` salen de esta
 
 | Prueba | Estado |
 |---|---|
-| Aislamiento entre organizaciones | N/A: el motor no lee datos de negocio (design §9); lo cubren 04, 06 y 07. `FakeWorld` es uno por proceso, compartido por todas las organizaciones: es un proveedor simulado, sin credenciales ni datos reales. Las variantes también lo comparten, aunque tengan otro `provider_code`; los cobros y las claves se separan por cuenta: con otro token no se ven ni se repiten (`test_RF_ENG_05_charges_belong_to_the_account`), ni se cancelan (`test_RF_ENG_05_cancel_charge_of_another_account_is_not_found`) ni se devuelven (`test_RF_ENG_05_refund_of_another_account_is_not_found`). Los Stores y POS también se separan por cuenta (`test_RF_ENG_05_ensure_pos_in_a_missing_store_creates_nothing`) |
+| Aislamiento entre organizaciones | N/A: el motor no lee datos de negocio (design §9); lo cubren 04, 06 y 07. Un aviso de otra cuenta da `MISMATCH` en `check_event_account` (soporte); descartarlo lo hace y lo verifica SPEC-07 (RN-ENG-17, H-11). `FakeWorld` es uno por proceso, compartido por todas las organizaciones: es un proveedor simulado, sin credenciales ni datos reales. Las variantes también lo comparten, aunque tengan otro `provider_code`; los cobros y las claves se separan por cuenta: con otro token no se ven ni se repiten (`test_RF_ENG_05_charges_belong_to_the_account`), ni se cancelan (`test_RF_ENG_05_cancel_charge_of_another_account_is_not_found`) ni se devuelven (`test_RF_ENG_05_refund_of_another_account_is_not_found`). Los Stores y POS también se separan por cuenta (`test_RF_ENG_05_ensure_pos_in_a_missing_store_creates_nothing`) |
 | Permisos por rol | N/A: sin endpoints |
 | Idempotencia y duplicados | Parcial. `create_charge` con el Fake: reintento, timeout ambiguo, conflicto (AC-ENG-06, 21 y 25), dos hilos con la misma clave (RN-ENG-06) y varios cobros con la misma referencia (Q-333), en verde. `cancel_charge` con el Fake: cobro ya cerrado, timeout ambiguo y la misma clave con otro cobro (AC-ENG-24, RN-ENG-06 y RN-ENG-11), en verde. `refund` con el Fake: reintento, conflicto por otro monto, timeout ambiguo y dos devoluciones a la vez (RN-ENG-06, RN-ENG-11 y RN-ENG-16), en verde. Del motor están el formato de la clave (`test_RN_ENG_06_*`, en `values.py` y en `cancel_charge`/`refund`), su paso al gancho y al log, y el mapeo por defecto (AC-ENG-31); falta el contrato (`T-ENG-27`). Repetir `test_connection` con el Fake da lo mismo (AC-ENG-11). `ensure_*` con el Fake: "crear si no existe" por `external_key`, consulta que falla, respuesta perdida y dos hilos a la vez (AC-ENG-13, AC-ENG-14 y RN-ENG-12), en verde; falta el contrato (`T-ENG-27`) |
-| Orden y reenvío de eventos | Parcial. Reenvío con el Fake: el mismo aviso, reenviado con otro `timestamp`, da la misma `dedup_key` (AC-ENG-22), en verde; un aviso más viejo que la tolerancia se rechaza. Falta el contrato (`T-ENG-27`). El orden de llegada y lo que se hace con un duplicado son de SPEC-07; un `id` vacío comparte `dedup_key` (O-15) |
+| Orden y reenvío de eventos | Parcial. Reenvío con el Fake: el mismo aviso, reenviado con otro `timestamp`, da la misma `dedup_key` (AC-ENG-22), en verde; un aviso más viejo que la tolerancia se rechaza. Falta el contrato (`T-ENG-27`). El orden de llegada y lo que se hace con un duplicado son de SPEC-07; un `id` vacío da `webhook_unparseable` (O-15, resuelta). Cuenta del aviso: `check_event_account` clasifica los cuatro casos (§3.17); el descarte y las alertas de RN-ENG-17 son de SPEC-07 (sin AC en 03) |
 | Sin secretos en logs ni errores | Parcial: `Credentials`, DTO, errores, `run_operation`, los argumentos de `verify_webhook`, `test_connection` del Fake con credenciales sintéticas en el contexto, los datos inválidos y la excepción ajena del Fake en una escritura, y el rechazo y la lectura fallida de un aviso del Fake (sin secreto, firma ni cuerpo en el log ni en el error; sonda, §3.16), en verde; falta el cliente HTTP (`T-ENG-25`, `T-ENG-26`) |
 | Migraciones | N/A: el motor no tiene tablas |
 
@@ -402,15 +429,16 @@ No aplica: el módulo no tiene UI ni endpoints. El humo con el Fake es de 04 (`T
 
 ## 7. Revisión de código (reviewer)
 
-`T-ENG-01..21` y `T-ENG-31..33` se revisaron en sus PR (#201 a #227). `T-ENG-22` está sin veredicto al escribir
-esto: va como comentario en su PR (#228). La revisión del módulo completo se hace al mergear la última tarea.
+`T-ENG-01..22` y `T-ENG-31..33` se revisaron en sus PR (#201 a #228). `T-ENG-23` está sin veredicto al escribir
+esto: va como comentario en su PR (#229). La revisión del módulo completo se hace al mergear la última tarea.
 
 ## 8. Hallazgos
 
-Ningún defecto contra un AC en `T-ENG-22`, ni bloqueante en las tareas anteriores. Los tests que faltan están en §4.
+Ningún defecto contra un AC en `T-ENG-23`, ni bloqueante en las tareas anteriores. Los tests que faltan están en §4.
+RN-ENG-17 (descarte y alerta) no se verifica en 03: no es un defecto de `T-ENG-23` sino el hueco H-11, que cierra SPEC-07.
 
 Observaciones abiertas: O-1 y O-2 (en los seguimientos de #211 de `tasks.md`), O-3, resuelta en parte (#212), O-5,
-resuelta en parte (#217; cerrada para el Fake en `T-ENG-22`), O-11 (#226), O-13 (#227) y O-14 (`T-ENG-22`).
+resuelta en parte (#217; cerrada para el Fake en `T-ENG-22`), O-11 (#226), O-13 (#227), O-14 (#228) y O-16 (`T-ENG-23`).
 Resueltas: O-4, O-6 a O-10 y O-12 (antes del commit de `T-ENG-21`) y O-15 (antes del commit de `T-ENG-22`).
 
 | ID | Observación | Archivo:línea | Regla | Sugerencia |
@@ -428,7 +456,8 @@ Resueltas: O-4, O-6 a O-10 y O-12 (antes del commit de `T-ENG-21`) y O-15 (antes
 | O-11 | Una devolución `PENDING` queda así para siempre: ningún guion la pasa después a `SUCCEEDED` o `FAILED`, ni cambia las devoluciones que da `get_charge`. Cumple AC-ENG-20 y la ficha, pero SPEC-06 no puede probar con el Fake una devolución que se confirma más tarde | `backend/apps/integrations/providers/fake/world.py` (`refund`, `CHANGEABLE`) | RN-ENG-16, RF-ENG-05 | Sumarlo a los seguimientos de `tasks.md` para SPEC-06, junto al del cobro que pasa a `paid` (#224) |
 | O-13 | RN-ENG-12 y design §4.4 dicen qué hacer si el POS existente es del mismo Store o de otro, no si no tiene Store. El Fake da `pos_store_mismatch`, sin test. Es la opción prudente: no crea ni mueve nada | `backend/apps/integrations/providers/fake/pos.py` (`_ensure`) | RN-ENG-12, design §4.4 | Precisarlo en la próxima edición del diseño, antes de SPEC-05 y `T-INT-39`, y sumar el caso a `T-ENG-27` |
 | O-14 | Solo se rechaza la antigüedad: un aviso firmado con fecha futura se acepta (10 años, sonda) y queda válido hasta que pasan esa fecha y la tolerancia, así que su ventana de repetición no tiene tope. Cumple RN-ENG-09 y design §3.9, que solo hablan de "más viejo". Hace falta el secreto para firmarlo, y la `dedup_key` lo frena en SPEC-07 | `backend/apps/integrations/providers/fake/webhooks.py:70` | RN-ENG-09, design §3.9 | El comportamiento actual lo fija `test_RN_ENG_09_a_future_date_is_not_too_old`. Decidir en la próxima edición del diseño si la tolerancia también acota el futuro (por ejemplo, `abs()`), antes de SPEC-05, y sumar el caso a `T-ENG-27` |
-| O-15 | **Resuelta antes del commit:** un `id` vacío da `webhook_unparseable` (caso `body_with(id="")`). Era: un aviso con `id` vacío se acepta y su `dedup_key` es `sha256("")`: dos avisos distintos sin `id` compartirían clave y SPEC-07 descartaría el segundo como repetido (sonda). En el Fake solo pasa si el aviso lo arma así quien tiene el secreto | `backend/apps/integrations/providers/fake/webhooks.py:84` | RN-ENG-17 | Que un `id` vacío sea `webhook_unparseable`, o dejarlo anotado para SPEC-05 y la suite de contrato |
+| O-15 | **Resuelta antes del commit:** un `id` vacío da `webhook_unparseable` (caso `body_with(id="")`). Era: un aviso con `id` vacío se acepta y su `dedup_key` es `sha256("")`: dos avisos distintos sin `id` compartirían clave y SPEC-07 descartaría el segundo como repetido (sonda). En el Fake solo pasa si el aviso lo arma así quien tiene el secreto | `backend/apps/integrations/providers/fake/webhooks.py:91` | RN-ENG-17 | Que un `id` vacío sea `webhook_unparseable`, o dejarlo anotado para SPEC-05 y la suite de contrato |
+| O-16 | `check_event_account` compara la cuenta tal cual (lo fija el caso `ACCOUNT.upper()`). Si un adaptador escribe la misma cuenta con otro formato en el aviso y en `test_connection` (un número en el JSON del aviso y un texto con ceros a la izquierda, u otras mayúsculas), el resultado es `MISMATCH` y SPEC-07 descartaría avisos legítimos, con alerta. En el Fake no pasa: el aviso trae la cuenta como texto y `test_connection` la da con `account_of` | `backend/apps/integrations/engine/events.py:32` | RN-ENG-17, design §4.5 | Que SPEC-05 normalice `account_id` igual en `parse_webhook` y en `test_connection` (confirmar con S-001), y que `T-ENG-27` lo pruebe en la suite de contrato (la cuenta de un aviso firmado coincide con la de `test_connection`) |
 
 ## 9. Decisión
 
