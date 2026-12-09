@@ -5,8 +5,8 @@ actualizado: 2026-12-08
 ---
 # Diseño — Módulo de Motor de Integraciones
 
-> Parte de `spec.sdd.md` **1.0.7 (*Approved*, OK del dueño del 2026-12-04; 1.0.1 a 1.0.7 solo tocan este diseño)** y de
-> `clarifications.md` (Q-301…Q-332, todas decididas por el dueño: Q-301…Q-327 el 2026-12-04, Q-328 el 2026-12-05, Q-329 y Q-330 el 2026-12-07, Q-331 y Q-332 el 2026-12-08). No cambia reglas de negocio: donde la spec delega un detalle ("se fija en `design.md`") se decide acá.
+> Parte de `spec.sdd.md` **1.0.8 (*Approved*, OK del dueño del 2026-12-04; 1.0.1 a 1.0.7 solo tocan este diseño; 1.0.8 precisa RF-ENG-03 y RN-ENG-11)** y de
+> `clarifications.md` (Q-301…Q-333, todas decididas por el dueño: Q-301…Q-327 el 2026-12-04, Q-328 el 2026-12-05, Q-329 y Q-330 el 2026-12-07, Q-331 a Q-333 el 2026-12-08). Este diseño no define reglas de negocio: donde la spec delega un detalle ("se fija en `design.md`") se decide acá.
 > Decisiones no obvias: **ADR-0012** (contrato con métodos plantilla y controles del motor) y **ADR-0013** (cliente
 > HTTP del motor), los dos **Aceptados** por el dueño el 2026-12-04.
 >
@@ -60,7 +60,7 @@ actualizado: 2026-12-08
 | RN-ENG-08 | `engine/context.py::Credentials` (no `Mapping`, `__reduce_ex__`/`__getstate__` lanzan, `repr` fijo) · errores sin valores · logs sin credenciales (§3.11) |
 | RN-ENG-09 | `BaseAdapter.verify_webhook(headers, query, raw_body: bytes, now)` (valida `bytes` y `now` *aware* UTC; claves de header en minúscula) · `webhook_max_age` declarado por el adaptador · `WebhookVerificationError` |
 | RN-ENG-10 | Paquete nuevo en `providers/<x>/` + una línea en `INTEGRATIONS_PROVIDERS` + flag `INTEGRATIONS_PROVIDER_<CODE>` en `apps/common/feature_flags.py::REGISTRY`; nada del núcleo cambia (§3.3). Tabla `providers`: Q-416 de 04 (hueco H-04) |
-| RN-ENG-11 | `ProviderUnknown` (no `retryable`) en timeout/5xx de escritura (`engine/http/errors.py`) · `find_charge` y `get_charge` en el contrato · Fake simula "timeout ambiguo que creó / no creó" (§3.9). El camino de recuperación lo ejecuta SPEC-06 |
+| RN-ENG-11 | `ProviderUnknown` (no `retryable`) en timeout/5xx de escritura (`engine/http/errors.py`) · `find_charge` (varios cobros → `existence_ambiguous`, Q-333) y `get_charge` en el contrato · Fake simula "timeout ambiguo que creó / no creó" (§3.9). El camino de recuperación lo ejecuta SPEC-06 |
 | RN-ENG-12 | Postcondiciones de `ensure_*` en el contrato + reason `pos_store_mismatch` y `existence_ambiguous` · Fake con recurso existente, POS de otro Store y consulta fallida · suite de contrato (§9) |
 | RN-ENG-13 | `engine/capabilities.py::OPERATION_CAPABILITY`, `METHOD_CAPABILITY`, `HOOKS_BY_CAPABILITY` · `registry.register` rechaza cobro sin `PAYMENT_STATUS` |
 | RN-ENG-14 | `engine/values.py::require_amount`, `require_currency` · `CreateChargeRequest`, `ChargeResult`, `RefundResult` validan al construir · `BaseAdapter.supported_currencies` (`frozenset`, validado) · chequeo de moneda en `create_charge` antes del gancho |
@@ -307,7 +307,8 @@ Cada método plantilla hace, en este orden y **sin red** hasta el paso 4:
 5. **Resultado**:
    - tipo esperado (si no, `AdapterContractError`);
    - postcondiciones baratas: `get_charge` devuelve el `provider_ref` pedido; `find_charge` devuelve `None` o la
-     `external_reference` pedida; `create_charge` devuelve la `external_reference` del pedido; `list_*` devuelve a lo
+     `external_reference` pedida (si hay varios cobros con esa referencia, el gancho no elige: lanza
+     `ProviderUnknown(existence_ambiguous)`, Q-333); `create_charge` devuelve la `external_reference` del pedido; `list_*` devuelve a lo
      sumo `list_limit` elementos (si el gancho devuelve más, `ProviderValidationError(too_many_resources)`) y
      `list_pos(store_ref=S)` solo POS de `S`;
    - `cancel_charge` (RN-ENG-19): devuelve el `provider_ref` pedido (si no, `AdapterContractError`, antes de mirar el
@@ -514,7 +515,7 @@ Celery y `manage.py`: se llama desde `IntegrationsConfig.ready()`, antes de `req
 - **Lo que simula** (cada ítem de RF-ENG-05 → guion o variante): éxito; rechazo (`ProviderRejected`); timeout ambiguo
   en `create_charge` que **creó** o **no creó** el cobro (`ProviderUnknown(timeout)`); duplicado (misma clave y cuerpo
   → mismo `ChargeResult`, sin segundo cobro, AC-ENG-06; misma clave con otro cuerpo → `idempotency_conflict`);
-  `find_charge`; devoluciones reflejadas en `get_charge`; monto mayor que el devolvible → `ProviderRejected`; cancelación
+  `find_charge`, con `existence_ambiguous` si hay varios cobros con la misma referencia (Q-333); devoluciones reflejadas en `get_charge`; monto mayor que el devolvible → `ProviderRejected`; cancelación
   según el estado; monto reportado distinto del pedido; vencimiento propio (`expires_at`); recurso existente con la
   misma `external_key` (otros datos u otro Store) y consulta de existencia que falla (`ProviderUnavailable(timeout)`
   o `ProviderUnknown(existence_ambiguous)`); avisos con `dedup_key` y `account_id` elegidos; una excepción fuera de la
@@ -616,7 +617,8 @@ sequenceDiagram
   end
 ```
 Tras `ProviderUnknown`, SPEC-06 sigue RN-ENG-11: misma clave y mismo cuerpo, o `find_charge(external_reference)`
-primero si la clave pudo expirar; con `ProviderRef`, `get_charge`.
+primero si la clave pudo expirar; con `ProviderRef`, `get_charge`. Si `find_charge` da
+`ProviderUnknown(existence_ambiguous)`, SPEC-06 alerta y no crea nada (Q-333).
 
 ### 4.2 Capacidad faltante y excepción ajena
 - `refund` sobre un adaptador sin `REFUND` → `CapabilityNotSupported` en el paso 1; el gancho no se llama; el
