@@ -1,8 +1,7 @@
 """``FakeAdapter``: a provider that moves no money and uses no network (SPEC-03 design §3.9).
 
 For the tests of the core and for trying the integrations UI in dev, behind the flag
-``INTEGRATIONS_PROVIDER_FAKE``. Each capability arrives with its hooks: T-ENG-21 (stores and
-POS) and T-ENG-22 (webhooks).
+``INTEGRATIONS_PROVIDER_FAKE``. Webhooks arrive with their hooks in T-ENG-22.
 """
 
 from __future__ import annotations
@@ -22,6 +21,8 @@ from apps.integrations.engine import (
     ContractValueError,
     CreateChargeRequest,
     DurationRange,
+    EnsurePos,
+    EnsureStore,
     ErrorReason,
     FieldSchema,
     FieldSpec,
@@ -30,9 +31,11 @@ from apps.integrations.engine import (
     ProviderAuthError,
     ProviderEnvironment,
     ProviderNotFound,
+    ProviderPos,
     ProviderRef,
     ProviderRejected,
     ProviderStatus,
+    ProviderStore,
     ProviderUnavailable,
     ProviderUnknown,
     ProviderValidationError,
@@ -40,6 +43,7 @@ from apps.integrations.engine import (
     RefundStatus,
     provider_amount,
 )
+from apps.integrations.providers.fake.pos import NoStoreError, OtherStoreError
 from apps.integrations.providers.fake.world import (
     Body,
     ChargeAnswer,
@@ -67,6 +71,7 @@ class FakeAdapter(BaseAdapter):
             Capability.PAYMENT_STATUS,
             Capability.CANCEL_CHARGE,
             Capability.REFUND,
+            Capability.POS_MANAGEMENT,
         }
     )
     supported_currencies = frozenset({"ARS"})
@@ -114,6 +119,7 @@ class FakeAdapter(BaseAdapter):
                 decimal_places=2,
             ),
         ),
+        branch_link=(FieldSpec("location", FieldType.STRING, "Ubicación"),),
     )
 
     def _test_connection(self) -> ConnectionStatus:
@@ -183,6 +189,25 @@ class FakeAdapter(BaseAdapter):
             raise ProviderRejected(provider_code=self.provider_code) from None
         except KeyReusedError:
             raise self._invalid(ErrorReason.IDEMPOTENCY_CONFLICT) from None
+
+    def _list_stores(self) -> tuple[ProviderStore, ...]:
+        return world.pos.list_stores(account_of(self._token()))
+
+    def _list_pos(self, store_ref: ProviderRef | None) -> tuple[ProviderPos, ...]:
+        return world.pos.list_pos(account_of(self._token()), store_ref)
+
+    def _ensure_store(self, request: EnsureStore) -> ProviderRef:
+        account = account_of(self._token())
+        return world.pos.ensure_store(account, request.external_key, request.name)
+
+    def _ensure_pos(self, request: EnsurePos) -> ProviderRef:
+        account, key = account_of(self._token()), request.external_key
+        try:
+            return world.pos.ensure_pos(account, key, request.store_ref, request.name)
+        except OtherStoreError:
+            raise self._invalid(ErrorReason.POS_STORE_MISMATCH) from None
+        except NoStoreError:
+            raise ProviderNotFound(provider_code=self.provider_code) from None
 
     def _token(self) -> str:
         return self.context.credentials.get("api_token")
