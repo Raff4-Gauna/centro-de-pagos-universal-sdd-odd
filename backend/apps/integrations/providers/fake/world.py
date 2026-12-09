@@ -19,6 +19,7 @@ from typing import NamedTuple
 from uuid import uuid4
 
 from apps.integrations.engine import ConnectionStatus, Operation, ProviderRef
+from apps.integrations.providers.fake.pos import PosDirectory
 
 # A charge or a refund as the provider would send it: text, with names of its own.
 type Body = dict[str, str]
@@ -32,6 +33,8 @@ CHANGEABLE = {
     Operation.FIND_CHARGE: _CHARGE,
     Operation.CANCEL_CHARGE: _CHARGE,
     Operation.REFUND: frozenset({"state", "total", "internal_note"}),
+    Operation.ENSURE_STORE: frozenset({"name"}),
+    Operation.ENSURE_POS: frozenset({"store"}),
 }
 
 RAW_MARKER = "fake-raw-marker"  # in every body, in a field the contract doesn't have (AC-ENG-23)
@@ -44,12 +47,12 @@ class ChargeAnswer(NamedTuple):
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class ChargeOutcome:
-    """A charge operation that reaches the provider.
+    """An operation on a charge, or an ``ensure_*``, that reaches the provider.
 
-    ``changes`` replaces fields: in a read, of that answer; in a write, of the charge or the refund
-    it makes, or of the charge it cancels. If there is none (a repeated key, a charge already
-    closed), they have no effect. ``lost`` is raised after the write: it was done but the answer
-    never arrived (RN-ENG-11).
+    ``changes`` replaces fields: in a read, of that answer; in a write, of what it makes or of the
+    charge it cancels. ``lost`` is raised after the write: it was done but the answer never arrived
+    (RN-ENG-11). With nothing to write (a repeated key, a closed charge, a Store that exists)
+    ``changes`` has no effect; in an ``ensure_*``, ``lost`` neither.
     """
 
     changes: Mapping[str, str] = _NOTHING
@@ -80,7 +83,8 @@ class SeveralChargesError(Exception):
 class OperationRecord:
     """One operation the fake received; ``created`` if it made something new at the provider.
 
-    ``provider_ref`` is the charge it made or was asked about, in any operation.
+    ``mutating`` is what the operation may do: an ``ensure_*`` that found the resource is too.
+    ``provider_ref`` is the charge, Store or POS it made, found or was asked about.
     """
 
     operation: Operation
@@ -103,6 +107,7 @@ class FakeWorld:
         # Account, operation and idempotency value -> hash of the request, what it made.
         self._keys: dict[tuple[str, Operation, str], tuple[str, Body]] = {}
         self._lock = Lock()
+        self.pos = PosDirectory(self._lock, self._charge_outcome, self._record)
 
     def script(self, operation: Operation, outcome: Outcome) -> None:
         """Queue what a later call to ``operation`` does: in order, each outcome once.
@@ -247,6 +252,10 @@ class FakeWorld:
         outcome = self.next_outcome(operation)
         return outcome if isinstance(outcome, ChargeOutcome) else ChargeOutcome()
 
+    def _record(self, operation: Operation, ref: ProviderRef | None, created: bool) -> None:
+        record = OperationRecord(operation=operation, provider_ref=ref, created=created)
+        self.operations.append(record)
+
     def reset(self) -> None:
         """Forget everything: between tests."""
         self.operations.clear()
@@ -254,6 +263,7 @@ class FakeWorld:
         self._charges.clear()
         self._refunds.clear()
         self._keys.clear()
+        self.pos.reset()
 
 
 def _hash(request: Body) -> str:
