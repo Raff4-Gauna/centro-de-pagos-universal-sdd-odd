@@ -2,19 +2,19 @@
 spec: SPEC-03
 fecha: 2026-12-09
 resultado: Pendiente     # Aprobada | Con hallazgos | Rechazada
-alcance: parcial (T-ENG-01..21 y T-ENG-31..33, de 33)
+alcance: parcial (T-ENG-01..22 y T-ENG-31..33, de 33)
 verificado_por: qa-verifier + reviewer
 version_spec: 1.0.8
-commit_verificado: d1eddab
+commit_verificado: 94fce03
 ---
 
 # Verificación parcial — Módulo de Motor de Integraciones (SPEC-03)
 
-> **Esta verificación es parcial y NO habilita `Verified`.** Cubre `T-ENG-01..20` y `T-ENG-31..33` (en `main`; la última,
-> `T-ENG-33`, PR #226, `3ed1463`) y `T-ENG-21` (PR #227, `d1eddab`, sin mergear). El `qa-verifier` trabajó sobre el
-> árbol de `T-ENG-21` antes de su commit; después, la sesión principal corrigió O-12, sumó los casos que marcaron las
-> revisiones y repitió la ejecución de §2, salvo `test_keyring_settings.py`. Si `providers/fake/`, `engine/adapter_pos.py` o los tests del Fake cambian después,
-> hay que repetir la ejecución y las filas de AC-ENG-09, 12 a 14 y 30. `T-ENG-22..30` no están hechas.
+> **Esta verificación es parcial y NO habilita `Verified`.** Cubre `T-ENG-01..21` y `T-ENG-31..33` (en `main`; la última,
+> `T-ENG-21`, PR #227, `702ccb7`) y `T-ENG-22` (PR #228, `94fce03`, sin mergear). El `qa-verifier` trabajó sobre el
+> árbol de `T-ENG-22` antes de su commit. Si `providers/fake/webhooks.py`, los ganchos de webhooks de
+> `providers/fake/adapter.py` o `test_fake_webhooks.py` cambian después, hay que repetir la ejecución de §2, §3.16 y la
+> fila de AC-ENG-22. `T-ENG-23..30` no están hechas.
 
 **Conteo:** 34 AC: **19 ✔ · 10 ⚠ parciales · 5 ✘ pendientes**.
 
@@ -46,7 +46,7 @@ una parte, también en verde. ✘: pendiente, sin test del AC. "Falta" sigue la 
 | AC-ENG-19 | `test_dates.py::test_AC_ENG_19_require_utc_rejects_naive_and_offset`, `test_charge_results.py::test_AC_ENG_19_charge_result_rejects_naive_expires_at`, `test_dto_connection_events_pos.py::test_AC_ENG_19_provider_event_rejects_naive_occurred_at`. Rango, con un adaptador de prueba: `test_charge_templates.py::test_AC_ENG_19_expiration_out_of_range_rejected_before_hook` (un segundo afuera de cada borde, y sin rango declarado → `expiration_out_of_range`, sin gancho ni log; los dos bordes pasan). Con el Fake, en `fake/test_fake_charges.py`: `test_AC_ENG_19_out_of_range_expiration_rejected_without_calls` (29 s y 3 h + 1 s, sin operación registrada) y `test_AC_ENG_19_fake_own_expiration_is_aware_utc` (`09:00-03:00` → `12:00` UTC) | ✔ | — |
 | AC-ENG-20 | Con un adaptador de prueba: `test_charge_templates.py::test_AC_ENG_20_refund_none_fails_before_hook` (`amount=None`, sin gancho ni log). Con el Fake, en `fake/test_fake_refunds.py`: `test_AC_ENG_20_refund_none_fails_without_calls` (sin operación registrada), `test_AC_ENG_20_refund_reflected_in_get_charge` (dos devoluciones: `get_charge` da las mismas, en orden, con su `refund_ref`, monto y estado; el cobro pasa a `PARTIALLY_REFUNDED` y a `REFUNDED`, y su monto no cambia), `test_AC_ENG_20_refund_not_done_yet_keeps_the_charge_paid` (los otros tres estados, también reflejados) y `test_AC_ENG_20_refund_over_refundable_is_rejected` (un centavo de más, sin devoluciones previas y con una → `ProviderRejected`, sin devolución nueva) | ✔ | — |
 | AC-ENG-21 | `fake/test_fake_charges.py::test_AC_ENG_21_find_charge_after_ambiguous_timeout`, con los dos casos. Si el cobro se creó, `find_charge` lo devuelve, igual al que da después el reintento con la misma clave, y no hay otra creación. Si no se creó, devuelve `None` y el reintento crea el primero | ✔ | — |
-| AC-ENG-22 | `test_dto_connection_events_pos.py::test_AC_ENG_22_provider_event_has_no_state_field`: los campos del DTO. `test_webhook_templates.py::test_AC_ENG_22_verify_webhook_requires_bytes_and_aware_now`: solo los argumentos; un cuerpo que no es `bytes` (en las dos operaciones) o un `now` sin zona, con otra zona o de otro tipo → `ContractValueError`, sin gancho ni log | ⚠ | T-ENG-22, T-ENG-27 (byte alterado, antigüedad, misma `dedup_key` al reenviar) |
+| AC-ENG-22 | `test_dto_connection_events_pos.py::test_AC_ENG_22_provider_event_has_no_state_field`: los campos del DTO. `test_webhook_templates.py::test_AC_ENG_22_verify_webhook_requires_bytes_and_aware_now`: solo los argumentos; un cuerpo que no es `bytes` (en las dos operaciones) o un `now` sin zona, con otra zona o de otro tipo → `ContractValueError`, sin gancho ni log. Con el Fake, en `fake/test_fake_webhooks.py`: `test_AC_ENG_22_altered_byte_rejected` (un bit cambiado al principio, en el medio y al final del cuerpo, y el `timestamp` corrido un segundo con la misma firma → `WebhookVerificationError(webhook_signature_invalid)`), `test_AC_ENG_22_older_than_tolerance_rejected` (5 min + 1 s → `webhook_too_old`; `test_AC_ENG_22_signed_notice_is_accepted` acepta el borde de 5 min, con headers en mayúscula y sin operación registrada) y `test_AC_ENG_22_resent_event_same_dedup_key_without_state` (el mismo aviso reenviado un minuto después, con otra instancia, da el mismo `ProviderEvent`; otro `id`, otra `dedup_key`; sin campo `status`, sin el `id` en claro ni el marcador) | ⚠ | T-ENG-27 (los tres casos en la suite de contrato de cada adaptador registrado) |
 | AC-ENG-23 | `test_charge_results.py::test_AC_ENG_23_results_have_no_raw_fields`, `test_dto_connection_events_pos.py::test_AC_ENG_23_provider_event_has_no_raw_fields`: solo la forma de los DTO | ⚠ | T-ENG-23, T-ENG-27 (respuesta simulada con marcador) |
 | AC-ENG-24 | `test_charge_templates.py::test_AC_ENG_24_cancel_postcondition_by_status`, con un adaptador de prueba y los ocho estados: `CANCELED`/`EXPIRED`/`FAILED` (y `PENDING`, design §3.4) → el mismo resultado; `PAID`/`REFUNDED`/`PARTIALLY_REFUNDED` → `charge_not_cancelable`; `UNKNOWN` → `ProviderUnknown`. Con el Fake, en `fake/test_fake_cancel.py`: `test_AC_ENG_24_cancel_closed_charge_returns_current` (`CANCELED`, `EXPIRED` y `FAILED`, con dos claves: el mismo `ChargeResult`), `test_AC_ENG_24_cancel_paid_or_refunded_is_not_cancelable` (`PAID`, `REFUNDED` y `PARTIALLY_REFUNDED`) y `test_AC_ENG_24_cancel_unknown_raises_provider_unknown`; en los errores, `get_charge` da después el mismo cobro | ✔ | — |
 | AC-ENG-25 | `test_errors.py::test_AC_ENG_25_*` (3): jerarquía, `retryable`, `provider_code`. `test_operations.py::test_AC_ENG_25_foreign_exception_in_mutating_becomes_unknown_with_alert` (las 5 mutantes) y `…_in_read_propagates` (las 7 lecturas, misma instancia). Alerta del conflicto: `test_RN_ENG_05_idempotency_conflict_logs_alert`. Conflicto de clave con el Fake: `fake/test_fake_charges.py::test_AC_ENG_25_same_key_other_body_is_idempotency_conflict_with_alert` (otro monto, moneda, método, referencia, vencimiento, `pos_ref` o descripción → `idempotency_conflict`, no `retryable`, una alerta y ningún cobro nuevo). Excepción ajena con el Fake: `fake/test_fake_invalid_provider_data.py::test_AC_ENG_25_fake_foreign_exception_mutating_vs_read` (`create_charge` y `cancel_charge` → `adapter_error`, una alerta, sin el mensaje original; `get_charge` y `find_charge` → la misma excepción, sin alerta) | ⚠ | T-ENG-24 (timeout de lectura y conflicto HTTP) |
@@ -62,20 +62,20 @@ una parte, también en verde. ✘: pendiente, sin test del AC. "Falta" sigue la 
 
 ## 2. Ejecución (2026-12-08 y 2026-12-09)
 
-Sobre el árbol de `T-ENG-21` (ver la cabecera), en el contenedor `backend` salvo `ruff` y `check_spec_state.py`.
-El `qa-verifier` ejecutó las de `tests/integrations/engine`, `engine/fake`, `test_keyring_settings.py` y
-`check_spec_state.py`; las demás, la sesión principal sobre el mismo árbol.
+Sobre el árbol de `T-ENG-22` (ver la cabecera), en el contenedor `backend` salvo `ruff` y `check_spec_state.py`.
+El `qa-verifier` ejecutó las de `tests/integrations/engine`, `engine/fake`, `test_fake_webhooks.py`, `mypy`, `ruff` y
+`check_spec_state.py`; la de `tests/config tests/architecture`, la sesión principal sobre el mismo árbol.
 
 | Comando | Resultado |
 |---|---|
-| `pytest tests/config tests/architecture tests/integrations/engine`, con `infra/`, `env.example`, `.github/` y `frontend/src` montados, como en CI | 1000 pasan |
-| `pytest tests/integrations/engine --cov=apps.integrations.engine --cov=apps.integrations.providers --cov-branch` | 602 pasan; 98 % en total. En `providers/fake/`, todas las líneas y ramas. Dato informativo: el gate de RNF-ENG-03 es `T-ENG-30` |
-| `pytest tests/integrations/engine/fake` | 142 pasan; 17 son de `T-ENG-21` |
-| `pytest tests/integrations/test_keyring_settings.py` | 39 pasan |
-| `mypy .` | Sin errores |
-| `ruff` | Sin hallazgos |
+| `pytest tests/config tests/architecture tests/integrations/engine`, con `infra/`, `env.example`, `.github/` y `frontend/src` montados, como en CI | 1030 pasan (sesión principal) |
+| `pytest tests/integrations/engine --cov=apps.integrations.engine --cov=apps.integrations.providers --cov-branch` | 632 pasan; 98 % en total. En `providers/fake/`, con `webhooks.py`, todas las líneas y ramas. Dato informativo: el gate de RNF-ENG-03 es `T-ENG-30` |
+| `pytest tests/integrations/engine/fake` | 172 pasan; 30 son de `T-ENG-22` (`test_fake_webhooks.py`) |
+| `pytest tests/integrations/test_keyring_settings.py` | No se repitió: `T-ENG-22` no toca settings. Con `T-ENG-21`, 39 pasan |
+| `mypy .` | Sin errores (601 archivos) |
+| `ruff check` y `ruff format --check` | Sin hallazgos |
 | `python scripts/check_spec_state.py` | Sin drift |
-| Arranque en dev con el Fake registrado | No se repitió: `T-ENG-21` no toca settings ni Compose. El registry acepta la clase con sus seis capacidades (sonda). En `T-ENG-17`, `backend`, `worker` y `beat` llegaron a *healthy* |
+| Arranque en dev con el Fake registrado | No se repitió: `T-ENG-22` no toca settings ni Compose. El registry acepta la clase con sus siete capacidades y `webhook_max_age` (`test_AC_ENG_09_fake_schema_read_through_registry` la registra). En `T-ENG-17`, `backend`, `worker` y `beat` llegaron a *healthy* |
 | Suite completa de backend, frontend, scripts y `pre-commit` | No ejecutados en esta pasada |
 
 ## 3. Tareas contra el diseño
@@ -236,7 +236,7 @@ vacía `world` al empezar y al terminar cada test.
 | design §3.9 (variantes), RN-ENG-02 | `fake_adapter_class` devuelve cada vez una subclase nueva de `FakeAdapter` con los atributos pedidos, y `FakeAdapter` no cambia (`test_RF_ENG_05_variant_classes_are_fixed_and_registrable`, los diez atributos que admite, con `qr_requires_pos_ref` de `T-ENG-19`) | Cumple. Además de lo que enumera el diseño, admite `display_name` y `environments`; no admite `http_timeouts`, porque el Fake no hace red |
 | RF-ENG-05 | Un nombre que no es una declaración da `TypeError`: un error de tipeo no deja el valor por defecto en silencio (`test_RF_ENG_05_unknown_declaration_is_rejected`) | Cumple |
 | RF-ENG-01, RN-ENG-13 | La variante no se valida al crearla sino al registrarla: con `QR_PAYMENT` sola, `register` la rechaza (`test_RF_ENG_05_variant_is_validated_by_the_registry`) | Cumple |
-| RN-ENG-02, RN-ENG-13, AC-ENG-16 | Sin cada capacidad, la operación falla antes del gancho. Las variantes no se registran, como pide la ficha: al Fake le faltan esos ganchos | Cumple. Sin el control, los siete casos llegan al gancho y fallan (mutación). `world.operations == []` ya detecta por sí solo los casos de cobro, cancelar y devolver, que registran la operación (sonda), y desde `T-ENG-21` el de `list_stores`, que también la registra. El de webhooks lo detecta el tipo de error hasta `T-ENG-22` |
+| RN-ENG-02, RN-ENG-13, AC-ENG-16 | Sin cada capacidad, la operación falla antes del gancho. Las variantes no se registran, como pide la ficha: al Fake le faltan esos ganchos | Cumple. Sin el control, los siete casos llegan al gancho y fallan (mutación). `world.operations == []` ya detecta por sí solo los casos de cobro, cancelar y devolver, que registran la operación (sonda), y desde `T-ENG-21` el de `list_stores`, que también la registra. El de webhooks lo detecta el tipo de error: verificar y leer no registran operaciones, y desde `T-ENG-22` el gancho existe, pero con `b"{}"` daría `webhook_unparseable` |
 | RF-ENG-06, AC-ENG-09 | Nombre, ambientes y los cinco campos del Fake, con los valores de design §3.9, leídos por `get_registry()` | Cumple. `location` llegó con `T-ENG-21` (§3.15) |
 
 Comprobación fuera de la suite, en una copia: los 12 tests nuevos detectaron 34 de 38 mutaciones de `providers/fake/`,
@@ -327,7 +327,29 @@ Comprobación fuera de la suite, en una copia: los tests del Fake detectaron 37 
 en `adapter.py` y `world.py`, entre ellas crear a ciegas, renombrar o mover lo que existe, mezclar cuentas, no filtrar y recortar la
 lista. De las 14 restantes, una no cambia nada observable (devolver el `dict` sin copiar); las demás se cubrieron después o están en §4.
 
-## 4. Tests faltantes de T-ENG-01..21 y T-ENG-31..33
+### 3.16 T-ENG-22
+
+| Regla | Comprobado | Resultado |
+|---|---|---|
+| RN-ENG-09, cuerpo crudo | La firma se calcula sobre los bytes recibidos y sobre el header `timestamp` tal como llega: un bit cambiado en cualquier posición da `webhook_signature_invalid` (AC-ENG-22). Un cuerpo que no es `bytes` (también `bytearray`, sonda) lo rechaza el motor antes del gancho (T-ENG-13) | Cumple |
+| RN-ENG-09, `now` y tolerancia | La antigüedad se mide contra el `now` recibido y `webhook_max_age` de la clase: 5 min pasa, 5 min + 1 s da `webhook_too_old`. Una variante con 10 s rechaza un aviso de 11 s que el Fake por defecto acepta (sonda) | Cumple; el test de la variante falta (§4). Un aviso con fecha futura se acepta (O-14); lo fija `test_RN_ENG_09_a_future_date_is_not_too_old` |
+| RN-ENG-09, orden de controles | La firma se mira antes que la antigüedad: un `timestamp` cambiado con la firma original, o un aviso viejo con firma mala, da `webhook_signature_invalid`, no `too_old` | Cumple |
+| RN-ENG-09, `WebhookVerificationError` | Headers que faltan o mal formados (firma vacía, no ASCII o que no se puede codificar; `timestamp` vacío, negativo, con exponente, de 12 dígitos —también firmado con el secreto real— o con dígitos no ASCII), sin `webhook_secret`, con uno vacío (también con el aviso firmado con ese vacío) o con otro → `webhook_signature_invalid` (`test_RN_ENG_09_bad_headers_are_a_bad_signature`, `test_RN_ENG_09_a_too_long_timestamp_is_rejected_even_signed`, `test_RN_ENG_09_without_the_same_secret_nothing_is_authentic`). Ningún header deja salir otra excepción: cierra O-5 para el Fake | Cumple |
+| RN-ENG-09, cuerpo ilegible | 16 cuerpos (vacío, no JSON, no UTF-8, otro tipo, sin `id`, `id` no texto o vacío, JSON anidado hasta `RecursionError`, tipo desconocido, cobro sin `ref`, `ref` o cuenta inválidas, fecha ilegible, sin zona o fuera de rango) → `ProviderValidationError(webhook_unparseable)` sin `__cause__` y con `__context__ is None`: el error se levanta fuera del `except`, así que ninguna excepción encadenada guarda el cuerpo (`test_RN_ENG_09_unparseable_body_is_webhook_unparseable`; hallazgo de la revisión previa) | Cumple. El nombre del test lo pide la ficha |
+| RN-ENG-17 (`dedup_key`), RF-ENG-09 | `dedup_key = sha256(id)` (comparado con el valor calculado aparte): igual en un reenvío con otros bytes (claves en otro orden y la fecha en `-03:00`) y con otra instancia, distinta con otro `id`, sin el `id` en claro. El evento trae `kind`, `provider_ref`, `account_id` y `occurred_at`, y no tiene estado. `ref` y cuenta vacías → `None` (`test_RF_ENG_09_notice_without_ref_nor_account`). Una fecha en `-03:00` llega en UTC | Cumple. Un `id` vacío da `webhook_unparseable` (O-15, resuelta) |
+| Design §3.9, firma | HMAC-SHA256 sobre `timestamp + "." + raw_body`, headers `x-fake-signature` y `x-fake-timestamp`: un vector calculado aparte con `hmac` coincide con el de `webhooks.notice` (sonda). Los tests usan `webhooks.sign` para firmar y para verificar, así que no fijan el formato (§4) | Cumple |
+| Design §7, tiempo constante | `hmac.compare_digest` sobre bytes (`webhooks.py:68`). Cambiarlo por `!=` no lo detecta ningún test, como prevé el diseño: lo controla el reviewer | Cumple |
+| `C-06`, RNF-ENG-02 | Al rechazar o al no poder leer, el log `integrations.provider_operation` lleva `reason`, sin el secreto, la firma ni datos del cuerpo; el error tampoco (sonda) | Cumple |
+| RF-ENG-05, ficha | Declara `WEBHOOKS` y `webhook_max_age = 5 min` (`test_RF_ENG_05_fake_declares_webhooks_with_five_minutes`); el registry la acepta. Verificar no registra operaciones en `world` | Cumple |
+| Fuera de alcance | Persistir el aviso, descartar por cuenta distinta y el reenvío fuera de orden son de SPEC-07; `check_event_account` es de `T-ENG-23` | — |
+| `C-14` | `webhooks.py` tiene 100 líneas, `adapter.py` 291 y el test 165 | Cumple |
+
+Comprobación fuera de la suite, en una copia: los tests del motor detectaron 23 de 33 mutaciones de `webhooks.py` y de lo
+que cambió en `adapter.py`. De las 10 restantes, tres no cambian nada observable (`compare_digest` por `!=`, `\d` en vez
+de `[0-9]` porque la firma se calcula sobre `int(stamp)`, y quitar el `from None` interno, que el adaptador ya corta);
+las otras siete están en §4.
+
+## 4. Tests faltantes de T-ENG-01..22 y T-ENG-31..33
 
 Están todos los tests que nombran las fichas. Faltan estos casos, ninguno exigido por un AC.
 
@@ -352,9 +374,10 @@ Están todos los tests que nombran las fichas. Faltan estos casos, ninguno exigi
 | T-ENG-21 | El lock de las listas (1 mutación) |
 | T-ENG-21 | Dos POS de cuentas distintas tienen referencias distintas (1 mutación). Dentro de una cuenta, y para los Stores, sí tiene test |
 | T-ENG-21 | Un POS sin Store pedido con uno da `pos_store_mismatch` (1 mutación; O-13) |
-| T-ENG-21 | Un guion con `changes` o `lost` sobre un recurso que ya existe no tiene efecto (2 mutaciones; la sonda dio bien) |
 | T-ENG-21 | Un `ensure_*` que falla por un guion no registra el recurso, aunque exista (1 mutación) |
 | T-ENG-21 | Un guion de `ensure_*` no puede cambiar el `id` (2 mutaciones de `CHANGEABLE`) |
+| T-ENG-22 | Un vector de firma calculado fuera de `webhooks.sign` (sin el `.` y con SHA-1 en vez de SHA-256, 2 mutaciones). La sonda dio bien; lo necesita quien firme avisos a mano en dev |
+| T-ENG-22 | La tolerancia sale de la clase: una variante con otro `webhook_max_age` (1 mutación, fijarla en 5 min). La sonda dio bien |
 
 `T-ENG-33` cerró una fila de `T-ENG-20`: `refunded` llega como `REFUNDED` (`test_AC_ENG_20_refund_reflected_in_get_charge` y
 `test_RN_ENG_16_only_a_paid_charge_is_refunded`). Las demás de `T-ENG-20` siguen abiertas.
@@ -368,9 +391,9 @@ Los ganchos sin implementar de `T-ENG-11`, `12`, `13`, `31` y `32` salen de esta
 |---|---|
 | Aislamiento entre organizaciones | N/A: el motor no lee datos de negocio (design §9); lo cubren 04, 06 y 07. `FakeWorld` es uno por proceso, compartido por todas las organizaciones: es un proveedor simulado, sin credenciales ni datos reales. Las variantes también lo comparten, aunque tengan otro `provider_code`; los cobros y las claves se separan por cuenta: con otro token no se ven ni se repiten (`test_RF_ENG_05_charges_belong_to_the_account`), ni se cancelan (`test_RF_ENG_05_cancel_charge_of_another_account_is_not_found`) ni se devuelven (`test_RF_ENG_05_refund_of_another_account_is_not_found`). Los Stores y POS también se separan por cuenta (`test_RF_ENG_05_ensure_pos_in_a_missing_store_creates_nothing`) |
 | Permisos por rol | N/A: sin endpoints |
-| Idempotencia y duplicados | Parcial. `create_charge` con el Fake: reintento, timeout ambiguo, conflicto (AC-ENG-06, 21 y 25), dos hilos con la misma clave (RN-ENG-06) y varios cobros con la misma referencia (Q-333), en verde. `cancel_charge` con el Fake: cobro ya cerrado, timeout ambiguo y la misma clave con otro cobro (AC-ENG-24, RN-ENG-06 y RN-ENG-11), en verde. `refund` con el Fake: reintento, conflicto por otro monto, timeout ambiguo y dos devoluciones a la vez (RN-ENG-06, RN-ENG-11 y RN-ENG-16), en verde. Del motor están el formato de la clave (`test_RN_ENG_06_*`, en `values.py` y en `cancel_charge`/`refund`), su paso al gancho y al log, y el mapeo por defecto (AC-ENG-31); falta el contrato (`T-ENG-27`). Repetir `test_connection` con el Fake da lo mismo (AC-ENG-11). `ensure_*` con el Fake: "crear si no existe" por `external_key`, consulta que falla respuesta perdida y dos hilos a la vez (AC-ENG-13, AC-ENG-14 y RN-ENG-12), en verde; falta el contrato (`T-ENG-27`) |
-| Orden y reenvío de eventos | Pendiente: `T-ENG-22` y `T-ENG-27` (`dedup_key`); el proceso del aviso es de SPEC-07 |
-| Sin secretos en logs ni errores | Parcial: `Credentials`, DTO, errores, `run_operation`, los argumentos de `verify_webhook`, `test_connection` del Fake con credenciales sintéticas en el contexto, y los datos inválidos y la excepción ajena del Fake en una escritura, en verde; falta el cliente HTTP (`T-ENG-25`, `T-ENG-26`) |
+| Idempotencia y duplicados | Parcial. `create_charge` con el Fake: reintento, timeout ambiguo, conflicto (AC-ENG-06, 21 y 25), dos hilos con la misma clave (RN-ENG-06) y varios cobros con la misma referencia (Q-333), en verde. `cancel_charge` con el Fake: cobro ya cerrado, timeout ambiguo y la misma clave con otro cobro (AC-ENG-24, RN-ENG-06 y RN-ENG-11), en verde. `refund` con el Fake: reintento, conflicto por otro monto, timeout ambiguo y dos devoluciones a la vez (RN-ENG-06, RN-ENG-11 y RN-ENG-16), en verde. Del motor están el formato de la clave (`test_RN_ENG_06_*`, en `values.py` y en `cancel_charge`/`refund`), su paso al gancho y al log, y el mapeo por defecto (AC-ENG-31); falta el contrato (`T-ENG-27`). Repetir `test_connection` con el Fake da lo mismo (AC-ENG-11). `ensure_*` con el Fake: "crear si no existe" por `external_key`, consulta que falla, respuesta perdida y dos hilos a la vez (AC-ENG-13, AC-ENG-14 y RN-ENG-12), en verde; falta el contrato (`T-ENG-27`) |
+| Orden y reenvío de eventos | Parcial. Reenvío con el Fake: el mismo aviso, reenviado con otro `timestamp`, da la misma `dedup_key` (AC-ENG-22), en verde; un aviso más viejo que la tolerancia se rechaza. Falta el contrato (`T-ENG-27`). El orden de llegada y lo que se hace con un duplicado son de SPEC-07; un `id` vacío comparte `dedup_key` (O-15) |
+| Sin secretos en logs ni errores | Parcial: `Credentials`, DTO, errores, `run_operation`, los argumentos de `verify_webhook`, `test_connection` del Fake con credenciales sintéticas en el contexto, los datos inválidos y la excepción ajena del Fake en una escritura, y el rechazo y la lectura fallida de un aviso del Fake (sin secreto, firma ni cuerpo en el log ni en el error; sonda, §3.16), en verde; falta el cliente HTTP (`T-ENG-25`, `T-ENG-26`) |
 | Migraciones | N/A: el motor no tiene tablas |
 
 ## 6. Validación funcional manual (la hace el dueño)
@@ -379,15 +402,16 @@ No aplica: el módulo no tiene UI ni endpoints. El humo con el Fake es de 04 (`T
 
 ## 7. Revisión de código (reviewer)
 
-`T-ENG-01..20` y `T-ENG-31..33` se revisaron en sus PR (#201 a #226). `T-ENG-21` está sin veredicto al escribir
-esto: va como comentario en su PR (#227). La revisión del módulo completo se hace al mergear la última tarea.
+`T-ENG-01..21` y `T-ENG-31..33` se revisaron en sus PR (#201 a #227). `T-ENG-22` está sin veredicto al escribir
+esto: va como comentario en su PR (#228). La revisión del módulo completo se hace al mergear la última tarea.
 
 ## 8. Hallazgos
 
-Ningún defecto contra un AC en `T-ENG-21`, ni bloqueante en las tareas anteriores. Los tests que faltan están en §4.
+Ningún defecto contra un AC en `T-ENG-22`, ni bloqueante en las tareas anteriores. Los tests que faltan están en §4.
 
-Observaciones abiertas: O-1 y O-2 (en los seguimientos de #211 de `tasks.md`), O-3, resuelta en parte (#212), O-5 (#217),
-O-11 (#226) y O-13 (#227). Resueltas: O-4, O-6 a O-10 y O-12 (antes del commit de `T-ENG-21`).
+Observaciones abiertas: O-1 y O-2 (en los seguimientos de #211 de `tasks.md`), O-3, resuelta en parte (#212), O-5,
+resuelta en parte (#217; cerrada para el Fake en `T-ENG-22`), O-11 (#226), O-13 (#227) y O-14 (`T-ENG-22`).
+Resueltas: O-4, O-6 a O-10 y O-12 (antes del commit de `T-ENG-21`) y O-15 (antes del commit de `T-ENG-22`).
 
 | ID | Observación | Archivo:línea | Regla | Sugerencia |
 |---|---|---|---|---|
@@ -395,7 +419,7 @@ O-11 (#226) y O-13 (#227). Resueltas: O-4, O-6 a O-10 y O-12 (antes del commit d
 | O-2 | Si un adaptador lanza él mismo `ProviderUnknown` con `adapter_error` o `invalid_provider_response`, no hay alerta: solo alertan la envoltura y `idempotency_conflict`. El diseño no define ese caso | `backend/apps/integrations/engine/operations.py:77-78` | design §3.7, §3.11 | Precisar en el diseño que esos dos `reason` los pone solo el motor |
 | O-3 | El control de las plantillas corre solo al crear la clase. Se saltea si se asigna `Clase.test_connection` después, si se asigna `self.test_connection` en el `__init__`, o si una clase intermedia redefine `__init_subclass__` sin `super()` (los tres reproducidos: sin control ni log). Cumple el diseño, que solo pide `__init_subclass__` | `backend/apps/integrations/engine/adapter.py:57-70` | RN-ENG-02, design §3.4 | Resuelto en parte: `T-ENG-15` repite el control al registrar y cubre el primer caso, si ocurre antes, y el tercero. Queda `self.<operación>` en el `__init__` (la clase se registra, sonda): `T-ENG-27` |
 | O-4 | **Resuelta en `T-ENG-17`.** Una falla devuelta por el gancho, en vez de lanzada, se aceptaba y quedaba en el log como `ok` | `backend/apps/integrations/engine/adapter.py:78-80` | RF-ENG-07, RNF-ENG-02 | Q-332 a): el gancho solo devuelve `CONNECTED`; otro resultado es `AdapterContractError` (§3.10) |
-| O-5 | Si `_verify_webhook` deja salir un `ContractValueError` (por ejemplo, al leer la fecha de un header mal formado), el aviso se rechaza, pero como `ProviderUnknown(invalid_provider_response)` y con alerta (reproducido con la sonda). Cumple el diseño (paso 6), pero el aviso todavía no está autenticado: cualquiera que conozca la URL podría disparar alertas | `backend/apps/integrations/engine/operations.py:77-85` | RN-ENG-09, design §3.4 paso 6 | Que el adaptador convierta todo dato mal formado en `WebhookVerificationError`, y que lo prueben `T-ENG-22` y `T-ENG-27` |
+| O-5 | Si `_verify_webhook` deja salir un `ContractValueError` (por ejemplo, al leer la fecha de un header mal formado), el aviso se rechaza, pero como `ProviderUnknown(invalid_provider_response)` y con alerta (reproducido con la sonda). Cumple el diseño (paso 6), pero el aviso todavía no está autenticado: cualquiera que conozca la URL podría disparar alertas | `backend/apps/integrations/engine/operations.py:77-85` | RN-ENG-09, design §3.4 paso 6 | Que el adaptador convierta todo dato mal formado en `WebhookVerificationError`, y que lo prueben `T-ENG-22` y `T-ENG-27`. **Resuelta para el Fake en `T-ENG-22`:** todo header mal formado da `webhook_signature_invalid` (§3.16). Queda la suite de contrato (`T-ENG-27`) para los demás adaptadores |
 | O-6 | **Resuelta en `T-ENG-19`.** El contrato no decía qué hace `find_charge` con varios cobros de la misma referencia, y el Fake devolvía el último: un duplicado quedaba oculto | `backend/apps/integrations/providers/fake/adapter.py` (`_find_charge`) | RF-ENG-03, RN-ENG-11 | Q-333 a): `ProviderUnknown(existence_ambiguous)` (spec 1.0.8, §3.12) |
 | O-7 | **Resuelta en `T-ENG-19`.** El docstring de `ChargeOutcome` no avisaba que `changes` no tiene efecto al repetir una clave | `backend/apps/integrations/providers/fake/world.py` (`ChargeOutcome`) | RF-ENG-05 | El docstring lo aclara y `script` rechaza los guiones imposibles. Un guion con `changes` sobre una clave repetida se sigue consumiendo sin efecto, como dice el docstring |
 | O-8 | **Resuelta en `T-ENG-20`.** Un monto que no es un número no daba `invalid_provider_response`: en `get_charge` salía `InvalidOperation` y en `create_charge`, `adapter_error` | `backend/apps/integrations/providers/fake/adapter.py` (`_amount`) | RN-ENG-05, design §3.5 | El Fake lo convierte en `ContractValueError`, igual que una fecha ilegible (§3.13). Para SPEC-05 está en los seguimientos de #224 |
@@ -403,6 +427,8 @@ O-11 (#226) y O-13 (#227). Resueltas: O-4, O-6 a O-10 y O-12 (antes del commit d
 | O-10 | **Resuelta en `T-ENG-20`.** Una fecha con zona que se sale de rango al pasarla a UTC (`9999-12-31T23:59:59-03:00`) no daba `invalid_provider_response` | `backend/apps/integrations/providers/fake/adapter.py` (`_expiration`) | RN-ENG-05, design §3.5 | Es un caso más de AC-ENG-33. Que SPEC-05 lo tenga en cuenta: hay proveedores que usan el año 9999 como "sin vencimiento" |
 | O-11 | Una devolución `PENDING` queda así para siempre: ningún guion la pasa después a `SUCCEEDED` o `FAILED`, ni cambia las devoluciones que da `get_charge`. Cumple AC-ENG-20 y la ficha, pero SPEC-06 no puede probar con el Fake una devolución que se confirma más tarde | `backend/apps/integrations/providers/fake/world.py` (`refund`, `CHANGEABLE`) | RN-ENG-16, RF-ENG-05 | Sumarlo a los seguimientos de `tasks.md` para SPEC-06, junto al del cobro que pasa a `paid` (#224) |
 | O-13 | RN-ENG-12 y design §4.4 dicen qué hacer si el POS existente es del mismo Store o de otro, no si no tiene Store. El Fake da `pos_store_mismatch`, sin test. Es la opción prudente: no crea ni mueve nada | `backend/apps/integrations/providers/fake/pos.py` (`_ensure`) | RN-ENG-12, design §4.4 | Precisarlo en la próxima edición del diseño, antes de SPEC-05 y `T-INT-39`, y sumar el caso a `T-ENG-27` |
+| O-14 | Solo se rechaza la antigüedad: un aviso firmado con fecha futura se acepta (10 años, sonda) y queda válido hasta que pasan esa fecha y la tolerancia, así que su ventana de repetición no tiene tope. Cumple RN-ENG-09 y design §3.9, que solo hablan de "más viejo". Hace falta el secreto para firmarlo, y la `dedup_key` lo frena en SPEC-07 | `backend/apps/integrations/providers/fake/webhooks.py:70` | RN-ENG-09, design §3.9 | El comportamiento actual lo fija `test_RN_ENG_09_a_future_date_is_not_too_old`. Decidir en la próxima edición del diseño si la tolerancia también acota el futuro (por ejemplo, `abs()`), antes de SPEC-05, y sumar el caso a `T-ENG-27` |
+| O-15 | **Resuelta antes del commit:** un `id` vacío da `webhook_unparseable` (caso `body_with(id="")`). Era: un aviso con `id` vacío se acepta y su `dedup_key` es `sha256("")`: dos avisos distintos sin `id` compartirían clave y SPEC-07 descartaría el segundo como repetido (sonda). En el Fake solo pasa si el aviso lo arma así quien tiene el secreto | `backend/apps/integrations/providers/fake/webhooks.py:84` | RN-ENG-17 | Que un `id` vacío sea `webhook_unparseable`, o dejarlo anotado para SPEC-05 y la suite de contrato |
 
 ## 9. Decisión
 
