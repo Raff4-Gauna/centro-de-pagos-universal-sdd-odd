@@ -30,9 +30,9 @@ RAW_MARKER = "fake-raw-marker"  # in every body, in a field the contract doesn't
 class ChargeOutcome:
     """A charge operation that reaches the provider.
 
-    ``changes`` replaces fields: in a read, of that answer; in a creation, of the charge it makes. Without
-    a charge found or made (a repeated key), they have no effect. ``lost`` is raised after creating: the charge exists but the answer
-    never arrived (RN-ENG-11).
+    ``changes`` replaces fields: in a read, of that answer; in a creation, of the charge it makes.
+    If no charge is found or made (a repeated key makes none), they have no effect. ``lost`` is
+    raised after creating: the charge exists but the answer never arrived (RN-ENG-11).
     """
 
     changes: Mapping[str, str] = field(default_factory=dict)
