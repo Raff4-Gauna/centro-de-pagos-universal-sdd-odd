@@ -120,7 +120,7 @@ Donde el diseño y esta lista difieren, manda esta tabla (no cambia reglas ni la
 | T-ENG-33 | Fake: devoluciones | AC-ENG-20 | Adaptador | `providers/fake/{adapter,world}.py` | T-ENG-20 | backend-dev | L | Sí | ✅ | #226 · 3ed1463 |
 | T-ENG-21 | Fake V: Stores y POS | AC-ENG-09 (vínculo), AC-ENG-12 (con capacidad), AC-ENG-13, AC-ENG-14, AC-ENG-30 (Fake) | Adaptador | `providers/fake/{pos,adapter,world}.py` | T-ENG-33 | backend-dev | L | Sí | ✅ | #227 · 702ccb7 |
 | T-ENG-22 | Fake VI: webhooks firmados | AC-ENG-22 (Fake) | Adaptador | `providers/fake/{webhooks,adapter}.py` | T-ENG-21 | backend-dev | L | Sí | ✅ | #228 · 6316a93 |
-| T-ENG-23 | Cuerpo crudo ausente y `check_event_account` (soporte de RN-ENG-17) | AC-ENG-23 (Fake) | Dominio/Adaptador | `engine/events.py` | T-ENG-22 | backend-dev | M | Sí | ☐ | — |
+| T-ENG-23 | Cuerpo crudo ausente y `check_event_account` (soporte de RN-ENG-17) | AC-ENG-23 (Fake) | Dominio/Adaptador | `engine/events.py` | T-ENG-22 | backend-dev | M | Sí | 🟡 | #229 |
 | T-ENG-24 | Clasificación HTTP de errores | AC-ENG-04, AC-ENG-25 (timeout de lectura), AC-ENG-32 (tabla) | HTTP | `engine/http/{__init__,errors}.py` | T-ENG-02 | backend-dev | L | Sí | ☐ | — |
 | T-ENG-25 | `EngineHttpClient` | AC-ENG-08 (cliente), AC-ENG-26 | HTTP | `engine/http/client.py`, `backend/tests/fakes/engine.py` | T-ENG-03, T-ENG-14, T-ENG-24 | backend-dev | L | Sí | ☐ | — |
 | T-ENG-26 | Pedidos que escriben y log `provider_request` | AC-ENG-04 (por el cliente), AC-ENG-32 | HTTP | `engine/http/{logging,client}.py` | T-ENG-25 | backend-dev | L | Sí | ☐ | — |
@@ -881,6 +881,13 @@ worklog (Carril O).
     demás adaptadores, porque un `JSONDecodeError` encadenado guarda el cuerpo entero en `.doc`. Un `id` vacío es
     `webhook_unparseable` (O-15).
   - **Para `T-ENG-27`:** la firma del Fake se calcula sobre el header `timestamp` tal como llega, no sobre su número.
+- **De #229 (`T-ENG-23`), de la revisión previa y de la verificación parcial:**
+  - **Para SPEC-05 y `T-ENG-27` (O-16):** `check_event_account` compara la cuenta tal cual. Cada adaptador debe escribir
+    `account_id` igual en el aviso y en `test_connection` (número contra texto, ceros a la izquierda, mayúsculas); si no,
+    SPEC-07 descartaría avisos legítimos con alerta. Confirmar el formato de Mercado Pago con S-001.
+  - **Para SPEC-07 (H-11):** el descarte con alerta de un aviso de otra cuenta y el proceso con alerta sin cuenta conocida
+    (Q-323) no tienen AC en 03; `check_event_account` es solo soporte.
+  - **Para `T-ENG-27`:** sumar `cancel_charge` y un aviso con cuenta al chequeo de cuerpo crudo de cada adaptador.
 
 ## Conciliación con git (generada, no editar a mano)
 
@@ -915,7 +922,7 @@ worklog (Carril O).
 | T-ENG-33 | #226 | 3ed1463 | ✅ |
 | T-ENG-21 | #227 | 702ccb7 | ✅ |
 | T-ENG-22 | #228 | 6316a93 | ✅ |
-| T-ENG-23 | — | — | ☐ |
+| T-ENG-23 | — | 8e20771 | 🟡 |
 | T-ENG-24 | — | — | ☐ |
 | T-ENG-25 | — | — | ☐ |
 | T-ENG-26 | — | — | ☐ |

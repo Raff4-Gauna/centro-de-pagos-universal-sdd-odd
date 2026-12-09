@@ -5,13 +5,13 @@ resultado: Pendiente     # Aprobada | Con hallazgos | Rechazada
 alcance: parcial (T-ENG-01..23 y T-ENG-31..33, de 33)
 verificado_por: qa-verifier + reviewer
 version_spec: 1.0.8
-commit_verificado: COMMIT_T23
+commit_verificado: 8e20771
 ---
 
 # Verificación parcial — Módulo de Motor de Integraciones (SPEC-03)
 
 > **Esta verificación es parcial y NO habilita `Verified`.** Cubre `T-ENG-01..22` y `T-ENG-31..33` (en `main`; la última,
-> `T-ENG-22`, PR #228, `6316a93`) y `T-ENG-23` (PR PR_T23, `COMMIT_T23`, sin mergear). El `qa-verifier` trabajó sobre el
+> `T-ENG-22`, PR #228, `6316a93`) y `T-ENG-23` (PR #229, `8e20771`, sin mergear). El `qa-verifier` trabajó sobre el
 > árbol de `T-ENG-23` antes de su commit. Si `engine/events.py`, `test_event_account.py`, `fake/test_no_raw_body.py` o el
 > armado de los DTO del Fake (`_charge_result`, `_refund_result` de `providers/fake/adapter.py`, `parse` de
 > `providers/fake/webhooks.py`) cambian después, hay que repetir la ejecución de §2, §3.17 y la fila de AC-ENG-23.
@@ -430,7 +430,7 @@ No aplica: el módulo no tiene UI ni endpoints. El humo con el Fake es de 04 (`T
 ## 7. Revisión de código (reviewer)
 
 `T-ENG-01..22` y `T-ENG-31..33` se revisaron en sus PR (#201 a #228). `T-ENG-23` está sin veredicto al escribir
-esto: va como comentario en su PR (PR_T23). La revisión del módulo completo se hace al mergear la última tarea.
+esto: va como comentario en su PR (#229). La revisión del módulo completo se hace al mergear la última tarea.
 
 ## 8. Hallazgos
 
