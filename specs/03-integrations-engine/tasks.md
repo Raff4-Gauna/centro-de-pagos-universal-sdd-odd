@@ -85,7 +85,7 @@ Donde el diseño y esta lista difieren, manda esta tabla (no cambia reglas ni la
 | Métodos plantilla de cobro en una tarea (§11.5 05) | `T-ENG-12` queda con las lecturas (`get_charge`, `find_charge`) y `T-ENG-31`, nueva, con las escrituras (`create_charge`, `cancel_charge`, `refund`). Lleva el número 31 para no renumerar las demás | Juntas sumaban 565 líneas de diff. La regla de esta lista es partir una tarea L que pasa de ~300 |
 | Tope de ~300 líneas por tarea L | `T-ENG-20` entra con 373 líneas de diff de código (158 de producción, 215 de tests) en un solo PR (#225) | Ya sale de dividir la tarea original; 76 líneas borradas muestran que parte es código que cambió de lugar. Lo decidió el dueño (2026-12-08) |
 | Tope de ~300 líneas por tarea L | `T-ENG-21` suma 336 líneas de diff de código (146 de producción, 190 de tests) en un solo PR (#227) | El registry exige los cuatro ganchos junto con `POS_MANAGEMENT`; el exceso son tests de zona roja que pidió la revisión previa. Lo decidió el dueño (2026-12-09) |
-| Tope de ~300 líneas por tarea L | `T-ENG-25` suma 526 líneas de diff (unas 195 de producción y ayuda de test, 330 de tests) en #231. Además el cliente se exporta desde `engine/http/__init__.py` y no desde `engine/__init__.py`, y suma `tests/integrations/engine/http/helpers.py` | Los tests de zona roja (TLS, entorno, tope, cuerpo ilegible, pedido mal armado) los pidieron la revisión previa y la verificación; `engine/__init__` sin `httpx` lo pidió la revisión de #230. **Pendiente del OK del dueño** |
+| Tope de ~300 líneas por tarea L | `T-ENG-25` suma 526 líneas de diff (unas 195 de producción y ayuda de test, 330 de tests) en #231. Además el cliente se exporta desde `engine/http/__init__.py` y no desde `engine/__init__.py`, y suma `tests/integrations/engine/http/helpers.py` | Los tests de zona roja (TLS, entorno, tope, cuerpo ilegible, pedido mal armado) los pidieron la revisión previa y la verificación; `engine/__init__` sin `httpx` lo pidió la revisión de #230. Aceptado por el dueño (2026-12-09) |
 | Cancelar y devolver en una tarea del Fake (§11.5 07) | `T-ENG-20` queda con cancelar, los datos inválidos y la excepción ajena, y `T-ENG-33`, nueva, con las devoluciones | Juntas sumaban unas 500 líneas de diff; las devoluciones traen su propio saldo, estados y tests |
 | `adapter.py` con los doce métodos plantilla, o `adapter_pos.py` aparte (§3.1) | Suma `engine/adapter_core.py`: atributos de clase, construcción y controles comunes. `T-ENG-13` queda con los webhooks y `T-ENG-32`, nueva, con `POS_MANAGEMENT` | `adapter.py` llegó a 282 líneas, y el mixin de `adapter_pos.py` necesita esos controles sin importar `adapter.py` (ciclo). Todo junto sumaría unas 500 líneas |
 
@@ -123,7 +123,7 @@ Donde el diseño y esta lista difieren, manda esta tabla (no cambia reglas ni la
 | T-ENG-22 | Fake VI: webhooks firmados | AC-ENG-22 (Fake) | Adaptador | `providers/fake/{webhooks,adapter}.py` | T-ENG-21 | backend-dev | L | Sí | ✅ | #228 · 6316a93 |
 | T-ENG-23 | Cuerpo crudo ausente y `check_event_account` (soporte de RN-ENG-17) | AC-ENG-23 (Fake) | Dominio/Adaptador | `engine/events.py` | T-ENG-22 | backend-dev | M | Sí | ✅ | #229 · e589e87 |
 | T-ENG-24 | Clasificación HTTP de errores | AC-ENG-04, AC-ENG-25 (timeout de lectura), AC-ENG-32 (tabla) | HTTP | `engine/http/{__init__,errors}.py` | T-ENG-02 | backend-dev | L | Sí | ✅ | #230 · 7b246d3 |
-| T-ENG-25 | `EngineHttpClient` | AC-ENG-08 (cliente), AC-ENG-26 | HTTP | `engine/http/client.py`, `backend/tests/fakes/engine.py` | T-ENG-03, T-ENG-14, T-ENG-24 | backend-dev | L | Sí | 🟡 | #231 |
+| T-ENG-25 | `EngineHttpClient` | AC-ENG-08 (cliente), AC-ENG-26 | HTTP | `engine/http/client.py`, `backend/tests/fakes/engine.py` | T-ENG-03, T-ENG-14, T-ENG-24 | backend-dev | L | Sí | ✅ | #231 · bd2c833 |
 | T-ENG-26 | Pedidos que escriben y log `provider_request` | AC-ENG-04 (por el cliente), AC-ENG-32 | HTTP | `engine/http/{logging,client}.py` | T-ENG-25 | backend-dev | L | Sí | ☐ | — |
 | T-ENG-27 | Suite de contrato y harness del Fake | AC-ENG-09 (suite), AC-ENG-11, AC-ENG-12 (suite), AC-ENG-13 (suite), AC-ENG-22 (suite), AC-ENG-23 (suite), AC-ENG-31 | Contrato | `backend/tests/integrations/contract/{__init__,harnesses,cases,test_contract}.py` | T-ENG-23 | backend-dev | L | Sí | ☐ | — |
 | T-ENG-28 | Regla de arquitectura: frontera del motor | AC-ENG-03, AC-ENG-07 (regla) | Arquitectura | `backend/tests/architecture/{engine_rules,test_AC_ENG_03_engine_boundary,allowlists}.py` | T-ENG-16 | backend-dev | M | Sí | ☐ | — |
@@ -907,7 +907,10 @@ worklog (Carril O).
   - **Antes de SPEC-05, decisión del dueño (O-20):** el logger `httpx` de la biblioteca emite a INFO `HTTP Request: <método>
     <URL>` por pedido (la redacción de AC-PLT-08 ya borra la query y `user:clave@`, pero quedan host y ruta con IDs), y
     `httpcore` a DEBUG los headers. Propuesta: sumarlos a `SILENCED_LOGGERS` de `apps/common/logging/setup.py` con un test
-    (afecta también a `identity/oidc/google_gateway.py`), por Carril O o en `T-ENG-26`.
+    (afecta también a `identity/oidc/google_gateway.py`), por Carril O o en `T-ENG-26`. **El dueño aceptó silenciarlos
+    (2026-12-09)**, como cambio aparte por Carril O antes de SPEC-05.
+  - **Para `T-ENG-26` (formal de #231, no bloqueante):** un valor de header que no es texto deja escapar un `TypeError`
+    de `client.py` (el chequeo de saltos de línea) fuera de la taxonomía; hoy lo atrapa mypy en los adaptadores.
   - **Para SPEC-05 con S-001 (O-21):** cómo escribe un adaptador un monto en `json=`: un `Decimal` da `AdapterContractError`
     y C-02 prohíbe `float`. Leer ya da `Decimal`.
   - **Para la próxima edición de `design.md` §3.7/§7 o una nota de ADR-0013:** un pedido mal armado (no `https`, sin host,
@@ -953,7 +956,7 @@ worklog (Carril O).
 | T-ENG-22 | #228 | 6316a93 | ✅ |
 | T-ENG-23 | #229 | e589e87 | ✅ |
 | T-ENG-24 | #230 | 7b246d3 | ✅ |
-| T-ENG-25 | — | d926837 | 🟡 |
+| T-ENG-25 | #231 | bd2c833 | ✅ |
 | T-ENG-26 | — | — | ☐ |
 | T-ENG-27 | — | — | ☐ |
 | T-ENG-28 | — | — | ☐ |
