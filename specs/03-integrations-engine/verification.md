@@ -2,20 +2,20 @@
 spec: SPEC-03
 fecha: 2026-12-08
 resultado: Pendiente     # Aprobada | Con hallazgos | Rechazada
-alcance: parcial (T-ENG-01..18, T-ENG-31 y T-ENG-32, de 32)
+alcance: parcial (T-ENG-01..19, T-ENG-31 y T-ENG-32, de 32)
 verificado_por: qa-verifier + reviewer
-version_spec: 1.0.7
-commit_verificado: 21f9b3b
+version_spec: 1.0.8
+commit_verificado: bd9b149
 ---
 
 # Verificación parcial — Módulo de Motor de Integraciones (SPEC-03)
 
-> **Esta verificación es parcial y NO habilita `Verified`.** Cubre `T-ENG-01..17`, `T-ENG-31` y `T-ENG-32` (en `main`; la
-> última, `T-ENG-17`, PR #222, `294755c`) y `T-ENG-18` (PR #223, `21f9b3b`, sin mergear). El `qa-verifier` trabajó sobre el árbol de
-> `T-ENG-18` antes de su commit. Si `providers/fake/`, `engine/adapter_core.py`, `engine/registry.py` o los tests del Fake
-> cambian después, hay que repetir la ejecución y las filas de AC-ENG-09 y AC-ENG-16. `T-ENG-19..30` no están hechas.
+> **Esta verificación es parcial y NO habilita `Verified`.** Cubre `T-ENG-01..18`, `T-ENG-31` y `T-ENG-32` (en `main`; la
+> última, `T-ENG-18`, PR #223, `1541a7e`) y `T-ENG-19` (PR #224, `bd9b149`, sin mergear). El `qa-verifier` trabajó sobre el árbol de
+> `T-ENG-19` antes de su commit. Si `providers/fake/`, `engine/adapter.py` o los tests del Fake cambian después, hay que
+> repetir la ejecución y las filas de AC-ENG-06, 16, 18, 19, 21, 25 y 34. `T-ENG-20..30` no están hechas.
 
-**Conteo:** 34 AC: **9 ✔ · 16 ⚠ parciales · 9 ✘ pendientes**.
+**Conteo:** 34 AC: **14 ✔ · 13 ⚠ parciales · 7 ✘ pendientes**.
 
 ## 1. Matriz AC → test
 
@@ -29,7 +29,7 @@ una parte, también en verde. ✘: pendiente, sin test del AC. "Falta" sigue la 
 | AC-ENG-03 | — (la regla base `test_AC_PLT_14_adapter_boundary.py` pasa, ya con `providers/fake/` en el árbol, pero no es el test de este AC) | ✘ | T-ENG-28 |
 | AC-ENG-04 | — | ✘ | T-ENG-24, T-ENG-26 |
 | AC-ENG-05 | `test_context.py::test_AC_ENG_05_token_absent_from_repr_logs_and_exceptions`: `repr`/`str`, log de structlog y de `logging`, y el texto de cinco excepciones | ✔ | — |
-| AC-ENG-06 | — | ✘ | T-ENG-19 |
+| AC-ENG-06 | `fake/test_fake_charges.py::test_AC_ENG_06_retry_with_same_key_after_ambiguous_timeout_returns_same_result`: el primer `create_charge` crea el cobro y da `ProviderUnknown(timeout)`; dos reintentos con la misma clave, cada uno con otra instancia, devuelven el mismo `ChargeResult`. De los tres pedidos registrados, solo el primero creó, y los tres llevan el mismo `provider_ref` | ✔ | — |
 | AC-ENG-07 | `test_charge_request.py::test_AC_ENG_07_decimal_passes_exact_and_float_is_rejected`: solo `CreateChargeRequest` | ⚠ | T-ENG-28 (sin `float` en el núcleo) |
 | AC-ENG-08 | `test_http_timeouts.py::test_AC_ENG_08_http_timeouts_require_four_positive_values`: solo `HttpTimeouts` | ⚠ | T-ENG-25 (construir el cliente) |
 | AC-ENG-09 | `test_fields.py::test_AC_ENG_09_field_spec_keeps_declared_attributes`, `test_field_schema.py::test_AC_ENG_09_schema_keeps_sections_and_order`. Leído por el registry, en `fake/test_fake_schema.py`: `test_AC_ENG_09_fake_schema_read_through_registry` (los cinco campos del Fake con todos sus atributos, entre ellos `api_token`, secreto y obligatorio) y `test_AC_ENG_09_schema_of_a_variant_read_through_registry` (un campo no secreto con `pattern` y ayuda; cada código devuelve su propio esquema) | ⚠ | T-ENG-21 (dato del vínculo), T-ENG-27 (contrato) |
@@ -39,16 +39,16 @@ una parte, también en verde. ✘: pendiente, sin test del AC. "Falta" sigue la 
 | AC-ENG-13 | — | ✘ | T-ENG-21, T-ENG-27 |
 | AC-ENG-14 | — | ✘ | T-ENG-21 |
 | AC-ENG-15 | Al registrar, en `test_registry_validation.py`: `test_AC_ENG_15_charge_capability_without_payment_status_rejected_naming_class` (`QR_PAYMENT` y `POS_PAYMENT`, cada una sola → `EngineConfigurationError` con la clase y el código, y el registry queda vacío; con `PAYMENT_STATUS` pasa) y `test_AC_ENG_15_complete_declarations_are_accepted`. Al iniciar: `test_loading.py::test_AC_ENG_15_invalid_adapter_fails_start_naming_class` (`ready()` con `QR_PAYMENT` sola → `ImproperlyConfigured` con la clase, el código y el motivo) | ✔ | — |
-| AC-ENG-16 | `test_capabilities.py::test_AC_ENG_16_capability_values_are_the_seven_lowercase`; `test_adapter_base.py::test_AC_ENG_16_test_connection_without_capabilities`. El control común, llamado directo y no desde una operación: `test_RN_ENG_02_missing_capability_is_rejected` (`REFUND`, `QR_PAYMENT`, `POS_PAYMENT`). Desde la operación: `test_capability_enforcement.py::test_AC_ENG_16_capabilities_enforced_before_hook`, sin `QR_PAYMENT`, `POS_PAYMENT` (`create_charge`, según el método), `PAYMENT_STATUS` (`get_charge` y `find_charge`), `CANCEL_CHARGE`, `REFUND`, `WEBHOOKS` (`verify_webhook` y `parse_webhook`) o `POS_MANAGEMENT` (`list_pos`, `ensure_store` y `ensure_pos`; `list_stores`, en el test de AC-ENG-12): error con capacidad, operación y proveedor, antes de mirar los demás argumentos, sin gancho ni log. Con el Fake: `fake/test_fake_variants.py::test_AC_ENG_16_fake_missing_each_capability_never_invokes_hook`, un caso por cada una de las siete, con una variante que declara las otras seis: error con la capacidad y la operación, sin log ni operación registrada (ver §3.11) | ✔ | — |
+| AC-ENG-16 | `test_capabilities.py::test_AC_ENG_16_capability_values_are_the_seven_lowercase`; `test_adapter_base.py::test_AC_ENG_16_test_connection_without_capabilities`. El control común, llamado directo y no desde una operación: `test_RN_ENG_02_missing_capability_is_rejected` (`REFUND`, `QR_PAYMENT`, `POS_PAYMENT`). Desde la operación: `test_capability_enforcement.py::test_AC_ENG_16_capabilities_enforced_before_hook`, sin `QR_PAYMENT`, `POS_PAYMENT` (`create_charge`, según el método), `PAYMENT_STATUS` (`get_charge` y `find_charge`), `CANCEL_CHARGE`, `REFUND`, `WEBHOOKS` (`verify_webhook` y `parse_webhook`) o `POS_MANAGEMENT` (`list_pos`, `ensure_store` y `ensure_pos`; `list_stores`, en el test de AC-ENG-12): error con capacidad, operación y proveedor, antes de mirar los demás argumentos, sin gancho ni log. Con el Fake: `fake/test_fake_variants.py::test_AC_ENG_16_fake_missing_each_capability_never_invokes_hook`, un caso por cada una de las siete, con token y una variante que declara las otras seis: error con la capacidad y la operación, sin log ni operación registrada (ver §3.11) | ✔ | — |
 | AC-ENG-17 | `test_money_values.py::test_AC_ENG_17_*` (3), `test_charge_request.py::test_AC_ENG_17_create_charge_request_rejects_bad_amounts`: los cinco montos en los tres DTO. Valor exacto: `test_money_values.py` (resultados) y `test_AC_ENG_07_decimal_passes_exact_and_float_is_rejected` (pedido). `test_charge_templates.py::test_AC_ENG_17_refund_rejects_bad_amounts_before_hook`: los cinco montos, un `float` y un `bool` en `refund`, sin gancho ni log | ✔ | — |
-| AC-ENG-18 | Con un adaptador de prueba, en `test_charge_templates.py`: `test_AC_ENG_18_undeclared_currency_rejected_before_hook` (`USD` sobre un adaptador solo `ARS` → `currency_not_supported`, sin gancho ni log) y `test_AC_ENG_18_templates_return_what_the_hook_reports` (`create_charge`, `get_charge` y `find_charge` devuelven el mismo objeto, con `999.99 USD`) | ⚠ | T-ENG-19 (con el Fake, monto reportado distinto del pedido) |
-| AC-ENG-19 | `test_dates.py::test_AC_ENG_19_require_utc_rejects_naive_and_offset`, `test_charge_results.py::test_AC_ENG_19_charge_result_rejects_naive_expires_at`, `test_dto_connection_events_pos.py::test_AC_ENG_19_provider_event_rejects_naive_occurred_at`. Rango, con un adaptador de prueba: `test_charge_templates.py::test_AC_ENG_19_expiration_out_of_range_rejected_before_hook` (un segundo afuera de cada borde, y sin rango declarado → `expiration_out_of_range`, sin gancho ni log; los dos bordes pasan) | ⚠ | T-ENG-19 (con el Fake, vencimiento propio) |
+| AC-ENG-18 | Con un adaptador de prueba, en `test_charge_templates.py`: `test_AC_ENG_18_undeclared_currency_rejected_before_hook` (`USD` sobre un adaptador solo `ARS` → `currency_not_supported`, sin gancho ni log) y `test_AC_ENG_18_templates_return_what_the_hook_reports` (`create_charge`, `get_charge` y `find_charge` devuelven el mismo objeto, con `999.99 USD`). Con el Fake, en `fake/test_fake_charges.py`: `test_AC_ENG_18_ars_only_fake_rejects_usd_without_calls` (`currency_not_supported`, sin operación registrada) y `test_AC_ENG_18_reported_amount_differs_from_requested` (pedido `1500.00 ARS`: `create_charge` da `1400.25 USD`, lo que informa el proveedor; un guion hace que un `get_charge` dé `1300.00`, y el siguiente vuelve a dar `1400.25 USD`) | ✔ | — |
+| AC-ENG-19 | `test_dates.py::test_AC_ENG_19_require_utc_rejects_naive_and_offset`, `test_charge_results.py::test_AC_ENG_19_charge_result_rejects_naive_expires_at`, `test_dto_connection_events_pos.py::test_AC_ENG_19_provider_event_rejects_naive_occurred_at`. Rango, con un adaptador de prueba: `test_charge_templates.py::test_AC_ENG_19_expiration_out_of_range_rejected_before_hook` (un segundo afuera de cada borde, y sin rango declarado → `expiration_out_of_range`, sin gancho ni log; los dos bordes pasan). Con el Fake, en `fake/test_fake_charges.py`: `test_AC_ENG_19_out_of_range_expiration_rejected_without_calls` (29 s y 3 h + 1 s, sin operación registrada) y `test_AC_ENG_19_fake_own_expiration_is_aware_utc` (`09:00-03:00` → `12:00` UTC) | ✔ | — |
 | AC-ENG-20 | `test_charge_templates.py::test_AC_ENG_20_refund_none_fails_before_hook`: solo `amount=None`, sin gancho ni log | ⚠ | T-ENG-20 (devolución reflejada en `get_charge`; monto mayor que el devolvible) |
-| AC-ENG-21 | — | ✘ | T-ENG-19 |
+| AC-ENG-21 | `fake/test_fake_charges.py::test_AC_ENG_21_find_charge_after_ambiguous_timeout`, con los dos casos. Si el cobro se creó, `find_charge` lo devuelve, igual al que da después el reintento con la misma clave, y no hay otra creación. Si no se creó, devuelve `None` y el reintento crea el primero | ✔ | — |
 | AC-ENG-22 | `test_dto_connection_events_pos.py::test_AC_ENG_22_provider_event_has_no_state_field`: los campos del DTO. `test_webhook_templates.py::test_AC_ENG_22_verify_webhook_requires_bytes_and_aware_now`: solo los argumentos; un cuerpo que no es `bytes` (en las dos operaciones) o un `now` sin zona, con otra zona o de otro tipo → `ContractValueError`, sin gancho ni log | ⚠ | T-ENG-22, T-ENG-27 (byte alterado, antigüedad, misma `dedup_key` al reenviar) |
 | AC-ENG-23 | `test_charge_results.py::test_AC_ENG_23_results_have_no_raw_fields`, `test_dto_connection_events_pos.py::test_AC_ENG_23_provider_event_has_no_raw_fields`: solo la forma de los DTO | ⚠ | T-ENG-23, T-ENG-27 (respuesta simulada con marcador) |
 | AC-ENG-24 | `test_charge_templates.py::test_AC_ENG_24_cancel_postcondition_by_status`, con un adaptador de prueba y los ocho estados: `CANCELED`/`EXPIRED`/`FAILED` (y `PENDING`, design §3.4) → el mismo resultado; `PAID`/`REFUNDED`/`PARTIALLY_REFUNDED` → `charge_not_cancelable`; `UNKNOWN` → `ProviderUnknown` | ⚠ | T-ENG-20 (con el Fake) |
-| AC-ENG-25 | `test_errors.py::test_AC_ENG_25_*` (3): jerarquía, `retryable`, `provider_code`. `test_operations.py::test_AC_ENG_25_foreign_exception_in_mutating_becomes_unknown_with_alert` (las 5 mutantes) y `…_in_read_propagates` (las 7 lecturas, misma instancia). Alerta del conflicto: `test_RN_ENG_05_idempotency_conflict_logs_alert` | ⚠ | T-ENG-19, T-ENG-20 (con el Fake), T-ENG-24 (timeout de lectura y conflicto HTTP) |
+| AC-ENG-25 | `test_errors.py::test_AC_ENG_25_*` (3): jerarquía, `retryable`, `provider_code`. `test_operations.py::test_AC_ENG_25_foreign_exception_in_mutating_becomes_unknown_with_alert` (las 5 mutantes) y `…_in_read_propagates` (las 7 lecturas, misma instancia). Alerta del conflicto: `test_RN_ENG_05_idempotency_conflict_logs_alert`. Conflicto de clave con el Fake: `fake/test_fake_charges.py::test_AC_ENG_25_same_key_other_body_is_idempotency_conflict_with_alert` (otro monto, moneda, método, referencia, vencimiento, `pos_ref` o descripción → `idempotency_conflict`, no `retryable`, una alerta y ningún cobro nuevo) | ⚠ | T-ENG-20 (excepción ajena con el Fake), T-ENG-24 (timeout de lectura y conflicto HTTP) |
 | AC-ENG-26 | — | ✘ | T-ENG-25 |
 | AC-ENG-27 | `test_context.py::test_AC_ENG_27_credentials_pickle_json_and_copy_fail`, `…_context_exposes_account_id_or_none`; `repr` sin secretos: `test_AC_ENG_05_token_absent_from_repr_logs_and_exceptions`. Desde el adaptador: `fake/test_fake_connection.py::test_AC_ENG_27_account_id_of_context_does_not_change_the_answer` (`adapter.context.account_id` da la cuenta guardada o `None`, y `test_connection` informa la del token, no la guardada; ver §3.10) | ✔ | — |
 | AC-ENG-28 | — | ✘ | T-ENG-29 |
@@ -57,22 +57,24 @@ una parte, también en verde. ✘: pendiente, sin test del AC. "Falta" sigue la 
 | AC-ENG-31 | `test_adapter_base.py::test_AC_ENG_31_default_provider_idempotency_value_is_identity`: solo el valor por defecto, que devuelve la misma clave | ⚠ | T-ENG-27 (dos llamadas y reintento, en el contrato de cada adaptador) |
 | AC-ENG-32 | — | ✘ | T-ENG-24, T-ENG-26 |
 | AC-ENG-33 | `test_money_values.py::test_AC_ENG_33_*` (2): `1500.5` → `1500.50`; `1500.001` y `0.00` fallan. `test_operations.py::test_AC_ENG_33_contract_value_error_in_hook_becomes_invalid_provider_response`: las 12 operaciones, no `retryable`, con alerta | ⚠ | T-ENG-20 (con el Fake, por `get_charge`/`create_charge`) |
-| AC-ENG-34 | `test_charge_request.py::test_AC_ENG_34_external_reference_rejected`, `…_description_over_150_or_with_control_rejected` | ⚠ | T-ENG-19 (`pos_ref_required`) |
+| AC-ENG-34 | `test_charge_request.py::test_AC_ENG_34_external_reference_rejected`, `…_description_over_150_or_with_control_rejected`. `pos_ref`: `fake/test_fake_charges.py::test_AC_ENG_34_fake_requires_pos_ref_for_qr` (una variante que lo exige: `QR` sin `pos_ref` → `pos_ref_required`, sin operación registrada; `QR` con `pos_ref` y `POS` sin él pasan) | ✔ | — |
 
 ## 2. Ejecución (2026-12-08)
 
-Sobre el árbol de `T-ENG-18` (ver la cabecera), en el contenedor `backend` salvo `ruff` y `check_spec_state.py`.
+Sobre el árbol de `T-ENG-19` (ver la cabecera), en el contenedor `backend` salvo `ruff` y `check_spec_state.py`.
+El `qa-verifier` ejecutó las de `tests/integrations/engine`, `engine/fake` y `check_spec_state.py`; las demás, la sesión
+principal sobre el mismo árbol.
 
 | Comando | Resultado |
 |---|---|
-| `pytest tests/config tests/architecture tests/integrations/engine`, con `infra/`, `env.example`, `.github/` y `frontend/src` montados, como en CI | 885 pasan, ninguno omitido |
-| `pytest tests/integrations/engine --cov=apps.integrations.engine --cov=apps.integrations.providers --cov-branch` | 487 pasan; 98 % en total y 100 % en `providers/fake/`. Dato informativo: el gate de RNF-ENG-03 es `T-ENG-30` |
-| `pytest tests/integrations/engine/fake` | 27 pasan; 12 son de `T-ENG-18` |
+| `pytest tests/config tests/architecture tests/integrations/engine`, con `infra/`, `env.example`, `.github/` y `frontend/src` montados, como en CI | 911 pasan, ninguno omitido |
+| `pytest tests/integrations/engine --cov=apps.integrations.engine --cov=apps.integrations.providers --cov-branch` | 513 pasan; 98 % en total. En `providers/fake/`, todas las líneas y una rama sin cubrir: un vencimiento sin zona (`T-ENG-20`). Dato informativo: el gate de RNF-ENG-03 es `T-ENG-30` |
+| `pytest tests/integrations/engine/fake` | 53 pasan; 26 son de `T-ENG-19` |
 | `pytest tests/integrations/test_keyring_settings.py` | 39 pasan |
-| `mypy .` | Sin errores, 592 archivos |
+| `mypy .` | Sin errores, 593 archivos |
 | `ruff check` y `ruff format --check` sobre `apps/integrations` y `tests/integrations/engine` (`ruff` del host, `0.17.3`; el del repo es `0.17.6`) | Sin hallazgos |
 | `python scripts/check_spec_state.py` | Sin drift |
-| Arranque en dev con el Fake registrado | No se repitió: `T-ENG-18` no toca settings ni Compose, y solo los tests importan `variants.py`. En `T-ENG-17`, `backend`, `worker` y `beat` llegaron a *healthy* |
+| Arranque en dev con el Fake registrado | No se repitió: `T-ENG-19` no toca settings ni Compose. El registry acepta la clase con sus tres capacidades (sonda). En `T-ENG-17`, `backend`, `worker` y `beat` llegaron a *healthy* |
 | Suite completa de backend, frontend, scripts y `pre-commit` | No ejecutados en esta pasada |
 
 ## 3. Tareas contra el diseño
@@ -105,7 +107,7 @@ Sobre el árbol de `T-ENG-18` (ver la cabecera), en el contenedor `backend` salv
 | design §3.4 paso 1, RN-ENG-02, RN-ENG-13 | `get_charge` y `find_charge` exigen `PAYMENT_STATUS` antes que los argumentos; sin ella no hay gancho ni log | Cumple |
 | design §3.4 paso 2, RF-ENG-03 | `ref` es un `ProviderRef`; `external_reference` cumple `^[A-Za-z0-9_-]{1,64}$`. Si no, `ContractValueError` que nombra el campo, sin gancho ni log | Cumple |
 | design §3.4 paso 5, RF-ENG-03 | Otro tipo, otro `provider_ref` (`get_charge`) u otra `external_reference` (`find_charge`) → `AdapterContractError` sin valores en el mensaje. Se comprueba dentro de `run_operation`: el log dice `error` y, por ser lecturas, no se envuelve | Cumple |
-| RN-ENG-11 | `find_charge` devuelve `None` solo si el gancho devuelve `None`; otro valor vacío (`{}`) es un error. Un error tipado nunca se convierte en `None` (sonda) | Cumple en el motor. El camino completo tras un timeout es AC-ENG-21 (`T-ENG-19`) |
+| RN-ENG-11 | `find_charge` devuelve `None` solo si el gancho devuelve `None`; otro valor vacío (`{}`) es un error. Un error tipado nunca se convierte en `None` (sonda) | Cumple en el motor. El camino completo tras un timeout, con el Fake: §3.12 |
 | RN-ENG-14, RN-ENG-16 | La plantilla devuelve el mismo objeto del gancho: no cambia monto, moneda ni devoluciones | Cumple en las lecturas |
 
 Comprobación fuera de la suite, en una copia: los tests detectan 15 de 16 mutaciones de `adapter.py` y `operations.py`;
@@ -118,8 +120,8 @@ excepción ajena se propagan, y que un `ContractValueError` del gancho da `inval
 |---|---|---|
 | design §3.4 paso 1, RN-ENG-02, RN-ENG-13 | `create_charge` comprueba el tipo del pedido y después la capacidad de su método; `cancel_charge` y `refund`, primero la capacidad | Cumple |
 | design §3.4 paso 2, RN-ENG-14, RN-ENG-15 | Monto, moneda y vencimiento se rechazan antes del gancho. Moneda y rango se leen de la clase, no de la instancia; si el adaptador no declara rango, no pasa ninguno | Cumple |
-| RN-ENG-06 | `cancel_charge` y `refund` rechazan una clave que no es un UUID en minúscula; en `create_charge` la valida el DTO. La clave llega igual al gancho y al log | Cumple en el motor. La misma clave sin duplicar es de `T-ENG-19` y `T-ENG-27` |
-| RN-ENG-11, Q-330 | Otro tipo, otra `external_reference` (`create_charge`), otro `provider_ref` (`cancel_charge`, aunque venga `CANCELED` o `PAID`) o un estado fuera de la lista → `ProviderUnknown(adapter_error)` con alerta | Cumple en el motor. El timeout y el camino posterior son de `T-ENG-19`, `T-ENG-24` y `T-ENG-26` |
+| RN-ENG-06 | `cancel_charge` y `refund` rechazan una clave que no es un UUID en minúscula; en `create_charge` la valida el DTO. La clave llega igual al gancho y al log | Cumple en el motor. La misma clave sin duplicar: con el Fake, §3.12; en el contrato, `T-ENG-27` |
+| RN-ENG-11, Q-330 | Otro tipo, otra `external_reference` (`create_charge`), otro `provider_ref` (`cancel_charge`, aunque venga `CANCELED` o `PAID`) o un estado fuera de la lista → `ProviderUnknown(adapter_error)` con alerta | Cumple en el motor. El timeout y el camino posterior: con el Fake, §3.12; con el cliente HTTP, `T-ENG-24` y `T-ENG-26` |
 | RN-ENG-16, Q-331 | `refund` exige un monto explícito y devuelve el mismo `RefundResult` aunque el monto informado difiera del pedido; el log dice `ok` | Cumple en el motor. Comparar y alertar es de SPEC-06; el reflejo en `get_charge`, de `T-ENG-20` |
 | RN-ENG-19 | Los ocho estados, según la fila de AC-ENG-24; el `ProviderRef` se mira antes que el estado | Cumple; con el Fake, `T-ENG-20` |
 
@@ -230,19 +232,41 @@ vacía `world` al empezar y al terminar cada test.
 
 | Regla | Comprobado | Resultado |
 |---|---|---|
-| design §3.9 (variantes), RN-ENG-02 | `fake_adapter_class` devuelve cada vez una subclase nueva de `FakeAdapter` con los atributos pedidos, y `FakeAdapter` no cambia (`test_RF_ENG_05_variant_classes_are_fixed_and_registrable`, los nueve atributos que admite) | Cumple. Además de lo que enumera el diseño, admite `display_name` y `environments`; no admite `http_timeouts`, porque el Fake no hace red |
+| design §3.9 (variantes), RN-ENG-02 | `fake_adapter_class` devuelve cada vez una subclase nueva de `FakeAdapter` con los atributos pedidos, y `FakeAdapter` no cambia (`test_RF_ENG_05_variant_classes_are_fixed_and_registrable`, los diez atributos que admite, con `qr_requires_pos_ref` de `T-ENG-19`) | Cumple. Además de lo que enumera el diseño, admite `display_name` y `environments`; no admite `http_timeouts`, porque el Fake no hace red |
 | RF-ENG-05 | Un nombre que no es una declaración da `TypeError`: un error de tipeo no deja el valor por defecto en silencio (`test_RF_ENG_05_unknown_declaration_is_rejected`) | Cumple |
 | RF-ENG-01, RN-ENG-13 | La variante no se valida al crearla sino al registrarla: con `QR_PAYMENT` sola, `register` la rechaza (`test_RF_ENG_05_variant_is_validated_by_the_registry`) | Cumple |
-| RN-ENG-02, RN-ENG-13, AC-ENG-16 | Sin cada capacidad, la operación falla antes del gancho. Las variantes no se registran, como pide la ficha: al Fake le faltan esos ganchos | Cumple. Hoy `world.operations == []` no prueba nada por sí solo, porque ningún gancho de esas operaciones registra. Lo prueba el tipo de error: sin el control, los siete casos dan otro (`list_stores` llega al gancho; los demás cortan antes, por sus argumentos). Con los argumentos válidos que suma `T-ENG-19`, la aserción empieza a pesar a medida que llegan los ganchos |
+| RN-ENG-02, RN-ENG-13, AC-ENG-16 | Sin cada capacidad, la operación falla antes del gancho. Las variantes no se registran, como pide la ficha: al Fake le faltan esos ganchos | Cumple. Sin el control, los siete casos llegan al gancho y fallan (mutación). `world.operations == []` ya detecta por sí solo los tres casos de cobro, que registran la operación (sonda). Los otros cuatro los detecta el tipo de error hasta que `T-ENG-20` a `T-ENG-22` traigan sus ganchos |
 | RF-ENG-06, AC-ENG-09 | Nombre, ambientes y los cinco campos del Fake, con los valores de design §3.9, leídos por `get_registry()` | Cumple en parte: `location` es de `T-ENG-21` |
 
 Comprobación fuera de la suite, en una copia: los 12 tests nuevos detectaron 34 de 38 mutaciones de `providers/fake/`,
 `adapter_core.py` y `registry.py`. Se detectan las 15 del nombre, los ambientes y el esquema del Fake, y quitar el control de
-cada capacidad hace fallar solo su caso. De las cuatro restantes, una cambia el nombre interno de la clase y tres están en §4.
+cada capacidad hace fallar solo su caso. De las cuatro restantes, una cambia el nombre interno de la clase,
+dos las cubre `T-ENG-19` y una está en §4.
 
-## 4. Tests faltantes de T-ENG-01..18, T-ENG-31 y T-ENG-32
+### 3.12 T-ENG-19
 
-Están todos los tests que nombran las fichas. Faltan estos casos menores, ninguno exigido por un AC:
+| Regla | Comprobado | Resultado |
+|---|---|---|
+| RN-ENG-06, C-03 | Misma clave y mismo cuerpo: el mismo cobro. Otro cuerpo: `idempotency_conflict`. La clave vale por cuenta: otra cuenta con la misma clave crea su propio cobro (`test_RF_ENG_05_charges_belong_to_the_account`) | Cumple. La moneda también es parte del cuerpo |
+| RN-ENG-06, concurrencia | `test_RN_ENG_06_same_key_at_once_creates_one_charge`: dos hilos con la misma clave y una espera al crear dan el mismo resultado y un solo cobro. Sin el lock falla (10 de 10 corridas); con él pasa (10 de 10) | Cumple dentro de un proceso. Entre procesos no vale: `FakeWorld` es por proceso (design §3.9) |
+| RN-ENG-11, Q-306 | El guion `ChargeOutcome(lost=…)` crea el cobro y pierde la respuesta; una excepción como guion no crea nada. Tras un `ProviderRejected`, `find_charge` da `None` y la misma clave puede crear (sonda) | Cumple |
+| RN-ENG-11, RF-ENG-03, Q-333 | `test_RN_ENG_11_find_charge_with_several_matches_is_ambiguous`: con dos cobros de la misma referencia, `find_charge` da `ProviderUnknown(existence_ambiguous)`, no `retryable`; `get_charge` sigue dando cada uno. Para otra cuenta esos cobros no existen: `None` (sonda) | Cumple. El motor no alerta: la alerta es de SPEC-06 (RN-CHG-05) |
+| RN-ENG-14, C-02, RF-ENG-04 | El monto viaja como texto y vuelve a `Decimal` con `provider_amount`; el resultado lleva el reportado. `1500.5` → `1500.50`; `1500.001` y `0.00` → `invalid_provider_response` con alerta, al crear y al consultar (sonda) | Cumple. Los tests de montos inválidos son de `T-ENG-20` (AC-ENG-33) |
+| RN-ENG-15 | Rango de 30 s a 3 h (`test_RF_ENG_05_default_charge_declarations`), con los dos bordes aceptados (sonda). El vencimiento se calcula al crear, no cambia al reintentar y se convierte a UTC. Uno sin zona no se completa: `invalid_provider_response` (sonda) | Cumple |
+| RF-ENG-04 | Un estado que el contrato no tiene es `UNKNOWN` (`test_RF_ENG_04_unmapped_state_is_unknown`). `qr_data` solo con `QR` | Cumple |
+| RF-ENG-05, design §3.9 | Cada pedido queda en `world.operations` con su valor de idempotencia, su cobro y si creó, también si hay conflicto o se pierde la respuesta. Las lecturas también quedan, sin marcar una creación (`test_RF_ENG_05_created_charge_is_read_and_found`). Ni el token ni la descripción quedan en `world` (sonda) | Cumple. Cambio de forma: en vez de los índices del diseño hay una lista de cobros por cuenta que se recorre; el resultado es el mismo |
+| RF-ENG-05, guiones | `world.script` rechaza con `TypeError` un resultado de otra operación, `lost` en una lectura y un campo que el cobro no tiene (`test_RF_ENG_05_impossible_script_is_rejected`). El guion de una lectura no cambia el cobro guardado | Cumple |
+| RN-ENG-18 | La respuesta simulada lleva el campo marcador, que no llega al `ChargeResult` ni al log (sonda) | Cumple. El test es de `T-ENG-23` (AC-ENG-23) |
+
+Comprobación fuera de la suite, en una copia: los tests del Fake detectaron 71 de 84 mutaciones de `providers/fake/`,
+`engine/adapter.py` y `engine/adapter_core.py`, entre ellas las nueve de Q-333, quitar el lock, perder los centavos e ignorar
+la moneda. De las 13 restantes, una no cambia nada observable (devolver el `dict` guardado sin copiar), cuatro son de tareas
+siguientes (monto convertido con `float` o sin `provider_amount`, y vencimiento sin zona, `T-ENG-20`; marcador, `T-ENG-23`)
+y ocho están en §4.
+
+## 4. Tests faltantes de T-ENG-01..19, T-ENG-31 y T-ENG-32
+
+Están todos los tests que nombran las fichas. Faltan estos casos, ninguno exigido por un AC.
 
 | Tarea | Caso sin test |
 |---|---|
@@ -252,7 +276,11 @@ Están todos los tests que nombran las fichas. Faltan estos casos menores, ningu
 | T-ENG-10 | `run_operation` sin `idempotency_key` (el log lleva `null`; la sonda manual dio bien) |
 | T-ENG-17 | `dev.py` registra el Fake y `base.py`/`prod.py` no (2 mutaciones). Una ruta mala en `dev.py` sí la detecta `tests/config`. Lo de `prod` es de `T-INT-21` |
 | T-ENG-17 | Detalles del modo dev (5 mutaciones): el prefijo exacto y solo al comienzo del token, `sha256` con 12 caracteres, y el `provider_code` del error |
-| T-ENG-18 | Los demás atributos por defecto del Fake (3 mutaciones): `capabilities`, `supported_currencies` y `list_limit` (`fake/adapter.py:32-77`). `test_fake_schema.py:22` no los mira. Los valores finales llegan de `T-ENG-19` a `T-ENG-22`: conviene que cada una fije los suyos |
+| T-ENG-18 | `list_limit` por defecto del Fake (1 mutación); lo usa `T-ENG-21`. `capabilities` y `supported_currencies` ya los fija `test_fake_charges.py::test_RF_ENG_05_default_charge_declarations` |
+| T-ENG-19 | Una lectura que falla por un guion también queda en `world.operations` (1 mutación) |
+| T-ENG-19 | Un estado conocido distinto de `pending` llega tal cual (1 mutación). Lo va a necesitar `T-ENG-20` |
+| T-ENG-19 | Un guion puede cambiar `id`, `reference`, `qr` o `internal_note` (4 mutaciones de `BODY_FIELDS`). Si faltara uno, el guion daría `TypeError`: no pasa en silencio |
+| T-ENG-19 | El Fake usa `provider_idempotency_value` y no la clave directa (1 mutación; hoy son iguales): `T-ENG-27` |
 
 Los ganchos sin implementar de `T-ENG-11`, `12`, `13`, `31` y `32` salen de esta lista: el registry rechaza la clase
 (`test_RN_ENG_13_missing_hook_of_declared_capability_rejected`, los 12 ganchos).
@@ -261,9 +289,9 @@ Los ganchos sin implementar de `T-ENG-11`, `12`, `13`, `31` y `32` salen de esta
 
 | Prueba | Estado |
 |---|---|
-| Aislamiento entre organizaciones | N/A: el motor no lee datos de negocio (design §9); lo cubren 04, 06 y 07. `FakeWorld` es uno por proceso, compartido por todas las organizaciones: es un proveedor simulado, sin credenciales ni datos reales. Las variantes también lo comparten, aunque tengan otro `provider_code`; separar cobros y Stores por cuenta es de `T-ENG-19` y `T-ENG-21` |
+| Aislamiento entre organizaciones | N/A: el motor no lee datos de negocio (design §9); lo cubren 04, 06 y 07. `FakeWorld` es uno por proceso, compartido por todas las organizaciones: es un proveedor simulado, sin credenciales ni datos reales. Las variantes también lo comparten, aunque tengan otro `provider_code`; los cobros y las claves se separan por cuenta: con otro token no se ven ni se repiten (`test_RF_ENG_05_charges_belong_to_the_account`). Los Stores son de `T-ENG-21` |
 | Permisos por rol | N/A: sin endpoints |
-| Idempotencia y duplicados | Pendiente: están el formato de la clave (`test_RN_ENG_06_*`, en `values.py` y en `cancel_charge`/`refund`), su paso al gancho y al log, y el mapeo por defecto (AC-ENG-31); falta `T-ENG-19`, `T-ENG-27`. Repetir `test_connection` con el Fake da lo mismo (AC-ENG-11). En `ensure_*`, "crear si no existe" por `external_key` es de `T-ENG-21` y `T-ENG-27` |
+| Idempotencia y duplicados | Parcial. `create_charge` con el Fake: reintento, timeout ambiguo, conflicto (AC-ENG-06, 21 y 25), dos hilos con la misma clave (RN-ENG-06) y varios cobros con la misma referencia (Q-333), en verde. Del motor están el formato de la clave (`test_RN_ENG_06_*`, en `values.py` y en `cancel_charge`/`refund`), su paso al gancho y al log, y el mapeo por defecto (AC-ENG-31); faltan `cancel_charge` y `refund` con el Fake (`T-ENG-20`) y el contrato (`T-ENG-27`). Repetir `test_connection` con el Fake da lo mismo (AC-ENG-11). En `ensure_*`, "crear si no existe" por `external_key` es de `T-ENG-21` y `T-ENG-27` |
 | Orden y reenvío de eventos | Pendiente: `T-ENG-22` y `T-ENG-27` (`dedup_key`); el proceso del aviso es de SPEC-07 |
 | Sin secretos en logs ni errores | Parcial: `Credentials`, DTO, errores, `run_operation`, los argumentos de `verify_webhook` y `test_connection` del Fake con credenciales sintéticas en el contexto, en verde; falta el cliente HTTP (`T-ENG-25`, `T-ENG-26`) |
 | Migraciones | N/A: el motor no tiene tablas |
@@ -274,13 +302,14 @@ No aplica: el módulo no tiene UI ni endpoints. El humo con el Fake es de 04 (`T
 
 ## 7. Revisión de código (reviewer)
 
-`T-ENG-01..17`, `T-ENG-31` y `T-ENG-32` se revisaron en sus PR (#201 a #222). `T-ENG-18` está sin veredicto al escribir
+`T-ENG-01..18`, `T-ENG-31` y `T-ENG-32` se revisaron en sus PR (#201 a #223). `T-ENG-19` está sin veredicto al escribir
 esto: va como comentario en su PR. La revisión del módulo completo se hace al mergear la última tarea.
 
 ## 8. Hallazgos
 
-Ningún defecto ni observación nueva en `T-ENG-18`, ni bloqueante en `T-ENG-01..17`, `T-ENG-31` y `T-ENG-32`. Observaciones (en los seguimientos de `tasks.md`: O-1 y
-O-2 en #211, O-3 en #212; O-5 en #217; O-4, resuelta):
+Ningún defecto contra un AC en `T-ENG-19`, ni bloqueante en las tareas anteriores. Los tests que faltan están en §4.
+Observaciones (en los seguimientos de `tasks.md`: O-1 y O-2 en #211, O-3 en #212, O-5 en #217; O-4, O-6 y O-7,
+resueltas; O-8 y O-9 son de `T-ENG-19`):
 
 | ID | Observación | Archivo:línea | Regla | Sugerencia |
 |---|---|---|---|---|
@@ -289,6 +318,10 @@ O-2 en #211, O-3 en #212; O-5 en #217; O-4, resuelta):
 | O-3 | El control de las plantillas corre solo al crear la clase. Se saltea si se asigna `Clase.test_connection` después, si se asigna `self.test_connection` en el `__init__`, o si una clase intermedia redefine `__init_subclass__` sin `super()` (los tres reproducidos: sin control ni log). Cumple el diseño, que solo pide `__init_subclass__` | `backend/apps/integrations/engine/adapter.py:57-70` | RN-ENG-02, design §3.4 | Resuelto en parte: `T-ENG-15` repite el control al registrar y cubre el primer caso, si ocurre antes, y el tercero. Queda `self.<operación>` en el `__init__` (la clase se registra, sonda): `T-ENG-27` |
 | O-4 | **Resuelta en `T-ENG-17`.** Una falla devuelta por el gancho, en vez de lanzada, se aceptaba y quedaba en el log como `ok` | `backend/apps/integrations/engine/adapter.py:78-80` | RF-ENG-07, RNF-ENG-02 | Q-332 a): el gancho solo devuelve `CONNECTED`; otro resultado es `AdapterContractError` (§3.10) |
 | O-5 | Si `_verify_webhook` deja salir un `ContractValueError` (por ejemplo, al leer la fecha de un header mal formado), el aviso se rechaza, pero como `ProviderUnknown(invalid_provider_response)` y con alerta (reproducido con la sonda). Cumple el diseño (paso 6), pero el aviso todavía no está autenticado: cualquiera que conozca la URL podría disparar alertas | `backend/apps/integrations/engine/operations.py:77-85` | RN-ENG-09, design §3.4 paso 6 | Que el adaptador convierta todo dato mal formado en `WebhookVerificationError`, y que lo prueben `T-ENG-22` y `T-ENG-27` |
+| O-6 | **Resuelta en `T-ENG-19`.** El contrato no decía qué hace `find_charge` con varios cobros de la misma referencia, y el Fake devolvía el último: un duplicado quedaba oculto | `backend/apps/integrations/providers/fake/adapter.py:143-151` | RF-ENG-03, RN-ENG-11 | Q-333 a): `ProviderUnknown(existence_ambiguous)` (spec 1.0.8, §3.12) |
+| O-7 | **Resuelta en `T-ENG-19`.** El docstring de `ChargeOutcome` no avisaba que `changes` no tiene efecto al repetir una clave | `backend/apps/integrations/providers/fake/world.py:30-39` | RF-ENG-05 | El docstring lo aclara y `script` rechaza los guiones imposibles. Un guion con `changes` sobre una clave repetida se sigue consumiendo sin efecto, como dice el docstring |
+| O-8 | Un monto que no es un número (`"abc"`) no da `invalid_provider_response`: en `get_charge` se propaga `InvalidOperation` y en `create_charge` es `adapter_error` (sonda). AC-ENG-33 solo nombra montos numéricos, pero un proveedor real puede mandarlo y el poller recibiría una excepción ajena | `backend/apps/integrations/providers/fake/adapter.py:175` | RN-ENG-05, design §3.5 | Decidirlo en `T-ENG-20`, y que SPEC-05 lo tenga en cuenta |
+| O-9 | Menor. Si un guion crea un cobro con el `id` de otro, `get_charge` deja salir `SeveralChargesError`, que no es del contrato (sonda). Solo pasa con ese guion: los `id` del Fake son únicos | `backend/apps/integrations/providers/fake/adapter.py:136-141` | RN-ENG-05 | No hace falta cambiarlo ahora |
 
 ## 9. Decisión
 
