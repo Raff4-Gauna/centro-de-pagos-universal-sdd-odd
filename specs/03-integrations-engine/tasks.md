@@ -73,7 +73,7 @@ Donde el diseño y esta lista difieren, manda esta tabla (no cambia reglas ni la
 |---|---|---|
 | 11 tareas (§11.5) | 33 tareas. Esquema → tareas: 01 → `T-ENG-01..03` · 02 → `T-ENG-04..06` · 03 → `T-ENG-07` · 04 → `T-ENG-08..09` · 05 → `T-ENG-10..13`, `T-ENG-31` y `T-ENG-32` · 06 → `T-ENG-14..16` · 07 → `T-ENG-17..20` y `T-ENG-33` · 08 → `T-ENG-21..23` · 09 → `T-ENG-24..26` · 10 → `T-ENG-27` · 11 → `T-ENG-28..30` | Tope de ~300 líneas de diff con tests: cada tarea de §11.5 suma entre 400 y 800 |
 | §11.5 06: "settings + flag `FAKE`" en la tarea del loader | El loader (`T-ENG-16`) agrega `INTEGRATIONS_PROVIDERS = ()` en `base.py`/`test.py` y el flag `INTEGRATIONS_PROVIDER_FAKE`; la línea del Fake en `dev.py` llega con el Fake (`T-ENG-17`) | Con la ruta en `dev.py` antes de que exista el Fake, `ready()` no arranca en dev |
-| Tests de AC-ENG-02/12/16/17/18/19/20/24 con el Fake (§2.3) | Las tareas de métodos plantilla (`T-ENG-11..13`, `T-ENG-31` y `T-ENG-32`) prueban el motor con un adaptador de prueba mínimo (`backend/tests/integrations/engine/stubs.py`); las del Fake (`T-ENG-17..21`) repiten el AC con el `FakeAdapter` donde el AC lo nombra | El Fake depende de `BaseAdapter`: sin un adaptador de prueba, las plantillas quedarían sin test hasta el Fake |
+| Tests de AC-ENG-02/12/16/17/18/19/20/24 con el Fake (§2.3) | Las tareas de métodos plantilla (`T-ENG-11..13`, `T-ENG-31` y `T-ENG-32`) prueban el motor con un adaptador de prueba mínimo (`backend/tests/integrations/engine/stubs.py`); las del Fake (`T-ENG-17..21` y `T-ENG-33`) repiten el AC con el `FakeAdapter` donde el AC lo nombra | El Fake depende de `BaseAdapter`: sin un adaptador de prueba, las plantillas quedarían sin test hasta el Fake |
 | `providers/fake/` con `adapter.py`, `world.py`, `webhooks.py`, `variants.py` (§3.1) | Suma `providers/fake/pos.py` (Stores y POS) | `C-14`: `adapter.py` y `world.py` quedarían cerca de 400 con `POS_MANAGEMENT` adentro |
 | Regla de pureza del motor en `test_AC_ENG_03_engine_boundary.py` (§3.1) | La regla en `backend/tests/architecture/engine_rules.py`; el test solo la aplica | `ast_rules.py` tiene 295 líneas; mismo patrón que `money_rules.py` |
 | AC-ENG-04 con `httpx.MockTransport` (§2.3) | `T-ENG-24` prueba la clasificación como función pura; `T-ENG-26` repite la lectura con 503 a través del cliente y el transporte simulado | El cliente (`T-ENG-25`) llega después de la clasificación |
@@ -83,6 +83,7 @@ Donde el diseño y esta lista difieren, manda esta tabla (no cambia reglas ni la
 | Tope de ~300 líneas por tarea L | `T-ENG-31` entra con 348 líneas de diff de código (120 de producción, 228 de tests) en un solo PR (#214) | Ya sale de dividir `T-ENG-12`; el exceso son tests de zona roja. Lo decidió el dueño (2026-12-08) |
 | Tope de ~300 líneas por tarea L | `T-ENG-19` entra con 452 líneas de diff de código (216 de producción, 236 de tests) en un solo PR (#224) | Crear y consultar dependen entre sí: el registry exige `PAYMENT_STATUS` con una capacidad de cobro, y AC-ENG-18 y AC-ENG-21 usan las dos partes. Lo decidió el dueño (2026-12-08) |
 | Métodos plantilla de cobro en una tarea (§11.5 05) | `T-ENG-12` queda con las lecturas (`get_charge`, `find_charge`) y `T-ENG-31`, nueva, con las escrituras (`create_charge`, `cancel_charge`, `refund`). Lleva el número 31 para no renumerar las demás | Juntas sumaban 565 líneas de diff. La regla de esta lista es partir una tarea L que pasa de ~300 |
+| Tope de ~300 líneas por tarea L | `T-ENG-20` entra con 373 líneas de diff de código (158 de producción, 215 de tests) en un solo PR (#225) | Ya sale de dividir la tarea original; 76 líneas borradas muestran que parte es código que cambió de lugar. Se mergea solo con el OK del dueño, que queda en un comentario del PR |
 | Cancelar y devolver en una tarea del Fake (§11.5 07) | `T-ENG-20` queda con cancelar, los datos inválidos y la excepción ajena, y `T-ENG-33`, nueva, con las devoluciones | Juntas sumaban unas 500 líneas de diff; las devoluciones traen su propio saldo, estados y tests |
 | `adapter.py` con los doce métodos plantilla, o `adapter_pos.py` aparte (§3.1) | Suma `engine/adapter_core.py`: atributos de clase, construcción y controles comunes. `T-ENG-13` queda con los webhooks y `T-ENG-32`, nueva, con `POS_MANAGEMENT` | `adapter.py` llegó a 282 líneas, y el mixin de `adapter_pos.py` necesita esos controles sin importar `adapter.py` (ciclo). Todo junto sumaría unas 500 líneas |
 
@@ -114,7 +115,7 @@ Donde el diseño y esta lista difieren, manda esta tabla (no cambia reglas ni la
 | T-ENG-17 | Fake I: clase, esquema, `FakeWorld` y conexión | AC-ENG-10 (Fake), AC-ENG-11 (Fake), AC-ENG-27 (Fake) | Adaptador | `apps/integrations/providers/{__init__,fake/__init__,fake/adapter,fake/world}.py`, `engine/{adapter,operations}.py`, `config/settings/dev.py`, `env.example`, `infra/docker-compose.yml` | T-ENG-16 | backend-dev | L | Sí | ✅ | #222 · 294755c |
 | T-ENG-18 | Fake II: variantes y esquema por el registry | AC-ENG-09 (Fake), AC-ENG-16 (Fake) | Adaptador | `providers/fake/variants.py` | T-ENG-17 | backend-dev | L | Sí | ✅ | #223 · 1541a7e |
 | T-ENG-19 | Fake III: crear, consultar y buscar cobros | AC-ENG-06, AC-ENG-18 (Fake), AC-ENG-19 (Fake), AC-ENG-21, AC-ENG-25 (conflicto de clave), AC-ENG-34 (`pos_ref_required`) | Adaptador | `providers/fake/{adapter,world,variants}.py` | T-ENG-18 | backend-dev | L | Sí | ✅ | #224 · f0ad2de |
-| T-ENG-20 | Fake IV: cancelar, datos inválidos y excepción ajena | AC-ENG-24 (Fake), AC-ENG-25 (Fake), AC-ENG-33 (Fake) | Adaptador | `providers/fake/{adapter,world}.py` | T-ENG-19 | backend-dev | L | Sí | ☐ | — |
+| T-ENG-20 | Fake IV: cancelar, datos inválidos y excepción ajena | AC-ENG-24 (Fake), AC-ENG-25 (Fake), AC-ENG-33 (Fake) | Adaptador | `providers/fake/{adapter,world}.py` | T-ENG-19 | backend-dev | L | Sí | 🟡 | #225 |
 | T-ENG-33 | Fake: devoluciones | AC-ENG-20 | Adaptador | `providers/fake/{adapter,world}.py` | T-ENG-20 | backend-dev | L | Sí | ☐ | — |
 | T-ENG-21 | Fake V: Stores y POS | AC-ENG-09 (vínculo), AC-ENG-12 (con capacidad), AC-ENG-13, AC-ENG-14, AC-ENG-30 (Fake) | Adaptador | `providers/fake/{pos,adapter,world}.py` | T-ENG-33 | backend-dev | L | Sí | ☐ | — |
 | T-ENG-22 | Fake VI: webhooks firmados | AC-ENG-22 (Fake) | Adaptador | `providers/fake/{webhooks,adapter}.py` | T-ENG-21 | backend-dev | L | Sí | ☐ | — |
@@ -167,11 +168,11 @@ Donde el diseño y esta lista difieren, manda esta tabla (no cambia reglas ni la
 
 **RN → tareas:** RN-ENG-01 → T-ENG-14, T-ENG-16 · RN-ENG-02 → T-ENG-01, T-ENG-11, T-ENG-12, T-ENG-31, T-ENG-13, T-ENG-32,
 T-ENG-15, T-ENG-18 · RN-ENG-03 → T-ENG-07, T-ENG-29 · RN-ENG-04 → T-ENG-03, T-ENG-04, T-ENG-05, T-ENG-28 · RN-ENG-05 → T-ENG-02,
-T-ENG-10, T-ENG-20, T-ENG-24, T-ENG-26 · RN-ENG-06 → T-ENG-03, T-ENG-11, T-ENG-31, T-ENG-19, T-ENG-27 · RN-ENG-07 →
+T-ENG-10, T-ENG-20, T-ENG-24, T-ENG-26 · RN-ENG-06 → T-ENG-03, T-ENG-11, T-ENG-31, T-ENG-19, T-ENG-20, T-ENG-33, T-ENG-27 · RN-ENG-07 →
 T-ENG-02 (`retry_after`), T-ENG-03, T-ENG-24, T-ENG-25 · RN-ENG-08 → T-ENG-07, T-ENG-10, T-ENG-26 · RN-ENG-09 →
 T-ENG-13, T-ENG-15, T-ENG-22 · RN-ENG-10 → T-ENG-16, T-ENG-28 (tabla `providers`: H-04, Q-416 de 04) · RN-ENG-11 →
-T-ENG-02, T-ENG-12, T-ENG-31, T-ENG-19, T-ENG-24, T-ENG-26 · RN-ENG-12 → T-ENG-32, T-ENG-21, T-ENG-27 · RN-ENG-13 → T-ENG-01,
-T-ENG-12, T-ENG-31, T-ENG-13, T-ENG-32, T-ENG-15, T-ENG-18 · RN-ENG-14 → T-ENG-03, T-ENG-04, T-ENG-05, T-ENG-12, T-ENG-31, T-ENG-19 · RN-ENG-15 →
+T-ENG-02, T-ENG-12, T-ENG-31, T-ENG-19, T-ENG-20, T-ENG-33, T-ENG-24, T-ENG-26 · RN-ENG-12 → T-ENG-32, T-ENG-21, T-ENG-27 · RN-ENG-13 → T-ENG-01,
+T-ENG-12, T-ENG-31, T-ENG-13, T-ENG-32, T-ENG-15, T-ENG-18 · RN-ENG-14 → T-ENG-03, T-ENG-04, T-ENG-05, T-ENG-12, T-ENG-31, T-ENG-19, T-ENG-20, T-ENG-33 · RN-ENG-15 →
 T-ENG-03, T-ENG-04, T-ENG-05, T-ENG-06, T-ENG-31, T-ENG-19 · RN-ENG-16 → T-ENG-05, T-ENG-12, T-ENG-31, T-ENG-33 · **RN-ENG-17 →
 cobertura parcial:** T-ENG-06 (aviso sin estado), T-ENG-22 (`dedup_key` estable), T-ENG-23 (`check_event_account`,
 soporte); el descarte con alerta por cuenta distinta y el proceso con alerta sin cuenta conocida (Q-323) **no tienen AC
@@ -838,7 +839,7 @@ worklog (Carril O).
     (RN-INT-19), así que en dev no se puede probar uno exitoso. Hace falta una convención de tokens que compartan cuenta
     (cambia §3.9, con Historial).
 - **De #223 (`T-ENG-18`), de la revisión previa y de la verificación parcial:**
-  - **Para `T-ENG-19` a `T-ENG-22`:** cada una fija en un test las capacidades y los atributos por defecto que suma al Fake.
+  - **Para `T-ENG-19` a `T-ENG-22` y `T-ENG-33`:** cada una fija en un test las capacidades y los atributos por defecto que suma al Fake.
 - **De #224 (`T-ENG-19`), de la revisión previa y de la verificación parcial:**
   - **Para SPEC-05 (O-8):** un monto que no es un número o una fecha ilegible es `invalid_provider_response` (design §3.5): el
     adaptador lo convierte en `ContractValueError`, como hace el Fake desde `T-ENG-20`. Si no, en una lectura sale la excepción
@@ -849,6 +850,17 @@ worklog (Carril O).
   - **Para `T-ENG-27`:** probar que el adaptador usa `provider_idempotency_value` y no la clave directa; en el Fake son iguales.
   - **Para SPEC-06:** un guion de lectura cambia solo esa respuesta. Si sus tests necesitan que un cobro pase a `paid` y quede
     así, hay que sumarlo al Fake.
+- **De #225 (`T-ENG-20`), de la revisión previa y de la verificación parcial:**
+  - **Para `T-ENG-33`:** `refunded` tiene que llegar como `REFUNDED`: al cancelar da el mismo error que `paid`, y ningún test los
+    distingue. El lock importa más ahí: dos devoluciones a la vez no pueden pasarse del saldo.
+  - **Para `T-ENG-33`:** `CHANGEABLE` se justifica si la devolución admite otros campos que el cobro; si no, simplificarlo.
+  - **Para SPEC-05:** una fecha válida puede salirse de rango al pasarla a UTC (`9999-12-31T23:59:59-03:00`) y lanzar
+    `OverflowError`; también es `invalid_provider_response`.
+  - **Para SPEC-06:** un guion de escritura con datos inválidos los deja guardados en el cobro. "Canceló, la respuesta vino mal y la
+    consulta siguiente está bien" no se puede simular todavía.
+  - **Para SPEC-06:** repetir una creación con la misma clave da en el Fake el cobro como está ahora; un proveedor real puede
+    repetir la respuesta original. No apoyarse en eso: el estado se confirma con `get_charge`.
+  - **Para la próxima edición de `design.md`:** §11.5 dice `T-ENG-01..32` y ya son 33.
 
 ## Conciliación con git (generada, no editar a mano)
 
@@ -879,7 +891,7 @@ worklog (Carril O).
 | T-ENG-17 | #222 | 294755c | ✅ |
 | T-ENG-18 | #223 | 1541a7e | ✅ |
 | T-ENG-19 | #224 | f0ad2de | ✅ |
-| T-ENG-20 | — | — | ☐ |
+| T-ENG-20 | — | 3d72041 | 🟡 |
 | T-ENG-33 | — | — | ☐ |
 | T-ENG-21 | — | — | ☐ |
 | T-ENG-22 | — | — | ☐ |
