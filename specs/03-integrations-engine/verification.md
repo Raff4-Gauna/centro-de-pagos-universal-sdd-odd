@@ -14,8 +14,8 @@ commit_verificado: d926837
 > `T-ENG-24`, PR #230, `7b246d3`) y `T-ENG-25` (PR #231, `bd2c833`). El `qa-verifier` trabajó sobre el
 > árbol de `T-ENG-25` antes de su commit (rama `task/T-ENG-25-http-client`, sobre `cc04362`). Si `engine/http/client.py`,
 > `engine/http/__init__.py`, `tests/fakes/engine.py` o los tests de `tests/integrations/engine/http/` cambian después, hay
-> que repetir la ejecución de §2, §3.19 y las filas de AC-ENG-08, AC-ENG-25 y AC-ENG-26. `T-ENG-26` (PR PR_T26,
-> COMMIT_T26) se verificó sobre su árbol antes del commit (rama `task/T-ENG-26-provider-request-log`, sobre `37453b4`):
+> que repetir la ejecución de §2, §3.19 y las filas de AC-ENG-08, AC-ENG-25 y AC-ENG-26. `T-ENG-26` (PR #232,
+> `5313d6f`) se verificó sobre su árbol antes del commit (rama `task/T-ENG-26-provider-request-log`, sobre `37453b4`):
 > si `engine/http/{client,logging}.py` o `test_write_ambiguity.py`/`test_provider_request_log.py` cambian después, hay que
 > repetir §3.20 y las filas de AC-ENG-04 y AC-ENG-32. `T-ENG-27..30` no están hechas. **RN-ENG-17 no queda cubierta:** el descarte con alerta de un aviso de otra cuenta y el
 > proceso con alerta sin cuenta conocida (Q-323) no tienen AC en 03 (hueco H-11); los ejecuta y verifica SPEC-07.
@@ -430,7 +430,7 @@ observan: con la mutación sale una excepción ajena a la taxonomía —`Decodin
 
 ### 3.20 T-ENG-26
 
-PR PR_T26, commit COMMIT_T26. Verificado sobre el árbol antes del commit.
+PR #232, commit `5313d6f`. Verificado sobre el árbol antes del commit.
 
 | Regla | Comprobado | Resultado |
 |---|---|---|
@@ -522,7 +522,7 @@ No aplica: el módulo no tiene UI ni endpoints. El humo con el Fake es de 04 (`T
 ## 7. Revisión de código (reviewer)
 
 `T-ENG-01..25` y `T-ENG-31..33` se revisaron en sus PR (#201 a #231).
-`T-ENG-26` está sin veredicto al escribir esto: va en su PR (PR_T26). La revisión del módulo completo se hace al mergear la última tarea.
+`T-ENG-26` está sin veredicto al escribir esto: va en su PR (#232). La revisión del módulo completo se hace al mergear la última tarea.
 
 ## 8. Hallazgos
 

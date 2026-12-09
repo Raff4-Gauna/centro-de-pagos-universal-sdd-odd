@@ -125,7 +125,7 @@ Donde el diseño y esta lista difieren, manda esta tabla (no cambia reglas ni la
 | T-ENG-23 | Cuerpo crudo ausente y `check_event_account` (soporte de RN-ENG-17) | AC-ENG-23 (Fake) | Dominio/Adaptador | `engine/events.py` | T-ENG-22 | backend-dev | M | Sí | ✅ | #229 · e589e87 |
 | T-ENG-24 | Clasificación HTTP de errores | AC-ENG-04, AC-ENG-25 (timeout de lectura), AC-ENG-32 (tabla) | HTTP | `engine/http/{__init__,errors}.py` | T-ENG-02 | backend-dev | L | Sí | ✅ | #230 · 7b246d3 |
 | T-ENG-25 | `EngineHttpClient` | AC-ENG-08 (cliente), AC-ENG-26 | HTTP | `engine/http/client.py`, `backend/tests/fakes/engine.py` | T-ENG-03, T-ENG-14, T-ENG-24 | backend-dev | L | Sí | ✅ | #231 · bd2c833 |
-| T-ENG-26 | Pedidos que escriben y log `provider_request` | AC-ENG-04 (por el cliente), AC-ENG-32 | HTTP | `engine/http/{logging,client}.py` | T-ENG-25 | backend-dev | L | Sí | ☐ | — |
+| T-ENG-26 | Pedidos que escriben y log `provider_request` | AC-ENG-04 (por el cliente), AC-ENG-32 | HTTP | `engine/http/{logging,client}.py` | T-ENG-25 | backend-dev | L | Sí | 🟡 | #232 |
 | T-ENG-27 | Suite de contrato y harness del Fake | AC-ENG-09 (suite), AC-ENG-11, AC-ENG-12 (suite), AC-ENG-13 (suite), AC-ENG-22 (suite), AC-ENG-23 (suite), AC-ENG-31 | Contrato | `backend/tests/integrations/contract/{__init__,harnesses,cases,test_contract}.py` | T-ENG-23 | backend-dev | L | Sí | ☐ | — |
 | T-ENG-28 | Regla de arquitectura: frontera del motor | AC-ENG-03, AC-ENG-07 (regla) | Arquitectura | `backend/tests/architecture/{engine_rules,test_AC_ENG_03_engine_boundary,allowlists}.py` | T-ENG-16 | backend-dev | M | Sí | ☐ | — |
 | T-ENG-29 | Regla de arquitectura: red solo por el cliente del motor | AC-ENG-28 | Arquitectura | `backend/tests/architecture/{network_rules,test_AC_ENG_28_provider_network,allowlists}.py` | T-ENG-17 | backend-dev | L | Sí | ☐ | — |
@@ -910,8 +910,8 @@ worklog (Carril O).
     `httpcore` a DEBUG los headers. Propuesta: sumarlos a `SILENCED_LOGGERS` de `apps/common/logging/setup.py` con un test
     (afecta también a `identity/oidc/google_gateway.py`), por Carril O o en `T-ENG-26`. **El dueño aceptó silenciarlos
     (2026-12-09)**, como cambio aparte por Carril O antes de SPEC-05.
-  - **Para `T-ENG-26` (formal de #231, no bloqueante):** un valor de header que no es texto deja escapar un `TypeError`
-    de `client.py` (el chequeo de saltos de línea) fuera de la taxonomía; hoy lo atrapa mypy en los adaptadores.
+  - ~~**Para `T-ENG-26` (formal de #231, no bloqueante):** un valor de header que no es texto deja escapar un `TypeError`
+    de `client.py` fuera de la taxonomía.~~ Resuelto en #232: da `AdapterContractError` sin enviar ni loguear.
   - **Para SPEC-05 con S-001 (O-21):** cómo escribe un adaptador un monto en `json=`: un `Decimal` da `AdapterContractError`
     y C-02 prohíbe `float`. Leer ya da `Decimal`.
   - **Para la próxima edición de `design.md` §3.7/§7 o una nota de ADR-0013:** un pedido mal armado (no `https`, sin host,
@@ -921,6 +921,19 @@ worklog (Carril O).
   - **Para `T-ENG-28`:** una regla de arquitectura que impida importar `replace_transport` fuera de `tests/`. Con un
     transporte inyectado, `httpx` ignora `verify` y proxies, y el `with` del cliente cierra ese transporte en cada pedido
     (importa si el harness de `T-ENG-27` comparte uno real).
+- **De #232 (`T-ENG-26`), de la revisión previa y de la verificación parcial:**
+  - **Para la próxima edición de `design.md` §3.11:** `provider_error_code` de `integrations.provider_request` sale
+    siempre `null`: el cliente no lee el cuerpo del proveedor. Decidir si lo lleva `provider_operation` o el adaptador
+    (SPEC-05).
+  - **Antes de SPEC-05 (O-20):** silenciar `httpx`/`httpcore` en `SILENCED_LOGGERS` (aceptado por el dueño, Carril O):
+    hoy `httpx` escribe la ruta concreta de cada pedido al lado de `provider_request`.
+  - **Para `T-ENG-27` o SPEC-05 (O-24):** el cliente solo comprueba la forma de `route` (letras, dígitos, `-_.{}`); no
+    puede saber si un segmento es un valor real. La suite de contrato o el adaptador deben fijar que pasa la plantilla.
+  - **Para SPEC-05 (O-25):** `integration_id` es opcional en `EngineHttpClient`; el adaptador de MP debe pasarlo.
+  - **Preexistente de `T-ENG-25`:** una excepción de `httpx` que no es `TransportError`, `DecodingError` ni
+    `LocalProtocolError` (p. ej. `StreamError`) sale de `_send` sin log y con el mensaje de `httpx`. Evaluar un
+    `except httpx.HTTPError` final.
+  - **Mutaciones que sobreviven:** `duration_ms=0` (los tests solo exigen `>= 0`).
 
 ## Conciliación con git (generada, no editar a mano)
 
@@ -958,7 +971,7 @@ worklog (Carril O).
 | T-ENG-23 | #229 | e589e87 | ✅ |
 | T-ENG-24 | #230 | 7b246d3 | ✅ |
 | T-ENG-25 | #231 | bd2c833 | ✅ |
-| T-ENG-26 | — | — | ☐ |
+| T-ENG-26 | — | 5313d6f | 🟡 |
 | T-ENG-27 | — | — | ☐ |
 | T-ENG-28 | — | — | ☐ |
 | T-ENG-29 | — | — | ☐ |
