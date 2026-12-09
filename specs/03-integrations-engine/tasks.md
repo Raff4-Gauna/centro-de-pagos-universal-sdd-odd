@@ -86,7 +86,7 @@ Donde el diseño y esta lista difieren, manda esta tabla (no cambia reglas ni la
 | Tope de ~300 líneas por tarea L | `T-ENG-20` entra con 373 líneas de diff de código (158 de producción, 215 de tests) en un solo PR (#225) | Ya sale de dividir la tarea original; 76 líneas borradas muestran que parte es código que cambió de lugar. Lo decidió el dueño (2026-12-08) |
 | Tope de ~300 líneas por tarea L | `T-ENG-21` suma 336 líneas de diff de código (146 de producción, 190 de tests) en un solo PR (#227) | El registry exige los cuatro ganchos junto con `POS_MANAGEMENT`; el exceso son tests de zona roja que pidió la revisión previa. Lo decidió el dueño (2026-12-09) |
 | Tope de ~300 líneas por tarea L | `T-ENG-25` suma 526 líneas de diff (unas 195 de producción y ayuda de test, 330 de tests) en #231. Además el cliente se exporta desde `engine/http/__init__.py` y no desde `engine/__init__.py`, y suma `tests/integrations/engine/http/helpers.py` | Los tests de zona roja (TLS, entorno, tope, cuerpo ilegible, pedido mal armado) los pidieron la revisión previa y la verificación; `engine/__init__` sin `httpx` lo pidió la revisión de #230. Aceptado por el dueño (2026-12-09) |
-| Tope de ~300 líneas por tarea L | `T-ENG-26` suma unas 445 líneas de diff (unas 125 de producción, 320 de tests). Además el cliente valida `route` (plantilla cerrada), `idempotency_key` y que los headers sean texto, y no loguea un pedido que `httpx` no llegó a escribir | Los tests de log con centinela (2xx, 1xx/3xx, 4xx, 429, 5xx, timeout, conexión) y las validaciones los pidieron la revisión previa y la verificación; el header que no es texto venía de la revisión formal de #231. **Pendiente del OK del dueño** |
+| Tope de ~300 líneas por tarea L | `T-ENG-26` suma unas 445 líneas de diff (unas 125 de producción, 320 de tests). Además el cliente valida `route` (plantilla cerrada), `idempotency_key` y que los headers sean texto, y no loguea un pedido que `httpx` no llegó a escribir | Los tests de log con centinela (2xx, 1xx/3xx, 4xx, 429, 5xx, timeout, conexión) y las validaciones los pidieron la revisión previa y la verificación; el header que no es texto venía de la revisión formal de #231. Aceptado por el dueño (2026-12-09) |
 | Cancelar y devolver en una tarea del Fake (§11.5 07) | `T-ENG-20` queda con cancelar, los datos inválidos y la excepción ajena, y `T-ENG-33`, nueva, con las devoluciones | Juntas sumaban unas 500 líneas de diff; las devoluciones traen su propio saldo, estados y tests |
 | `adapter.py` con los doce métodos plantilla, o `adapter_pos.py` aparte (§3.1) | Suma `engine/adapter_core.py`: atributos de clase, construcción y controles comunes. `T-ENG-13` queda con los webhooks y `T-ENG-32`, nueva, con `POS_MANAGEMENT` | `adapter.py` llegó a 282 líneas, y el mixin de `adapter_pos.py` necesita esos controles sin importar `adapter.py` (ciclo). Todo junto sumaría unas 500 líneas |
 
@@ -925,8 +925,9 @@ worklog (Carril O).
   - **Para la próxima edición de `design.md` §3.11:** `provider_error_code` de `integrations.provider_request` sale
     siempre `null`: el cliente no lee el cuerpo del proveedor. Decidir si lo lleva `provider_operation` o el adaptador
     (SPEC-05).
-  - **Antes de SPEC-05 (O-20):** silenciar `httpx`/`httpcore` en `SILENCED_LOGGERS` (aceptado por el dueño, Carril O):
-    hoy `httpx` escribe la ruta concreta de cada pedido al lado de `provider_request`.
+  - ~~**Antes de SPEC-05 (O-20):** silenciar `httpx`/`httpcore` en `SILENCED_LOGGERS`.~~ Hecho por Carril O en #233
+    (`f5d7d40`). Su revisión anotó que el test cita RN-ENG-18 cuando la regla que mejor encaja es RNF-ENG-02/C-06, y
+    que el header de `httpcore` solo se prueba escribiendo en su logger (`MockTransport` no pasa por `httpcore`).
   - **Para `T-ENG-27` o SPEC-05 (O-24):** el cliente solo comprueba la forma de `route` (letras, dígitos, `-_.{}`); no
     puede saber si un segmento es un valor real. La suite de contrato o el adaptador deben fijar que pasa la plantilla.
   - **Para SPEC-05 (O-25):** `integration_id` es opcional en `EngineHttpClient`; el adaptador de MP debe pasarlo.
