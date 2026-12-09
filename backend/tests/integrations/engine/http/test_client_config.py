@@ -134,10 +134,11 @@ def test_RN_ENG_20_operation_must_be_an_operation() -> None:
 def test_RN_ENG_20_only_the_adapter_headers_are_sent() -> None:
     provider = Recorder(ok)
     with http_transport(provider.transport):
-        call(headers={"X-Fake": "1", "Accept-Encoding": "gzip"}, params={"q": "a b"})
+        call(headers={"X-Fake": "1", "accept-encoding": "gzip"}, params={"q": "a b"})
     sent = provider.requests[0]
     assert "authorization" not in sent.headers
-    assert (sent.headers["x-fake"], sent.headers["accept-encoding"]) == ("1", "identity")
+    assert sent.headers["x-fake"] == "1"
+    assert sent.headers.get_list("accept-encoding") == ["identity"]  # whatever its case
     assert sent.url.params["q"] == "a b"
 
 
@@ -226,6 +227,7 @@ def test_RN_ENG_18_declared_size_over_1_mib_is_not_read() -> None:
         {"headers": {"X-Fake": "ñ"}},
         {"json": {"amount": Decimal("1.00")}},  # the adapter decides how to write money
         {"headers": {"X-Fake": "a\r\nX-Other: b"}},
+        {"headers": {"X-Fake\r\nX-Other": "b"}},
     ],
 )
 def test_RN_ENG_20_request_httpx_cant_build_is_an_adapter_bug(options: dict[str, Any]) -> None:

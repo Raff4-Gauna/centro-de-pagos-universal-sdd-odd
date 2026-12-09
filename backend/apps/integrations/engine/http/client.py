@@ -111,12 +111,13 @@ class EngineHttpClient:
         if mutating is None:
             mutating = method in WRITE_METHODS
         # The body is read whole and measured: a compressed one could grow past ``MAX_BODY``.
-        sent_headers = {**(headers or {}), "Accept-Encoding": "identity"}
+        given = {k: v for k, v in (headers or {}).items() if k.lower() != "accept-encoding"}
+        sent_headers = {**given, "Accept-Encoding": "identity"}
         try:
             prepared = httpx.Request(method, url, params=params, headers=sent_headers, json=json)
         except (httpx.InvalidURL, httpx.LocalProtocolError, TypeError, ValueError):
             prepared = None
-        broken = any("\r" in value or "\n" in value for value in sent_headers.values())
+        broken = any("\r" in text or "\n" in text for pair in sent_headers.items() for text in pair)
         if prepared is None or broken or prepared.url.scheme != "https" or not prepared.url.host:
             # A bug of the adapter, not of the provider: nothing was sent (and no URL is shown).
             raise AdapterContractError("http client: invalid https request")
