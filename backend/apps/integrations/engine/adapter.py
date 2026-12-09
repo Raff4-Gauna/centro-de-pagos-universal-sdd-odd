@@ -129,7 +129,10 @@ class BaseAdapter(PosTemplates):
 
     @final
     def find_charge(self, external_reference: str) -> ChargeResult | None:
-        """Find a charge by the core's reference; ``None`` if it was not created (RN-ENG-11)."""
+        """Find a charge by the core's reference; ``None`` if it was not created (RN-ENG-11).
+
+        Several charges with it raise ``ProviderUnknown(existence_ambiguous)`` (Q-333).
+        """
         operation = Operation.FIND_CHARGE
         require_capability(type(self), operation)
         require_external_reference(external_reference)

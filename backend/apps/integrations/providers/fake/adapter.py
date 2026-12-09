@@ -1,14 +1,15 @@
 """``FakeAdapter``: a provider that moves no money and uses no network (SPEC-03 design §3.9).
 
 For the tests of the core and for trying the integrations UI in dev, behind the flag
-``INTEGRATIONS_PROVIDER_FAKE``. Each capability arrives with its hooks (T-ENG-20 to T-ENG-22).
+``INTEGRATIONS_PROVIDER_FAKE``. Each capability arrives with its hooks: T-ENG-33 (refunds),
+T-ENG-21 (stores and POS) and T-ENG-22 (webhooks).
 """
 
 from __future__ import annotations
 
 import hashlib
 from datetime import UTC, datetime, timedelta
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 from typing import ClassVar
 
 from apps.integrations.engine import (
@@ -18,6 +19,7 @@ from apps.integrations.engine import (
     ChargeResult,
     ConnectionResult,
     ConnectionStatus,
+    ContractValueError,
     CreateChargeRequest,
     DurationRange,
     ErrorReason,
@@ -38,6 +40,7 @@ from apps.integrations.engine import (
 from apps.integrations.providers.fake.world import (
     Body,
     KeyReusedError,
+    NoChargeError,
     OperationRecord,
     SeveralChargesError,
     world,
@@ -53,7 +56,12 @@ class FakeAdapter(BaseAdapter):
     display_name = "Proveedor de prueba"
     environments = frozenset(ProviderEnvironment)
     capabilities = frozenset(
-        {Capability.QR_PAYMENT, Capability.POS_PAYMENT, Capability.PAYMENT_STATUS}
+        {
+            Capability.QR_PAYMENT,
+            Capability.POS_PAYMENT,
+            Capability.PAYMENT_STATUS,
+            Capability.CANCEL_CHARGE,
+        }
     )
     supported_currencies = frozenset({"ARS"})
     charge_expiration: ClassVar[DurationRange | None] = DurationRange(
@@ -150,6 +158,15 @@ class FakeAdapter(BaseAdapter):
             raise ProviderUnknown(provider_code=self.provider_code, reason=reason) from None
         return None if body is None else _charge_result(body)
 
+    def _cancel_charge(self, ref: ProviderRef, idempotency_key: str) -> ChargeResult:
+        key = self.provider_idempotency_value(idempotency_key)
+        try:
+            return _charge_result(world.cancel_charge(account_of(self._token()), key, ref.value))
+        except NoChargeError:
+            raise ProviderNotFound(provider_code=self.provider_code) from None
+        except KeyReusedError:
+            raise self._invalid(ErrorReason.IDEMPOTENCY_CONFLICT) from None
+
     def _token(self) -> str:
         return self.context.credentials.get("api_token")
 
@@ -165,15 +182,32 @@ def account_of(token: str) -> str:
 def _charge_result(body: Body) -> ChargeResult:
     """Only what the contract has: the rest of the body stays here (RN-ENG-18)."""
     known = body["state"] in set(ProviderStatus)
-    expires_at = datetime.fromisoformat(body["expires"])
-    if expires_at.tzinfo is not None:  # without a zone it can't be converted: the DTO rejects it
-        expires_at = expires_at.astimezone(UTC)
     return ChargeResult(
         provider_ref=ProviderRef(body["id"]),
         external_reference=body["reference"],
         status=ProviderStatus(body["state"]) if known else ProviderStatus.UNKNOWN,
-        amount=provider_amount(Decimal(body["total"]), field="amount"),
+        amount=_amount(body["total"]),
         currency=body["currency"],
-        expires_at=expires_at,
+        expires_at=_expiration(body["expires"]),
         qr_data=body["qr"] or None,
     )
+
+
+# What can't be read is an invalid answer of the provider, not a bug of the adapter (Q-327).
+
+
+def _amount(text: str) -> Decimal:
+    try:
+        value = Decimal(text)
+    except InvalidOperation:
+        raise ContractValueError("amount: not a number") from None
+    return provider_amount(value)
+
+
+def _expiration(text: str) -> datetime:
+    try:
+        value = datetime.fromisoformat(text)
+        # Without a zone it can't be converted: the DTO rejects it.
+        return value if value.tzinfo is None else value.astimezone(UTC)
+    except (ValueError, OverflowError):  # in UTC it may be out of the range of ``datetime``
+        raise ContractValueError("expires_at: not a date") from None

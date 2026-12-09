@@ -3,13 +3,11 @@
 from __future__ import annotations
 
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from threading import Barrier
 from time import sleep
 from typing import Any
-from uuid import UUID
 
 import pytest
 from structlog.testing import capture_logs
@@ -20,20 +18,11 @@ from apps.integrations.providers.fake import world as world_module
 from apps.integrations.providers.fake.adapter import FakeAdapter
 from apps.integrations.providers.fake.variants import fake_adapter_class
 from apps.integrations.providers.fake.world import ChargeOutcome, Outcome, world
-from tests.integrations.engine.stubs import KEY, make_context, make_request
+from tests.integrations.engine.fake.helpers import OTHER_KEY, fake, timeout
+from tests.integrations.engine.stubs import KEY, make_request
 
-OTHER_KEY = str(UUID(int=0xDEF))
 CONNECTED = engine.ConnectionStatus(engine.ConnectionResult.CONNECTED, account_id="fake-acct-a")
 CREATE, GET, FIND = Operation.CREATE_CHARGE, Operation.GET_CHARGE, Operation.FIND_CHARGE
-
-
-def fake(cls: type[FakeAdapter] = FakeAdapter, token: str = "fake-valid-1") -> FakeAdapter:  # noqa: S107
-    credentials = engine.Credentials({"api_token": token})
-    return cls(replace(make_context(), credentials=credentials))
-
-
-def timeout() -> engine.ProviderUnknown:
-    return engine.ProviderUnknown(provider_code="fake", reason=ErrorReason.TIMEOUT)
 
 
 def created() -> list[bool]:
@@ -207,10 +196,12 @@ def test_RF_ENG_04_unmapped_state_is_unknown() -> None:
 @pytest.mark.parametrize(
     ("operation", "outcome", "message"),
     [
-        (Operation.TEST_CONNECTION, ChargeOutcome(), "or a ConnectionStatus"),
-        (CREATE, CONNECTED, "or a ChargeOutcome"),
+        (Operation.TEST_CONNECTION, ChargeOutcome(), "can't have a ChargeOutcome"),
+        (CREATE, CONNECTED, "can't have a ConnectionStatus"),
+        (Operation.LIST_STORES, ChargeOutcome(), "can't have a ChargeOutcome"),
         (GET, ChargeOutcome(lost=timeout()), "a read has nothing to lose"),
-        (GET, ChargeOutcome(changes={"amount": "1.00"}), "not in a charge: amount"),
+        (GET, ChargeOutcome(changes={"amount": "1.00"}), "can't change amount"),
+        (CREATE, ChargeOutcome(changes={"id": "fake-chg-1"}), "can't change id"),
     ],
 )
 def test_RF_ENG_05_impossible_script_is_rejected(
