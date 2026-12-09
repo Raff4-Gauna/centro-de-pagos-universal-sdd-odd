@@ -3,9 +3,9 @@ id: SPEC-05
 modulo: mercadopago-adapter
 estado: Draft
 track: S
-version: 0.2.0
+version: 0.2.1
 depende_de: [SPEC-03, S-001]
-actualizado: 2026-12-04
+actualizado: 2026-12-08
 ---
 
 # Módulo de Adaptador Mercado Pago
@@ -99,7 +99,7 @@ Contra MP: `POST /users/{id}/stores`, `GET/POST/PUT /pos`, `POST/GET /v1/orders`
 - Error de conexión antes de enviar un pedido que escribe → `ProviderUnavailable(reason=connection_failed)`. Un 503 de MP en una escritura solo se traduce a `ProviderUnavailable` ("no procesado") si S-001 lo demuestra y queda en fixtures (Q-326); hasta entonces es `ProviderUnknown` ⚠️.
 - Misma clave con cuerpo distinto (`idempotency_key_already_used`) → `ProviderValidationError(reason=idempotency_conflict)`, no `retryable`: es un bug del núcleo, se registra y se alerta (RN-ENG-05).
 - Orden pagada justo al vencer ⚠️ (S-001, paso 7): el adaptador reporta lo que dice MP; la política de expiración está en SPEC-06.
-- `external_reference` repetido ⚠️ (S-001, paso 12).
+- `external_reference` repetido: si la búsqueda trae más de una orden, `find_charge` lanza `ProviderUnknown(reason=existence_ambiguous)`, sin elegir una (RN-ENG-11, Q-333 de SPEC-03). ⚠️ Si MP acepta crear dos órdenes con la misma referencia se confirma con S-001, paso 12.
 - Caja inexistente o sin `name` → `ProviderValidationError` con mensaje accionable.
 - Webhook de otra aplicación o `live_mode` incorrecto para el ambiente de la integración → rechazado y auditado.
 - Webhook duplicado o desordenado → el adaptador solo parsea; la idempotencia es de SPEC-06/07.
@@ -154,3 +154,4 @@ Se completa al generar `tasks.md`.
 |---|---|---|---|
 | 0.1.0 | 2026-10-30 | Borrador inicial | Basado en docs MP verificadas 2026-10-30 |
 | 0.2.0 | 2026-12-04 | Alineado con el contrato del motor (SPEC-03 *Designed*). RNF-MP-02 sin reintentos internos (reintentan las tareas de 06/07); RN-MP-09 según RN-ENG-19 (`charge_not_cancelable`, cancelar algo cerrado devuelve el resultado actual) y AC-MP-06 en consecuencia; RN-MP-13 cita RN-ENG-12 (reusa sin modificar, `pos_store_mismatch`, `existence_ambiguous`); RN-MP-06 con SDK solo para funciones puras y con ADR; RF-MP-03 con `find_charge`, `refund` con monto explícito y devoluciones confirmadas con `get_charge`; RN-MP-11 como rango de duración declarado (`charge_expiration` `PT30S`–`PT3H`) y `expires_at` de MP; RF-MP-01 con atributos declarados (`http_timeouts`, `supported_currencies={"ARS"}`, `charge_expiration`, `list_limit`, `webhook_max_age`) y solo `EngineHttpClient`; RF-MP-02 con `pos_ref` y `description` del pedido y `pos_ref_required`; RF-MP-05 con `list_stores`, `list_pos(store_ref)` y tope; RNF-MP-01 como `http_timeouts`; RNF-MP-03 con el *harness* de la suite de contrato; RN-MP-03 nota la validación del motor; §12 con `find_charge`, 5xx/timeout de escritura como `ProviderUnknown`, `connection_failed`, 503 "no procesado" solo con evidencia de S-001, `idempotency_conflict`, devolución excedida como `ProviderRejected` e `invalid_provider_response`; §16 lista lo que se confirma con S-001. Sigue *Draft* | Diseño de SPEC-03 (Q-301, Q-304 a Q-306, Q-309, Q-311, Q-313, Q-316, Q-317, Q-324 a Q-327; ADR-0013), decisiones del dueño del 2026-12-04 |
+| 0.2.1 | 2026-12-08 | §12: si hay varias órdenes con la misma `external_reference`, `find_charge` lanza `ProviderUnknown(existence_ambiguous)`. Sigue *Draft* | Decisión del dueño del 2026-12-08 (Q-333 de `specs/03-integrations-engine/clarifications.md`) |

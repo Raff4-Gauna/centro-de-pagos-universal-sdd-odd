@@ -3,7 +3,7 @@ id: SPEC-06
 modulo: charges
 estado: Draft
 track: S
-version: 0.2.1
+version: 0.2.2
 depende_de: [SPEC-02, SPEC-03, SPEC-04]
 actualizado: 2026-12-08
 ---
@@ -46,7 +46,7 @@ Permitir que un usuario autorizado (o un sistema externo) cree cobros a través 
 - **RN-CHG-02** `POST /api/charges/` exige cabecera `Idempotency-Key`. Misma clave + mismo cuerpo → devuelve el cobro original; misma clave + cuerpo distinto → `409`. Las claves se retienen al menos 24 h.
 - **RN-CHG-03** Solo puede existir **un cobro activo o pagado** por `(organización, business_reference)` (restricción única parcial en BD). Tras `canceled`, `expired` o `failed` se puede crear otro.
 - **RN-CHG-04** La integración debe pertenecer a la organización, estar activa, y su adaptador debe soportar la capacidad del método pedido; la sucursal/caja deben pertenecer a esa integración.
-- **RN-CHG-05** El cobro se persiste en `creating` **antes** de llamar al proveedor, con su clave de idempotencia de proveedor. Si el proceso cae a mitad de camino, un job de recuperación lo resuelve con el camino de RN-ENG-11 de SPEC-03 (Q-306): reintentar con la **misma** clave y el **mismo** cuerpo; si el cobro no tiene `provider_ref` y la clave pudo haber expirado, buscar **primero** con `find_charge(external_reference)` y, si lo encuentra, usar ese resultado; con `provider_ref`, consultar con `get_charge`. `ProviderUnknown` **no** es `retryable`: el camino lo decide este módulo por la clase del error (RN-ENG-11), no por la bandera `retryable` (Q-326). Variante de Mercado Pago (búsqueda por `external_reference`): a confirmar con S-001.
+- **RN-CHG-05** El cobro se persiste en `creating` **antes** de llamar al proveedor, con su clave de idempotencia de proveedor. Si el proceso cae a mitad de camino, un job de recuperación lo resuelve con el camino de RN-ENG-11 de SPEC-03 (Q-306): reintentar con la **misma** clave y el **mismo** cuerpo; si el cobro no tiene `provider_ref` y la clave pudo haber expirado, buscar **primero** con `find_charge(external_reference)` y, si lo encuentra, usar ese resultado; si hay varios con esa referencia (`ProviderUnknown(existence_ambiguous)`), alertar para que alguien lo revise, sin elegir uno ni crear otro (Q-333 de SPEC-03); con `provider_ref`, consultar con `get_charge`. `ProviderUnknown` **no** es `retryable`: el camino lo decide este módulo por la clase del error (RN-ENG-11), no por la bandera `retryable` (Q-326). Variante de Mercado Pago (búsqueda por `external_reference`): a confirmar con S-001.
 - **RN-CHG-06** Un cobro pasa a `paid` **solo** por confirmación servidor-a-servidor: evento verificado + consulta al proveedor, o poller. Ningún endpoint de cliente puede fijar `paid` (C-04).
 - **RN-CHG-07** Las transiciones permitidas son solo las de la tabla de la sección 10. Una transición inválida se rechaza, se registra como `rejected_transition` en `charge_events` y no cambia el estado. Aplicar el mismo estado dos veces es un **no-op** (idempotente). Un evento del proveedor (`ProviderEvent`) es un **aviso**, no un estado: no lleva `ProviderStatus`, y el estado a aplicar sale de confirmar con `get_charge` (RN-ENG-17 de SPEC-03, Q-307).
 - **RN-CHG-08** Eventos desordenados: un resultado que llevaría a un estado "anterior" al actual se ignora y se audita. Un `canceled/expired` que llega con el cobro ya `paid` genera alerta y estado `needs_review` solo si el monto o el proveedor son inconsistentes. El monto (y la moneda) que se comparan son los que **reporta el proveedor** en `ChargeResult.amount`/`currency`, no los pedidos (RN-ENG-14 de SPEC-03, Q-303).
@@ -110,7 +110,7 @@ Terminales: `canceled`, `expired`, `failed`, `refunded`. `needs_review` se resue
 - Webhook llega antes de que se confirme `creating`: se guarda huérfano y se reaplica.
 - QR mostrado después de vencer: la UI usa `expires_at` para ocultar, pero la verdad es el estado del backend.
 - Pago exactamente al vencer: RN-CHG-09 (consultar antes de vencer).
-- Proveedor caído al crear: el cobro queda `creating` y se recupera (RN-CHG-05); tras N intentos → `failed` con motivo.
+- Proveedor caído al crear: el cobro queda `creating` y se recupera (RN-CHG-05); tras N intentos → `failed` con motivo, salvo que haya varios cobros con la misma referencia (RN-CHG-05, §16).
 - Devolución parcial repetida y concurrente: bloqueo de fila + restricción de suma.
 - Integración desactivada con cobros `pending`: se siguen consultando/aceptando eventos; solo se bloquean cobros nuevos.
 - Organización suspendida: ídem.
@@ -131,7 +131,7 @@ Terminales: `canceled`, `expired`, `failed`, `refunded`. `needs_review` se resue
 - **AC-CHG-09** (RN-CHG-11) **Dado** un pago confirmado por un monto distinto **entonces** `needs_review` y alerta.
 - **AC-CHG-10** (RN-CHG-13) **Dado** un cobro de 1000,00 con 600,00 devueltos **cuando** se piden 500,00 **entonces** error; con 400,00 → éxito y `refunded` al confirmarse.
 - **AC-CHG-11** (RN-CHG-13/15) **Dado** dos devoluciones simultáneas que juntas exceden el pagado **entonces** solo una prospera.
-- **AC-CHG-12** (RN-CHG-05) **Dado** una caída entre persistir `creating` y la respuesta del proveedor **cuando** corre la recuperación **entonces** el cobro termina `pending` o `failed`, sin segundo cobro en el proveedor.
+- **AC-CHG-12** (RN-CHG-05) **Dado** una caída entre persistir `creating` y la respuesta del proveedor **cuando** corre la recuperación **entonces** el cobro termina `pending` o `failed`, sin segundo cobro en el proveedor. El caso de varios cobros con la misma referencia queda fuera de este criterio (RN-CHG-05, §16).
 - **AC-CHG-13** (RN-CHG-18, C-01) **Dado** un usuario de la organización A **cuando** pide por ID un cobro de la B **entonces** `404`; y en el listado no aparecen cobros de B.
 - **AC-CHG-14** (RN-CHG-04) **Dado** un método no soportado por el adaptador **entonces** `capability_not_supported` sin llamada externa.
 - **AC-CHG-15** (RN-CHG-16) **Dado** cualquier cambio de estado **entonces** existe un `charge_event` con actor, origen y fecha.
@@ -154,7 +154,7 @@ Listado de cobros con filtros y línea de tiempo por cobro. Devolución solo vis
 Q-004, Q-005, Q-024, Q-025 (con recomendación por defecto, no bloqueantes). Decididas el 2026-10-31: Q-007, Q-008, Q-010 — ver `specs/00-platform/clarifications.md`.
 
 Decisiones de SPEC-03 que este módulo ya sigue (dueño, 2026-12-04; `specs/03-integrations-engine/clarifications.md`):
-Q-303 (RN-CHG-08), Q-304, Q-305 y Q-331 (RN-CHG-13/14; Q-331, del 2026-12-08), Q-306 y Q-326 (RN-CHG-05, §12), Q-307 (RN-CHG-07), Q-313
+Q-303 (RN-CHG-08), Q-304, Q-305 y Q-331 (RN-CHG-13/14; Q-331, del 2026-12-08), Q-306, Q-326 y Q-333 (RN-CHG-05, §12; Q-333, del 2026-12-08), Q-307 (RN-CHG-07), Q-313
 (RN-CHG-09), Q-325 (RF-CHG-01), Q-327 (RN-CHG-10). Variantes de Mercado Pago a confirmar con S-001: búsqueda por
 `external_reference` (Q-306) y devoluciones dentro de la orden (Q-305).
 
@@ -162,6 +162,7 @@ Pendientes para `/clarify` de este módulo (surgidos al aplicar SPEC-03; no se d
 - Qué hace el poller después de `ProviderUnknown(reason=invalid_provider_response)`: seguir consultando o llevar el cobro a `needs_review` (RN-CHG-10).
 - Qué monto pasa a `refund` cuando `POST …/refund/` llega sin `amount` (RF-CHG-04), ya que el motor exige siempre un monto explícito (RN-CHG-13).
 - Si una devolución con monto distinto del pedido (RN-CHG-13, Q-331 de SPEC-03) lleva además el cobro a `needs_review`.
+- En qué estado queda el cobro si `find_charge` encuentra varios con la misma referencia (RN-CHG-05, Q-333 de SPEC-03). `failed` no sirve: RN-CHG-03 dejaría crear otro para la misma venta.
 - Qué contiene `description` (RF-CHG-01; SPEC-05 RN-MP-03 la usa para la referencia de la venta del ERP).
 
 ## 17. Trazabilidad
@@ -175,3 +176,4 @@ Se completa al generar `tasks.md`.
 | 0.1.2 | 2026-11-26 | §13 suma **AC-CHG-18**, heredado de SPEC-02 AC-TEN-28: un evento servidor-a-servidor sobre un cobro `pending` de una organización suspendida se sigue procesando. El frontmatter decía 0.1.0 y pasa a 0.1.2 | Decisión del dueño del 2026-11-26 (Q-244 de `specs/02-tenancy-rbac/clarifications.md`): la cláusula sale de AC-TEN-28 (SPEC-02 1.0.4) y se verifica acá. Entrada redactada por Claude con el OK del dueño del 2026-11-26 |
 | 0.2.0 | 2026-12-04 | Alineado con el contrato del motor (SPEC-03 *Designed*). RN-CHG-05: recuperación por RN-ENG-11 (misma clave y cuerpo; `find_charge` primero si la clave pudo expirar; `get_charge` con `provider_ref`) y `ProviderUnknown` no `retryable`, camino por clase. RN-CHG-07: el evento es aviso y se confirma con `get_charge`. RN-CHG-08: compara con el monto y la moneda que reporta el proveedor. RN-CHG-09: usa `ChargeResult.expires_at` del proveedor. RN-CHG-10: el poller no cambia el cobro ante `ProviderUnknown(invalid_provider_response)`. RN-CHG-13: monto explícito siempre y devolución confirmada con `get_charge`; RN-CHG-14 en consecuencia. RF-CHG-01: pasa `pos_ref` y `description` sin PII. §12: `ProviderUnknown` y `ContractValueError`. §16: decisiones de 03 que sigue, variantes de S-001 y tres pendientes para `/clarify`. Sigue *Draft* | Diseño de SPEC-03 (Q-303 a Q-307, Q-313, Q-325 a Q-327), decisiones del dueño del 2026-12-04 |
 | 0.2.1 | 2026-12-08 | RN-CHG-13: si el monto devuelto que informa el proveedor difiere del pedido, se registra el monto real y se alerta. §16: un pendiente nuevo para `/clarify`. Sigue *Draft* | Decisión del dueño del 2026-12-08 (Q-331 de `specs/03-integrations-engine/clarifications.md`) |
+| 0.2.2 | 2026-12-08 | RN-CHG-05: si `find_charge` encuentra varios cobros con la misma referencia, se alerta y no se crea otro; §12 y AC-CHG-12 exceptúan ese caso. §16: un pendiente nuevo para `/clarify`. Sigue *Draft* | Decisión del dueño del 2026-12-08 (Q-333 de `specs/03-integrations-engine/clarifications.md`) |

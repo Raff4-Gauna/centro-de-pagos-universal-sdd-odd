@@ -1,18 +1,25 @@
 """``FakeAdapter``: a provider that moves no money and uses no network (SPEC-03 design §3.9).
 
 For the tests of the core and for trying the integrations UI in dev, behind the flag
-``INTEGRATIONS_PROVIDER_FAKE``. Each capability arrives with its hooks (T-ENG-19 to T-ENG-22).
+``INTEGRATIONS_PROVIDER_FAKE``. Each capability arrives with its hooks (T-ENG-20 to T-ENG-22).
 """
 
 from __future__ import annotations
 
 import hashlib
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
+from typing import ClassVar
 
 from apps.integrations.engine import (
     BaseAdapter,
+    Capability,
+    ChargeMethod,
+    ChargeResult,
     ConnectionResult,
     ConnectionStatus,
+    CreateChargeRequest,
+    DurationRange,
     ErrorReason,
     FieldSchema,
     FieldSpec,
@@ -20,9 +27,21 @@ from apps.integrations.engine import (
     Operation,
     ProviderAuthError,
     ProviderEnvironment,
+    ProviderNotFound,
+    ProviderRef,
+    ProviderStatus,
     ProviderUnavailable,
+    ProviderUnknown,
+    ProviderValidationError,
+    provider_amount,
 )
-from apps.integrations.providers.fake.world import OperationRecord, world
+from apps.integrations.providers.fake.world import (
+    Body,
+    KeyReusedError,
+    OperationRecord,
+    SeveralChargesError,
+    world,
+)
 
 # Without a script, a token that starts like this fails the connection test: to try the UI in dev.
 AUTH_INVALID_PREFIX = "fake-auth-invalid"
@@ -33,7 +52,14 @@ class FakeAdapter(BaseAdapter):
     provider_code = "fake"
     display_name = "Proveedor de prueba"
     environments = frozenset(ProviderEnvironment)
-    capabilities = frozenset()
+    capabilities = frozenset(
+        {Capability.QR_PAYMENT, Capability.POS_PAYMENT, Capability.PAYMENT_STATUS}
+    )
+    supported_currencies = frozenset({"ARS"})
+    charge_expiration: ClassVar[DurationRange | None] = DurationRange(
+        timedelta(seconds=30), timedelta(hours=3)
+    )
+    qr_requires_pos_ref: ClassVar[bool] = False  # only of the fake: a variant turns it on
     field_schema = FieldSchema(
         credentials=(
             FieldSpec(
@@ -79,16 +105,75 @@ class FakeAdapter(BaseAdapter):
     def _test_connection(self) -> ConnectionStatus:
         world.operations.append(OperationRecord(operation=Operation.TEST_CONNECTION))
         scripted = world.next_outcome(Operation.TEST_CONNECTION)
-        if scripted is not None:
+        if isinstance(scripted, ConnectionStatus):
             return scripted
-        token = self.context.credentials.get("api_token")
+        token = self._token()
         if token.startswith(AUTH_INVALID_PREFIX):
             raise ProviderAuthError(provider_code=self.provider_code)
         if token.startswith(UNREACHABLE_PREFIX):
             raise ProviderUnavailable(provider_code=self.provider_code, reason=ErrorReason.TIMEOUT)
         return ConnectionStatus(ConnectionResult.CONNECTED, account_id=account_of(token))
 
+    def _create_charge(self, request: CreateChargeRequest) -> ChargeResult:
+        needs_pos = request.method is ChargeMethod.QR and type(self).qr_requires_pos_ref
+        if needs_pos and request.pos_ref is None:  # before reaching the provider (AC-ENG-34)
+            raise self._invalid(ErrorReason.POS_REF_REQUIRED)
+        order = {
+            "method": request.method.value,
+            "total": str(request.amount),
+            "currency": request.currency,
+            "reference": request.external_reference,
+            "pos": "" if request.pos_ref is None else request.pos_ref.value,
+            "description": request.description or "",
+        }
+        key = self.provider_idempotency_value(request.idempotency_key)
+        try:
+            body = world.create_charge(account_of(self._token()), key, order, request.expires_in)
+        except KeyReusedError:
+            raise self._invalid(ErrorReason.IDEMPOTENCY_CONFLICT) from None
+        return _charge_result(body)
+
+    def _get_charge(self, ref: ProviderRef) -> ChargeResult:
+        account = account_of(self._token())
+        body = world.read_charge(Operation.GET_CHARGE, account, "id", ref.value)
+        if body is None:
+            raise ProviderNotFound(provider_code=self.provider_code)
+        return _charge_result(body)
+
+    def _find_charge(self, external_reference: str) -> ChargeResult | None:
+        account = account_of(self._token())
+        find = Operation.FIND_CHARGE
+        try:
+            body = world.read_charge(find, account, "reference", external_reference)
+        except SeveralChargesError:
+            reason = ErrorReason.EXISTENCE_AMBIGUOUS
+            raise ProviderUnknown(provider_code=self.provider_code, reason=reason) from None
+        return None if body is None else _charge_result(body)
+
+    def _token(self) -> str:
+        return self.context.credentials.get("api_token")
+
+    def _invalid(self, reason: ErrorReason) -> ProviderValidationError:
+        return ProviderValidationError(provider_code=self.provider_code, reason=reason)
+
 
 def account_of(token: str) -> str:
     """The account a token belongs to: always the same one, and it doesn't reveal the token."""
     return f"fake-acct-{hashlib.sha256(token.encode()).hexdigest()[:12]}"
+
+
+def _charge_result(body: Body) -> ChargeResult:
+    """Only what the contract has: the rest of the body stays here (RN-ENG-18)."""
+    known = body["state"] in set(ProviderStatus)
+    expires_at = datetime.fromisoformat(body["expires"])
+    if expires_at.tzinfo is not None:  # without a zone it can't be converted: the DTO rejects it
+        expires_at = expires_at.astimezone(UTC)
+    return ChargeResult(
+        provider_ref=ProviderRef(body["id"]),
+        external_reference=body["reference"],
+        status=ProviderStatus(body["state"]) if known else ProviderStatus.UNKNOWN,
+        amount=provider_amount(Decimal(body["total"]), field="amount"),
+        currency=body["currency"],
+        expires_at=expires_at,
+        qr_data=body["qr"] or None,
+    )

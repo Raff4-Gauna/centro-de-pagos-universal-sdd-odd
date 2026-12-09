@@ -6,8 +6,8 @@ actualizado: 2026-12-08
 
 Reglas: rebanada vertical · ≤ ~300 líneas de diff · mergeable sola · cita AC · lista archivos esperados · incluye su plan de pruebas.
 
-> Entradas: `spec.sdd.md` **Approved 1.0.7** (1.0.1 a 1.0.7 solo tocan `design.md`, sin cambiar reglas; 21 RN, 9 RF, 3 RNF, 34 AC), `design.md` **Aprobado** (2026-12-04),
-> `clarifications.md` (Q-301…Q-332, todas decididas), ADR-0012 y ADR-0013 **Aceptados**, ADR-0011 (SOLID por
+> Entradas: `spec.sdd.md` **Approved 1.0.8** (1.0.1 a 1.0.7 solo tocan `design.md`; 1.0.8 precisa RN-ENG-11 y RF-ENG-03, Q-333; 21 RN, 9 RF, 3 RNF, 34 AC), `design.md` **Aprobado** (2026-12-04),
+> `clarifications.md` (Q-301…Q-333, todas decididas), ADR-0012 y ADR-0013 **Aceptados**, ADR-0011 (SOLID por
 > fronteras), `context/08-control-de-versiones-ci-cd.md`.
 > **Base:** el esquema de `design.md §11.5` (T-ENG-01..11) partido para respetar ~300 líneas por tarea; la tabla
 > "esquema → tareas" está en "Ajustes al diseño". El motor no tiene tablas, migraciones ni endpoints (spec §9, §11).
@@ -81,6 +81,7 @@ Donde el diseño y esta lista difieren, manda esta tabla (no cambia reglas ni la
 | Tope de ~300 líneas por tarea L | `T-ENG-02` entra con 399 líneas de diff (189 de `errors.py`, 178 de tests, 32 de exports) en un solo PR (#202) | La lista cerrada de `ErrorReason` y sus clases (9 subclases de `IntegrationError` y 4 errores fuera de la taxonomía) no tienen un corte con sentido; partirla da PRs artificiales. Lo decidió el dueño (2026-12-05) |
 | Tope de ~300 líneas por tarea L | `T-ENG-10` entra con 388 líneas de diff de código (122 de `operations.py`, 266 de tests) en un solo PR (#211) | Es una sola función con sus pruebas; partirla separaría código de zona roja de sus tests, y tres de ellos los pidió la revisión previa. Lo decidió el dueño (2026-12-07) |
 | Tope de ~300 líneas por tarea L | `T-ENG-31` entra con 348 líneas de diff de código (120 de producción, 228 de tests) en un solo PR (#214) | Ya sale de dividir `T-ENG-12`; el exceso son tests de zona roja. Lo decidió el dueño (2026-12-08) |
+| Tope de ~300 líneas por tarea L | `T-ENG-19` entra con 452 líneas de diff de código (216 de producción, 236 de tests) en un solo PR (#224) | Crear y consultar dependen entre sí: el registry exige `PAYMENT_STATUS` con una capacidad de cobro, y AC-ENG-18 y AC-ENG-21 usan las dos partes. Lo decidió el dueño (2026-12-08) |
 | Métodos plantilla de cobro en una tarea (§11.5 05) | `T-ENG-12` queda con las lecturas (`get_charge`, `find_charge`) y `T-ENG-31`, nueva, con las escrituras (`create_charge`, `cancel_charge`, `refund`). Lleva el número 31 para no renumerar las demás | Juntas sumaban 565 líneas de diff. La regla de esta lista es partir una tarea L que pasa de ~300 |
 | `adapter.py` con los doce métodos plantilla, o `adapter_pos.py` aparte (§3.1) | Suma `engine/adapter_core.py`: atributos de clase, construcción y controles comunes. `T-ENG-13` queda con los webhooks y `T-ENG-32`, nueva, con `POS_MANAGEMENT` | `adapter.py` llegó a 282 líneas, y el mixin de `adapter_pos.py` necesita esos controles sin importar `adapter.py` (ciclo). Todo junto sumaría unas 500 líneas |
 
@@ -110,8 +111,8 @@ Donde el diseño y esta lista difieren, manda esta tabla (no cambia reglas ni la
 | T-ENG-15 | Validación de la clase al registrar | AC-ENG-15 | Dominio | `engine/registry.py` | T-ENG-32, T-ENG-14 | backend-dev | L | Sí | ✅ | #220 · 31f6836 |
 | T-ENG-16 | Carga desde settings, `ready()` y flag del Fake | AC-ENG-01 (inicio), AC-ENG-15 (inicio), AC-ENG-29 (flag) | Config | `engine/loading.py`, `apps/integrations/apps.py`, `config/settings/{base,test}.py`, `apps/common/feature_flags.py` | T-ENG-15 | backend-dev | L | Sí | ✅ | #221 · 5bcb5fe |
 | T-ENG-17 | Fake I: clase, esquema, `FakeWorld` y conexión | AC-ENG-10 (Fake), AC-ENG-11 (Fake), AC-ENG-27 (Fake) | Adaptador | `apps/integrations/providers/{__init__,fake/__init__,fake/adapter,fake/world}.py`, `engine/{adapter,operations}.py`, `config/settings/dev.py`, `env.example`, `infra/docker-compose.yml` | T-ENG-16 | backend-dev | L | Sí | ✅ | #222 · 294755c |
-| T-ENG-18 | Fake II: variantes y esquema por el registry | AC-ENG-09 (Fake), AC-ENG-16 (Fake) | Adaptador | `providers/fake/variants.py` | T-ENG-17 | backend-dev | L | Sí | 🟡 | #223 |
-| T-ENG-19 | Fake III: crear, consultar y buscar cobros | AC-ENG-06, AC-ENG-18 (Fake), AC-ENG-19 (Fake), AC-ENG-21, AC-ENG-25 (conflicto de clave), AC-ENG-34 (`pos_ref_required`) | Adaptador | `providers/fake/{adapter,world,variants}.py` | T-ENG-18 | backend-dev | L | Sí | ☐ | — |
+| T-ENG-18 | Fake II: variantes y esquema por el registry | AC-ENG-09 (Fake), AC-ENG-16 (Fake) | Adaptador | `providers/fake/variants.py` | T-ENG-17 | backend-dev | L | Sí | ✅ | #223 · 1541a7e |
+| T-ENG-19 | Fake III: crear, consultar y buscar cobros | AC-ENG-06, AC-ENG-18 (Fake), AC-ENG-19 (Fake), AC-ENG-21, AC-ENG-25 (conflicto de clave), AC-ENG-34 (`pos_ref_required`) | Adaptador | `providers/fake/{adapter,world,variants}.py` | T-ENG-18 | backend-dev | L | Sí | 🟡 | #224 |
 | T-ENG-20 | Fake IV: cancelar, devolver, datos inválidos y excepción ajena | AC-ENG-20, AC-ENG-24 (Fake), AC-ENG-25 (Fake), AC-ENG-33 (Fake) | Adaptador | `providers/fake/{adapter,world}.py` | T-ENG-19 | backend-dev | L | Sí | ☐ | — |
 | T-ENG-21 | Fake V: Stores y POS | AC-ENG-09 (vínculo), AC-ENG-12 (con capacidad), AC-ENG-13, AC-ENG-14, AC-ENG-30 (Fake) | Adaptador | `providers/fake/{pos,adapter,world}.py` | T-ENG-20 | backend-dev | L | Sí | ☐ | — |
 | T-ENG-22 | Fake VI: webhooks firmados | AC-ENG-22 (Fake) | Adaptador | `providers/fake/{webhooks,adapter}.py` | T-ENG-21 | backend-dev | L | Sí | ☐ | — |
@@ -479,18 +480,20 @@ T-ENG-26 · RNF-ENG-03 → T-ENG-30.
 - **AC:** AC-ENG-06, AC-ENG-18 (Fake solo `ARS`; monto reportado distinto del pedido), AC-ENG-19 (rango del Fake;
   vencimiento propio *aware* UTC), AC-ENG-21, AC-ENG-25 (misma clave con otro cuerpo → `idempotency_conflict`, no
   `retryable`, con alerta), AC-ENG-34 (variante que exige `pos_ref` para `QR`). RN-ENG-06, RN-ENG-11, RN-ENG-14,
-  RN-ENG-15; RF-ENG-05; Q-306, Q-325 a); design §3.9. **Zona roja:** sí (dinero). **Depende:** T-ENG-18. **DoR:** lista.
+  RN-ENG-15; RF-ENG-05; Q-306, Q-325 a), Q-333 a); design §3.9. **Zona roja:** sí (dinero). **Depende:** T-ENG-18. **DoR:** lista.
 - **Archivos:** `providers/fake/adapter.py` (`_create_charge`, `_get_charge`, `_find_charge`), `providers/fake/world.py`
   (cobros por `provider_ref`, índices por `external_reference` y valor de idempotencia, guiones de timeout ambiguo
   "creó"/"no creó"; respuesta simulada como `dict` con el campo marcador de AC-ENG-23),
   `providers/fake/variants.py` (exigir `pos_ref` para `QR`: atributo nuevo del Fake y su clave en `Declarations`),
+  `engine/adapter.py` (solo el docstring de `_find_charge`, Q-333),
   `backend/tests/integrations/engine/fake/{test_fake_charges,test_fake_variants}.py`.
 - **Declara:** `QR_PAYMENT`, `POS_PAYMENT`, `PAYMENT_STATUS`, `supported_currencies` y `charge_expiration`.
 - **Pruebas:** `test_AC_ENG_06_retry_with_same_key_after_ambiguous_timeout_returns_same_result`,
   `test_AC_ENG_18_ars_only_fake_rejects_usd_without_calls`, `test_AC_ENG_18_reported_amount_differs_from_requested`
   (`create_charge` y `get_charge`), `test_AC_ENG_19_out_of_range_expiration_rejected_without_calls`,
   `test_AC_ENG_19_fake_own_expiration_is_aware_utc`, `test_AC_ENG_21_find_charge_after_ambiguous_timeout` (creó / no creó),
-  `test_AC_ENG_25_same_key_other_body_is_idempotency_conflict_with_alert`, `test_AC_ENG_34_fake_requires_pos_ref_for_qr`.
+  `test_AC_ENG_25_same_key_other_body_is_idempotency_conflict_with_alert`, `test_AC_ENG_34_fake_requires_pos_ref_for_qr`,
+  `test_RN_ENG_11_find_charge_with_several_matches_is_ambiguous`, `test_RN_ENG_06_same_key_at_once_creates_one_charge`.
 
 ### T-ENG-20 — Fake IV: cancelar, devolver, datos inválidos y excepción ajena
 - **AC:** AC-ENG-20, AC-ENG-24 (Fake), AC-ENG-25 (excepción ajena del Fake en mutante y en lectura), AC-ENG-33 (Fake que
@@ -823,6 +826,19 @@ worklog (Carril O).
     (cambia §3.9, con Historial).
 - **De #223 (`T-ENG-18`), de la revisión previa y de la verificación parcial:**
   - **Para `T-ENG-19` a `T-ENG-22`:** cada una fija en un test las capacidades y los atributos por defecto que suma al Fake.
+- **De #224 (`T-ENG-19`), de la revisión previa y de la verificación parcial:**
+  - **Para `T-ENG-20`:** las claves de `FakeWorld` no distinguen la operación, y una devolución con la clave de un cobro
+    chocaría con él: sumar `Operation`. `Body` es `dict[str, str]` y no admite la lista de devoluciones.
+  - **Para `T-ENG-20` y SPEC-05 (O-8):** un monto que no es un número o una fecha ilegible no da `invalid_provider_response`:
+    en `get_charge` sale la excepción de Python y en `create_charge` es `adapter_error`. Decidir dónde se convierte.
+  - **Para `T-ENG-20`:** falta el test de un estado conocido distinto de `pending`, y el de una lectura que falla por un guion
+    y queda registrada.
+  - **Para `T-ENG-20` a `T-ENG-22`:** `FakeWorld.script` acepta un `ChargeOutcome` en toda operación salvo `test_connection`;
+    cada tarea fija el tipo que admiten las suyas.
+  - **Para `T-ENG-27`:** probar que el adaptador usa `provider_idempotency_value` y no la clave directa; en el Fake son iguales.
+  - **Para SPEC-06:** un guion de lectura cambia solo esa respuesta. Si sus tests necesitan que un cobro pase a `paid` y quede
+    así, hay que sumarlo al Fake.
+  - Menor (O-9): un guion que crea un cobro con el `id` de otro hace salir `SeveralChargesError` de `get_charge`.
 
 ## Conciliación con git (generada, no editar a mano)
 
@@ -851,8 +867,8 @@ worklog (Carril O).
 | T-ENG-15 | #220 | 31f6836 | ✅ |
 | T-ENG-16 | #221 | 5bcb5fe | ✅ |
 | T-ENG-17 | #222 | 294755c | ✅ |
-| T-ENG-18 | — | 21f9b3b | 🟡 |
-| T-ENG-19 | — | — | ☐ |
+| T-ENG-18 | #223 | 1541a7e | ✅ |
+| T-ENG-19 | — | 1af6b4e | 🟡 |
 | T-ENG-20 | — | — | ☐ |
 | T-ENG-21 | — | — | ☐ |
 | T-ENG-22 | — | — | ☐ |
