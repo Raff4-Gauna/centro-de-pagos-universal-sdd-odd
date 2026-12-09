@@ -13,14 +13,14 @@ fase: cierre de 01 y 02 (Q-108), verificados Con hallazgos; 00 con verificación
 > estado viejas): si contradicen a este archivo, gana este.
 
 
-## 1. Dónde estamos (2026-12-04)
+## 1. Dónde estamos (2026-12-09)
 
 | Módulo | Spec | Tareas | Código | Nota |
 |---|---|---|---|---|
 | 00-platform | Approved 1.0.23 | 42 ✅ (42) | 42 de 42 tareas | Verificación **Con hallazgos** (falta AC-PLT-01); ruleset activo |
 | 01-identity-access | Approved 1.0.2 | 33 ✅ (33) | 33 de 33 tareas | Verificación conjunta **Con hallazgos** (#153): 38 ✔; Q-130 y Q-131 decididas; se cierra con 02 (Q-108) |
 | 02-tenancy-rbac | Approved 1.0.4 | 40 ✅ (40) | 40 de 40 tareas | Verificación conjunta **Con hallazgos** (#153): 40 ✔ (AC-TEN-17 cerrado por T-TEN-40, #155); falta la validación manual de la UI; Q-229 abierta, no bloquea |
-| 03-integrations-engine | Approved 1.0.1 | 30 ☐ | 0 de 30 tareas | Spec y `design.md` aprobados por el dueño (2026-12-04; #197, #198, #199), ADR-0012/0013 aceptados; `tasks.md` con `T-ENG-01..30`; próxima acción de código: `T-ENG-01` |
+| 03-integrations-engine | Approved 1.0.1 | 33 (30 ✅ · 3 ☐) | 30 de 33 tareas | `T-ENG-01..27` y `T-ENG-31..33` mergeadas (#201 a #234); faltan `T-ENG-28..30` (reglas de arquitectura y gate de cobertura). `verification.md` parcial al día hasta `T-ENG-27` (31 ✔ · 1 ⚠ · 2 ✘, los ✘ son de `T-ENG-28/29`) |
 | 04-integration-management | Approved 1.0.2 | 52 (19 ✅ · 32 ☐ · 1 ⛔ Q-434) | 19 de 52 tareas | `T-INT-01..19` mergeadas (#167 a #195); `T-INT-20..42` y `44..52` dependen de los `T-ENG-NN` (Q-433 a)); `T-INT-43` espera el cambio de 02 (Q-434); bloquea a 06 |
 | 05-mercadopago-adapter | Draft | — | 0 % | Depende del spike S-001 |
 | 06-charges | Draft | — | 0 % | Núcleo del dinero; hereda AC-CHG-18 de AC-TEN-28 (Q-244) |
@@ -47,8 +47,8 @@ fase: cierre de 01 y 02 (Q-108), verificados Con hallazgos; 00 con verificación
 
 ## 2. Qué está terminado y NO se debe rehacer
 
-- Tareas mergeadas: `T-PLT-01..42`, `T-IDA-00..32`, `T-TEN-01..40` y `T-INT-01..19` (detalle y evidencia en el `tasks.md` de cada
-  módulo).
+- Tareas mergeadas: `T-PLT-01..42`, `T-IDA-00..32`, `T-TEN-01..40`, `T-INT-01..19`, `T-ENG-01..27` y `T-ENG-31..33` (detalle y
+  evidencia en el `tasks.md` de cada módulo).
 - No reabrir una tarea `✅` sin evidencia nueva (test que falla, bug reproducible o cambio de spec aprobado).
 - No re-especificar 00, 01 ni 02: están `Approved`. Un cambio de comportamiento va por “Historial de cambios”.
 - No reescribir los documentos de proceso que ya existen (`context/08`, `ADR-0009`, `ADR-0010`); se extienden.
@@ -58,11 +58,11 @@ fase: cierre de 01 y 02 (Q-108), verificados Con hallazgos; 00 con verificación
 1. **Acciones del dueño para cerrar 01 y 02:** la validación manual de la UI de 02 (`specs/02-tenancy-rbac/verification.md
    §5`, pasos 1 a 3) y asignar Q-229 (no bloquea 02). Después, **el dueño decide `Verified` de 01 y 02 juntos**
    (Q-108). Ningún agente lo marca. Google real queda para cuando haya hosting (Q-131).
-2. **Dependabot (2026-12-03):** abiertos #179 (httpx 0.29.0), #180, #181 y #182 (frontend), sin tocar en esta sesión.
-   Además quedan dos que mergea el dueño (Q-063, tocan `.github/actions/`): #67 (`pnpm/action-setup` 6.1.1) y #68 (uv 0.13.10
+2. **Dependabot:** #179, #181, #182, #215 y #216 mergeados. Quedan dos que mergea el dueño (Q-063, tocan `.github/actions/`): #67 (`pnpm/action-setup` 6.1.1) y #68 (uv 0.13.10
    en Dockerfile, test de AC-PLT-25, `design.md` de 00 y `.github/actions/setup/`; opción A del dueño).
-3. **SPEC-03 *Approved* 1.0.0 con `tasks.md`** (`T-ENG-01..30`, Q-433 a)); `tasks.md` de 04 ya cita los `T-ENG-NN`
-   reales y sus filas pasaron a ☐ (salvo `T-INT-43`, ⛔ Q-434). **Próxima acción de código: `T-ENG-01`.** **Antes de T-INT-22:** decisión del dueño sobre `Cache-Control: no-store` en la
+3. **SPEC-03:** `T-ENG-01..27` y `31..33` mergeadas. **Próxima acción de código: `T-ENG-28`** (frontera del motor), después
+   `T-ENG-29` (red solo por el cliente del motor) y `T-ENG-30` (gate de cobertura 90 %); al terminar, `/verify` del
+   módulo y OK del dueño para *Verified*. Luego se destraban `T-INT-20..42` y `44..52` de 04. **Antes de T-INT-22:** decisión del dueño sobre `Cache-Control: no-store` en la
    respuesta `200 {webhook_route_key}` (seguimiento de #189 en `tasks.md` de 04).
 4. **Pendientes de 04 fuera de su lista:** una tarea de SPEC-02 que sume `integration_provider.list` a `allowed_actions`
    del detalle de la organización (Q-434 a), con entrada en el Historial de 02; la necesita `T-INT-43`), y alinear
@@ -94,6 +94,19 @@ repetir esa verificación.
 - Actualizar este archivo antes de cerrar (`/handoff`).
 
 ## 6. Pie de la última sesión
+
+- **Hecho (2026-12-04 a 2026-12-09, SPEC-03, motor de integraciones):** `T-ENG-01..27` y `T-ENG-31..33` mergeadas (#201 a
+  #234), cada una con `reviewer` APROBADO sobre el head, `zona-roja` re-ejecutado y pipeline completo en verde. Últimas de
+  esta sesión: #230 (`7b246d3`, clasificación HTTP), #231 (`bd2c833`, cliente HTTP del motor), #232 (`b50c6dd`, log
+  `provider_request`), #234 (`af4caf5`, suite de contrato). Carril O: #233 (`f5d7d40`, silencia `httpx`/`httpcore`).
+  Dependabot: #179, #181, #182, #215, #216.
+- **Decisiones del dueño (2026-12-09):** desvíos de tamaño aceptados en `T-ENG-25`, `T-ENG-26` y `T-ENG-27`; silenciar
+  los loggers de `httpx` por Carril O (O-20, hecho en #233).
+- **Pendientes de 03 para SPEC-05 (sin tarea en 03):** seguimientos "De #231", "De #232" y "De #234" en `tasks.md` y
+  O-1, O-3, O-5, O-13, O-14, O-16, O-18, O-19, O-21, O-23..O-25 y O-27 en `verification.md §8` (cómo escribe un monto en
+  `json=`, `Retry-After` sin tope, 409, rutas con marcadores, `integration_id`, harness real).
+- **Siguiente rol sugerido:** backend-dev con `/implement T-ENG-28`; el dueño, `Cache-Control`, validación manual de 02 y
+  merge de #67 y #68.
 
 - **Hecho (2026-12-04, SPEC-03):** `/clarify` (#197, `ebc9a5e`), `/design` con ADR-0012/0013 y alineación de 04 1.0.2,
   05 0.2.0, 06 0.2.0 y glosario (#198, `1fd77d9`), *Approved* + `tasks.md` (`T-ENG-01..30`) y desbloqueo de

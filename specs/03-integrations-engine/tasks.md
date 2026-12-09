@@ -87,7 +87,7 @@ Donde el diseño y esta lista difieren, manda esta tabla (no cambia reglas ni la
 | Tope de ~300 líneas por tarea L | `T-ENG-21` suma 336 líneas de diff de código (146 de producción, 190 de tests) en un solo PR (#227) | El registry exige los cuatro ganchos junto con `POS_MANAGEMENT`; el exceso son tests de zona roja que pidió la revisión previa. Lo decidió el dueño (2026-12-09) |
 | Tope de ~300 líneas por tarea L | `T-ENG-25` suma 526 líneas de diff (unas 195 de producción y ayuda de test, 330 de tests) en #231. Además el cliente se exporta desde `engine/http/__init__.py` y no desde `engine/__init__.py`, y suma `tests/integrations/engine/http/helpers.py` | Los tests de zona roja (TLS, entorno, tope, cuerpo ilegible, pedido mal armado) los pidieron la revisión previa y la verificación; `engine/__init__` sin `httpx` lo pidió la revisión de #230. Aceptado por el dueño (2026-12-09) |
 | Tope de ~300 líneas por tarea L | `T-ENG-26` suma unas 445 líneas de diff (unas 125 de producción, 320 de tests). Además el cliente valida `route` (plantilla cerrada), `idempotency_key` y que los headers sean texto, y no loguea un pedido que `httpx` no llegó a escribir | Los tests de log con centinela (2xx, 1xx/3xx, 4xx, 429, 5xx, timeout, conexión) y las validaciones los pidieron la revisión previa y la verificación; el header que no es texto venía de la revisión formal de #231. Aceptado por el dueño (2026-12-09) |
-| Tope de ~300 líneas por tarea L | `T-ENG-27` suma unas 357 líneas, todas de tests (`backend/tests/integrations/contract/`). Además el harness entrega las respuestas crudas (`raw_answers`) y la suite cubre `cancel_charge` y `ensure_pos` | Lo pidieron la revisión previa y la verificación: que el caso de AC-ENG-23 no pase en vacío con un harness sin marcador (O-26) y que "`ensure_*` con recurso existente" de design §9 incluya el POS. **Pendiente del OK del dueño** |
+| Tope de ~300 líneas por tarea L | `T-ENG-27` suma unas 357 líneas, todas de tests (`backend/tests/integrations/contract/`). Además el harness entrega las respuestas crudas (`raw_answers`) y la suite cubre `cancel_charge` y `ensure_pos` | Lo pidieron la revisión previa y la verificación: que el caso de AC-ENG-23 no pase en vacío con un harness sin marcador (O-26) y que "`ensure_*` con recurso existente" de design §9 incluya el POS. Aceptado por el dueño (2026-12-09) |
 | Cancelar y devolver en una tarea del Fake (§11.5 07) | `T-ENG-20` queda con cancelar, los datos inválidos y la excepción ajena, y `T-ENG-33`, nueva, con las devoluciones | Juntas sumaban unas 500 líneas de diff; las devoluciones traen su propio saldo, estados y tests |
 | `adapter.py` con los doce métodos plantilla, o `adapter_pos.py` aparte (§3.1) | Suma `engine/adapter_core.py`: atributos de clase, construcción y controles comunes. `T-ENG-13` queda con los webhooks y `T-ENG-32`, nueva, con `POS_MANAGEMENT` | `adapter.py` llegó a 282 líneas, y el mixin de `adapter_pos.py` necesita esos controles sin importar `adapter.py` (ciclo). Todo junto sumaría unas 500 líneas |
 
@@ -127,7 +127,7 @@ Donde el diseño y esta lista difieren, manda esta tabla (no cambia reglas ni la
 | T-ENG-24 | Clasificación HTTP de errores | AC-ENG-04, AC-ENG-25 (timeout de lectura), AC-ENG-32 (tabla) | HTTP | `engine/http/{__init__,errors}.py` | T-ENG-02 | backend-dev | L | Sí | ✅ | #230 · 7b246d3 |
 | T-ENG-25 | `EngineHttpClient` | AC-ENG-08 (cliente), AC-ENG-26 | HTTP | `engine/http/client.py`, `backend/tests/fakes/engine.py` | T-ENG-03, T-ENG-14, T-ENG-24 | backend-dev | L | Sí | ✅ | #231 · bd2c833 |
 | T-ENG-26 | Pedidos que escriben y log `provider_request` | AC-ENG-04 (por el cliente), AC-ENG-32 | HTTP | `engine/http/{logging,client}.py` | T-ENG-25 | backend-dev | L | Sí | ✅ | #232 · b50c6dd |
-| T-ENG-27 | Suite de contrato y harness del Fake | AC-ENG-09 (suite), AC-ENG-11, AC-ENG-12 (suite), AC-ENG-13 (suite), AC-ENG-22 (suite), AC-ENG-23 (suite), AC-ENG-31 | Contrato | `backend/tests/integrations/contract/{__init__,harnesses,cases,test_contract}.py` | T-ENG-23 | backend-dev | L | Sí | 🟡 | #234 |
+| T-ENG-27 | Suite de contrato y harness del Fake | AC-ENG-09 (suite), AC-ENG-11, AC-ENG-12 (suite), AC-ENG-13 (suite), AC-ENG-22 (suite), AC-ENG-23 (suite), AC-ENG-31 | Contrato | `backend/tests/integrations/contract/{__init__,harnesses,cases,test_contract}.py` | T-ENG-23 | backend-dev | L | Sí | ✅ | #234 · af4caf5 |
 | T-ENG-28 | Regla de arquitectura: frontera del motor | AC-ENG-03, AC-ENG-07 (regla) | Arquitectura | `backend/tests/architecture/{engine_rules,test_AC_ENG_03_engine_boundary,allowlists}.py` | T-ENG-16 | backend-dev | M | Sí | ☐ | — |
 | T-ENG-29 | Regla de arquitectura: red solo por el cliente del motor | AC-ENG-28 | Arquitectura | `backend/tests/architecture/{network_rules,test_AC_ENG_28_provider_network,allowlists}.py` | T-ENG-17 | backend-dev | L | Sí | ☐ | — |
 | T-ENG-30 | Gate de cobertura del motor (90 %) | — (RNF-ENG-03) | CI | `scripts/coverage_thresholds.toml`, `scripts/tests/test_AC_PLT_22_check_coverage.py` | T-ENG-23, T-ENG-26, T-ENG-27 | backend-dev | S | Sí | ☐ | — |
@@ -947,6 +947,8 @@ worklog (Carril O).
   - **Para SPEC-05, sin tarea en 03:** O-1, O-3, O-5, O-13, O-14, O-16, O-19, O-23, O-24 y O-25 (verification.md §8), y
     los seguimientos de #211, #212, #213, #217 y #218 que nombraban a `T-ENG-27`: la ficha no los incluye y siguen
     abiertos para el harness real o una tarea que amplíe la suite.
+  - **Formal de #234 (para SPEC-05):** `FakeHarness.raw_answers()` entrega solo las respuestas de `get_charge` y del aviso;
+    el harness real debería dar una respuesta cruda por resultado (también `create_charge`, `refund`, `find_charge`).
 
 ## Conciliación con git (generada, no editar a mano)
 
@@ -985,7 +987,7 @@ worklog (Carril O).
 | T-ENG-24 | #230 | 7b246d3 | ✅ |
 | T-ENG-25 | #231 | bd2c833 | ✅ |
 | T-ENG-26 | #232 | b50c6dd | ✅ |
-| T-ENG-27 | — | 40b239c | 🟡 |
+| T-ENG-27 | #234 | af4caf5 | ✅ |
 | T-ENG-28 | — | — | ☐ |
 | T-ENG-29 | — | — | ☐ |
 | T-ENG-30 | — | — | ☐ |
