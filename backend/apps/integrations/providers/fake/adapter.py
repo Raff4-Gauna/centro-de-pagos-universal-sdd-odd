@@ -1,12 +1,13 @@
 """``FakeAdapter``: a provider that moves no money and uses no network (SPEC-03 design §3.9).
 
 For the tests of the core and for trying the integrations UI in dev, behind the flag
-``INTEGRATIONS_PROVIDER_FAKE``. Webhooks arrive with their hooks in T-ENG-22.
+``INTEGRATIONS_PROVIDER_FAKE``.
 """
 
 from __future__ import annotations
 
 import hashlib
+from collections.abc import Mapping
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal, InvalidOperation
 from typing import ClassVar
@@ -30,6 +31,7 @@ from apps.integrations.engine import (
     Operation,
     ProviderAuthError,
     ProviderEnvironment,
+    ProviderEvent,
     ProviderNotFound,
     ProviderPos,
     ProviderRef,
@@ -41,8 +43,10 @@ from apps.integrations.engine import (
     ProviderValidationError,
     RefundResult,
     RefundStatus,
+    WebhookVerificationError,
     provider_amount,
 )
+from apps.integrations.providers.fake import webhooks
 from apps.integrations.providers.fake.pos import NoStoreError, OtherStoreError
 from apps.integrations.providers.fake.world import (
     Body,
@@ -72,12 +76,14 @@ class FakeAdapter(BaseAdapter):
             Capability.CANCEL_CHARGE,
             Capability.REFUND,
             Capability.POS_MANAGEMENT,
+            Capability.WEBHOOKS,
         }
     )
     supported_currencies = frozenset({"ARS"})
     charge_expiration: ClassVar[DurationRange | None] = DurationRange(
         timedelta(seconds=30), timedelta(hours=3)
     )
+    webhook_max_age: ClassVar[timedelta | None] = timedelta(minutes=5)
     qr_requires_pos_ref: ClassVar[bool] = False  # only of the fake: a variant turns it on
     field_schema = FieldSchema(
         credentials=(
@@ -208,6 +214,25 @@ class FakeAdapter(BaseAdapter):
             raise self._invalid(ErrorReason.POS_STORE_MISMATCH) from None
         except NoStoreError:
             raise ProviderNotFound(provider_code=self.provider_code) from None
+
+    def _verify_webhook(
+        self, headers: Mapping[str, str], query: Mapping[str, str], raw_body: bytes, now: datetime
+    ) -> None:
+        credentials = self.context.credentials
+        secret = (
+            credentials.get("webhook_secret") if "webhook_secret" in credentials.names() else None
+        )
+        # The registry requires it with ``WEBHOOKS``; without it, every notice would be too old.
+        max_age = type(self).webhook_max_age or timedelta(0)
+        reason = webhooks.problem(secret, headers, raw_body, now, max_age)
+        if reason is not None:
+            raise WebhookVerificationError(provider_code=self.provider_code, reason=reason)
+
+    def _parse_webhook(self, raw_body: bytes) -> ProviderEvent:
+        event = webhooks.parse(raw_body)
+        if event is None:  # raised outside ``except``: no context that keeps the body
+            raise self._invalid(ErrorReason.WEBHOOK_UNPARSEABLE)
+        return event
 
     def _token(self) -> str:
         return self.context.credentials.get("api_token")
