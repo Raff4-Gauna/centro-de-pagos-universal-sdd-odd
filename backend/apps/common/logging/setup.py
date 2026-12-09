@@ -54,7 +54,16 @@ from apps.common.logging.processors import add_component, add_record_extras, red
 LOG_LEVELS = ("DEBUG", "INFO", "WARNING", "ERROR")
 # celery.app.trace (T-PLT-17): "Task x[id] raised unexpected: <repr(exc)>", the return value and,
 # on some paths, the args; apps/common/celery_signals.py logs each task without them.
-SILENCED_LOGGERS = ("django.request", "django.security.csrf", "django.server", "celery.app.trace")
+# httpx and httpcore: "HTTP Request: <method> <URL>" at INFO and every header, Authorization
+# included, at DEBUG (C-06, RN-ENG-18); the engine logs integrations.provider_request instead.
+SILENCED_LOGGERS = (
+    "django.request",
+    "django.security.csrf",
+    "django.server",
+    "celery.app.trace",
+    "httpx",
+    "httpcore",
+)
 # DEBUG records of these carry SQL with its parameters (C-06); INFO and up still go out. A logger
 # level holds for its children too: this also cuts django.db.backends.schema, which logs each DDL
 # statement (migrations) with its parameters at DEBUG.
