@@ -120,8 +120,8 @@ Donde el diseño y esta lista difieren, manda esta tabla (no cambia reglas ni la
 | T-ENG-33 | Fake: devoluciones | AC-ENG-20 | Adaptador | `providers/fake/{adapter,world}.py` | T-ENG-20 | backend-dev | L | Sí | ✅ | #226 · 3ed1463 |
 | T-ENG-21 | Fake V: Stores y POS | AC-ENG-09 (vínculo), AC-ENG-12 (con capacidad), AC-ENG-13, AC-ENG-14, AC-ENG-30 (Fake) | Adaptador | `providers/fake/{pos,adapter,world}.py` | T-ENG-33 | backend-dev | L | Sí | ✅ | #227 · 702ccb7 |
 | T-ENG-22 | Fake VI: webhooks firmados | AC-ENG-22 (Fake) | Adaptador | `providers/fake/{webhooks,adapter}.py` | T-ENG-21 | backend-dev | L | Sí | ✅ | #228 · 6316a93 |
-| T-ENG-23 | Cuerpo crudo ausente y `check_event_account` (soporte de RN-ENG-17) | AC-ENG-23 (Fake) | Dominio/Adaptador | `engine/events.py` | T-ENG-22 | backend-dev | M | Sí | 🟡 | #229 |
-| T-ENG-24 | Clasificación HTTP de errores | AC-ENG-04, AC-ENG-25 (timeout de lectura), AC-ENG-32 (tabla) | HTTP | `engine/http/{__init__,errors}.py` | T-ENG-02 | backend-dev | L | Sí | ☐ | — |
+| T-ENG-23 | Cuerpo crudo ausente y `check_event_account` (soporte de RN-ENG-17) | AC-ENG-23 (Fake) | Dominio/Adaptador | `engine/events.py` | T-ENG-22 | backend-dev | M | Sí | ✅ | #229 · e589e87 |
+| T-ENG-24 | Clasificación HTTP de errores | AC-ENG-04, AC-ENG-25 (timeout de lectura), AC-ENG-32 (tabla) | HTTP | `engine/http/{__init__,errors}.py` | T-ENG-02 | backend-dev | L | Sí | 🟡 | #230 |
 | T-ENG-25 | `EngineHttpClient` | AC-ENG-08 (cliente), AC-ENG-26 | HTTP | `engine/http/client.py`, `backend/tests/fakes/engine.py` | T-ENG-03, T-ENG-14, T-ENG-24 | backend-dev | L | Sí | ☐ | — |
 | T-ENG-26 | Pedidos que escriben y log `provider_request` | AC-ENG-04 (por el cliente), AC-ENG-32 | HTTP | `engine/http/{logging,client}.py` | T-ENG-25 | backend-dev | L | Sí | ☐ | — |
 | T-ENG-27 | Suite de contrato y harness del Fake | AC-ENG-09 (suite), AC-ENG-11, AC-ENG-12 (suite), AC-ENG-13 (suite), AC-ENG-22 (suite), AC-ENG-23 (suite), AC-ENG-31 | Contrato | `backend/tests/integrations/contract/{__init__,harnesses,cases,test_contract}.py` | T-ENG-23 | backend-dev | L | Sí | ☐ | — |
@@ -888,6 +888,18 @@ worklog (Carril O).
   - **Para SPEC-07 (H-11):** el descarte con alerta de un aviso de otra cuenta y el proceso con alerta sin cuenta conocida
     (Q-323) no tienen AC en 03; `check_event_account` es solo soporte.
   - **Para `T-ENG-27`:** sumar `cancel_charge` y un aviso con cuenta al chequeo de cuerpo crudo de cada adaptador.
+- **De #230 (`T-ENG-24`), de la revisión previa y de la verificación parcial:**
+  - **Para la próxima edición de `design.md` §3.7 o una nota de ADR-0013 (O-17):** toda falla de transporte que no sea de
+    conexión (`ReadError`, `WriteError`, `RemoteProtocolError`) se toma como "después de enviar" (en escritura,
+    `ProviderUnknown`). También `UnsupportedProtocol`, `LocalProtocolError` y `ProxyError`, que pueden ocurrir antes:
+    decidir en `T-ENG-25` si son `connection_failed` o un bug del adaptador. Hoy lo fija
+    `test_RN_ENG_11_unclear_failure_before_send_is_taken_as_sent`.
+  - **Para SPEC-06/07 (O-18):** `Retry-After` no tiene tope (hasta 10 dígitos o una fecha del año 9999); quien reintenta
+    pone su techo.
+  - **Para SPEC-05 y `T-ENG-27` (O-19):** `default_4xx_error` da `ProviderRejected` para un 409; un adaptador cuyo 409 sea
+    conflicto de clave lo traduce explícito a `idempotency_conflict`, con evidencia en fixtures.
+  - **Para `T-ENG-25`:** no reexportar `engine/http` desde `engine/__init__` (cargaría `httpx` con cualquier import del
+    motor); los adaptadores importan de `apps.integrations.engine.http`. Exigir `now` en UTC si el cliente lo expone.
 
 ## Conciliación con git (generada, no editar a mano)
 
@@ -922,8 +934,8 @@ worklog (Carril O).
 | T-ENG-33 | #226 | 3ed1463 | ✅ |
 | T-ENG-21 | #227 | 702ccb7 | ✅ |
 | T-ENG-22 | #228 | 6316a93 | ✅ |
-| T-ENG-23 | — | 8e20771 | 🟡 |
-| T-ENG-24 | — | — | ☐ |
+| T-ENG-23 | #229 | e589e87 | ✅ |
+| T-ENG-24 | — | 38c0cc1 | 🟡 |
 | T-ENG-25 | — | — | ☐ |
 | T-ENG-26 | — | — | ☐ |
 | T-ENG-27 | — | — | ☐ |
