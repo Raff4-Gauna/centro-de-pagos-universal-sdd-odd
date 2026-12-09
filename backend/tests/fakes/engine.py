@@ -5,7 +5,10 @@ from __future__ import annotations
 from collections.abc import Iterator
 from contextlib import contextmanager
 
+import httpx
+
 from apps.integrations.engine import BaseAdapter, ProviderRegistry
+from apps.integrations.engine.http.client import replace_transport
 from apps.integrations.engine.registry import replace_registry
 
 
@@ -20,3 +23,13 @@ def registry_override(*adapters: type[BaseAdapter]) -> Iterator[ProviderRegistry
         yield registry
     finally:
         replace_registry(previous)
+
+
+@contextmanager
+def http_transport(transport: httpx.BaseTransport) -> Iterator[httpx.BaseTransport]:
+    """Every ``EngineHttpClient`` sends through ``transport`` inside the block (no network)."""
+    previous = replace_transport(transport)
+    try:
+        yield transport
+    finally:
+        replace_transport(previous)
