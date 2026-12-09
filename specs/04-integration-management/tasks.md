@@ -10,7 +10,7 @@ Reglas: rebanada vertical · ≤ ~300 líneas de diff · mergeable sola · cita 
 > alineada después a la spec **1.0.2** (`design.md §3.6` ajustado al diseño de SPEC-03, 2026-12-04). `clarifications.md` (Q-401…Q-434),
 > ADR-0003 **Aceptado**, ADR-0001/ADR-0002 (base de SPEC-02), `context/08-control-de-versiones-ci-cd.md`.
 > **Dependencia con SPEC-03 (Q-433 a), resuelta 2026-12-04):** SPEC-03 está *Approved* 1.0.0 con su `tasks.md`
-> (`T-ENG-01..32`). Las tareas que consumen el motor (`apps/integrations/engine/`) dependen ahora de los `T-ENG-NN`
+> (`T-ENG-01..33`). Las tareas que consumen el motor (`apps/integrations/engine/`) dependen ahora de los `T-ENG-NN`
 > reales (mapeo en `specs/03-integrations-engine/tasks.md` "Qué desbloquea en 04") y pasaron de ⛔ a ☐; el contrato
 > que consumen es el de `design.md §3.6` (1.0.2), confirmado por 03 `design.md §3.12`.
 > **Q-434 decidida (2026-11-27), opción a):** `T-INT-43` depende además de un cambio de SPEC-02 que todavía no tiene
