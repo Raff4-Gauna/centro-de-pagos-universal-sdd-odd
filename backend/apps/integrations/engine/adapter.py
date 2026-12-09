@@ -222,6 +222,7 @@ class BaseAdapter(PosTemplates):
         raise NotImplementedError
 
     def _find_charge(self, external_reference: str) -> ChargeResult | None:
+        """Several charges with that reference: ``ProviderUnknown(existence_ambiguous)`` (Q-333)."""
         raise NotImplementedError
 
     def _cancel_charge(self, ref: ProviderRef, idempotency_key: str) -> ChargeResult:

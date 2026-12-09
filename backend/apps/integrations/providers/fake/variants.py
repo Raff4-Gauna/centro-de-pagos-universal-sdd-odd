@@ -14,7 +14,7 @@ from apps.integrations.providers.fake.adapter import FakeAdapter
 
 
 class Declarations(TypedDict, total=False):
-    """What a variant may change: the class attributes of design §3.4 that the fake uses."""
+    """What a variant may change: the attributes of design §3.4 that the fake uses, and its own."""
 
     provider_code: str
     display_name: str
@@ -25,6 +25,7 @@ class Declarations(TypedDict, total=False):
     charge_expiration: DurationRange | None
     list_limit: int
     webhook_max_age: timedelta | None
+    qr_requires_pos_ref: bool
 
 
 def fake_adapter_class(**overrides: Unpack[Declarations]) -> type[FakeAdapter]:
