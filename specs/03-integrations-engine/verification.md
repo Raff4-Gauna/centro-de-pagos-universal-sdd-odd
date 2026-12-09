@@ -11,7 +11,7 @@ commit_verificado: 38c0cc1
 # Verificación parcial — Módulo de Motor de Integraciones (SPEC-03)
 
 > **Esta verificación es parcial y NO habilita `Verified`.** Cubre `T-ENG-01..23` y `T-ENG-31..33` (en `main`; la última,
-> `T-ENG-23`, PR #229, `e589e87`) y `T-ENG-24` (PR ##230, `38c0cc1`, sin mergear). El `qa-verifier` trabajó sobre el
+> `T-ENG-23`, PR #229, `e589e87`) y `T-ENG-24` (PR #230, `38c0cc1`, sin mergear). El `qa-verifier` trabajó sobre el
 > árbol de `T-ENG-24` antes de su commit (rama `task/T-ENG-24-http-errors`, sobre `c10fb55`). Si `engine/http/errors.py` o
 > `tests/integrations/engine/http/test_error_mapping.py` cambian después, hay que repetir la ejecución de §2, §3.18 y las
 > filas de AC-ENG-04, AC-ENG-25 y AC-ENG-32. `T-ENG-25..30` no están hechas: la clasificación se probó como función
@@ -379,15 +379,15 @@ La restante, `is None` → `not` en la cuenta del aviso, no cambia nada observab
 
 | Regla | Comprobado | Resultado |
 |---|---|---|
-| RN-ENG-05, Q-326 a), 5xx | `status_error`: 500 a 599 en una escritura → `ProviderUnknown` (no `retryable`, `provider_unknown`); en una lectura → `ProviderUnavailable` (`retryable`). Los bordes 500 y 599 tienen test. 1xx a 4xx (y 600 o más, sonda) → `None`: el adaptador traduce, como dice ADR-0013 | Cumple. 600 o más, sin test (§4) |
+| RN-ENG-05, Q-326 a), 5xx | `status_error`: 500 a 599 en una escritura → `ProviderUnknown` (no `retryable`, `provider_unknown`); en una lectura → `ProviderUnavailable` (`retryable`). Los bordes 500 y 599 tienen test. 1xx a 4xx (y 600 o más, sonda) → `None`: el adaptador traduce, como dice ADR-0013 | Cumple. 600 tiene test desde antes del commit |
 | RN-ENG-05, RN-ENG-11, antes y después de enviar | `transport_error`: `ConnectError`, `ConnectTimeout` y `PoolTimeout` → `ProviderUnavailable(connection_failed)` en las dos (el pedido no salió; `ConnectTimeout` se mira antes que los timeouts). `ReadTimeout`, `WriteTimeout` y `TimeoutException` → `timeout`, `ProviderUnknown` si escribe y `ProviderUnavailable` si lee. Cualquier otra falla de `httpx` cuenta como "después de enviar": `ReadError`, `RemoteProtocolError` y `WriteError` tienen test (`test_RN_ENG_11_other_failure_after_send_is_ambiguous_in_a_write`) | Cumple. Es la lectura prudente de RN-ENG-11, pero ni la spec ni el ADR la escriben, y también alcanza a fallas que ocurren antes de enviar (`UnsupportedProtocol`, `ProxyError`, `LocalProtocolError`; sonda con las 16 clases): O-17 |
 | ADR-0013, cuerpo ilegible | `unreadable` → `response_unreadable` con la misma regla lectura/escritura (`test_RN_ENG_05_unreadable_answer_follows_the_write_rule`). Quién lo llama (tope de 1 MiB, cuerpo que no se puede leer) es de `T-ENG-25` | Cumple |
-| RN-ENG-07, 429 y `Retry-After` | 429 → `ProviderRateLimited` (`retryable`) también en una escritura, con `retry_after` en segundos (hasta 10 dígitos ASCII, con blancos alrededor) o en fecha HTTP (RFC 1123, RFC 850 y `asctime`, sonda; una fecha sin zona, como `-0000`, se toma en UTC). Una fecha ya pasada da 0; ausente, vacío, negativo, decimal, `+5`, `0x10`, dígitos no ASCII, de más de 10 dígitos o ilegible → `None`. Ninguna entrada de la sonda (20, entre ellas 10 000 caracteres y fechas imposibles) deja salir una excepción | Cumple. Sin tope superior: O-18. 10 dígitos exactos, sin test (§4) |
+| RN-ENG-07, 429 y `Retry-After` | 429 → `ProviderRateLimited` (`retryable`) también en una escritura, con `retry_after` en segundos (hasta 10 dígitos ASCII, con blancos alrededor) o en fecha HTTP (RFC 1123, RFC 850 y `asctime`, sonda; una fecha sin zona, como `-0000`, se toma en UTC). Una fecha ya pasada da 0; ausente, vacío, negativo, decimal, `+5`, `0x10`, dígitos no ASCII, de más de 10 dígitos o ilegible → `None`. Ninguna entrada de la sonda (20, entre ellas 10 000 caracteres y fechas imposibles) deja salir una excepción | Cumple. Sin tope superior: O-18. 10 dígitos exactos tiene test desde antes del commit |
 | ADR-0013, 4xx por defecto | `default_4xx_error`: 400/422 → validación, 401/403 → auth, 404 → no encontrado, otro 4xx (402, 409, 499) → rechazo; ninguno `retryable`; conserva `provider_error_code`. Un status que no es un 4xx, un `bool` o un texto → `ContractValueError` | Cumple. El 409 como rechazo: O-19 |
-| RN-ENG-18 | Ni el mensaje ni la URL de `httpx` (con un token en la query) llegan al `str`, `repr` ni `args` del error, en lectura y en escritura, para una falla de conexión, un timeout y otra falla. Los errores solo llevan `provider_code` y `reason` | Cumple. El `from None` al lanzar es del cliente (`T-ENG-25`): las aserciones de `__cause__`/`__context__` pasan siempre (§4) |
+| RN-ENG-18 | Ni el mensaje ni la URL de `httpx` (con un token en la query) llegan al `str`, `repr` ni `args` del error, en lectura y en escritura, para una falla de conexión, un timeout y otra falla. Los errores solo llevan `provider_code` y `reason` | Cumple. El `from None` al lanzar es del cliente (`T-ENG-25`); las aserciones de `__cause__`/`__context__`, que pasaban siempre, se quitaron antes del commit |
 | Función pura, frontera | `http/errors.py` solo importa `httpx` y la taxonomía de `engine/errors.py`; no loguea ni lee estado. `httpx` queda dentro de `engine/http/` (ADR-0013); la regla de arquitectura que lo vigila es de `T-ENG-29` | Cumple |
 | Fuera de alcance | El cliente (`EngineHttpClient`), un solo pedido, sin redirecciones, el tope de 1 MiB y el log `provider_request` son de `T-ENG-25` y `T-ENG-26`; el código "no procesado" de Mercado Pago, de SPEC-05 (H-03, S-001) | — |
-| `C-14` | `errors.py` tiene 115 líneas y el test 165 | Cumple |
+| `C-14` | `errors.py` tiene 117 líneas y el test 183 | Cumple |
 
 Comprobación fuera de la suite, en una copia: los tests del motor detectaron 32 de 36 mutaciones de `http/errors.py`. De las
 cuatro restantes, dos no cambian nada observable (quitar el chequeo de `bool`, porque `True` es 1 y queda fuera de rango, y
@@ -454,7 +454,7 @@ No aplica: el módulo no tiene UI ni endpoints. El humo con el Fake es de 04 (`T
 ## 7. Revisión de código (reviewer)
 
 `T-ENG-01..23` y `T-ENG-31..33` se revisaron en sus PR (#201 a #229). `T-ENG-24` está sin veredicto al escribir
-esto: va como comentario en su PR (##230). La revisión del módulo completo se hace al mergear la última tarea.
+esto: va como comentario en su PR (#230). La revisión del módulo completo se hace al mergear la última tarea.
 
 ## 8. Hallazgos
 

@@ -121,7 +121,7 @@ Donde el diseño y esta lista difieren, manda esta tabla (no cambia reglas ni la
 | T-ENG-21 | Fake V: Stores y POS | AC-ENG-09 (vínculo), AC-ENG-12 (con capacidad), AC-ENG-13, AC-ENG-14, AC-ENG-30 (Fake) | Adaptador | `providers/fake/{pos,adapter,world}.py` | T-ENG-33 | backend-dev | L | Sí | ✅ | #227 · 702ccb7 |
 | T-ENG-22 | Fake VI: webhooks firmados | AC-ENG-22 (Fake) | Adaptador | `providers/fake/{webhooks,adapter}.py` | T-ENG-21 | backend-dev | L | Sí | ✅ | #228 · 6316a93 |
 | T-ENG-23 | Cuerpo crudo ausente y `check_event_account` (soporte de RN-ENG-17) | AC-ENG-23 (Fake) | Dominio/Adaptador | `engine/events.py` | T-ENG-22 | backend-dev | M | Sí | ✅ | #229 · e589e87 |
-| T-ENG-24 | Clasificación HTTP de errores | AC-ENG-04, AC-ENG-25 (timeout de lectura), AC-ENG-32 (tabla) | HTTP | `engine/http/{__init__,errors}.py` | T-ENG-02 | backend-dev | L | Sí | 🟡 | #230 |
+| T-ENG-24 | Clasificación HTTP de errores | AC-ENG-04, AC-ENG-25 (timeout de lectura), AC-ENG-32 (tabla) | HTTP | `engine/http/{__init__,errors}.py` | T-ENG-02 | backend-dev | L | Sí | ✅ | #230 · 7b246d3 |
 | T-ENG-25 | `EngineHttpClient` | AC-ENG-08 (cliente), AC-ENG-26 | HTTP | `engine/http/client.py`, `backend/tests/fakes/engine.py` | T-ENG-03, T-ENG-14, T-ENG-24 | backend-dev | L | Sí | ☐ | — |
 | T-ENG-26 | Pedidos que escriben y log `provider_request` | AC-ENG-04 (por el cliente), AC-ENG-32 | HTTP | `engine/http/{logging,client}.py` | T-ENG-25 | backend-dev | L | Sí | ☐ | — |
 | T-ENG-27 | Suite de contrato y harness del Fake | AC-ENG-09 (suite), AC-ENG-11, AC-ENG-12 (suite), AC-ENG-13 (suite), AC-ENG-22 (suite), AC-ENG-23 (suite), AC-ENG-31 | Contrato | `backend/tests/integrations/contract/{__init__,harnesses,cases,test_contract}.py` | T-ENG-23 | backend-dev | L | Sí | ☐ | — |
@@ -900,6 +900,8 @@ worklog (Carril O).
     conflicto de clave lo traduce explícito a `idempotency_conflict`, con evidencia en fixtures.
   - **Para `T-ENG-25`:** no reexportar `engine/http` desde `engine/__init__` (cargaría `httpx` con cualquier import del
     motor); los adaptadores importan de `apps.integrations.engine.http`. Exigir `now` en UTC si el cliente lo expone.
+  - **Para `T-ENG-25`:** `transport_error` solo recibe `httpx.TransportError`; `DecodingError` (y `TooManyRedirects`, que
+    no ocurre sin redirecciones) los mapea el cliente.
 
 ## Conciliación con git (generada, no editar a mano)
 
@@ -935,7 +937,7 @@ worklog (Carril O).
 | T-ENG-21 | #227 | 702ccb7 | ✅ |
 | T-ENG-22 | #228 | 6316a93 | ✅ |
 | T-ENG-23 | #229 | e589e87 | ✅ |
-| T-ENG-24 | — | 38c0cc1 | 🟡 |
+| T-ENG-24 | #230 | 7b246d3 | ✅ |
 | T-ENG-25 | — | — | ☐ |
 | T-ENG-26 | — | — | ☐ |
 | T-ENG-27 | — | — | ☐ |
