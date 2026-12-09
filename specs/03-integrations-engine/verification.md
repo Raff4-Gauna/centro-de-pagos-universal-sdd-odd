@@ -5,13 +5,13 @@ resultado: Pendiente     # Aprobada | Con hallazgos | Rechazada
 alcance: parcial (T-ENG-01..25 y T-ENG-31..33, de 33)
 verificado_por: qa-verifier + reviewer
 version_spec: 1.0.8
-commit_verificado: COMMIT_T25
+commit_verificado: d926837
 ---
 
 # Verificación parcial — Módulo de Motor de Integraciones (SPEC-03)
 
 > **Esta verificación es parcial y NO habilita `Verified`.** Cubre `T-ENG-01..24` y `T-ENG-31..33` (en `main`; la última,
-> `T-ENG-24`, PR #230, `7b246d3`) y `T-ENG-25` (PR PR_T25, `COMMIT_T25`, sin mergear). El `qa-verifier` trabajó sobre el
+> `T-ENG-24`, PR #230, `7b246d3`) y `T-ENG-25` (PR #231, `d926837`, sin mergear). El `qa-verifier` trabajó sobre el
 > árbol de `T-ENG-25` antes de su commit (rama `task/T-ENG-25-http-client`, sobre `cc04362`). Si `engine/http/client.py`,
 > `engine/http/__init__.py`, `tests/fakes/engine.py` o los tests de `tests/integrations/engine/http/` cambian después, hay
 > que repetir la ejecución de §2, §3.19 y las filas de AC-ENG-08, AC-ENG-25 y AC-ENG-26. `T-ENG-26..30` no están hechas:
@@ -491,7 +491,7 @@ No aplica: el módulo no tiene UI ni endpoints. El humo con el Fake es de 04 (`T
 ## 7. Revisión de código (reviewer)
 
 `T-ENG-01..24` y `T-ENG-31..33` se revisaron en sus PR (#201 a #230). `T-ENG-25` está sin veredicto al escribir
-esto: va como comentario en su PR (PR_T25). La revisión del módulo completo se hace al mergear la última tarea.
+esto: va como comentario en su PR (#231). La revisión del módulo completo se hace al mergear la última tarea.
 
 ## 8. Hallazgos
 
