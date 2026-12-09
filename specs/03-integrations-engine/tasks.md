@@ -120,7 +120,7 @@ Donde el diseño y esta lista difieren, manda esta tabla (no cambia reglas ni la
 | T-ENG-33 | Fake: devoluciones | AC-ENG-20 | Adaptador | `providers/fake/{adapter,world}.py` | T-ENG-20 | backend-dev | L | Sí | ✅ | #226 · 3ed1463 |
 | T-ENG-21 | Fake V: Stores y POS | AC-ENG-09 (vínculo), AC-ENG-12 (con capacidad), AC-ENG-13, AC-ENG-14, AC-ENG-30 (Fake) | Adaptador | `providers/fake/{pos,adapter,world}.py` | T-ENG-33 | backend-dev | L | Sí | ✅ | #227 · 702ccb7 |
 | T-ENG-22 | Fake VI: webhooks firmados | AC-ENG-22 (Fake) | Adaptador | `providers/fake/{webhooks,adapter}.py` | T-ENG-21 | backend-dev | L | Sí | ✅ | #228 · 6316a93 |
-| T-ENG-23 | Cuerpo crudo ausente y `check_event_account` (soporte de RN-ENG-17) | AC-ENG-23 (Fake) | Dominio/Adaptador | `engine/events.py` | T-ENG-22 | backend-dev | M | Sí | 🟡 | #229 |
+| T-ENG-23 | Cuerpo crudo ausente y `check_event_account` (soporte de RN-ENG-17) | AC-ENG-23 (Fake) | Dominio/Adaptador | `engine/events.py` | T-ENG-22 | backend-dev | M | Sí | ✅ | #229 · e589e87 |
 | T-ENG-24 | Clasificación HTTP de errores | AC-ENG-04, AC-ENG-25 (timeout de lectura), AC-ENG-32 (tabla) | HTTP | `engine/http/{__init__,errors}.py` | T-ENG-02 | backend-dev | L | Sí | ☐ | — |
 | T-ENG-25 | `EngineHttpClient` | AC-ENG-08 (cliente), AC-ENG-26 | HTTP | `engine/http/client.py`, `backend/tests/fakes/engine.py` | T-ENG-03, T-ENG-14, T-ENG-24 | backend-dev | L | Sí | ☐ | — |
 | T-ENG-26 | Pedidos que escriben y log `provider_request` | AC-ENG-04 (por el cliente), AC-ENG-32 | HTTP | `engine/http/{logging,client}.py` | T-ENG-25 | backend-dev | L | Sí | ☐ | — |
@@ -922,7 +922,7 @@ worklog (Carril O).
 | T-ENG-33 | #226 | 3ed1463 | ✅ |
 | T-ENG-21 | #227 | 702ccb7 | ✅ |
 | T-ENG-22 | #228 | 6316a93 | ✅ |
-| T-ENG-23 | — | 8e20771 | 🟡 |
+| T-ENG-23 | #229 | e589e87 | ✅ |
 | T-ENG-24 | — | — | ☐ |
 | T-ENG-25 | — | — | ☐ |
 | T-ENG-26 | — | — | ☐ |
