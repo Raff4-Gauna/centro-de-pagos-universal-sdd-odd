@@ -127,7 +127,7 @@ Donde el diseño y esta lista difieren, manda esta tabla (no cambia reglas ni la
 | T-ENG-24 | Clasificación HTTP de errores | AC-ENG-04, AC-ENG-25 (timeout de lectura), AC-ENG-32 (tabla) | HTTP | `engine/http/{__init__,errors}.py` | T-ENG-02 | backend-dev | L | Sí | ✅ | #230 · 7b246d3 |
 | T-ENG-25 | `EngineHttpClient` | AC-ENG-08 (cliente), AC-ENG-26 | HTTP | `engine/http/client.py`, `backend/tests/fakes/engine.py` | T-ENG-03, T-ENG-14, T-ENG-24 | backend-dev | L | Sí | ✅ | #231 · bd2c833 |
 | T-ENG-26 | Pedidos que escriben y log `provider_request` | AC-ENG-04 (por el cliente), AC-ENG-32 | HTTP | `engine/http/{logging,client}.py` | T-ENG-25 | backend-dev | L | Sí | ✅ | #232 · b50c6dd |
-| T-ENG-27 | Suite de contrato y harness del Fake | AC-ENG-09 (suite), AC-ENG-11, AC-ENG-12 (suite), AC-ENG-13 (suite), AC-ENG-22 (suite), AC-ENG-23 (suite), AC-ENG-31 | Contrato | `backend/tests/integrations/contract/{__init__,harnesses,cases,test_contract}.py` | T-ENG-23 | backend-dev | L | Sí | ☐ | — |
+| T-ENG-27 | Suite de contrato y harness del Fake | AC-ENG-09 (suite), AC-ENG-11, AC-ENG-12 (suite), AC-ENG-13 (suite), AC-ENG-22 (suite), AC-ENG-23 (suite), AC-ENG-31 | Contrato | `backend/tests/integrations/contract/{__init__,harnesses,cases,test_contract}.py` | T-ENG-23 | backend-dev | L | Sí | 🟡 | #234 |
 | T-ENG-28 | Regla de arquitectura: frontera del motor | AC-ENG-03, AC-ENG-07 (regla) | Arquitectura | `backend/tests/architecture/{engine_rules,test_AC_ENG_03_engine_boundary,allowlists}.py` | T-ENG-16 | backend-dev | M | Sí | ☐ | — |
 | T-ENG-29 | Regla de arquitectura: red solo por el cliente del motor | AC-ENG-28 | Arquitectura | `backend/tests/architecture/{network_rules,test_AC_ENG_28_provider_network,allowlists}.py` | T-ENG-17 | backend-dev | L | Sí | ☐ | — |
 | T-ENG-30 | Gate de cobertura del motor (90 %) | — (RNF-ENG-03) | CI | `scripts/coverage_thresholds.toml`, `scripts/tests/test_AC_PLT_22_check_coverage.py` | T-ENG-23, T-ENG-26, T-ENG-27 | backend-dev | S | Sí | ☐ | — |
@@ -936,6 +936,17 @@ worklog (Carril O).
     `LocalProtocolError` (p. ej. `StreamError`) sale de `_send` sin log y con el mensaje de `httpx`. Evaluar un
     `except httpx.HTTPError` final.
   - **Mutaciones que sobreviven:** `duration_ms=0` (los tests solo exigen `>= 0`).
+- **De #234 (`T-ENG-27`), de la revisión previa y de la verificación parcial:**
+  - **Para SPEC-05 (harness de Mercado Pago):** definir si una escritura se mide por el método del pedido grabado o por
+    `mutating` de `integrations.provider_request` (cubre el `POST` de búsqueda); el transporte que graba no ve `mutating`.
+    El harness tiene que poner `raw_marker` en sus fixtures (el caso lo exige en `raw_answers()`).
+  - **AC-ENG-11 en el Fake:** `writes()` no cuenta un `ensure_*` que encontró su recurso; si un `test_connection` lo
+    llamara, el caso pasaría. Riesgo bajo (el Fake no lo hace); sumar una vista de operaciones mutantes si hace falta.
+  - **O-27:** el caso de AC-ENG-31 llama a `provider_idempotency_value`, pero no comprueba que ese valor sea el que llega
+    al proveedor; con el Fake lo cubren sus tests de cobro.
+  - **Para SPEC-05, sin tarea en 03:** O-1, O-3, O-5, O-13, O-14, O-16, O-19, O-23, O-24 y O-25 (verification.md §8), y
+    los seguimientos de #211, #212, #213, #217 y #218 que nombraban a `T-ENG-27`: la ficha no los incluye y siguen
+    abiertos para el harness real o una tarea que amplíe la suite.
 
 ## Conciliación con git (generada, no editar a mano)
 
@@ -974,7 +985,7 @@ worklog (Carril O).
 | T-ENG-24 | #230 | 7b246d3 | ✅ |
 | T-ENG-25 | #231 | bd2c833 | ✅ |
 | T-ENG-26 | #232 | b50c6dd | ✅ |
-| T-ENG-27 | — | — | ☐ |
+| T-ENG-27 | — | 40b239c | 🟡 |
 | T-ENG-28 | — | — | ☐ |
 | T-ENG-29 | — | — | ☐ |
 | T-ENG-30 | — | — | ☐ |

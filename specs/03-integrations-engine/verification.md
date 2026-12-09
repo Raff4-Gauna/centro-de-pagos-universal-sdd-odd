@@ -17,7 +17,7 @@ commit_verificado: d926837
 > que repetir la ejecución de §2, §3.19 y las filas de AC-ENG-08, AC-ENG-25 y AC-ENG-26. `T-ENG-26` (PR #232,
 > `1d92e94`) se verificó sobre su árbol antes del commit (rama `task/T-ENG-26-provider-request-log`, sobre `37453b4`):
 > si `engine/http/{client,logging}.py` o `test_write_ambiguity.py`/`test_provider_request_log.py` cambian después, hay que
-> repetir §3.20 y las filas de AC-ENG-04 y AC-ENG-32. `T-ENG-27` (PR PR_T27, `COMMIT_T27`) se verificó sobre su árbol
+> repetir §3.20 y las filas de AC-ENG-04 y AC-ENG-32. `T-ENG-27` (PR #234, ``40b239c``) se verificó sobre su árbol
 > antes del commit (rama `task/T-ENG-27-contract-suite`, sobre `eddf068`, con los cuatro archivos de
 > `backend/tests/integrations/contract/` sin commitear): si cambian esos archivos o `providers/fake/` después, hay que
 > repetir §3.21 y las filas de AC-ENG-09, 11, 12, 13, 22, 23 y 31. `T-ENG-28..30` no están hechas. **RN-ENG-17 no queda cubierta:** el descarte con alerta de un aviso de otra cuenta y el
@@ -461,7 +461,7 @@ status). Sobrevivían dos: dar `ok` a un 3xx (`<= 399`), que ya detecta el test 
 
 ### 3.21 T-ENG-27
 
-PR PR_T27, commit `COMMIT_T27`. Verificado sobre el árbol antes del commit (rama `task/T-ENG-27-contract-suite`, sobre
+PR #234, commit ``40b239c``. Verificado sobre el árbol antes del commit (rama `task/T-ENG-27-contract-suite`, sobre
 `eddf068`).
 
 | Regla | Comprobado | Resultado |
@@ -471,9 +471,9 @@ PR PR_T27, commit `COMMIT_T27`. Verificado sobre el árbol antes del commit (ram
 | AC-ENG-09 | `schema_is_declared`: `field_schema` es un `FieldSchema` y `ProviderRegistry().register(clase)` no lanza | Cumple |
 | AC-ENG-11 | `connection_is_a_read`: dos `test_connection` con instancias nuevas dan lo mismo y `harness.writes() == ()`. En el Fake, `writes()` cuenta los registros `created` y los mutantes que no son `ensure_*` | Cumple. Depende de que el Fake registre lo que escribe: una escritura que el Fake no registra no se ve (es el diseño: "Fake: `world.operations`") |
 | AC-ENG-12, RN-ENG-12 | `list_stores_is_a_read`: crea `k1`/`A`, lista dos veces, compara y exige `ProviderStore(ref, "A")` y ninguna escritura nueva | Cumple. La mitad "sin la capacidad → `CapabilityNotSupported` sin red" sigue en el test del motor (`T-ENG-32`); en el contrato, `skip` |
-| AC-ENG-13, RN-ENG-12 | `ensure_store_reuses_existing`: `k1`/`A` y `k1`/`B` dan la misma referencia, sin escrituras nuevas, y el nombre sigue `A` | Cumple. `ensure_pos` (POS de otro Store, O-13) y la consulta que falla (AC-ENG-14) no están en el contrato: la ficha no los pide |
+| AC-ENG-13, RN-ENG-12 | `ensure_store_reuses_existing`: `k1`/`A` y `k1`/`B` dan la misma referencia, sin escrituras nuevas, y el nombre sigue `A` | Cumple. Tras la verificación, el caso también reusa un POS (`p1` con otro nombre da la misma referencia y sigue `Caja 1`). El POS de otro Store (O-13) y la consulta que falla (AC-ENG-14) no están en el contrato: la ficha no los pide |
 | AC-ENG-22, RN-ENG-09, RN-ENG-17 | `altered_notice_is_rejected`: control positivo (el aviso firmado se acepta), tres bytes alterados, `SENT + webhook_max_age + 1 s`, `dedup_key` igual con dos instancias, sin campo `state`/`status`, sin escrituras | Cumple. No prueba un header mal formado (O-5) ni un aviso con fecha futura (O-14), ni que dos avisos distintos den claves distintas |
-| AC-ENG-23, RN-ENG-18 | `raw_marker_is_absent`: recorre los campos (dataclass y tuplas, anidados) de los cinco resultados de `harness.results()` y busca `raw_marker` en `repr` y `str` | Cumple. No llama a `cancel_charge` (§4) ni comprueba que `raw_marker` esté en las respuestas (O-26) |
+| AC-ENG-23, RN-ENG-18 | `raw_marker_is_absent`: recorre los campos (dataclass y tuplas, anidados) de los cinco resultados de `harness.results()` y busca `raw_marker` en `repr` y `str` | Cumple. Tras la verificación, `results()` suma un cobro cancelado (siete resultados) y el caso exige que `harness.raw_answers()` no esté vacío y que cada respuesta cruda tenga el marcador (O-26 resuelta) |
 | AC-ENG-31, RN-ENG-06 | `idempotency_value_is_deterministic`: texto no vacío, igual en dos llamadas, distinto para otra clave | Cumple. Que otra clave dé otro valor no está en el texto del AC, pero sale de RN-ENG-06 (si no, dos cobros compartirían clave). `provider_idempotency_value` es `classmethod`: "otra instancia" es otra llamada sobre la misma clase. No prueba que el adaptador mande ese valor (O-27) |
 | Ficha: archivos y pruebas | Los cuatro archivos de la ficha y las ocho pruebas que nombra; dos tests más (`test_RN_ENG_21_every_contract_adapter_has_its_harness`, `…_undeclared_capability_is_skipped_with_reason`). Sin cambios de código de producción. `C-14`: 115, 114 y 87 líneas | Cumple |
 | Fuera de la ficha (seguimientos que nombran a `T-ENG-27` en `tasks.md`) | No están: `vars(adapter)` sin nombres de `Operation` (O-3, #212), la cadena `__context__` de un error lanzado dentro de un `except` (O-1, #211), un `_find_charge` que devuelve `None` por error (#213), un dato ilegible antes de verificar como `WebhookVerificationError` (O-5, #217), `list_pos` con `store_ref` (#218), ni los casos de O-13, O-14, O-16, O-19, O-23, O-24 y O-25 | Siguen abiertos (§8). La ficha no los pide; quedan para SPEC-05 o para una tarea que amplíe la suite |
@@ -493,7 +493,8 @@ cambia código de producción: prueba un harness que miente).
   prueba de caja negra no lo puede ver); `dedup_key` constante (la detecta `fake/test_fake_webhooks.py`); el marcador en
   el resultado de `cancel_charge` (lo detectan otros tests del Fake, por otro motivo; §4); un harness con un
   `raw_marker` que no está en ninguna respuesta y un Fake cuyas respuestas no llevan el marcador (las dos pasan en vacío,
-  O-26).
+  O-26). Las tres últimas quedaron cubiertas antes del commit: `results()` llama a `cancel_charge` y el caso exige el
+  marcador en `raw_answers()`.
 
 ## 4. Tests faltantes de T-ENG-01..27 y T-ENG-31..33
 
@@ -524,7 +525,7 @@ Están todos los tests que nombran las fichas. Faltan estos casos, ninguno exigi
 | T-ENG-21 | Un guion de `ensure_*` no puede cambiar el `id` (2 mutaciones de `CHANGEABLE`) |
 | T-ENG-22 | Un vector de firma calculado fuera de `webhooks.sign` (sin el `.` y con SHA-1 en vez de SHA-256, 2 mutaciones). La sonda dio bien; lo necesita quien firme avisos a mano en dev |
 | T-ENG-22 | La tolerancia sale de la clase: una variante con otro `webhook_max_age` (1 mutación, fijarla en 5 min). La sonda dio bien |
-| T-ENG-23 | El marcador en el resultado de `cancel_charge` (1 mutación que solo detectan otros tests del Fake, por otro motivo). `create_charge` se sumó al test tras la revisión previa. `T-ENG-27` no lo suma: `harness.results()` no llama a `cancel_charge` y la mutación sobrevive a la suite de contrato (§3.21) |
+| T-ENG-23 | El marcador en el resultado de `cancel_charge` (1 mutación que solo detectan otros tests del Fake, por otro motivo). `create_charge` se sumó al test tras la revisión previa. Desde el commit de `T-ENG-27`, `harness.results()` llama a `cancel_charge` y la suite de contrato lo cubre (§3.21) |
 | T-ENG-23 | El aviso del test de AC-ENG-23 va sin `account`: el caso de un aviso con cuenta no está. La mutación `account_id` ← marcador sí la detecta |
 | T-ENG-24 | ~~Un `Retry-After` de exactamente 10 dígitos~~: **sumado antes del commit** (`9999999999` y dígitos no ASCII en `test_RN_ENG_07_retry_after_seconds_and_http_date`) |
 | T-ENG-24 | ~~Un status de 600 o más~~: **sumado antes del commit** (600 en `test_RN_ENG_05_2xx_to_4xx_are_not_raised`, da `None`) |
@@ -542,7 +543,6 @@ Están todos los tests que nombran las fichas. Faltan estos casos, ninguno exigi
 | T-ENG-26 | Un header de la respuesta con un valor marcado no aparece en el log (sonda en verde, sin test; hoy se prueba el cuerpo de la respuesta) |
 | T-ENG-26 | `duration_ms` mide el pedido (la mutación `0` sobrevive; el test exige `>= 0`). Se podría fijar con un transporte que tarde y un mínimo |
 | T-ENG-26 | El `provider_request` que deja un `LocalProtocolError` (O-17): `MockTransport` no lo produce, la línea 176 de `client.py` queda sin cubrir |
-| T-ENG-27 | Que `harness.raw_marker` esté de verdad en las respuestas simuladas (2 mutaciones que pasan en vacío; O-26). En el Fake lo cubre `fake/test_no_raw_body.py`; en un harness real, nada |
 | T-ENG-27 | Dos avisos distintos dan `dedup_key` distintas (la mutación `dedup_key` constante sobrevive a la suite; la detecta `fake/test_fake_webhooks.py`) |
 | T-ENG-27 | El marcador en el resultado de `cancel_charge` (ver la fila de `T-ENG-23`) |
 | T-ENG-27 | Que la parametrización falle con un adaptador sin harness: lo hace la fixture, pero solo se ve registrando uno en settings (mutación de §3.21); `test_RN_ENG_21_registered_adapter_without_harness_fails` prueba `missing_harnesses()`, no la fixture. La línea 35 de `test_contract.py` queda sin cubrir |
@@ -572,7 +572,7 @@ No aplica: el módulo no tiene UI ni endpoints. El humo con el Fake es de 04 (`T
 ## 7. Revisión de código (reviewer)
 
 `T-ENG-01..26` y `T-ENG-31..33` se revisaron en sus PR (#201 a #232).
-`T-ENG-27` está sin veredicto al escribir esto: va en su PR (PR_T27). La revisión del módulo completo se hace al mergear la última tarea.
+`T-ENG-27` está sin veredicto al escribir esto: va en su PR (#234). La revisión del módulo completo se hace al mergear la última tarea.
 
 ## 8. Hallazgos
 
@@ -583,7 +583,7 @@ resolvió por Carril O en #233 (`f5d7d40`).
 
 Ningún defecto contra un AC en `T-ENG-27`: con la suite de contrato, AC-ENG-09, 11, 12, 13, 22, 23 y 31 pasan a ✔ (27 de
 32 mutaciones detectadas, §3.21). Dos observaciones nuevas, no bloqueantes: O-26 (el caso de AC-ENG-23 puede pasar en
-vacío) y O-27 (el de AC-ENG-31 no mira qué recibe el proveedor). Las observaciones que proponían cubrir algo en
+vacío; resuelta antes del commit con `raw_answers()`) y O-27 (el de AC-ENG-31 no mira qué recibe el proveedor). Las observaciones que proponían cubrir algo en
 `T-ENG-27` (O-1, O-3, O-5, O-13, O-14, O-16, O-19, O-23, O-24 y O-25) **siguen abiertas**: la ficha no pide esos casos y
 la suite no los tiene; quedan para SPEC-05 (que trae el primer adaptador real y su harness) o para una tarea que amplíe la
 suite, y su sugerencia ya no puede apuntar a `T-ENG-27`.
@@ -591,7 +591,7 @@ suite, y su sugerencia ya no puede apuntar a `T-ENG-27`.
 Observaciones abiertas: O-1 y O-2 (en los seguimientos de #211 de `tasks.md`), O-3, resuelta en parte (#212), O-5,
 resuelta en parte (#217; cerrada para el Fake en `T-ENG-22`), O-11 (#226), O-13 (#227), O-14 (#228), O-16 (#229) y
 O-17, resuelta en parte en el cliente (`T-ENG-25` y `T-ENG-26`), O-18 y O-19 (#230), O-21 a O-23 (`T-ENG-25`), O-24 y
-O-25 (`T-ENG-26`) y O-26 y O-27 (`T-ENG-27`).
+O-25 (`T-ENG-26`) y O-27 (`T-ENG-27`); O-26 se resolvió antes del commit de `T-ENG-27`.
 Resueltas: O-4, O-6 a O-10 y O-12 (antes del commit de `T-ENG-21`), O-15 (antes del commit de `T-ENG-22`) y O-20 (#233).
 
 | ID | Observación | Archivo:línea | Regla | Sugerencia |
@@ -620,7 +620,7 @@ Resueltas: O-4, O-6 a O-10 y O-12 (antes del commit de `T-ENG-21`), O-15 (antes 
 | O-23 | Vuelven al adaptador como `EngineResponse` un 1xx, cualquier 3xx y un status de 600 o más (sonda: 199, 304, 600), (el docstring se corrigió antes del commit: "una respuesta que no es 429 ni 5xx") y ADR-0013 solo habla de 2xx–4xx. Con un 3xx es lo que pide "sin redirecciones", pero el adaptador tiene que saber que puede recibirlo; un status fuera de 100–599 tampoco tiene regla | `backend/apps/integrations/engine/http/client.py:40-41,139-151` | ADR-0013, RN-ENG-07 | Corregir el docstring o decidir que lo que no es 2xx–4xx sea `invalid_provider_response`/`response_unreadable`; que `T-ENG-27` o SPEC-05 prueben un 3xx. **Tras `T-ENG-27`:** sigue abierta; la suite de contrato no tiene este caso (la ficha no lo pide, §3.21) |
 | O-24 | **Resuelta en parte antes del commit:** el cliente acepta solo `[A-Za-z0-9_.{}-]` por segmento, sin `//` y hasta 256 caracteres, así que `route="/v1/orders/payer@example.com"` se rechaza. **Queda:** no puede saber si un segmento de letras y dígitos es un valor real (el id del pago) en vez de un marcador `{…}`. La garantía de §3.11 ("la plantilla, nunca la URL") depende de cada adaptador | `backend/apps/integrations/engine/http/client.py` (`request`, chequeo de `route`) | RNF-ENG-02, design §3.11, `C-06` | Que la suite de contrato (`T-ENG-27`) o la revisión de SPEC-05 comprueben que cada `route` es un literal con marcadores `{…}` (la restricción de caracteres ya está en el cliente). **Tras `T-ENG-27`:** sigue abierta; la suite de contrato no tiene este caso (la ficha no lo pide, §3.21) |
 | O-25 | `integration_id` es opcional en el constructor del cliente y queda `null` en el log si el adaptador no lo pasa. Nada obliga a pasarlo ni lo prueba fuera del test del cliente; sin él, un `provider_request` solo se asocia a su integración por `organization_id` y el contexto ligado | `backend/apps/integrations/engine/http/client.py` (`__init__`) | RNF-ENG-02, design §3.11 | Que la suite de contrato o SPEC-05 fije que el adaptador construye el cliente con `context.integration_id`. **Tras `T-ENG-27`:** sigue abierta; la suite de contrato no tiene este caso (la ficha no lo pide, §3.21) |
-| O-26 | El caso de AC-ENG-23 solo busca `harness.raw_marker` en los resultados; no comprueba que esté en las respuestas simuladas. Un harness que declara un marcador que no está en ninguna respuesta, o un Fake cuyas respuestas no lo llevan, pasan en verde (las dos mutaciones sobreviven). Para el Fake lo cubre `fake/test_no_raw_body.py`; para un adaptador real (SPEC-05), nada | `backend/tests/integrations/contract/cases.py` (`raw_marker_is_absent`) | RN-ENG-18, AC-ENG-23 | Que el harness exponga las respuestas crudas que usó (o un contador) y el caso exija que el marcador aparezca en ellas antes de buscarlo en los DTO; como mínimo, en el harness de SPEC-05 |
+| O-26 | **Resuelta antes del commit:** `Harness.raw_answers()` devuelve las respuestas crudas de `results()` y el caso exige que existan y lleven el marcador. Era: el caso de AC-ENG-23 solo buscaba `harness.raw_marker` en los resultados; no comprueba que esté en las respuestas simuladas. Un harness que declara un marcador que no está en ninguna respuesta, o un Fake cuyas respuestas no lo llevan, pasan en verde (las dos mutaciones sobreviven). Para el Fake lo cubre `fake/test_no_raw_body.py`; para un adaptador real (SPEC-05), nada | `backend/tests/integrations/contract/cases.py` (`raw_marker_is_absent`) | RN-ENG-18, AC-ENG-23 | Que el harness exponga las respuestas crudas que usó (o un contador) y el caso exija que el marcador aparezca en ellas antes de buscarlo en los DTO; como mínimo, en el harness de SPEC-05 |
 | O-27 | El caso de AC-ENG-31 llama a `provider_idempotency_value` y comprueba que sea determinista, pero no que el adaptador mande ese valor al proveedor al crear, cancelar o devolver: un adaptador que mande la clave cruda (o una derivación propia) pasa. Tampoco puede ver un valor que cambia por ventana de tiempo (la mutación por minuto sobrevive) | `backend/tests/integrations/contract/cases.py` (`idempotency_value_is_deterministic`) | RN-ENG-06, AC-ENG-31 | Que el harness muestre la clave que recibió el proveedor (en el Fake, la clave de `world`; en SPEC-05, el header grabado por el transporte) y un caso compare con `provider_idempotency_value(KEY)`. Cierra también la fila de `T-ENG-19/20/33` de §4 |
 
 ## 9. Decisión
