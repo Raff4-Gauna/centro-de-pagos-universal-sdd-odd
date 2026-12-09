@@ -116,7 +116,7 @@ Donde el diseño y esta lista difieren, manda esta tabla (no cambia reglas ni la
 | T-ENG-18 | Fake II: variantes y esquema por el registry | AC-ENG-09 (Fake), AC-ENG-16 (Fake) | Adaptador | `providers/fake/variants.py` | T-ENG-17 | backend-dev | L | Sí | ✅ | #223 · 1541a7e |
 | T-ENG-19 | Fake III: crear, consultar y buscar cobros | AC-ENG-06, AC-ENG-18 (Fake), AC-ENG-19 (Fake), AC-ENG-21, AC-ENG-25 (conflicto de clave), AC-ENG-34 (`pos_ref_required`) | Adaptador | `providers/fake/{adapter,world,variants}.py` | T-ENG-18 | backend-dev | L | Sí | ✅ | #224 · f0ad2de |
 | T-ENG-20 | Fake IV: cancelar, datos inválidos y excepción ajena | AC-ENG-24 (Fake), AC-ENG-25 (Fake), AC-ENG-33 (Fake) | Adaptador | `providers/fake/{adapter,world}.py` | T-ENG-19 | backend-dev | L | Sí | ✅ | #225 · 70e0fd3 |
-| T-ENG-33 | Fake: devoluciones | AC-ENG-20 | Adaptador | `providers/fake/{adapter,world}.py` | T-ENG-20 | backend-dev | L | Sí | 🟡 | #226 |
+| T-ENG-33 | Fake: devoluciones | AC-ENG-20 | Adaptador | `providers/fake/{adapter,world}.py` | T-ENG-20 | backend-dev | L | Sí | ✅ | #226 · 3ed1463 |
 | T-ENG-21 | Fake V: Stores y POS | AC-ENG-09 (vínculo), AC-ENG-12 (con capacidad), AC-ENG-13, AC-ENG-14, AC-ENG-30 (Fake) | Adaptador | `providers/fake/{pos,adapter,world}.py` | T-ENG-33 | backend-dev | L | Sí | ☐ | — |
 | T-ENG-22 | Fake VI: webhooks firmados | AC-ENG-22 (Fake) | Adaptador | `providers/fake/{webhooks,adapter}.py` | T-ENG-21 | backend-dev | L | Sí | ☐ | — |
 | T-ENG-23 | Cuerpo crudo ausente y `check_event_account` (soporte de RN-ENG-17) | AC-ENG-23 (Fake) | Dominio/Adaptador | `engine/events.py` | T-ENG-22 | backend-dev | M | Sí | ☐ | — |
@@ -860,6 +860,8 @@ worklog (Carril O).
 - **De #226 (`T-ENG-33`), de la revisión previa y de la verificación parcial:**
   - **Para SPEC-06 (O-11):** una devolución `PENDING` queda así para siempre. Para probar una que se confirma o falla más tarde
     (Q-305) hay que sumar al Fake un cambio persistente, junto al del cobro que pasa a `paid` (#224).
+  - **Para SPEC-06:** si un guion informa un monto de devolución inválido, el Fake lo cuenta como cero: no ocupa saldo y el cobro queda
+    `partially_refunded`. No usar ese guion para probar el saldo después de un resultado dudoso; antes, que ocupe el monto pedido.
   - **Para `T-ENG-21`:** `world.py` llega a 300 líneas: los Stores y POS van en `pos.py`, y en `world.py` solo su enganche.
 
 ## Conciliación con git (generada, no editar a mano)
@@ -892,7 +894,7 @@ worklog (Carril O).
 | T-ENG-18 | #223 | 1541a7e | ✅ |
 | T-ENG-19 | #224 | f0ad2de | ✅ |
 | T-ENG-20 | #225 | 70e0fd3 | ✅ |
-| T-ENG-33 | — | dface84 | 🟡 |
+| T-ENG-33 | #226 | 3ed1463 | ✅ |
 | T-ENG-21 | — | — | ☐ |
 | T-ENG-22 | — | — | ☐ |
 | T-ENG-23 | — | — | ☐ |
