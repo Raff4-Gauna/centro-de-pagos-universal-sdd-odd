@@ -1,8 +1,8 @@
 """``FakeAdapter``: a provider that moves no money and uses no network (SPEC-03 design §3.9).
 
 For the tests of the core and for trying the integrations UI in dev, behind the flag
-``INTEGRATIONS_PROVIDER_FAKE``. Each capability arrives with its hooks: T-ENG-33 (refunds),
-T-ENG-21 (stores and POS) and T-ENG-22 (webhooks).
+``INTEGRATIONS_PROVIDER_FAKE``. Each capability arrives with its hooks: T-ENG-21 (stores and
+POS) and T-ENG-22 (webhooks).
 """
 
 from __future__ import annotations
@@ -31,16 +31,21 @@ from apps.integrations.engine import (
     ProviderEnvironment,
     ProviderNotFound,
     ProviderRef,
+    ProviderRejected,
     ProviderStatus,
     ProviderUnavailable,
     ProviderUnknown,
     ProviderValidationError,
+    RefundResult,
+    RefundStatus,
     provider_amount,
 )
 from apps.integrations.providers.fake.world import (
     Body,
+    ChargeAnswer,
     KeyReusedError,
     NoChargeError,
+    NotRefundableError,
     OperationRecord,
     SeveralChargesError,
     world,
@@ -61,6 +66,7 @@ class FakeAdapter(BaseAdapter):
             Capability.POS_PAYMENT,
             Capability.PAYMENT_STATUS,
             Capability.CANCEL_CHARGE,
+            Capability.REFUND,
         }
     )
     supported_currencies = frozenset({"ARS"})
@@ -136,27 +142,27 @@ class FakeAdapter(BaseAdapter):
         }
         key = self.provider_idempotency_value(request.idempotency_key)
         try:
-            body = world.create_charge(account_of(self._token()), key, order, request.expires_in)
+            answer = world.create_charge(account_of(self._token()), key, order, request.expires_in)
         except KeyReusedError:
             raise self._invalid(ErrorReason.IDEMPOTENCY_CONFLICT) from None
-        return _charge_result(body)
+        return _charge_result(answer)
 
     def _get_charge(self, ref: ProviderRef) -> ChargeResult:
         account = account_of(self._token())
-        body = world.read_charge(Operation.GET_CHARGE, account, "id", ref.value)
-        if body is None:
+        answer = world.read_charge(Operation.GET_CHARGE, account, "id", ref.value)
+        if answer is None:
             raise ProviderNotFound(provider_code=self.provider_code)
-        return _charge_result(body)
+        return _charge_result(answer)
 
     def _find_charge(self, external_reference: str) -> ChargeResult | None:
         account = account_of(self._token())
         find = Operation.FIND_CHARGE
         try:
-            body = world.read_charge(find, account, "reference", external_reference)
+            answer = world.read_charge(find, account, "reference", external_reference)
         except SeveralChargesError:
             reason = ErrorReason.EXISTENCE_AMBIGUOUS
             raise ProviderUnknown(provider_code=self.provider_code, reason=reason) from None
-        return None if body is None else _charge_result(body)
+        return None if answer is None else _charge_result(answer)
 
     def _cancel_charge(self, ref: ProviderRef, idempotency_key: str) -> ChargeResult:
         key = self.provider_idempotency_value(idempotency_key)
@@ -164,6 +170,17 @@ class FakeAdapter(BaseAdapter):
             return _charge_result(world.cancel_charge(account_of(self._token()), key, ref.value))
         except NoChargeError:
             raise ProviderNotFound(provider_code=self.provider_code) from None
+        except KeyReusedError:
+            raise self._invalid(ErrorReason.IDEMPOTENCY_CONFLICT) from None
+
+    def _refund(self, ref: ProviderRef, amount: Decimal, idempotency_key: str) -> RefundResult:
+        key = self.provider_idempotency_value(idempotency_key)
+        try:
+            return _refund_result(world.refund(account_of(self._token()), key, ref.value, amount))
+        except NoChargeError:
+            raise ProviderNotFound(provider_code=self.provider_code) from None
+        except NotRefundableError:
+            raise ProviderRejected(provider_code=self.provider_code) from None
         except KeyReusedError:
             raise self._invalid(ErrorReason.IDEMPOTENCY_CONFLICT) from None
 
@@ -179,8 +196,9 @@ def account_of(token: str) -> str:
     return f"fake-acct-{hashlib.sha256(token.encode()).hexdigest()[:12]}"
 
 
-def _charge_result(body: Body) -> ChargeResult:
+def _charge_result(answer: ChargeAnswer) -> ChargeResult:
     """Only what the contract has: the rest of the body stays here (RN-ENG-18)."""
+    body = answer.charge
     known = body["state"] in set(ProviderStatus)
     return ChargeResult(
         provider_ref=ProviderRef(body["id"]),
@@ -189,7 +207,17 @@ def _charge_result(body: Body) -> ChargeResult:
         amount=_amount(body["total"]),
         currency=body["currency"],
         expires_at=_expiration(body["expires"]),
+        refunds=tuple(_refund_result(refund) for refund in answer.refunds),
         qr_data=body["qr"] or None,
+    )
+
+
+def _refund_result(body: Body) -> RefundResult:
+    known = body["state"] in set(RefundStatus)
+    return RefundResult(
+        refund_ref=ProviderRef(body["id"]),
+        amount=_amount(body["total"]),
+        status=RefundStatus(body["state"]) if known else RefundStatus.UNKNOWN,
     )
 
 

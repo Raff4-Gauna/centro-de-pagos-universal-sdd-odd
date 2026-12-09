@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import replace
+from typing import Any
 from uuid import UUID
 
 from apps.integrations import engine
@@ -22,7 +23,7 @@ def timeout() -> engine.ProviderUnknown:
     return engine.ProviderUnknown(provider_code="fake", reason=engine.ErrorReason.TIMEOUT)
 
 
-def charge_in(state: str) -> engine.ChargeResult:
+def charge_in(state: str, **request: Any) -> engine.ChargeResult:
     """A charge that the provider has in ``state``."""
     world.script(engine.Operation.CREATE_CHARGE, ChargeOutcome(changes={"state": state}))
-    return fake().create_charge(make_request())
+    return fake().create_charge(make_request(**request))

@@ -9,16 +9,18 @@ from __future__ import annotations
 import hashlib
 import json
 from collections import defaultdict, deque
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
+from decimal import Decimal, InvalidOperation
 from threading import Lock
 from types import MappingProxyType
+from typing import NamedTuple
 from uuid import uuid4
 
 from apps.integrations.engine import ConnectionStatus, Operation, ProviderRef
 
-# A charge as the provider would send it: text, with names of its own.
+# A charge or a refund as the provider would send it: text, with names of its own.
 type Body = dict[str, str]
 _NOTHING: Mapping[str, str] = MappingProxyType({})
 
@@ -29,19 +31,25 @@ CHANGEABLE = {
     Operation.GET_CHARGE: _CHARGE,
     Operation.FIND_CHARGE: _CHARGE,
     Operation.CANCEL_CHARGE: _CHARGE,
+    Operation.REFUND: frozenset({"state", "total", "internal_note"}),
 }
 
 RAW_MARKER = "fake-raw-marker"  # in every body, in a field the contract doesn't have (AC-ENG-23)
+
+
+class ChargeAnswer(NamedTuple):
+    charge: Body
+    refunds: tuple[Body, ...]
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class ChargeOutcome:
     """A charge operation that reaches the provider.
 
-    ``changes`` replaces fields: in a read, of that answer; in a write, of the charge it
-    makes or cancels. If there is none (a repeated key, a charge already closed), they have no
-    effect. ``lost`` is raised after the write: it was done but the answer never arrived
-    (RN-ENG-11).
+    ``changes`` replaces fields: in a read, of that answer; in a write, of the charge or the refund
+    it makes, or of the charge it cancels. If there is none (a repeated key, a charge already
+    closed), they have no effect. ``lost`` is raised after the write: it was done but the answer
+    never arrived (RN-ENG-11).
     """
 
     changes: Mapping[str, str] = _NOTHING
@@ -58,6 +66,10 @@ class KeyReusedError(Exception):
 
 class NoChargeError(Exception):
     """The account has no charge with that id."""
+
+
+class NotRefundableError(Exception):
+    """The charge is not paid, or it has less than that left to refund (RN-ENG-16)."""
 
 
 class SeveralChargesError(Exception):
@@ -87,6 +99,7 @@ class FakeWorld:
         self._scripts: defaultdict[Operation, deque[Outcome]] = defaultdict(deque)
         # By account: an integration never sees the charges of another one.
         self._charges: defaultdict[str, list[Body]] = defaultdict(list)
+        self._refunds: defaultdict[str, list[Body]] = defaultdict(list)  # by id of the charge
         # Account, operation and idempotency value -> hash of the request, what it made.
         self._keys: dict[tuple[str, Operation, str], tuple[str, Body]] = {}
         self._lock = Lock()
@@ -121,7 +134,7 @@ class FakeWorld:
 
     def create_charge(
         self, account: str, idempotency_value: str, order: Body, expires_in: timedelta
-    ) -> Body:
+    ) -> ChargeAnswer:
         """The charge of that idempotency value, created if it is new (RN-ENG-06)."""
 
         def create(changes: Mapping[str, str]) -> Body:
@@ -131,11 +144,11 @@ class FakeWorld:
 
         request = {**order, "expires_in": str(expires_in)}
         with self._lock:  # two threads with the same key make one charge
-            return dict(
+            return self._answer(
                 self._write(Operation.CREATE_CHARGE, account, idempotency_value, request, create)
             )
 
-    def cancel_charge(self, account: str, idempotency_value: str, charge_id: str) -> Body:
+    def cancel_charge(self, account: str, idempotency_value: str, charge_id: str) -> ChargeAnswer:
         """Cancel a pending charge; any other one stays as it is (RN-ENG-19)."""
 
         def cancel(changes: Mapping[str, str]) -> Body:
@@ -146,11 +159,34 @@ class FakeWorld:
 
         request = {"id": charge_id}
         with self._lock:
-            return dict(
+            return self._answer(
                 self._write(Operation.CANCEL_CHARGE, account, idempotency_value, request, cancel)
             )
 
-    def read_charge(self, operation: Operation, account: str, name: str, value: str) -> Body | None:
+    def refund(self, account: str, idempotency_value: str, charge_id: str, amount: Decimal) -> Body:
+        """The refund of that idempotency value, made if it is new and the charge has that much."""
+
+        def refund(changes: Mapping[str, str]) -> Body:
+            charge, refunds = self._charge(account, charge_id), self._refunds[charge_id]
+            total = _number(charge["total"])
+            # One still pending or unknown may be done: that money is not there to refund again.
+            left = total - _sum(each for each in refunds if each["state"] != "failed")
+            if charge["state"] not in {"paid", "partially_refunded"} or amount > left:
+                raise NotRefundableError
+            made = {**_new_refund(amount), **changes}
+            refunds.append(made)
+            if made["state"] == "succeeded":
+                done = _sum(each for each in refunds if each["state"] == "succeeded")
+                charge["state"] = "refunded" if done >= total else "partially_refunded"
+            return made
+
+        request = {"id": charge_id, "total": str(amount)}
+        with self._lock:  # two threads can't refund the same money
+            return dict(self._write(Operation.REFUND, account, idempotency_value, request, refund))
+
+    def read_charge(
+        self, operation: Operation, account: str, name: str, value: str
+    ) -> ChargeAnswer | None:
         """The only charge of the account whose field ``name`` is ``value``."""
         ref = ProviderRef(value) if name == "id" else None
         with self._lock:
@@ -159,7 +195,7 @@ class FakeWorld:
             found = [charge for charge in self._charges[account] if charge[name] == value]
             if len(found) > 1:
                 raise SeveralChargesError
-            return {**found[0], **outcome.changes} if found else None
+            return self._answer(found[0], outcome.changes) if found else None
 
     def _write(
         self,
@@ -171,7 +207,7 @@ class FakeWorld:
     ) -> Body:
         """Run ``effect`` once per idempotency value; if it raises, the value stays unused.
 
-        A repeated value returns the charge as it is now, not as it was.
+        A repeated value returns what it made as it is now, not as it was.
         """
         key, fingerprint = (account, operation, idempotency_value), _hash(request)
         charge_id, created = request.get("id"), False
@@ -203,6 +239,10 @@ class FakeWorld:
                 return charge
         raise NoChargeError
 
+    def _answer(self, charge: Body, changes: Mapping[str, str] = _NOTHING) -> ChargeAnswer:
+        refunds = tuple(dict(refund) for refund in self._refunds[charge["id"]])
+        return ChargeAnswer({**charge, **changes}, refunds)
+
     def _charge_outcome(self, operation: Operation) -> ChargeOutcome:
         outcome = self.next_outcome(operation)
         return outcome if isinstance(outcome, ChargeOutcome) else ChargeOutcome()
@@ -212,11 +252,34 @@ class FakeWorld:
         self.operations.clear()
         self._scripts.clear()
         self._charges.clear()
+        self._refunds.clear()
         self._keys.clear()
 
 
 def _hash(request: Body) -> str:
     return hashlib.sha256(json.dumps(request, sort_keys=True).encode()).hexdigest()
+
+
+def _number(text: str) -> Decimal:
+    """Zero if a script made it invalid: the adapter already fails with that answer."""
+    try:
+        number = Decimal(text)
+    except InvalidOperation:
+        return Decimal(0)
+    return number if number.is_finite() and number > 0 else Decimal(0)
+
+
+def _sum(refunds: Iterable[Body]) -> Decimal:
+    return sum((_number(refund["total"]) for refund in refunds), Decimal(0))
+
+
+def _new_refund(amount: Decimal) -> Body:
+    return {
+        "id": f"fake-ref-{uuid4().hex}",
+        "state": "succeeded",
+        "total": str(amount),
+        "internal_note": RAW_MARKER,
+    }
 
 
 def _new_charge(order: Body, expires_in: timedelta) -> Body:

@@ -202,6 +202,7 @@ def test_RF_ENG_04_unmapped_state_is_unknown() -> None:
         (GET, ChargeOutcome(lost=timeout()), "a read has nothing to lose"),
         (GET, ChargeOutcome(changes={"amount": "1.00"}), "can't change amount"),
         (CREATE, ChargeOutcome(changes={"id": "fake-chg-1"}), "can't change id"),
+        (Operation.REFUND, ChargeOutcome(changes={"currency": "USD"}), "can't change currency"),
     ],
 )
 def test_RF_ENG_05_impossible_script_is_rejected(
