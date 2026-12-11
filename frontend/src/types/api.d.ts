@@ -445,6 +445,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/integrations/{id}/credentials/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Reemplaza las credenciales de una integración con un juego probado
+         * @description Solo owner y admin. Antes de guardar se prueba la conexión con el juego nuevo: si el proveedor lo rechaza o es de otra cuenta, quedan las credenciales anteriores; si no responde, se guarda con connection_error. La respuesta trae la integración y el resultado de esa prueba; las credenciales no vuelven nunca.
+         */
+        put: operations["integrations_credentials_replace"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/integrations/{id}/test-connection/": {
         parameters: {
             query?: never;
@@ -915,6 +935,12 @@ export interface components {
              * @description Fecha de la última actualización de las credenciales.
              */
             readonly updated_at: string;
+        };
+        IntegrationCredentialsReplaceRequest: {
+            /** @description El juego completo de credenciales que pide el proveedor. Nunca vuelve en una respuesta: de un secreto solo se informa que está configurado. */
+            credentials: {
+                [key: string]: unknown;
+            };
         };
         IntegrationManagement: {
             /** @description Motivo normalizado de la última verificación fallida; null si no falló. */
@@ -3364,6 +3390,98 @@ export interface operations {
             };
             /** @description code: not_found (no existe o es de otra organización: el mismo cuerpo) · organization_not_found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error del cliente */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error del servidor */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    integrations_credentials_replace: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Organización activa de la request (RN-TEN-03). */
+                "X-Organization-Id": string;
+            };
+            path: {
+                /** @description La integración. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IntegrationCredentialsReplaceRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IntegrationCreated"];
+                };
+            };
+            /** @description code: validation_error (unknown_field si el cuerpo trae otra clave que credentials; un campo de credentials inválido, nombrado como credentials.<campo>, nunca su valor; too_large) · connection_test_failed (con reason: auth_invalid, provider_validation, provider_rejected o provider_not_found; quedan las credenciales anteriores) · organization_required */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description code: forbidden (solo owner y admin gestionan integraciones) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description code: not_found (no existe o es de otra organización: el mismo cuerpo) · organization_not_found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description code: invalid_transition (desconectada: se reactiva con credenciales nuevas) · conflict (la integración cambió durante la prueba; cargá las credenciales de nuevo) · account_mismatch (las credenciales son de otra cuenta) · account_already_connected (el cuerpo es siempre el mismo) · organization_suspended */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description code: organization_busy (otra operación tiene tomada la organización; no se escribió nada: se puede reenviar la misma request después de Retry-After: 2 s) */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };

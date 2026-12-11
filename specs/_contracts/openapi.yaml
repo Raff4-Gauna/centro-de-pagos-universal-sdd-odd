@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: Centro de Pagos Universal API
-  version: 0.30.0
+  version: 0.31.0
 paths:
   /api/auth/bff/login/complete/:
     post:
@@ -1827,6 +1827,100 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
+  /api/integrations/{id}/credentials/:
+    put:
+      operationId: integrations_credentials_replace
+      description: 'Solo owner y admin. Antes de guardar se prueba la conexión con
+        el juego nuevo: si el proveedor lo rechaza o es de otra cuenta, quedan las
+        credenciales anteriores; si no responde, se guarda con connection_error. La
+        respuesta trae la integración y el resultado de esa prueba; las credenciales
+        no vuelven nunca.'
+      summary: Reemplaza las credenciales de una integración con un juego probado
+      parameters:
+      - in: header
+        name: X-Organization-Id
+        schema:
+          type: string
+          format: uuid
+        description: Organización activa de la request (RN-TEN-03).
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: La integración.
+        required: true
+      tags:
+      - integrations
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IntegrationCredentialsReplaceRequest'
+        required: true
+      security:
+      - HubBearer: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IntegrationCreated'
+          description: ''
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: 'code: validation_error (unknown_field si el cuerpo trae otra
+            clave que credentials; un campo de credentials inválido, nombrado como
+            credentials.<campo>, nunca su valor; too_large) · connection_test_failed
+            (con reason: auth_invalid, provider_validation, provider_rejected o provider_not_found;
+            quedan las credenciales anteriores) · organization_required'
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: 'code: forbidden (solo owner y admin gestionan integraciones)'
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: 'code: not_found (no existe o es de otra organización: el mismo
+            cuerpo) · organization_not_found'
+        '409':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: 'code: invalid_transition (desconectada: se reactiva con credenciales
+            nuevas) · conflict (la integración cambió durante la prueba; cargá las
+            credenciales de nuevo) · account_mismatch (las credenciales son de otra
+            cuenta) · account_already_connected (el cuerpo es siempre el mismo) ·
+            organization_suspended'
+        '503':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: 'code: organization_busy (otra operación tiene tomada la organización;
+            no se escribió nada: se puede reenviar la misma request después de Retry-After:
+            2 s)'
+        4XX:
+          description: Error del cliente
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        5XX:
+          description: Error del servidor
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
   /api/integrations/{id}/test-connection/:
     post:
       operationId: integrations_test_connection
@@ -3532,6 +3626,17 @@ components:
       - public_fields
       - secret_fields
       - updated_at
+    IntegrationCredentialsReplaceRequest:
+      type: object
+      properties:
+        credentials:
+          type: object
+          additionalProperties: {}
+          writeOnly: true
+          description: 'El juego completo de credenciales que pide el proveedor. Nunca
+            vuelve en una respuesta: de un secreto solo se informa que está configurado.'
+      required:
+      - credentials
     IntegrationManagement:
       type: object
       properties:

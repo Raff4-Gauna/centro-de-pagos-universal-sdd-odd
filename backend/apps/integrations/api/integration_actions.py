@@ -15,6 +15,17 @@ and admin, ``WRITE`` (``403`` for operator and viewer, AC-INT-11; ``409 organiza
 AC-INT-17). No body; it answers ``200 {webhook_route_key}`` with the new key, the only place it
 goes (``services/webhook_key.py``). The previous one stops routing when the transaction commits.
 
+``PUT …/credentials/`` (RF-INT-04, design.md §4.3): ``integration.replace_credentials``, owner and
+admin, ``WRITE`` (``403``, AC-INT-11; ``409 organization_suspended`` before any call to the
+provider, AC-INT-17). The body is strict: only ``credentials`` (any other key, ``organization_id``
+or ``name`` among them, is ``unknown_field`` and nothing runs). The rest is
+``services/replace_credentials.py``; its refusals (``400 validation_error`` /
+``connection_test_failed``, ``409 invalid_transition`` / ``conflict`` / ``account_mismatch`` /
+``account_already_connected``) reach the exception handler as they are. ``200``: the integration as
+its manager reads it plus ``connection_test{result, reason}``, the status and reason the test left
+saved, as the create answers. No credential value comes back nor reaches an error (RN-INT-04). The
+throttle is the platform's only: ``ConnectionTestThrottle`` is for the on-demand test (§6.3).
+
 Each action is mounted in ``urls.py`` with ``as_view({"post": ...})``, not with ``@action``
 (``tasks.md``, "Ajustes al diseño"): drf-spectacular keeps the ``@extend_schema`` of an ``@action``
 in its ``as_view()`` initkwargs, and the cross-tenant suite refuses any initkwarg that could replace
@@ -23,10 +34,12 @@ the guard. ``ActionPermission`` reads the action by name all the same.
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from typing import Any
 
 from drf_spectacular.utils import extend_schema
 from rest_framework import serializers
+from rest_framework.exceptions import ValidationError
 from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.throttling import BaseThrottle
@@ -42,12 +55,17 @@ from apps.integrations.api.base import (
     IntegrationBaseViewSet,
     problem,
 )
+from apps.integrations.api.representation import integration_views
+from apps.integrations.api.serializers.integrations import IntegrationCreatedSerializer
 from apps.integrations.api.throttling import ConnectionTestThrottle
 from apps.integrations.domain.connection import IntegrationConnectionStatus
 from apps.integrations.domain.permissions import INTEGRATIONS_ACTIONS, IntegrationsAction
+from apps.integrations.selectors.integrations import get_integration
+from apps.integrations.services.replace_credentials import replace_credentials
 from apps.integrations.services.test_connection import run_manual_connection_test
 from apps.integrations.services.webhook_key import regenerate_webhook_key
 from apps.tenancy.api.base import ORGANIZATION_BUSY_RESPONSE
+from apps.tenancy.services.fields import unknown_field_errors
 
 
 class WebhookRouteKeySerializer(serializers.Serializer[dict[str, str]]):
@@ -87,6 +105,44 @@ TEST_CONFLICT = problem(
 )
 THROTTLED = problem("code: throttled (demasiadas pruebas de esta integración; con Retry-After)")
 TEST_CONNECTION = "test_connection"
+_REPLACE_FIELDS = frozenset({"credentials"})
+_REPLACE_BAD_REQUEST = problem(
+    "code: validation_error (unknown_field si el cuerpo trae otra clave que credentials; un campo "
+    "de credentials inválido, nombrado como credentials.<campo>, nunca su valor; too_large) · "
+    "connection_test_failed (con reason: auth_invalid, provider_validation, provider_rejected o "
+    "provider_not_found; quedan las credenciales anteriores) · organization_required"
+)
+_REPLACE_CONFLICT = problem(
+    "code: invalid_transition (desconectada: se reactiva con credenciales nuevas) · conflict (la "
+    "integración cambió durante la prueba; cargá las credenciales de nuevo) · account_mismatch "
+    "(las credenciales son de otra cuenta) · account_already_connected (el cuerpo es siempre el "
+    "mismo) · organization_suspended"
+)
+
+
+# The body of PUT /api/integrations/{id}/credentials/, for the contract: the service validates it.
+class IntegrationCredentialsReplaceSerializer(serializers.Serializer[dict[str, Any]]):
+    credentials = serializers.DictField(
+        write_only=True,
+        help_text=(
+            "El juego completo de credenciales que pide el proveedor. Nunca vuelve en una "
+            "respuesta: de un secreto solo se informa que está configurado."
+        ),
+    )
+
+    class Meta:
+        ref_name = "IntegrationCredentialsReplace"
+
+
+def _replace_body(request: Request) -> Mapping[str, object]:
+    """The body as an object with ``credentials`` only; never echoes a value."""
+    body: Any = request.data
+    if not isinstance(body, Mapping):
+        raise ValidationError({"non_field_errors": ["El cuerpo tiene que ser un objeto."]})
+    unknown = unknown_field_errors(body.keys(), _REPLACE_FIELDS)
+    if unknown:
+        raise ValidationError(unknown)
+    return body
 
 
 class IntegrationActionsViewSet(IntegrationBaseViewSet):
@@ -94,6 +150,9 @@ class IntegrationActionsViewSet(IntegrationBaseViewSet):
         TEST_CONNECTION: INTEGRATIONS_ACTIONS[IntegrationsAction.INTEGRATION_TEST_CONNECTION],
         "regenerate_webhook_key": INTEGRATIONS_ACTIONS[
             IntegrationsAction.INTEGRATION_REGENERATE_WEBHOOK_KEY
+        ],
+        "replace_credentials": INTEGRATIONS_ACTIONS[
+            IntegrationsAction.INTEGRATION_REPLACE_CREDENTIALS
         ],
     }
 
@@ -155,3 +214,37 @@ class IntegrationActionsViewSet(IntegrationBaseViewSet):
     def regenerate_webhook_key(self, request: Request, **kwargs: Any) -> Response:
         key = regenerate_webhook_key(self.tenant, self.integration_id())
         return Response(WebhookRouteKeySerializer({"webhook_route_key": key}).data)
+
+    @extend_schema(
+        operation_id="integrations_credentials_replace",
+        summary="Reemplaza las credenciales de una integración con un juego probado",
+        description=(
+            "Solo owner y admin. Antes de guardar se prueba la conexión con el juego nuevo: si el "
+            "proveedor lo rechaza o es de otra cuenta, quedan las credenciales anteriores; si no "
+            "responde, se guarda con connection_error. La respuesta trae la integración y el "
+            "resultado de esa prueba; las credenciales no vuelven nunca."
+        ),
+        tags=[INTEGRATIONS_TAG],
+        parameters=[INTEGRATION_ID],
+        request=IntegrationCredentialsReplaceSerializer,
+        responses={
+            200: IntegrationCreatedSerializer,
+            (400, PROBLEM_CONTENT_TYPE): _REPLACE_BAD_REQUEST,
+            (403, PROBLEM_CONTENT_TYPE): FORBIDDEN,
+            (404, PROBLEM_CONTENT_TYPE): NOT_FOUND,
+            (409, PROBLEM_CONTENT_TYPE): _REPLACE_CONFLICT,
+            (503, PROBLEM_CONTENT_TYPE): ORGANIZATION_BUSY_RESPONSE,
+        },
+    )
+    def replace_credentials(self, request: Request, **kwargs: Any) -> Response:
+        payload = _replace_body(request)
+        ctx = self.tenant
+        replaced = replace_credentials(
+            ctx, self.integration_id(), credentials=payload.get("credentials")
+        )
+        [view] = integration_views(ctx, [get_integration(ctx, replaced.integration.pk)])
+        view["connection_test"] = {
+            "result": replaced.integration.connection_status,
+            "reason": replaced.integration.connection_reason,
+        }
+        return Response(IntegrationCreatedSerializer(view).data)

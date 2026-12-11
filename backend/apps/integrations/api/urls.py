@@ -50,6 +50,12 @@ urlpatterns: list[URLPattern | URLResolver] = [
         IntegrationActionsViewSet.as_view({"post": "test_connection"}),
         name="integration-test-connection",
     ),
+    # RF-INT-04, RN-INT-22: a new credential set, tested before it replaces the stored one.
+    path(
+        "integrations/<uuid:id>/credentials/",
+        IntegrationActionsViewSet.as_view({"put": "replace_credentials"}),
+        name="integration-credentials",
+    ),
     # RN-INT-27, RF-INT-14: a new webhook route key; the previous one stops routing.
     path(
         "integrations/<uuid:id>/webhook-key/regenerate/",
