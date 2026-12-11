@@ -117,8 +117,8 @@ Donde el diseño y el código de `main`, o el orden real, difieren, manda esta t
 | T-INT-24 | Servicio de alta y escritura del juego (`writes.py`) | AC-INT-01, AC-INT-03, AC-INT-04 (validación), AC-INT-05, AC-INT-28, AC-INT-29, AC-INT-31 (alta), AC-INT-38 (alta) | Servicio | `services/{create_integration,writes}.py`, `apps/integrations/errors.py` | T-INT-06, T-INT-09, T-INT-20, T-INT-21, T-ENG-11, T-ENG-17 | backend-dev | L | Sí | ✅ | #245 · 625f26a |
 | T-INT-25 | `POST /api/integrations/` | AC-INT-01 (API), AC-INT-02, AC-INT-11 (crear), AC-INT-17 (crear) | API | `api/{integrations,urls}.py`, `apps/common/api/problems.py`, `backend/tests/cross_tenant/conftest.py` | T-INT-22, T-INT-24 | backend-dev | M | Sí | ✅ | #247 · 05d4810 |
 | T-INT-26 | Resolución de credenciales (`resolve_integration_context`) | AC-INT-04 (contexto), AC-INT-16, AC-INT-17 (sistema), AC-INT-18 (sistema), AC-INT-44 (resolución) | Servicio | `services/resolve_context.py`, `selectors/credentials.py` | T-INT-24, T-ENG-07 | backend-dev | M | Sí | ✅ | #246 · 8b3744a |
-| T-INT-27 | `provider_session` y `ProviderAuthError` en una operación real | AC-INT-32 | Servicio | `services/{provider_gateway,auth_failure}.py` | T-INT-26, T-ENG-11, T-ENG-19 | backend-dev | L | Sí | 🟡 | — |
-| T-INT-28 | Servicio de prueba de conexión a pedido | AC-INT-13, AC-INT-14, AC-INT-36, AC-INT-45 (prueba) | Servicio | `services/test_connection.py` | T-INT-09, T-INT-26, T-ENG-17 | backend-dev | L | Sí | ☐ | — |
+| T-INT-27 | `provider_session` y `ProviderAuthError` en una operación real | AC-INT-32 | Servicio | `services/{provider_gateway,auth_failure}.py` | T-INT-26, T-ENG-11, T-ENG-19 | backend-dev | L | Sí | ✅ | #248 · 8f222ab |
+| T-INT-28 | Servicio de prueba de conexión a pedido | AC-INT-13, AC-INT-14, AC-INT-36, AC-INT-45 (prueba) | Servicio | `services/test_connection.py` | T-INT-09, T-INT-26, T-ENG-17 | backend-dev | L | Sí | 🟡 | — |
 | T-INT-29 | `POST …/test-connection/` y throttle | AC-INT-10 (probar), AC-INT-11 (probar), AC-INT-13 (API), AC-INT-14 (timeout), AC-INT-17 (probar) | API | `api/{integration_actions,throttling}.py`, `config/settings/base.py`, `apps/common/api/problems.py` | T-INT-22, T-INT-28 | backend-dev | M | Sí | ☐ | — |
 | T-INT-30 | `PATCH /api/integrations/{id}/` (datos no secretos) | AC-INT-10 (PATCH), AC-INT-11 (editar), AC-INT-17 (editar), AC-INT-31 (editar sin prueba) | Servicio/API | `services/update_integration.py`, `api/integrations.py` | T-INT-20, T-INT-22, T-INT-24 | backend-dev | M | Sí | ☐ | — |
 | T-INT-31 | Servicio de reemplazo de credenciales | AC-INT-09, AC-INT-31 (reemplazo), AC-INT-37, AC-INT-44 (reemplazo), AC-INT-45 (reemplazo) | Servicio | `services/replace_credentials.py`, `services/writes.py` | T-INT-24, T-INT-26 | backend-dev | L | Sí | ☐ | — |
@@ -1111,6 +1111,24 @@ por worklog (Carril O). Las líneas son las del momento de la revisión.
   `credentials_invalid` no escribe ni emite evento; `connection_checked_at` se actualiza al cambiar el estado;
   `account_unconfirmed` no se toca. Si el propio reporte falla (p. ej. lock timeout) se propaga esa excepción en lugar
   del `ProviderAuthError` (sin cobertura en el diseño).
+- **De #248 (T-INT-27):** riesgo del diseño: el reemplazo hace `version+1`, pero si la reactivación de una integración
+  desconectada inserta el juego nuevo con la numeración desde 1, un `ProviderAuthError` tardío de J1 (v1) marcaría J2
+  (v1) como inválido. La tarea de reactivación tiene que seguir la numeración o comparar también la PK del juego.
+  `test_RN_INT_21_report_is_the_audit_trigger_of_status_changes` fija `report_provider_auth_error` como único trigger
+  de `integration.connection_status_changed` (los demás orígenes emiten con `record_event`). Si el reporte falla
+  (p. ej. lock timeout → 503) esa excepción reemplaza al `ProviderAuthError` (queda como `__context__`).
+- **De T-INT-28:** el `connection_reason` de `credentials_invalid` depende del origen: la prueba manual guarda
+  `auth_invalid` (§4.6/§6.2) y la operación real (`auth_failure.py`) guarda `provider_auth_error`; alinear
+  `auth_failure.py` (y su test) a `auth_invalid` y fijarlo en §4.2/§4.7/§6.4. El servicio se llama
+  `run_manual_connection_test` (un `test_*` lo recolectaría pytest). Importa el privado
+  `integration_lifecycle._rejected` (hacerlo público). Descifra antes del guard de transacción de
+  `run_connection_test` (se resuelve al extraer el guard, ver "De T-INT-27"). Las cláusulas "utilizable" de AC-INT-36
+  y AC-INT-45 quedan para T-INT-35 (`get_usable_integration`): no marcarlas ✔ en `verification.md` antes. Reglas
+  inferidas a fijar en §4.4/§6.4: `operation: "manual"` en la metadata con `origin=test`; sin evento si solo cambia el
+  `reason`; `connection_checked_at` en toda prueba aplicada (incluidos los `409`); se puede probar una integración
+  inactiva; `ensure_writable` dentro de la transacción de escritura (suspensión durante la llamada descarta el
+  resultado); el rechazo con integración desconectada emite `transition.rejected`. `test_manual_test_accounts.py`
+  importa de `test_manual_connection_test.py` y ambos de `test_resolve_context.py` (mismo patrón que "De #246").
 
 ## Conciliación con git (generada, no editar a mano)
 
@@ -1146,8 +1164,8 @@ por worklog (Carril O). Las líneas son las del momento de la revisión.
 | T-INT-24 | #245 | 625f26a | ✅ |
 | T-INT-25 | #247 | 05d4810 | ✅ |
 | T-INT-26 | #246 | 8b3744a | ✅ |
-| T-INT-27 | — | — | 🟡 |
-| T-INT-28 | — | — | ☐ |
+| T-INT-27 | #248 | 8f222ab | ✅ |
+| T-INT-28 | — | — | 🟡 |
 | T-INT-29 | — | — | ☐ |
 | T-INT-30 | — | — | ☐ |
 | T-INT-31 | — | — | ☐ |
