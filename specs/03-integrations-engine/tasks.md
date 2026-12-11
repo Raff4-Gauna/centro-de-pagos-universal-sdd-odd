@@ -128,9 +128,9 @@ Donde el diseño y esta lista difieren, manda esta tabla (no cambia reglas ni la
 | T-ENG-25 | `EngineHttpClient` | AC-ENG-08 (cliente), AC-ENG-26 | HTTP | `engine/http/client.py`, `backend/tests/fakes/engine.py` | T-ENG-03, T-ENG-14, T-ENG-24 | backend-dev | L | Sí | ✅ | #231 · bd2c833 |
 | T-ENG-26 | Pedidos que escriben y log `provider_request` | AC-ENG-04 (por el cliente), AC-ENG-32 | HTTP | `engine/http/{logging,client}.py` | T-ENG-25 | backend-dev | L | Sí | ✅ | #232 · b50c6dd |
 | T-ENG-27 | Suite de contrato y harness del Fake | AC-ENG-09 (suite), AC-ENG-11, AC-ENG-12 (suite), AC-ENG-13 (suite), AC-ENG-22 (suite), AC-ENG-23 (suite), AC-ENG-31 | Contrato | `backend/tests/integrations/contract/{__init__,harnesses,cases,test_contract}.py` | T-ENG-23 | backend-dev | L | Sí | ✅ | #234 · af4caf5 |
-| T-ENG-28 | Regla de arquitectura: frontera del motor | AC-ENG-03, AC-ENG-07 (regla) | Arquitectura | `backend/tests/architecture/{engine_rules,test_AC_ENG_03_engine_boundary,allowlists}.py` | T-ENG-16 | backend-dev | M | Sí | 🟡 | #237 |
-| T-ENG-29 | Regla de arquitectura: red solo por el cliente del motor | AC-ENG-28 | Arquitectura | `backend/tests/architecture/{network_rules,test_AC_ENG_28_provider_network,allowlists}.py` | T-ENG-17 | backend-dev | L | Sí | ☐ | — |
-| T-ENG-30 | Gate de cobertura del motor (90 %) | — (RNF-ENG-03) | CI | `scripts/coverage_thresholds.toml`, `scripts/tests/test_AC_PLT_22_check_coverage.py` | T-ENG-23, T-ENG-26, T-ENG-27 | backend-dev | S | Sí | 🟡 | #236 |
+| T-ENG-28 | Regla de arquitectura: frontera del motor | AC-ENG-03, AC-ENG-07 (regla) | Arquitectura | `backend/tests/architecture/{engine_rules,test_AC_ENG_03_engine_boundary,allowlists}.py` | T-ENG-16 | backend-dev | M | Sí | ✅ | #237 · 790439f |
+| T-ENG-29 | Regla de arquitectura: red solo por el cliente del motor | AC-ENG-28 | Arquitectura | `backend/tests/architecture/{network_rules,test_AC_ENG_28_provider_network,allowlists}.py` | T-ENG-17 | backend-dev | L | Sí | 🟡 | #238 |
+| T-ENG-30 | Gate de cobertura del motor (90 %) | — (RNF-ENG-03) | CI | `scripts/coverage_thresholds.toml`, `scripts/tests/test_AC_PLT_22_check_coverage.py` | T-ENG-23, T-ENG-26, T-ENG-27 | backend-dev | S | Sí | ✅ | #236 · 3199f47 |
 
 ## Cobertura AC → tareas
 | AC | Tareas |
