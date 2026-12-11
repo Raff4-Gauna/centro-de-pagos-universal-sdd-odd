@@ -29,13 +29,32 @@ imports bajo ``if TYPE_CHECKING:`` cuentan, como en AC-ENG-03: la frontera es de
 - E/S asíncrona: ``asyncio`` entero (sus *streams* y transportes son red y un adaptador es
   síncrono), ``asyncore``, ``asynchat``;
 - otros procesos, que pueden hablar por red: ``multiprocessing`` entero (``connection`` y
-  ``managers`` usan sockets), ``subprocess`` (un ``curl``) y ``ctypes`` (la libc directa).
+  ``managers`` usan sockets), ``subprocess`` (un ``curl``), ``ctypes`` (la libc directa),
+  ``pty``, ``venv`` y ``ensurepip`` (corren pip);
+- módulos públicos con un cliente o un servidor adentro: ``logging.handlers`` (``HTTPHandler``,
+  ``SocketHandler``, ``SMTPHandler``…; también por cadena: ``import logging`` y
+  ``logging.handlers.X``), ``logging.config`` (``listen`` abre un socket), ``pydoc`` (su servidor
+  HTTP), ``idlelib`` (RPC por socket), ``xml.sax`` y ``xml.dom.pulldom``/``xml.dom.xmlbuilder``
+  (abren con ``urlopen`` un *system id* que sea URL; ``xml.etree`` queda permitido);
+- **todo módulo privado de la stdlib** (nombre que empieza con ``_``, salvo ``__future__``): son
+  las implementaciones de lo anterior (``_socket``, ``_ssl``, ``_ctypes``, ``_posixsubprocess``,
+  ``_multiprocessing``, ``_winapi``, ``_overlapped``, ``_asyncio``…) y un adaptador no los
+  necesita; se cierran en bloque en vez de enumerarlos.
 
-``mailbox`` y ``email`` quedan permitidos: leen y arman mensajes, no los envían.
+``mailbox``, ``email``, ``logging`` (sin ``handlers``/``config``) y ``concurrent.futures`` quedan
+permitidos: no abren red por sí mismos.
+
+**Reexport desde el motor:** ``from apps.integrations.engine.http.client import httpx`` (o la
+cadena ``client.httpx.Client``) es ``NETWORK``: un nombre importado desde el motor cuyo segmento,
+después de ``apps.integrations.engine``, es una biblioteca de red (``HTTP_LIBRARIES``), un módulo de
+red de un solo segmento de ``NETWORK_STDLIB`` o un privado de la stdlib.
 
 Huecos conocidos, además de los de ``ast_rules``: ``os.system``/``os.popen``/``os.exec*`` (``os``
-es stdlib permitida), un SDK permitido que por dentro abra la red (por eso cada entrada exige un
-ADR que lo descarte) y un ``import *`` de un módulo propio que reexporta lo prohibido.
+es stdlib permitida), ``concurrent.futures.ProcessPoolExecutor``, un SDK permitido que por dentro
+abra la red (por eso cada entrada exige un ADR que lo descarte), un ``import *`` de un módulo
+propio que reexporta lo prohibido, y un reexport del motor con otro nombre (``import httpx as
+h`` en el motor e ``import h`` acá) o con el nombre de un paquete del propio motor (``http``,
+``logging``: ``engine/http/`` y ``engine/http/logging.py`` existen).
 """
 
 from __future__ import annotations
@@ -67,13 +86,20 @@ NETWORK_STDLIB = (
     *("ftplib", "smtplib", "smtpd", "poplib", "imaplib", "nntplib", "telnetlib", "xmlrpc"),
     *("wsgiref", "webbrowser"),
     *("asyncio", "asyncore", "asynchat"),
-    *("multiprocessing", "subprocess", "ctypes"),
+    *("multiprocessing", "subprocess", "ctypes", "pty", "venv", "ensurepip"),
+    *("logging.handlers", "logging.config", "pydoc", "idlelib"),
+    *("xml.sax", "xml.dom.pulldom", "xml.dom.xmlbuilder"),
 )
 # Bibliotecas de cliente HTTP de terceros: sin esta lista caerían igual en FOREIGN; acá solo
 # cambian la etiqueta y el mensaje, para que el reporte diga qué pasó.
 HTTP_LIBRARIES = (
     *("httpx", "httpcore", "requests", "urllib3", "aiohttp", "httplib2", "pycurl"),
     *("websocket", "websockets", "grpc", "boto3", "botocore"),
+)
+# Segmentos que, importados desde el motor, son un reexport de la red (``http``/``logging`` no:
+# son paquetes del propio motor).
+REEXPORTED = frozenset(
+    {*HTTP_LIBRARIES, *(m for m in NETWORK_STDLIB if "." not in m)} - {"http", "logging"}
 )
 ADR_ID = re.compile(r"ADR-\d{4}")
 PROVIDER_CODE = re.compile(r"[a-z][a-z0-9_]*")
@@ -83,8 +109,20 @@ def provider_sources(trees: Iterable[SourceTree]) -> Iterator[SourceFile]:
     return (source for source in iter_sources(trees) if within(source.module, PROVIDERS))
 
 
+def is_private_stdlib(name: str) -> bool:
+    return name.startswith("_") and name != "__future__" and name in STDLIB
+
+
 def is_network(target: str) -> bool:
+    if is_private_stdlib(target.split(".")[0]):
+        return True
     return any(within(target, module) for module in (*NETWORK_STDLIB, *HTTP_LIBRARIES))
+
+
+def engine_reexport(target: str) -> bool:
+    """``apps.integrations.engine.<...>.httpx``: un nombre de red sacado del motor."""
+    tail = target[len(ENGINE) + 1 :].split(".") if target != ENGINE else []
+    return any(part in REEXPORTED or is_private_stdlib(part) for part in tail)
 
 
 def provider_rule(
@@ -93,6 +131,8 @@ def provider_rule(
     """(regla, mensaje) que viola ``target`` importado desde un archivo del proveedor ``own``."""
     if not resolved:
         return FOREIGN, "relative import that cannot be resolved inside the tree"
+    if within(target, ENGINE) and engine_reexport(target):
+        return NETWORK, "a network module re-exported by the engine (RN-ENG-20, ADR-0013)"
     if within(target, ENGINE) or (own and within(target, f"{PROVIDERS}.{own}")):
         return None
     if is_network(target):

@@ -117,6 +117,52 @@ PROVIDER_MODULE = "integrations/providers/acme/evasion.py"
             [(NETWORK, "multiprocessing.connection.Client")],
         ),
         ("import subprocess\n", [(NETWORK, "subprocess")]),
+        # Módulos privados de la stdlib: cerrados en bloque (implementan la red y los procesos).
+        ("import _socket\n", [(NETWORK, "_socket")]),
+        ("import _ssl\n", [(NETWORK, "_ssl")]),
+        ("import _ctypes\n", [(NETWORK, "_ctypes")]),
+        ("import _posixsubprocess\n", [(NETWORK, "_posixsubprocess")]),
+        ("import _multiprocessing\n", [(NETWORK, "_multiprocessing")]),
+        ("import _winapi\n", [(NETWORK, "_winapi")]),
+        ("import _overlapped\n", [(NETWORK, "_overlapped")]),
+        ("from _asyncio import Future\n", [(NETWORK, "_asyncio.Future")]),
+        ("__import__('_socket')\n", [(NETWORK, "_socket")]),
+        # Módulos públicos con un cliente o un servidor adentro.
+        ("from logging.handlers import HTTPHandler\n", [(NETWORK, "logging.handlers.HTTPHandler")]),
+        (
+            "import logging\nlogging.handlers.SocketHandler\n",
+            [(NETWORK, "logging.handlers.SocketHandler")],
+        ),
+        ("import logging.config\n", [(NETWORK, "logging.config")]),
+        ("from logging.config import listen\n", [(NETWORK, "logging.config.listen")]),
+        ("import pydoc\n", [(NETWORK, "pydoc")]),
+        ("import idlelib.rpc\n", [(NETWORK, "idlelib.rpc")]),
+        ("import ensurepip\n", [(NETWORK, "ensurepip")]),
+        ("import venv\n", [(NETWORK, "venv")]),
+        ("import pty\n", [(NETWORK, "pty")]),
+        ("from xml.sax import parse\n", [(NETWORK, "xml.sax.parse")]),
+        ("from xml.dom import pulldom\n", [(NETWORK, "xml.dom.pulldom")]),
+        (
+            "from xml.dom.xmlbuilder import DOMBuilder\n",
+            [(NETWORK, "xml.dom.xmlbuilder.DOMBuilder")],
+        ),
+        # Un reexport de la red desde el motor tampoco es "el cliente del motor".
+        (
+            "from apps.integrations.engine.http.client import httpx\n",
+            [(NETWORK, "apps.integrations.engine.http.client.httpx")],
+        ),
+        (
+            "from apps.integrations.engine.http import client\nclient.httpx.Client\n",
+            [(NETWORK, "apps.integrations.engine.http.client.httpx.Client")],
+        ),
+        (
+            "from apps.integrations.engine.values import socket as s\n",
+            [(NETWORK, "apps.integrations.engine.values.socket")],
+        ),
+        (
+            "from apps.integrations.engine import _ssl\n",
+            [(NETWORK, "apps.integrations.engine._ssl")],
+        ),
         ("from socket import *\n", [(NETWORK, "socket.*")]),
         (
             "__import__('ssl', fromlist=['wrap_socket'])\n",
@@ -168,6 +214,11 @@ def test_AC_ENG_28_evasions_detected(
         "from apps.integrations.providers.acme.world import World\nfrom . import world\n",
         "from apps.integrations.providers import acme\nimport apps.integrations.providers.acme\n",
         "NAME = 'httpx'\nMODULE = 'apps.integrations.providers.fake'\n",
+        "import logging\nfrom concurrent.futures import ThreadPoolExecutor\n"
+        "import xml.etree.ElementTree\n",
+        "from apps.integrations.engine.http.logging import x\n"
+        "from apps.integrations.engine import http\n",
+        "from apps.integrations.engine.http.client import EngineHttpClient\n",
     ],
 )
 def test_AC_ENG_28_allowed_imports_pass(tmp_path: Path, source: str) -> None:
@@ -199,6 +250,13 @@ def test_RN_ENG_20_sdk_allowlist_entries_cite_adr(tmp_path: Path) -> None:
     problems = sdk_allowlist_problems(bad, tmp_path)
     assert len(problems) == len(bad), problems
     assert all(entry.adr in problem for entry, problem in zip(bad, problems, strict=True))
+
+
+def test_RN_ENG_20_adr_dir_is_the_repo_decisions_folder() -> None:
+    # Fija ADR_DIR: si los ADR se mudan, la validación de la lista no puede quedar mirando la nada.
+    if not ADR_DIR.parent.is_dir():
+        pytest.skip("context/ no está montado (contenedor local); en CI está el repo entero")
+    assert sorted(ADR_DIR.glob("ADR-0013-*.md")), f"no ADR-0013-*.md in {ADR_DIR}"
 
 
 def test_RN_ENG_20_sdk_entry_is_scoped_to_its_provider(tmp_path: Path) -> None:
