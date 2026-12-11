@@ -21,8 +21,9 @@ class AllowEntry:
     count: int | None = None
 
 
-# C-09: imports of ``apps.integrations.providers.<x>`` from outside ``providers/<x>/``. SPEC-03 adds
-# the provider registry here; nothing else is expected.
+# C-09: imports of ``apps.integrations.providers.<x>`` from outside ``providers/<x>/``. Stays empty:
+# the provider registry of SPEC-03 imports no adapter, it loads each class by its dotted path from
+# settings (``INTEGRATIONS_PROVIDERS``, ``engine/loading.py``; RF-ENG-01, Q-318). AC-ENG-03 pins it.
 ADAPTER_IMPORT_ALLOWLIST: tuple[AllowEntry, ...] = ()
 
 # C-01: raw manager access (``.objects``, ``._default_manager``, ``._base_manager``) in
