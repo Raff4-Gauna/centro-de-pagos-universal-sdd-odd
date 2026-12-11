@@ -8,12 +8,17 @@ race. And one account, one connection:
 with credentials (RN-INT-19, Q-403, Q-423): the unique index ``integration_account_reserved``
 decides it, never a read of another organization (design.md §5.2). A create whose test returns a
 taken account saves nothing and its error says nothing of where the account is (AC-INT-29); an
-inactive integration keeps the reservation and a disconnected one frees it (AC-INT-38). Values are
-synthetic.
+inactive integration keeps the reservation and a disconnected one frees it (AC-INT-38). Also: a
+suspended organization is refused before any call (RN-INT-15), an adapter error outside the
+taxonomy is logged without its message, and a JSON column keeps a ``Decimal`` as text (C-02).
+Values are synthetic.
 """
 
 from __future__ import annotations
 
+import uuid
+from decimal import Decimal
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -22,11 +27,17 @@ from rest_framework.exceptions import ValidationError
 from structlog.testing import capture_logs
 
 from apps.common.audit.sinks import RecordingSink
+from apps.common.tenancy.context import OrgStatus, TenantContext
 from apps.common.tenancy.current import tenant_scope
+from apps.common.tenancy.errors import OrganizationSuspended
 from apps.integrations.engine import (
     ConnectionResult,
     ConnectionStatus,
+    EngineConfigurationError,
     ErrorReason,
+    FieldSchema,
+    FieldSpec,
+    FieldType,
     Operation,
     ProviderAuthError,
     ProviderNotFound,
@@ -44,6 +55,7 @@ from apps.integrations.models import CredentialSet, Integration
 from apps.integrations.providers.fake.adapter import account_of
 from apps.integrations.providers.fake.world import world
 from apps.integrations.services import create_integration as service
+from apps.integrations.services import writes
 from apps.integrations.services.integration_lifecycle import (
     deactivate_integration,
     disconnect_integration,
@@ -52,6 +64,7 @@ from apps.integrations.services.integration_lifecycle import (
 from apps.tenancy.models import Organization
 from tests.integrations.services.test_create_integration import (
     ACCESS_TWO,
+    NOW,
     assert_no_secret,
     connection_tests,
     create,
@@ -273,12 +286,56 @@ def test_AC_INT_28_same_name_conflict_and_other_org_ok(monkeypatch: pytest.Monke
 
 
 def test_AC_INT_28_other_integrity_error_is_not_swallowed(monkeypatch: pytest.MonkeyPatch) -> None:
-    ctx = admin_of(new_org("A"))
+    """A constraint the service does not know (here the primary key) is a bug: it propagates."""
+    a = new_org("A")
+    existing = new_integration(new_org("B"), "Cuenta de B", account=None)
+    seen: list[str | None] = []
+    refused = writes.refused_constraint
 
-    def broken(*args: Any, **kwargs: Any) -> Any:
-        raise IntegrityError("other")
+    def spy(error: IntegrityError) -> str | None:
+        seen.append(refused(error))
+        return seen[-1]
 
-    monkeypatch.setattr(service, "_insert_integration", broken)
+    monkeypatch.setattr(service, "uuid", SimpleNamespace(uuid4=lambda: existing.pk))
+    monkeypatch.setattr(writes, "refused_constraint", spy)
     with pytest.raises(IntegrityError):
+        create(admin_of(a))
+    assert seen == ["integrations_integration_pkey"]
+    assert integrations_of(a) == []
+    assert sets_of(a) == 0
+
+
+def test_RN_INT_15_suspended_organization_never_calls_the_provider() -> None:
+    organization = new_org("A")
+    member_ctx = admin_of(organization)
+    ctx = TenantContext(organization.id, OrgStatus.SUSPENDED, member_ctx.actor)
+    with pytest.raises(OrganizationSuspended):
         create(ctx)
+    assert connection_tests() == 0
     assert nothing_saved()
+
+
+def test_RN_INT_04_unexpected_adapter_error_is_logged_without_its_message() -> None:
+    ctx = admin_of(new_org("A"))
+    world.script(Operation.TEST_CONNECTION, RuntimeError(ACCESS_ONE))
+    with capture_logs() as logs, pytest.raises(RuntimeError):
+        create(ctx)
+    [test_log] = [entry for entry in logs if entry["event"] == "integrations.connection_test"]
+    assert (test_log["result"], test_log["reason"]) == ("error", None)
+    assert_no_secret(log_text(logs))
+    assert nothing_saved()
+
+
+def test_C_02_non_secret_decimal_is_stored_as_text() -> None:
+    # The engine refuses a decimal in credentials (Q-329); storable is the net under it.
+    with pytest.raises(EngineConfigurationError):
+        FieldSchema(credentials=(FieldSpec("tope", FieldType.DECIMAL, "Tope", decimal_places=2),))
+    specs = (FieldSpec("api_token", FieldType.STRING, "Token", secret=True),)
+    values: dict[str, str | Decimal] = {"api_token": ACCESS_ONE, "tope": Decimal("1.50")}
+    columns = writes.sealed_set_fields(uuid.uuid4(), uuid.uuid4(), specs, values, now=NOW)
+    assert columns["public_fields"] == {"tope": "1.50"}
+    assert columns["secret_field_names"] == ["api_token"]
+    assert writes.storable({"amount_hint": Decimal("12.50"), "max_items": 3}) == {
+        "amount_hint": "12.50",
+        "max_items": 3,
+    }

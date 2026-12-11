@@ -1075,6 +1075,12 @@ por worklog (Carril O). Las líneas son las del momento de la revisión.
   capacidades vive en `selectors/catalog.py::capabilities_of` y en `api/representation.py::_provider`: unificarla
   cuando una tarea toque `representation.py`. `IntegrationCapabilitiesSerializer` quedó en `api/integrations.py`
   (moverlo a `api/serializers/` si ese archivo entra en una ficha).
+- **De #245 (T-INT-24):** `Credentials({k: str(v)})` convierte a texto todo valor de la sección `credentials`; hoy el
+  motor solo admite campos `string` y `choice` ahí (`engine/fields.py`, Q-329), así que no cambia nada, pero si eso se
+  abre un booleano o decimal no secreto llegaría al adaptador como texto: T-INT-26 aplica la misma conversión al leer
+  `public_fields` y lee los decimales de `configuration` (guardados como texto, `writes.storable`) como `Decimal`.
+  `services/writes.py` quedó en ~200 líneas contra ~90 estimadas (incluye `check_section` y la prueba de conexión con
+  su log): desvío de tamaño a registrar.
 
 ## Conciliación con git (generada, no editar a mano)
 

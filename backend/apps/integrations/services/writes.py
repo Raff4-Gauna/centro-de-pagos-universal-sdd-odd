@@ -11,7 +11,9 @@
   log (design.md §3.10). The engine already turned auth and availability errors into a status;
   the other provider errors become ``Raised``, anything else is a bug and propagates.
 - ``sealed_set_fields``: the columns of a ``CredentialSet``, the secret fields sealed with the
-  active key (ADR-0003) and the non-secret ones in ``public_fields``.
+  active key (ADR-0003) and the non-secret ones in ``public_fields``. ``storable`` is what a JSON
+  column keeps of checked values: a ``Decimal`` as its text, never a ``float`` (C-02). The engine
+  only admits string and choice fields in ``credentials`` (Q-329), so there it is a net.
 - ``apply_save``: the connection state a ``Save`` decided, on the integration in memory.
 - ``refused_constraint``: the name of the constraint behind an ``IntegrityError``; the caller
   raises its own error outside the ``except`` block, so the database message (which names the
@@ -24,6 +26,7 @@ import time
 import uuid
 from collections.abc import Mapping, Sequence
 from datetime import datetime
+from decimal import Decimal
 from typing import Any
 
 from django.db import IntegrityError, connection
@@ -115,25 +118,39 @@ def run_connection_test(
     integration_id: uuid.UUID | None,
 ) -> decisions.Outcome:
     """``test_connection`` of a candidate or a stored set; never inside a transaction."""
+    # The blocks a ``TestCase`` opens around each test are marked ``_from_testcase``; Django's
+    # ``atomic(durable=True)`` check skips them the same way. Any other open block refuses: in
+    # production none is marked, so this is ``in_atomic_block`` and fails closed.
     if any(not getattr(block, "_from_testcase", False) for block in connection.atomic_blocks):
         raise TransactionManagementError("a connection test never runs inside a transaction")
+    log = logger.bind(
+        integration_id=None if integration_id is None else str(integration_id),
+        provider_code=adapter_cls.provider_code,
+        operation=operation,
+    )
     started = time.perf_counter()
-    outcome = _outcome(adapter_cls(context))
+    try:
+        outcome = _outcome(adapter_cls(context))
+    except Exception:
+        # Outside the taxonomy: a bug. Logged without its message, which may carry anything.
+        log.warning(CONNECTION_TEST_EVENT, result="error", reason=None, duration_ms=_ms(started))
+        raise
     result = {
         decisions.Connected: ConnectionResult.CONNECTED.value,
         decisions.AuthInvalid: ConnectionResult.AUTH_INVALID.value,
         decisions.Unreachable: ConnectionResult.UNREACHABLE.value,
     }.get(type(outcome), "error")
-    logger.info(
+    log.info(
         CONNECTION_TEST_EVENT,
-        integration_id=None if integration_id is None else str(integration_id),
-        provider_code=adapter_cls.provider_code,
-        operation=operation,
         result=result,
         reason=getattr(outcome, "reason", None),
-        duration_ms=round((time.perf_counter() - started) * 1000),
+        duration_ms=_ms(started),
     )
     return outcome
+
+
+def _ms(started: float) -> int:
+    return round((time.perf_counter() - started) * 1000)
 
 
 def _outcome(adapter: BaseAdapter) -> decisions.Outcome:
@@ -161,7 +178,7 @@ def sealed_set_fields(
     """The columns of a ``CredentialSet`` for ``values`` (a checked ``credentials`` section)."""
     secret_names = {spec.name for spec in specs if spec.secret}
     secrets = {name: str(value) for name, value in values.items() if name in secret_names}
-    public = {name: value for name, value in values.items() if name not in secret_names}
+    public = storable({name: value for name, value in values.items() if name not in secret_names})
     sealed = seal(get_keyring(), organization_id, integration_id, secrets)
     return {
         "key_id": sealed.key_id,
@@ -170,6 +187,13 @@ def sealed_set_fields(
         "public_fields": public,
         "secret_field_names": sorted(secrets),
         "credentials_updated_at": now,
+    }
+
+
+def storable(values: Mapping[str, CleanValue]) -> dict[str, Any]:
+    """JSON values: a ``Decimal`` as its text, never a ``float`` (C-02)."""
+    return {
+        key: str(value) if isinstance(value, Decimal) else value for key, value in values.items()
     }
 
 

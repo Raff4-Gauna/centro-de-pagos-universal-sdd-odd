@@ -17,6 +17,7 @@ import pytest
 import structlog
 from django.db import transaction
 from django.db.transaction import TransactionManagementError
+from django.utils import timezone
 from pytest_django.fixtures import Settings as SettingsWrapper
 from rest_framework.exceptions import ValidationError
 from structlog.testing import capture_logs
@@ -47,6 +48,8 @@ from tests.integrations.services.test_lifecycle_deactivate_reactivate import adm
 from tests.tenancy.locking import PLATFORM, new_org, system_ctx
 
 pytestmark = pytest.mark.django_db
+
+NOW = timezone.now()
 
 ACCESS_ONE = "fake-cuenta-uno"
 ACCESS_TWO = "fake-cuenta-dos"

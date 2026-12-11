@@ -4,6 +4,7 @@
 may call it (owner or admin, ``integration.create``) is the route's ``ActionPermission``
 (T-INT-25); the organization is always ``ctx``'s (RN-INT-09) and ``created_by`` its user.
 
+0. A suspended organization is refused at once, as ``ensure_writable`` would (RN-INT-15).
 1. The body, without calling anybody: the provider enabled (registered and its flag on,
    ``provider_code``: ``not_available``, RN-INT-02), the name (trimmed, ``required``/``blank``/
    ``max_length``), the environment of the catalog that the adapter declares (RN-INT-03), the 16 KiB
@@ -13,10 +14,11 @@ may call it (owner or admin, ``integration.create``) is the route's ``ActionPerm
    conflict``, Q-426), before calling the provider.
 3. ``test_connection`` of a candidate built in memory, outside any transaction, and
    ``decide_save`` (RN-INT-22): a ``Reject`` saves nothing (``400 connection_test_failed``).
-4. One transaction: ``ensure_writable``, the integration in a savepoint, its sealed set and
-   ``integration.created``. The constraints decide a race: ``integration_unique_active_name`` is
-   ``409 conflict`` and ``integration_account_reserved`` is ``409 account_already_connected``, with
-   a constant body (RN-INT-19); both are raised after the transaction, nothing saved.
+4. One transaction: ``ensure_writable`` (the authority on the status), the integration in a
+   savepoint, its sealed set and ``integration.created``. The constraints decide a race:
+   ``integration_unique_active_name`` is ``409 conflict`` and ``integration_account_reserved`` is
+   ``409 account_already_connected``, with a constant body (RN-INT-19); both are raised after
+   the transaction, nothing saved.
 
 The integration id is chosen before the test, so the context the adapter saw, the additional data
 of the seal and the stored row name the same integration. ``configuration`` is stored as JSON: a
@@ -26,10 +28,7 @@ of the seal and the stored row name the same integration. ``configuration`` is s
 from __future__ import annotations
 
 import uuid
-from collections.abc import Mapping
 from dataclasses import dataclass
-from decimal import Decimal
-from typing import Any
 
 from django.db import IntegrityError, transaction
 from django.db.models import Value
@@ -37,7 +36,8 @@ from django.db.models.functions import Lower
 from django.utils import timezone
 from rest_framework.exceptions import ErrorDetail, ValidationError
 
-from apps.common.tenancy.context import TenantContext, UserActor
+from apps.common.tenancy.context import OrgStatus, TenantContext, UserActor
+from apps.common.tenancy.errors import OrganizationSuspended
 from apps.common.tenancy.locks import ensure_writable
 from apps.integrations.domain.audit_events import IntegrationsAuditAction
 from apps.integrations.domain.connection import Outcome, Reject, decide_save
@@ -100,6 +100,10 @@ def create_integration(
     actor = ctx.actor
     if not isinstance(actor, UserActor):
         raise TypeError("an integration is created by a user (created_by)")
+    # Before any call to the provider, as ensure_writable decides for a user (RN-INT-15); the
+    # lock inside the transaction stays the authority (the status may change meanwhile).
+    if ctx.organization_status is OrgStatus.SUSPENDED:
+        raise OrganizationSuspended
     sections = (credentials, {} if configuration is None else configuration)
     body = _clean(provider_code, name, environment, *sections)
     if not name_is_free(ctx, body.name):
@@ -128,7 +132,7 @@ def create_integration(
         provider_code=body.adapter_cls.provider_code,
         name=body.name,
         environment=body.environment.value,
-        configuration=_storable(body.configuration),
+        configuration=writes.storable(body.configuration),
         created_by_id=actor.user_id,
     )
     writes.apply_save(integration, decision, now=now)
@@ -254,14 +258,6 @@ def _environment(
         _fail(errors, "environment", "invalid")
         return None
     return environment
-
-
-def _storable(configuration: Mapping[str, CleanValue]) -> dict[str, Any]:
-    """JSON values: a ``Decimal`` as its text, never a ``float`` (C-02)."""
-    return {
-        key: str(value) if isinstance(value, Decimal) else value
-        for key, value in configuration.items()
-    }
 
 
 def _created_metadata(integration: Integration, body: _Body) -> dict[str, object]:
