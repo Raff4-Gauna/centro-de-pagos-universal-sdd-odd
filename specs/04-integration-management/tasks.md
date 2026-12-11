@@ -115,9 +115,9 @@ Donde el diseño y el código de `main`, o el orden real, difieren, manda esta t
 | T-INT-22 | Listado y detalle por rol | AC-INT-06, AC-INT-10 (GET), AC-INT-12 (lecturas), AC-INT-17 (leer), AC-INT-30, AC-INT-41 (detalle) | Selector/API | `api/{integrations,representation,serializers/integrations}.py`, `selectors/integrations.py`, `apps/common/api/schema.py` | T-INT-21, T-ENG-16 | backend-dev | L | Sí | ✅ | #243 · 6e91f19 |
 | T-INT-23 | `GET /api/integrations/{id}/capabilities/` | AC-INT-10 (capacidades), AC-INT-15, AC-INT-30 (capacidades) | API | `api/{integrations,urls}.py`, `selectors/catalog.py`, `apps/common/api/schema.py` | T-INT-22 | backend-dev | S | Sí | ✅ | #244 · 94eb98c |
 | T-INT-24 | Servicio de alta y escritura del juego (`writes.py`) | AC-INT-01, AC-INT-03, AC-INT-04 (validación), AC-INT-05, AC-INT-28, AC-INT-29, AC-INT-31 (alta), AC-INT-38 (alta) | Servicio | `services/{create_integration,writes}.py`, `apps/integrations/errors.py` | T-INT-06, T-INT-09, T-INT-20, T-INT-21, T-ENG-11, T-ENG-17 | backend-dev | L | Sí | ✅ | #245 · 625f26a |
-| T-INT-25 | `POST /api/integrations/` | AC-INT-01 (API), AC-INT-02, AC-INT-11 (crear), AC-INT-17 (crear) | API | `api/{integrations,urls}.py`, `apps/common/api/problems.py`, `backend/tests/cross_tenant/conftest.py` | T-INT-22, T-INT-24 | backend-dev | M | Sí | 🟡 | — |
+| T-INT-25 | `POST /api/integrations/` | AC-INT-01 (API), AC-INT-02, AC-INT-11 (crear), AC-INT-17 (crear) | API | `api/{integrations,urls}.py`, `apps/common/api/problems.py`, `backend/tests/cross_tenant/conftest.py` | T-INT-22, T-INT-24 | backend-dev | M | Sí | ✅ | #247 · 05d4810 |
 | T-INT-26 | Resolución de credenciales (`resolve_integration_context`) | AC-INT-04 (contexto), AC-INT-16, AC-INT-17 (sistema), AC-INT-18 (sistema), AC-INT-44 (resolución) | Servicio | `services/resolve_context.py`, `selectors/credentials.py` | T-INT-24, T-ENG-07 | backend-dev | M | Sí | ✅ | #246 · 8b3744a |
-| T-INT-27 | `provider_session` y `ProviderAuthError` en una operación real | AC-INT-32 | Servicio | `services/{provider_gateway,auth_failure}.py` | T-INT-26, T-ENG-11, T-ENG-19 | backend-dev | L | Sí | ☐ | — |
+| T-INT-27 | `provider_session` y `ProviderAuthError` en una operación real | AC-INT-32 | Servicio | `services/{provider_gateway,auth_failure}.py` | T-INT-26, T-ENG-11, T-ENG-19 | backend-dev | L | Sí | 🟡 | — |
 | T-INT-28 | Servicio de prueba de conexión a pedido | AC-INT-13, AC-INT-14, AC-INT-36, AC-INT-45 (prueba) | Servicio | `services/test_connection.py` | T-INT-09, T-INT-26, T-ENG-17 | backend-dev | L | Sí | ☐ | — |
 | T-INT-29 | `POST …/test-connection/` y throttle | AC-INT-10 (probar), AC-INT-11 (probar), AC-INT-13 (API), AC-INT-14 (timeout), AC-INT-17 (probar) | API | `api/{integration_actions,throttling}.py`, `config/settings/base.py`, `apps/common/api/problems.py` | T-INT-22, T-INT-28 | backend-dev | M | Sí | ☐ | — |
 | T-INT-30 | `PATCH /api/integrations/{id}/` (datos no secretos) | AC-INT-10 (PATCH), AC-INT-11 (editar), AC-INT-17 (editar), AC-INT-31 (editar sin prueba) | Servicio/API | `services/update_integration.py`, `api/integrations.py` | T-INT-20, T-INT-22, T-INT-24 | backend-dev | M | Sí | ☐ | — |
@@ -1097,6 +1097,20 @@ por worklog (Carril O). Las líneas son las del momento de la revisión.
   (Q-422) no tiene test y su log sale en `warning` cuando Q-422 a) pide "error tipado y alerta": subirlo a `error`
   o fijarlo en §3.10. `test_resolve_context.py` importa `K1`, `K2` y `use_keyring` de `test_reencrypt.py` (acopla
   las dos suites; moverlos a un fixture compartido cuando una ficha lo permita).
+- **De #247 (T-INT-25):** el fixture del proveedor fake está duplicado (`fake_enabled` en
+  `test_create_integration_api.py` y `fake_provider` en `tests/cross_tenant/conftest.py`): moverlo a `tests/fakes/`.
+  El test importa helpers de otros módulos de test (mismo patrón que "De #246"). La ficha `### T-INT-25` no lista en
+  "Archivos" `api/urls.py` ni `tests/cross_tenant/conftest.py` (solo la fila de la tabla).
+- **De T-INT-27:** `provider_session` lee `(version, provider_code)` del `CredentialSet` antes de
+  `resolve_integration_context` (segunda lectura, no la "lectura única" de `design.md §4.7`), porque ni el resolver ni
+  `StoredCredentials` exponen la versión; si un reemplazo cae entre las dos lecturas, el reporte no aplica (nunca marca
+  un set más nuevo). Exponer la versión desde el resolver (T-INT-36 lo necesita). El guard "dentro de una transacción"
+  está copiado de `writes.run_connection_test` (`_refuse_inside_transaction`): extraerlo. `@audit_trigger` de
+  `integration.connection_status_changed` queda en `report_provider_auth_error`: T-INT-28 (`origin=test`) no puede
+  registrar la misma acción. Reglas inferidas a confirmar en §4.7: un error de auth sobre una integración ya
+  `credentials_invalid` no escribe ni emite evento; `connection_checked_at` se actualiza al cambiar el estado;
+  `account_unconfirmed` no se toca. Si el propio reporte falla (p. ej. lock timeout) se propaga esa excepción en lugar
+  del `ProviderAuthError` (sin cobertura en el diseño).
 
 ## Conciliación con git (generada, no editar a mano)
 
@@ -1130,9 +1144,9 @@ por worklog (Carril O). Las líneas son las del momento de la revisión.
 | T-INT-22 | #243 | 6e91f19 | ✅ |
 | T-INT-23 | #244 | 94eb98c | ✅ |
 | T-INT-24 | #245 | 625f26a | ✅ |
-| T-INT-25 | — | — | 🟡 |
+| T-INT-25 | #247 | 05d4810 | ✅ |
 | T-INT-26 | #246 | 8b3744a | ✅ |
-| T-INT-27 | — | — | ☐ |
+| T-INT-27 | — | — | 🟡 |
 | T-INT-28 | — | — | ☐ |
 | T-INT-29 | — | — | ☐ |
 | T-INT-30 | — | — | ☐ |
