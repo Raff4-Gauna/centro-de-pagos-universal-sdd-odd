@@ -1162,6 +1162,26 @@ por worklog (Carril O). Las líneas son las del momento de la revisión.
   reemplazo es `Reject` (§4.2): nunca escribe `credentials_invalid`. `test_replace_credentials.py` está en 400 líneas
   (cualquier agregado exige dividirlo). Las partes de AC-INT-45 del selector "utilizable" y del lock de cobro nuevo
   quedan para T-INT-35.
+- **De T-INT-30:** reglas inferidas a fijar en el diseño: solo `environment` da `read_only` (Q-414 a)); el resto de
+  las claves (`credentials`, `provider_code`, `status`…) da `unknown_field`, como en el alta; `configuration` reemplaza
+  la sección completa (§6.1; un opcional ausente se borra; `null` → `invalid`); se edita en cualquier estado (inactiva y
+  desconectada incluidas); un campo igual al guardado no cuenta como cambiado (sin cambios no hay escritura ni evento).
+  Con el proveedor fuera del registro, renombrar funciona pero editar `configuration` levanta `ProviderNotRegistered`
+  (Q-422 a)) sin mapeo propio en la API. `@audit_trigger` de `integration.updated` queda en `update_integration`.
+  Desvíos aceptados por el coordinador: `api/serializers/integrations.py` (`IntegrationUpdateSerializer`, solo para el
+  contrato), `api/urls.py`, `apps/common/api/schema.py` (0.30.0) y el caso PATCH de `tests/cross_tenant/cases/
+  integrations.py`. El test importa `CrossFieldFake` de `test_create_integration.py` (mismo patrón que "De #246").
+- **De #251 (T-INT-31):** el estado de la integración y la versión del juego se leen en dos consultas; una
+  desconexión + reactivación en esa ventana que vuelva a la versión 1 dejaría pasar el reemplazo (depende de la
+  numeración monótona de T-INT-34). Un proveedor quitado del registro da `500` antes de la red en el reemplazo y en la
+  prueba a pedido (fijar el error tipado de Q-422 a)). El reemplazo lee la integración antes de validar (el esquema
+  depende del proveedor; así otra org da 404 antes que 400): reflejarlo en §4.3. `create_integration.py` todavía
+  valida inline en lugar de usar `writes.checked_credentials`.
+- **De #252 (T-INT-30):** el PATCH no aplica el tope de 16 KiB (`writes.body_too_large`) que sí aplica el alta (hoy el
+  esquema ya limita el tamaño); aplicarlo o dejar escrito en §7 que no corre en la edición. Editar `configuration` con
+  el proveedor fuera del registro termina en `500` (Q-422 a) pide error tipado). El docstring de
+  `IntegrationNameConflict` (`errors.py`) dice "creating" y ahora la usa también la edición.
+  `test_AC_INT_02_other_keys_are_unknown_field` del PATCH lleva un AC del alta (RN-INT-07/Q-414 lo describen mejor).
 
 ## Conciliación con git (generada, no editar a mano)
 
