@@ -13,6 +13,7 @@ from django.urls import URLPattern, URLResolver, path
 from apps.integrations.api.branch_links import BranchLinkViewSet
 from apps.integrations.api.cash_registers import CashRegisterViewSet
 from apps.integrations.api.integration_actions import IntegrationActionsViewSet
+from apps.integrations.api.integrations import IntegrationViewSet
 from apps.integrations.api.providers import ProviderCatalogViewSet
 
 app_name = "integrations"
@@ -23,6 +24,13 @@ urlpatterns: list[URLPattern | URLResolver] = [
         "integration-providers/",
         ProviderCatalogViewSet.as_view({"get": "list"}),
         name="integration-provider-list",
+    ),
+    # RF-INT-03, RN-INT-20: every role reads them; management only for owner and admin.
+    path("integrations/", IntegrationViewSet.as_view({"get": "list"}), name="integration-list"),
+    path(
+        "integrations/<uuid:id>/",
+        IntegrationViewSet.as_view({"get": "retrieve"}),
+        name="integration-detail",
     ),
     # RN-INT-27, RF-INT-14: a new webhook route key; the previous one stops routing.
     path(

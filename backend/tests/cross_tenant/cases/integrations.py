@@ -11,6 +11,11 @@ regeneration that lands on B, or on A while it is suspended, shows up as a chang
 with A active is ``404`` (AC-INT-10); A's own answers ``200`` with A's new key; with A suspended it
 is ``409 organization_suspended`` (AC-INT-17).
 
+``GET /api/integrations/`` (T-INT-22) names no object: built for B with A active it lists A's
+integrations only, and B's (id, name, webhook route key) must not show up in it.
+``GET /api/integrations/{id}/`` names the integration by id: B's with A active is ``404``
+(AC-INT-10); A's own answers ``200``. Both are ``READ``: a suspended A still reads them (AC-INT-17).
+
 ``GET /api/integration-providers/`` (T-INT-21) names no object: the catalog is the same for every
 organization and carries no rows, so the suite checks the organization's denials (unknown, B's,
 the operator's ``404``) and that A's owner reads it, also suspended (``READ``, AC-INT-17).
@@ -54,6 +59,14 @@ def _integration_url(organization: Organization, action: str) -> str:
     return f"/{INTEGRATIONS}{integration.pk}/{action}"
 
 
+def _integrations(organization: Organization) -> str:
+    return f"/{INTEGRATIONS}"
+
+
+def _one_integration(organization: Organization) -> str:
+    return _integration_url(organization, "")
+
+
 def _to_regenerate(organization: Organization) -> str:
     return _integration_url(organization, "webhook-key/regenerate/")
 
@@ -63,6 +76,8 @@ def _catalog(organization: Organization) -> str:
 
 
 CASES: tuple[CrossTenantCase, ...] = (
+    CrossTenantCase(INTEGRATIONS, "GET", _integrations),
+    CrossTenantCase("api/integrations/<uuid:id>/", "GET", _one_integration),
     CrossTenantCase(PROVIDERS, "GET", _catalog),
     CrossTenantCase("api/integrations/<uuid:id>/webhook-key/regenerate/", "POST", _to_regenerate),
 )

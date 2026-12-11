@@ -1,0 +1,145 @@
+"""The ``Integration`` of the contract and the filter of its listing (design.md §6.1, §6.5).
+
+One schema for every role: the summary is always there and ``management`` is optional, so the
+frontend types say it may be missing (design.md §6.5). ``api/representation.py`` decides what goes
+in; these serializers only shape it. ``management`` is not ``read_only``: drf-spectacular marks
+every read-only field as required, and a field that is not required is skipped when the
+representation has no such key (``Field.get_attribute`` raises ``SkipField``). The schema is only
+ever used for responses (``COMPONENT_SPLIT_REQUEST``), so no request component carries it.
+
+``IntegrationListQuerySerializer`` reads ``?status=active|inactive|disconnected``; any other value
+is ``400 validation_error`` on ``status``.
+
+Comments instead of docstrings on the classes: drf-spectacular would publish a docstring as the
+component's description.
+"""
+
+from __future__ import annotations
+
+from typing import Any
+
+from rest_framework import serializers
+
+from apps.integrations.domain.connection import IntegrationConnectionStatus
+from apps.integrations.domain.lifecycle import IntegrationStatus
+from apps.integrations.engine import Capability
+from apps.integrations.models.integration import IntegrationEnvironment
+
+_STATUSES = [status.value for status in IntegrationStatus]
+
+
+# A secret field of the set: its name and that it is configured. Never its value.
+class SecretFieldSerializer(serializers.Serializer[dict[str, Any]]):
+    name = serializers.CharField(read_only=True)
+    configured = serializers.BooleanField(read_only=True)
+
+    class Meta:
+        ref_name = "IntegrationSecretField"
+
+
+# What may be shown of the credential set: the public fields in full, of each secret one only that
+# it is configured, and the date of the last update of the set.
+class IntegrationCredentialsSerializer(serializers.Serializer[dict[str, Any]]):
+    public_fields = serializers.DictField(
+        read_only=True, help_text="Campos no secretos de las credenciales, completos."
+    )
+    secret_fields = SecretFieldSerializer(many=True, read_only=True)
+    updated_at = serializers.DateTimeField(
+        read_only=True, help_text="Fecha de la última actualización de las credenciales."
+    )
+
+    class Meta:
+        ref_name = "IntegrationCredentials"
+
+
+# Only for owner and admin (integration.read_detail).
+class IntegrationManagementSerializer(serializers.Serializer[dict[str, Any]]):
+    connection_reason = serializers.CharField(
+        read_only=True,
+        allow_null=True,
+        help_text="Motivo normalizado de la última verificación fallida; null si no falló.",
+    )
+    connection_checked_at = serializers.DateTimeField(read_only=True, allow_null=True)
+    account_id = serializers.CharField(
+        read_only=True,
+        allow_null=True,
+        help_text="Identificador de la cuenta del proveedor; null mientras no se conoce.",
+    )
+    account_unconfirmed = serializers.BooleanField(
+        read_only=True,
+        help_text="Las credenciales se guardaron sin una prueba que confirmara la cuenta.",
+    )
+    configuration = serializers.DictField(
+        read_only=True, help_text="Configuración no secreta, según el esquema del proveedor."
+    )
+    credentials = IntegrationCredentialsSerializer(
+        read_only=True,
+        allow_null=True,
+        help_text="null si la integración no tiene credenciales (desconectada).",
+    )
+    webhook_route_key = serializers.CharField(
+        read_only=True,
+        help_text=(
+            "Identificador de ruteo de webhooks, parte de la URL que se pega en el panel del "
+            "proveedor. No es una credencial: no autentica."
+        ),
+    )
+    created_at = serializers.DateTimeField(read_only=True)
+    created_by_id = serializers.UUIDField(read_only=True)
+    deactivated_at = serializers.DateTimeField(read_only=True, allow_null=True)
+    disconnected_at = serializers.DateTimeField(read_only=True, allow_null=True)
+
+    class Meta:
+        ref_name = "IntegrationManagement"
+
+
+# One integration of the active organization. "management" only for owner and admin.
+class IntegrationSerializer(serializers.Serializer[dict[str, Any]]):
+    id = serializers.UUIDField(read_only=True)
+    name = serializers.CharField(read_only=True)
+    provider_code = serializers.CharField(read_only=True)
+    provider_display_name = serializers.CharField(read_only=True)
+    environment = serializers.ChoiceField(
+        choices=[environment.value for environment in IntegrationEnvironment], read_only=True
+    )
+    status = serializers.ChoiceField(choices=_STATUSES, read_only=True)
+    connection_status = serializers.ChoiceField(
+        choices=[status.value for status in IntegrationConnectionStatus], read_only=True
+    )
+    capabilities = serializers.ListField(
+        child=serializers.ChoiceField(choices=[capability.value for capability in Capability]),
+        read_only=True,
+        help_text="Vacía si el proveedor ya no está registrado.",
+    )
+    provider_available = serializers.BooleanField(
+        read_only=True,
+        help_text=(
+            "Si el proveedor está registrado y habilitado. Si no, la integración se sigue viendo "
+            "pero no admite cobros nuevos."
+        ),
+    )
+    allowed_actions = serializers.ListField(
+        child=serializers.CharField(),
+        read_only=True,
+        help_text="Acciones sobre la integración que el rol y su estado permiten ahora.",
+    )
+    management = IntegrationManagementSerializer(
+        required=False,
+        help_text="Solo para owner y admin: para operator y viewer la clave no existe.",
+    )
+
+    class Meta:
+        ref_name = "Integration"
+
+
+# The filter of GET /api/integrations/.
+class IntegrationListQuerySerializer(serializers.Serializer[dict[str, Any]]):
+    status = serializers.ChoiceField(
+        choices=_STATUSES,
+        required=False,
+        help_text="Solo las integraciones en ese estado de actividad; sin el parámetro: todas.",
+    )
+
+    def status_filter(self) -> IntegrationStatus | None:
+        status = self.validated_data.get("status")
+        return None if status is None else IntegrationStatus(status)

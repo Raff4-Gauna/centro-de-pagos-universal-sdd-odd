@@ -377,6 +377,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/integrations/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Las integraciones de la organización activa
+         * @description Todos los roles. owner y admin reciben además management (credenciales como «configurado» y fecha, nunca el valor de un secreto); operator y viewer, solo el resumen.
+         */
+        get: operations["integrations_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/integrations/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Una integración, en cualquier estado
+         * @description Todos los roles. owner y admin reciben además management (credenciales como «configurado» y fecha, nunca el valor de un secreto); operator y viewer, solo el resumen.
+         */
+        get: operations["integrations_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/integrations/{id}/webhook-key/regenerate/": {
         parameters: {
             query?: never;
@@ -733,6 +773,81 @@ export interface components {
          * @enum {string}
          */
         FieldTypeEnum: "string" | "integer" | "boolean" | "choice" | "decimal";
+        Integration: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly name: string;
+            readonly provider_code: string;
+            readonly provider_display_name: string;
+            readonly environment: components["schemas"]["EnvironmentEnum"];
+            readonly status: components["schemas"]["IntegrationStatusEnum"];
+            readonly connection_status: components["schemas"]["IntegrationConnectionStatusEnum"];
+            /** @description Vacía si el proveedor ya no está registrado. */
+            readonly capabilities: components["schemas"]["CapabilityEnum"][];
+            /** @description Si el proveedor está registrado y habilitado. Si no, la integración se sigue viendo pero no admite cobros nuevos. */
+            readonly provider_available: boolean;
+            /** @description Acciones sobre la integración que el rol y su estado permiten ahora. */
+            readonly allowed_actions: string[];
+            /** @description Solo para owner y admin: para operator y viewer la clave no existe. */
+            management?: components["schemas"]["IntegrationManagement"];
+        };
+        /**
+         * @description * `unverified` - unverified
+         *     * `connected` - connected
+         *     * `connection_error` - connection_error
+         *     * `credentials_invalid` - credentials_invalid
+         * @enum {string}
+         */
+        IntegrationConnectionStatusEnum: "unverified" | "connected" | "connection_error" | "credentials_invalid";
+        IntegrationCredentials: {
+            /** @description Campos no secretos de las credenciales, completos. */
+            readonly public_fields: {
+                [key: string]: unknown;
+            };
+            readonly secret_fields: components["schemas"]["IntegrationSecretField"][];
+            /**
+             * Format: date-time
+             * @description Fecha de la última actualización de las credenciales.
+             */
+            readonly updated_at: string;
+        };
+        IntegrationManagement: {
+            /** @description Motivo normalizado de la última verificación fallida; null si no falló. */
+            readonly connection_reason: string | null;
+            /** Format: date-time */
+            readonly connection_checked_at: string | null;
+            /** @description Identificador de la cuenta del proveedor; null mientras no se conoce. */
+            readonly account_id: string | null;
+            /** @description Las credenciales se guardaron sin una prueba que confirmara la cuenta. */
+            readonly account_unconfirmed: boolean;
+            /** @description Configuración no secreta, según el esquema del proveedor. */
+            readonly configuration: {
+                [key: string]: unknown;
+            };
+            /** @description null si la integración no tiene credenciales (desconectada). */
+            readonly credentials: components["schemas"]["IntegrationCredentials"] | null;
+            /** @description Identificador de ruteo de webhooks, parte de la URL que se pega en el panel del proveedor. No es una credencial: no autentica. */
+            readonly webhook_route_key: string;
+            /** Format: date-time */
+            readonly created_at: string;
+            /** Format: uuid */
+            readonly created_by_id: string;
+            /** Format: date-time */
+            readonly deactivated_at: string | null;
+            /** Format: date-time */
+            readonly disconnected_at: string | null;
+        };
+        IntegrationSecretField: {
+            readonly name: string;
+            readonly configured: boolean;
+        };
+        /**
+         * @description * `active` - active
+         *     * `inactive` - inactive
+         *     * `disconnected` - disconnected
+         * @enum {string}
+         */
+        IntegrationStatusEnum: "active" | "inactive" | "disconnected";
         InvitationAcceptRequest: {
             token: string;
         };
@@ -922,6 +1037,21 @@ export interface components {
              */
             previous?: string | null;
             results: components["schemas"]["CashRegister"][];
+        };
+        PaginatedIntegrationList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * @description Ruta relativa con la query de la página, o null.
+             * @example /api/recurso/?page=4
+             */
+            next?: string | null;
+            /**
+             * @description Ruta relativa con la query de la página, o null.
+             * @example /api/recurso/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["Integration"][];
         };
         PaginatedMyInvitationList: {
             /** @example 123 */
@@ -2741,6 +2871,138 @@ export interface operations {
                 };
             };
             /** @description code: organization_not_found (sin membership en la organización) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error del cliente */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error del servidor */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    integrations_list: {
+        parameters: {
+            query?: {
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
+                page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
+                /**
+                 * @description Solo las integraciones en ese estado de actividad; sin el parámetro: todas.
+                 *
+                 *     * `active` - active
+                 *     * `inactive` - inactive
+                 *     * `disconnected` - disconnected
+                 */
+                status?: "active" | "inactive" | "disconnected";
+            };
+            header: {
+                /** @description Organización activa de la request (RN-TEN-03). */
+                "X-Organization-Id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedIntegrationList"];
+                };
+            };
+            /** @description code: validation_error (status que no es active, inactive ni disconnected) · organization_required */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description code: organization_not_found (sin membership en la organización) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error del cliente */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error del servidor */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    integrations_retrieve: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Organización activa de la request (RN-TEN-03). */
+                "X-Organization-Id": string;
+            };
+            path: {
+                /** @description La integración. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Integration"];
+                };
+            };
+            /** @description code: organization_required (falta X-Organization-Id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description code: not_found (no existe o es de otra organización: el mismo cuerpo) · organization_not_found */
             404: {
                 headers: {
                     [name: string]: unknown;
