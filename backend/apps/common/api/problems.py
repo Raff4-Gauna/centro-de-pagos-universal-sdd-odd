@@ -61,6 +61,9 @@ TITLES: Mapping[str, str] = {
     # SPEC-02 memberships (design.md §6) and the lock of the organization (Q-230).
     "last_owner": "Último owner",
     ORGANIZATION_BUSY: "Hay otra operación en curso, probá de nuevo",
+    # SPEC-04 (design.md §6.2): saving a credential set.
+    "connection_test_failed": "La prueba de conexión falló",
+    "account_already_connected": "Cuenta ya conectada",
     INTERNAL_ERROR: "Error interno",
 }
 

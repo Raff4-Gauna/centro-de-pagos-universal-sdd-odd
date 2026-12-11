@@ -14,8 +14,17 @@ superuser or staff without membership is ``404 organization_not_found``, AC-INT-
   ``uuid`` converter (design.md §7), so an id that is not a UUID never reaches the view.
 
 Each one is the representation of design.md §6.5 (``api/representation.py``): the summary for
-every role, plus ``management`` for owner and admin. Creating, editing and the lifecycle arrive with
-their own tasks; until then ``POST``, ``PATCH``, ``PUT`` and ``DELETE`` here are ``405``.
+every role, plus ``management`` for owner and admin. Editing and the lifecycle arrive with their
+own tasks; until then ``PATCH``, ``PUT`` and ``DELETE`` here are ``405``.
+
+- ``POST /api/integrations/`` (RF-INT-02, design.md §4.1): ``integration.create``, owner and admin
+  (``403`` for operator and viewer, AC-INT-11), ``WRITE`` (``409 organization_suspended`` before
+  any call to the provider, AC-INT-17). The body is strict: a key outside ``provider_code, name,
+  environment, credentials, configuration`` (``organization_id`` among them) is ``unknown_field``
+  and nothing runs (AC-INT-02); the organization is always the header's. The rest is
+  ``services/create_integration.py``. ``201``: the integration as its creator reads it plus
+  ``connection_test{result, reason}``, the status and reason the test left saved. The credentials
+  never come back, nor reach an error (RN-INT-04).
 
 - ``GET /api/integrations/{id}/capabilities/`` (RF-INT-07, RN-INT-11): ``200 {capabilities[]}``,
   exactly what the integration's adapter declares (``selectors/catalog.py::capabilities_of``, never
@@ -27,16 +36,19 @@ their own tasks; until then ``POST``, ``PATCH``, ``PUT`` and ``DELETE`` here are
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from typing import Any
 
 from drf_spectacular.utils import extend_schema
-from rest_framework import serializers
+from rest_framework import serializers, status
+from rest_framework.exceptions import ValidationError
 from rest_framework.request import Request
 from rest_framework.response import Response
 
 from apps.common.api.pagination import HubPageNumberPagination
 from apps.common.api.problems import PROBLEM_CONTENT_TYPE
 from apps.integrations.api.base import (
+    FORBIDDEN,
     INTEGRATION_ID,
     INTEGRATIONS_TAG,
     NOT_FOUND,
@@ -46,6 +58,8 @@ from apps.integrations.api.base import (
 )
 from apps.integrations.api.representation import integration_views
 from apps.integrations.api.serializers.integrations import (
+    IntegrationCreatedSerializer,
+    IntegrationCreateSerializer,
     IntegrationListQuerySerializer,
     IntegrationSerializer,
 )
@@ -53,6 +67,9 @@ from apps.integrations.domain.permissions import INTEGRATIONS_ACTIONS, Integrati
 from apps.integrations.engine import Capability
 from apps.integrations.selectors.catalog import capabilities_of
 from apps.integrations.selectors.integrations import get_integration, list_integrations
+from apps.integrations.services.create_integration import create_integration
+from apps.tenancy.api.base import ORGANIZATION_BUSY_RESPONSE
+from apps.tenancy.services.fields import unknown_field_errors
 
 _READ = INTEGRATIONS_ACTIONS[IntegrationsAction.INTEGRATION_READ]
 _CAPABILITIES = INTEGRATIONS_ACTIONS[IntegrationsAction.INTEGRATION_CAPABILITIES]
@@ -63,10 +80,34 @@ _LIST_BAD_REQUEST = problem(
 _ORGANIZATION_NOT_FOUND = problem(
     "code: organization_not_found (sin membership en la organización)"
 )
+_CREATE_FIELDS = frozenset({"provider_code", "name", "environment", "credentials", "configuration"})
+_CREATE_BAD_REQUEST = problem(
+    "code: validation_error (unknown_field si el cuerpo trae otra clave, como organization_id; "
+    "provider_code: not_available; environment fuera de los del proveedor; un campo de "
+    "credentials o configuration inválido, nombrado como credentials.<campo>, nunca su valor; "
+    "too_large) · connection_test_failed (con reason: auth_invalid, provider_validation, "
+    "provider_rejected o provider_not_found; no se guardó nada) · organization_required"
+)
+_CREATE_CONFLICT = problem(
+    "code: conflict (ya hay una integración activa con ese nombre) · account_already_connected "
+    "(la cuenta del proveedor ya está conectada; el cuerpo es siempre el mismo) · "
+    "organization_suspended"
+)
 _ROLES = (
     "Todos los roles. owner y admin reciben además management (credenciales como «configurado» "
     "y fecha, nunca el valor de un secreto); operator y viewer, solo el resumen."
 )
+
+
+def _create_body(request: Request) -> Mapping[str, object]:
+    """The body as an object with only the keys of a create (AC-INT-02); never echoes a value."""
+    body: Any = request.data
+    if not isinstance(body, Mapping):
+        raise ValidationError({"non_field_errors": ["El cuerpo tiene que ser un objeto."]})
+    unknown = unknown_field_errors(body.keys(), _CREATE_FIELDS)
+    if unknown:
+        raise ValidationError(unknown)
+    return body
 
 
 class IntegrationCapabilitiesSerializer(serializers.Serializer[dict[str, Any]]):
@@ -89,6 +130,7 @@ class IntegrationViewSet(IntegrationBaseViewSet):
     action_specs = {  # noqa: RUF012 - read once by TenantViewSet.__init_subclass__
         "list": _READ,
         "retrieve": _READ,
+        "create": INTEGRATIONS_ACTIONS[IntegrationsAction.INTEGRATION_CREATE],
         "capabilities": _CAPABILITIES,
     }
 
@@ -111,6 +153,46 @@ class IntegrationViewSet(IntegrationBaseViewSet):
         page = self.paginate_queryset(list_integrations(ctx, status=query.status_filter()))
         views = integration_views(ctx, page or [])
         return self.get_paginated_response(self.get_serializer(views, many=True).data)
+
+    @extend_schema(
+        operation_id="integrations_create",
+        summary="Crea una integración con credenciales probadas",
+        description=(
+            "Solo owner y admin. Antes de guardar se prueba la conexión con el proveedor: si la "
+            "rechaza no se guarda nada; si no responde, se guarda con connection_error. La "
+            "respuesta trae la integración y el resultado de esa prueba; las credenciales no "
+            "vuelven nunca."
+        ),
+        tags=[INTEGRATIONS_TAG],
+        request=IntegrationCreateSerializer,
+        responses={
+            201: IntegrationCreatedSerializer,
+            (400, PROBLEM_CONTENT_TYPE): _CREATE_BAD_REQUEST,
+            (403, PROBLEM_CONTENT_TYPE): FORBIDDEN,
+            (404, PROBLEM_CONTENT_TYPE): _ORGANIZATION_NOT_FOUND,
+            (409, PROBLEM_CONTENT_TYPE): _CREATE_CONFLICT,
+            (503, PROBLEM_CONTENT_TYPE): ORGANIZATION_BUSY_RESPONSE,
+        },
+    )
+    def create(self, request: Request) -> Response:
+        payload = _create_body(request)
+        ctx = self.tenant
+        created = create_integration(
+            ctx,
+            provider_code=payload.get("provider_code"),
+            name=payload.get("name"),
+            environment=payload.get("environment"),
+            credentials=payload.get("credentials"),
+            configuration=payload.get("configuration"),
+        )
+        [view] = integration_views(ctx, [get_integration(ctx, created.integration.pk)])
+        integration = created.integration
+        view["connection_test"] = {
+            "result": integration.connection_status,
+            "reason": integration.connection_reason,
+        }
+        data = IntegrationCreatedSerializer(view).data
+        return Response(data, status=status.HTTP_201_CREATED)
 
     @extend_schema(
         operation_id="integrations_retrieve",

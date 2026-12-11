@@ -26,7 +26,12 @@ urlpatterns: list[URLPattern | URLResolver] = [
         name="integration-provider-list",
     ),
     # RF-INT-03, RN-INT-20: every role reads them; management only for owner and admin.
-    path("integrations/", IntegrationViewSet.as_view({"get": "list"}), name="integration-list"),
+    # RF-INT-02: owner and admin create one, with its credentials tested before saving.
+    path(
+        "integrations/",
+        IntegrationViewSet.as_view({"get": "list", "post": "create"}),
+        name="integration-list",
+    ),
     path(
         "integrations/<uuid:id>/",
         IntegrationViewSet.as_view({"get": "retrieve"}),

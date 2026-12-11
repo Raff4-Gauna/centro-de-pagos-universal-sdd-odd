@@ -115,8 +115,8 @@ Donde el diseño y el código de `main`, o el orden real, difieren, manda esta t
 | T-INT-22 | Listado y detalle por rol | AC-INT-06, AC-INT-10 (GET), AC-INT-12 (lecturas), AC-INT-17 (leer), AC-INT-30, AC-INT-41 (detalle) | Selector/API | `api/{integrations,representation,serializers/integrations}.py`, `selectors/integrations.py`, `apps/common/api/schema.py` | T-INT-21, T-ENG-16 | backend-dev | L | Sí | ✅ | #243 · 6e91f19 |
 | T-INT-23 | `GET /api/integrations/{id}/capabilities/` | AC-INT-10 (capacidades), AC-INT-15, AC-INT-30 (capacidades) | API | `api/{integrations,urls}.py`, `selectors/catalog.py`, `apps/common/api/schema.py` | T-INT-22 | backend-dev | S | Sí | ✅ | #244 · 94eb98c |
 | T-INT-24 | Servicio de alta y escritura del juego (`writes.py`) | AC-INT-01, AC-INT-03, AC-INT-04 (validación), AC-INT-05, AC-INT-28, AC-INT-29, AC-INT-31 (alta), AC-INT-38 (alta) | Servicio | `services/{create_integration,writes}.py`, `apps/integrations/errors.py` | T-INT-06, T-INT-09, T-INT-20, T-INT-21, T-ENG-11, T-ENG-17 | backend-dev | L | Sí | ✅ | #245 · 625f26a |
-| T-INT-25 | `POST /api/integrations/` | AC-INT-01 (API), AC-INT-02, AC-INT-11 (crear), AC-INT-17 (crear) | API | `api/integrations.py`, `apps/common/api/problems.py` | T-INT-22, T-INT-24 | backend-dev | M | Sí | ☐ | — |
-| T-INT-26 | Resolución de credenciales (`resolve_integration_context`) | AC-INT-04 (contexto), AC-INT-16, AC-INT-17 (sistema), AC-INT-18 (sistema), AC-INT-44 (resolución) | Servicio | `services/resolve_context.py`, `selectors/credentials.py` | T-INT-24, T-ENG-07 | backend-dev | M | Sí | 🟡 | — |
+| T-INT-25 | `POST /api/integrations/` | AC-INT-01 (API), AC-INT-02, AC-INT-11 (crear), AC-INT-17 (crear) | API | `api/{integrations,urls}.py`, `apps/common/api/problems.py`, `backend/tests/cross_tenant/conftest.py` | T-INT-22, T-INT-24 | backend-dev | M | Sí | 🟡 | — |
+| T-INT-26 | Resolución de credenciales (`resolve_integration_context`) | AC-INT-04 (contexto), AC-INT-16, AC-INT-17 (sistema), AC-INT-18 (sistema), AC-INT-44 (resolución) | Servicio | `services/resolve_context.py`, `selectors/credentials.py` | T-INT-24, T-ENG-07 | backend-dev | M | Sí | ✅ | #246 · 8b3744a |
 | T-INT-27 | `provider_session` y `ProviderAuthError` en una operación real | AC-INT-32 | Servicio | `services/{provider_gateway,auth_failure}.py` | T-INT-26, T-ENG-11, T-ENG-19 | backend-dev | L | Sí | ☐ | — |
 | T-INT-28 | Servicio de prueba de conexión a pedido | AC-INT-13, AC-INT-14, AC-INT-36, AC-INT-45 (prueba) | Servicio | `services/test_connection.py` | T-INT-09, T-INT-26, T-ENG-17 | backend-dev | L | Sí | ☐ | — |
 | T-INT-29 | `POST …/test-connection/` y throttle | AC-INT-10 (probar), AC-INT-11 (probar), AC-INT-13 (API), AC-INT-14 (timeout), AC-INT-17 (probar) | API | `api/{integration_actions,throttling}.py`, `config/settings/base.py`, `apps/common/api/problems.py` | T-INT-22, T-INT-28 | backend-dev | M | Sí | ☐ | — |
@@ -1079,8 +1079,24 @@ por worklog (Carril O). Las líneas son las del momento de la revisión.
   motor solo admite campos `string` y `choice` ahí (`engine/fields.py`, Q-329), así que no cambia nada, pero si eso se
   abre un booleano o decimal no secreto llegaría al adaptador como texto: T-INT-26 aplica la misma conversión al leer
   `public_fields` y lee los decimales de `configuration` (guardados como texto, `writes.storable`) como `Decimal`.
-  `services/writes.py` quedó en ~200 líneas contra ~90 estimadas (incluye `check_section` y la prueba de conexión con
-  su log): desvío de tamaño a registrar.
+  `services/writes.py` quedó en 214 líneas contra ~90 estimadas (incluye `check_section` y la prueba de conexión con
+  su log): desvío de tamaño a registrar. Una excepción fuera de taxonomía que llegue a la API la registra el handler
+  de la plataforma (T-PLT-13) con tipo y frames: cubrirlo en la suite de secretos de 04 (T-INT-41).
+- **De T-INT-25:** `connection_test{result, reason}` del `201` es el `connection_status` y el `connection_reason`
+  que la prueba dejó guardados (`result` solo `connected` o `connection_error`: un rechazo no guarda y es `400
+  connection_test_failed`); confirmarlo en la próxima edición de `design.md §6.1`/`§6.5` (sirve también para el
+  reemplazo y la reactivación). La suite cross-tenant necesita un proveedor registrado y habilitado para que el
+  `POST /api/integrations/` propio dé `2xx` (en test `INTEGRATIONS_PROVIDERS = ()`): `tests/cross_tenant/conftest.py`
+  registra el `FakeAdapter` con su flag para toda la suite (desvío de archivos aceptado por el coordinador). Cada
+  cuerpo del caso lleva nombre y cuenta propios porque el paso "objetos de B" también crea en A. El cuerpo estricto
+  (`unknown_field`) se valida en la vista, antes del servicio, que recibe argumentos con nombre.
+  La matriz AC → tarea no lista T-INT-25 en AC-INT-29 aunque la ficha nombra `test_AC_INT_29_conflict_body_is_constant`.
+- **De #246 (T-INT-26):** `resolve_integration_context` resuelve con la organización suspendida (RN-INT-15, tareas de
+  sistema) y no distingue actores: el rechazo de las operaciones de usuario con la organización suspendida (Q-417 a))
+  tiene que estar en T-INT-28/29 antes de llamarlo (verificarlo en esa revisión). La rama `ProviderNotRegistered`
+  (Q-422) no tiene test y su log sale en `warning` cuando Q-422 a) pide "error tipado y alerta": subirlo a `error`
+  o fijarlo en §3.10. `test_resolve_context.py` importa `K1`, `K2` y `use_keyring` de `test_reencrypt.py` (acopla
+  las dos suites; moverlos a un fixture compartido cuando una ficha lo permita).
 
 ## Conciliación con git (generada, no editar a mano)
 
@@ -1114,8 +1130,8 @@ por worklog (Carril O). Las líneas son las del momento de la revisión.
 | T-INT-22 | #243 | 6e91f19 | ✅ |
 | T-INT-23 | #244 | 94eb98c | ✅ |
 | T-INT-24 | #245 | 625f26a | ✅ |
-| T-INT-25 | — | — | ☐ |
-| T-INT-26 | — | — | 🟡 |
+| T-INT-25 | — | — | 🟡 |
+| T-INT-26 | #246 | 8b3744a | ✅ |
 | T-INT-27 | — | — | ☐ |
 | T-INT-28 | — | — | ☐ |
 | T-INT-29 | — | — | ☐ |
