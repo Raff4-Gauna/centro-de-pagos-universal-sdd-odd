@@ -1,31 +1,26 @@
 ---
 spec: SPEC-03
-fecha: 2026-12-09
-resultado: Pendiente     # Aprobada | Con hallazgos | Rechazada
-alcance: parcial (T-ENG-01..27 y T-ENG-31..33, de 33)
-verificado_por: qa-verifier + reviewer
+fecha: 2026-12-10
+resultado: Con hallazgos     # Aprobada | Con hallazgos | Rechazada
+alcance: completo (T-ENG-01..33, las 33 tareas)
+verificado_por: qa-verifier (revisión del módulo completo por reviewer: pendiente)
 version_spec: 1.0.8
-commit_verificado: d926837
+commit_verificado: 2664944a9fd07546984870b3d82360c8bc196e4c
 ---
 
-# Verificación parcial — Módulo de Motor de Integraciones (SPEC-03)
+# Verificación — Módulo de Motor de Integraciones (SPEC-03)
 
-> **Esta verificación es parcial y NO habilita `Verified`.** Cubre `T-ENG-01..24` y `T-ENG-31..33` (en `main`; la última,
-> `T-ENG-24`, PR #230, `7b246d3`) y `T-ENG-25` (PR #231, `bd2c833`). El `qa-verifier` trabajó sobre el
-> árbol de `T-ENG-25` antes de su commit (rama `task/T-ENG-25-http-client`, sobre `cc04362`). Si `engine/http/client.py`,
-> `engine/http/__init__.py`, `tests/fakes/engine.py` o los tests de `tests/integrations/engine/http/` cambian después, hay
-> que repetir la ejecución de §2, §3.19 y las filas de AC-ENG-08, AC-ENG-25 y AC-ENG-26. `T-ENG-26` (PR #232,
-> `1d92e94`) se verificó sobre su árbol antes del commit (rama `task/T-ENG-26-provider-request-log`, sobre `37453b4`):
-> si `engine/http/{client,logging}.py` o `test_write_ambiguity.py`/`test_provider_request_log.py` cambian después, hay que
-> repetir §3.20 y las filas de AC-ENG-04 y AC-ENG-32. `T-ENG-27` (PR #234, ``40b239c``) se verificó sobre su árbol
-> antes del commit (rama `task/T-ENG-27-contract-suite`, sobre `eddf068`, con los cuatro archivos de
-> `backend/tests/integrations/contract/` sin commitear): si cambian esos archivos o `providers/fake/` después, hay que
-> repetir §3.21 y las filas de AC-ENG-09, 11, 12, 13, 22, 23 y 31. `T-ENG-28..30` no están hechas. **RN-ENG-17 no queda cubierta:** el descarte con alerta de un aviso de otra cuenta y el
-> proceso con alerta sin cuenta conocida (Q-323) no tienen AC en 03 (hueco H-11); los ejecuta y verifica SPEC-07.
-> `check_event_account` es solo soporte.
+> **Verificación completa sobre `main` en `2664944`** (PR #238, `T-ENG-29`, la última de las 33 tareas). Las pasadas
+> parciales anteriores (§2.2) trabajaron sobre el árbol de cada tarea antes de su commit; esta corrida repite las
+> suites del módulo sobre el commit mergeado, así que sus avisos de "si cambia después, repetir" quedan cubiertos: los
+> tests de `tests/integrations` y `tests/architecture` corrieron en verde sobre `2664944` (§2.1) y el CI de `main` en ese
+> mismo SHA también. **No habilita `Verified` por sí sola:** la decide el dueño (§9). **RN-ENG-17 no queda cubierta:** el
+> descarte con alerta de un aviso de otra cuenta y el proceso con alerta sin cuenta conocida (Q-323) no tienen AC en 03
+> (hueco H-11); los ejecuta y verifica SPEC-07. `check_event_account` es solo soporte.
 
-**Conteo:** 34 AC: **31 ✔ · 1 ⚠ parcial · 2 ✘ pendientes** (con `T-ENG-27`, AC-ENG-09, 11, 12, 13, 22, 23 y 31 pasan
-de ⚠ a ✔; antes, 24 ✔ · 8 ⚠ · 2 ✘).
+**Conteo:** 34 AC: **34 ✔ · 0 ⚠ · 0 ✘** (con `T-ENG-28` y `T-ENG-29`, AC-ENG-03 y AC-ENG-28 pasan de ✘ a ✔ y AC-ENG-07
+de ⚠ a ✔; en la pasada parcial del 2026-12-09, 31 ✔ · 1 ⚠ · 2 ✘). RNF-ENG-02 (log) y RNF-ENG-03 (cobertura ≥ 90 %)
+también se cumplen (§2.1, §3.24).
 
 ## 1. Matriz AC → test
 
@@ -38,11 +33,11 @@ una parte, también en verde. ✘: pendiente, sin test del AC. "Falta" sigue la 
 |---|---|---|---|
 | AC-ENG-01 | Con adaptadores de prueba, en `test_registry.py`: `test_AC_ENG_01_get_returns_registered_class` (dos códigos, cada uno con su clase) y `test_AC_ENG_01_duplicate_code_rejected` (otra clase con el mismo código, o la misma dos veces → `EngineConfigurationError` que nombra las dos clases y el código; queda la primera). Al iniciar: `test_loading.py::test_AC_ENG_01_duplicate_path_fails_start` (`ready()` con la misma ruta dos veces → `ImproperlyConfigured` con la ruta y el código) | ✔ | — |
 | AC-ENG-02 | `test_capability_enforcement.py::test_AC_ENG_02_refund_without_capability_never_calls_hook_nor_network`: sin `REFUND`, `CapabilityNotSupported`, sin gancho, log ni red. El gancho de prueba abre un socket bloqueado; con `REFUND`, el mismo test comprueba que el bloqueo salta | ✔ | — |
-| AC-ENG-03 | — (la regla base `test_AC_PLT_14_adapter_boundary.py` pasa, ya con `providers/fake/` en el árbol, pero no es el test de este AC) | ✘ | T-ENG-28 |
+| AC-ENG-03 | En `backend/tests/architecture/test_AC_ENG_03_engine_boundary.py`, sobre el `apps/` y `config/` reales: `test_AC_ENG_03_engine_does_not_import_core_layers_or_providers` (vuelve a correr la regla de AC-PLT-14 —nada fuera de `providers/<x>/` importa `providers.<x>`— con `ADAPTER_IMPORT_ALLOWLIST` vacía, y la regla nueva del motor: ni `apps.integrations.{models,services,selectors,api,domain,providers}` ni `django.db`; comprueba que escaneó `engine/registry.py`), `test_AC_ENG_03_django_only_in_loading` y `test_AC_ENG_03_httpx_only_in_engine_http`. Que la regla no pase en vacío: `test_AC_ENG_03_rule_flags_synthetic_violations` (violaciones exactas en `synthetic/integrations/engine/`), `test_AC_ENG_03_evasions_detected` (12 casos: relativos, `import *`, cadenas de atributos, `TYPE_CHECKING`, `__import__`/`import_string` con literal), `test_AC_ENG_03_allowed_imports_pass` y `test_AC_ENG_03_rule_applies_only_to_the_engine`. Seguimiento de #231: `test_AC_ENG_03_replace_transport_only_in_tests` y `…_replace_transport_evasions_detected`. Mutaciones sobre una copia del árbol real (§3.22): las cuatro detectadas | ✔ | — (la regla no mira `apps.*` de otras apps desde el motor: O-30, fuera del texto del AC) |
 | AC-ENG-04 | La clasificación como función pura, en `http/test_error_mapping.py`: `test_AC_ENG_04_read_503_is_unavailable_and_retryable` (503 en lectura → `ProviderUnavailable`, `retryable`, `provider_unavailable`, con el `provider_code`) y `test_AC_ENG_04_401_is_auth_error_not_retryable` (el helper de 4xx por defecto: 401 → `ProviderAuthError`, no `retryable`). Los demás 5xx de una lectura y el resto de la tabla de 4xx: `test_RN_ENG_05_read_5xx_is_unavailable` y `test_RN_ENG_05_default_4xx` (§3.18). A través del cliente y `httpx.MockTransport`: `http/test_write_ambiguity.py::test_AC_ENG_04_read_503_through_client_is_unavailable` (`GET` con 503 → `ProviderUnavailable`, `retryable`, un solo pedido; §3.20) | ✔ | — (el código "no procesado" en un pedido que escribe lo traduce el adaptador de SPEC-05, S-001, H-03, fuera de 03) |
 | AC-ENG-05 | `test_context.py::test_AC_ENG_05_token_absent_from_repr_logs_and_exceptions`: `repr`/`str`, log de structlog y de `logging`, y el texto de cinco excepciones | ✔ | — |
 | AC-ENG-06 | `fake/test_fake_charges.py::test_AC_ENG_06_retry_with_same_key_after_ambiguous_timeout_returns_same_result`: el primer `create_charge` crea el cobro y da `ProviderUnknown(timeout)`; dos reintentos con la misma clave, cada uno con otra instancia, devuelven el mismo `ChargeResult`. De los tres pedidos registrados, solo el primero creó, y los tres llevan el mismo `provider_ref` | ✔ | — |
-| AC-ENG-07 | `test_charge_request.py::test_AC_ENG_07_decimal_passes_exact_and_float_is_rejected`: solo `CreateChargeRequest` | ⚠ | T-ENG-28 (sin `float` en el núcleo) |
+| AC-ENG-07 | En tiempo de ejecución: `test_charge_request.py::test_AC_ENG_07_decimal_passes_exact_and_float_is_rejected` (`Decimal("1500.00")` pasa exacto, un `float` se rechaza en `CreateChargeRequest`). En el código: `backend/tests/architecture/test_AC_ENG_03_engine_boundary.py::test_AC_ENG_07_float_rule_scans_engine` (la detección de C-02 de AC-PLT-31 sobre **todo** `engine/**`, no solo sus capas; comprueba que escaneó `dto/charges.py` y `values.py`; `FLOAT_ALLOWLIST` vacía; el sintético `bad_float.py` y `from builtins import float as f` en `engine/http/` se marcan). Mutación `float(x)` en `engine/values.py`: detectada (§3.22) | ✔ | — (una anotación `x: float` no se marca, como en AC-PLT-31: O-31) |
 | AC-ENG-08 | El valor: `test_http_timeouts.py::test_AC_ENG_08_http_timeouts_require_four_positive_values` (`HttpTimeouts`). El cliente: `http/test_client_config.py::test_AC_ENG_08_client_without_timeouts_fails` (`None`, un texto y un `dict` → `EngineConfigurationError`). Que los cuatro valores llegan al pedido, cada uno en su fase (`connect` 1 s, `read` 2 s, `write` 3 s, `pool` 4 s): `test_RNF_ENG_01_timeouts_reach_the_request` | ✔ | — |
 | AC-ENG-09 | `test_fields.py::test_AC_ENG_09_field_spec_keeps_declared_attributes`, `test_field_schema.py::test_AC_ENG_09_schema_keeps_sections_and_order`. Leído por el registry, en `fake/test_fake_schema.py`: `test_AC_ENG_09_fake_schema_read_through_registry` (los cinco campos del Fake con todos sus atributos, entre ellos `api_token`, secreto y obligatorio) y `test_AC_ENG_09_schema_of_a_variant_read_through_registry` (un campo no secreto con `pattern` y ayuda; cada código devuelve su propio esquema). Dato del vínculo: `fake/test_fake_pos.py::test_AC_ENG_09_fake_branch_link_read_through_registry` (con `POS_MANAGEMENT`, `location` con todos sus atributos, único campo del vínculo). En el contrato: `contract/test_contract.py::test_AC_ENG_09_every_registered_adapter_declares_valid_schema` (cada adaptador tiene un `FieldSchema` que un registry nuevo acepta; la mutación `field_schema = None` la detecta) | ✔ | — |
 | AC-ENG-10 | DTO: `test_dto_connection_events_pos.py::test_AC_ENG_10_connection_status_invariants`, `…_repr_has_no_credentials`. Conversión, con un adaptador de prueba: `test_adapter_base.py::test_AC_ENG_10_auth_error_becomes_auth_invalid` y `…_unavailable_or_rate_limited_becomes_unreachable` (mismo `reason`; el log conserva `error`). `CONNECTED` con su cuenta: `test_AC_ENG_16_test_connection_without_capabilities`. Con el `FakeAdapter`, en `fake/test_fake_connection.py`: `test_AC_ENG_10_fake_connection_outcomes` (`CONNECTED` con dos cuentas elegidas, `AUTH_INVALID`, y `UNREACHABLE` por caída y por 429, cada uno con su `reason`) y `test_AC_ENG_10_connection_status_never_contains_credentials` (con las dos credenciales en el contexto y los tres resultados: ninguna aparece en `repr`, `str`, JSON ni log) | ✔ | — |
@@ -63,7 +58,7 @@ una parte, también en verde. ✘: pendiente, sin test del AC. "Falta" sigue la 
 | AC-ENG-25 | `test_errors.py::test_AC_ENG_25_*` (3): jerarquía, `retryable`, `provider_code`. `test_operations.py::test_AC_ENG_25_foreign_exception_in_mutating_becomes_unknown_with_alert` (las 5 mutantes) y `…_in_read_propagates` (las 7 lecturas, misma instancia). Alerta del conflicto: `test_RN_ENG_05_idempotency_conflict_logs_alert`. Conflicto de clave con el Fake: `fake/test_fake_charges.py::test_AC_ENG_25_same_key_other_body_is_idempotency_conflict_with_alert` (otro monto, moneda, método, referencia, vencimiento, `pos_ref` o descripción → `idempotency_conflict`, no `retryable`, una alerta y ningún cobro nuevo). Excepción ajena con el Fake: `fake/test_fake_invalid_provider_data.py::test_AC_ENG_25_fake_foreign_exception_mutating_vs_read` (`create_charge` y `cancel_charge` → `adapter_error`, una alerta, sin el mensaje original; `get_charge` y `find_charge` → la misma excepción, sin alerta). Timeout de una lectura: `http/test_error_mapping.py::test_AC_ENG_25_read_timeout_is_unavailable_timeout` (`httpx.ReadTimeout` con `mutating=False` → `ProviderUnavailable(timeout)`, `retryable`), como función pura, y a través del cliente: `http/test_no_retries.py::test_RN_ENG_07_a_timeout_is_not_retried` (un `GET` con `ReadTimeout` → `ProviderUnavailable(timeout)`, un solo pedido, sin `__context__` ni `__cause__`) | ✔ | — (un 409 de conflicto de clave por HTTP lo distingue el adaptador: el helper de 4xx lo da como `ProviderRejected`, O-19) |
 | AC-ENG-26 | Contra `httpx.MockTransport` (`tests/fakes/engine.py::http_transport`), en `http/test_no_retries.py`: `test_AC_ENG_26_503_sends_one_request` (`GET` y un `POST` de búsqueda, `mutating=False`: un solo pedido, `ProviderUnavailable`, `retryable`) y `test_AC_ENG_26_429_sends_one_request_with_retry_after` (un `POST` con `Retry-After: 30` → un solo pedido, `ProviderRateLimited` con `retry_after` de 30 s; sin el header, `None`). Un timeout tampoco se reintenta: `test_RN_ENG_07_a_timeout_is_not_retried` | ✔ | — (la fecha HTTP en `Retry-After` se probó como función pura en `T-ENG-24`; el cliente pasa el header tal cual) |
 | AC-ENG-27 | `test_context.py::test_AC_ENG_27_credentials_pickle_json_and_copy_fail`, `…_context_exposes_account_id_or_none`; `repr` sin secretos: `test_AC_ENG_05_token_absent_from_repr_logs_and_exceptions`. Desde el adaptador: `fake/test_fake_connection.py::test_AC_ENG_27_account_id_of_context_does_not_change_the_answer` (`adapter.context.account_id` da la cuenta guardada o `None`, y `test_connection` informa la del token, no la guardada; ver §3.10) | ✔ | — |
-| AC-ENG-28 | — | ✘ | T-ENG-29 |
+| AC-ENG-28 | En `backend/tests/architecture/test_AC_ENG_28_provider_network.py`: `test_AC_ENG_28_providers_import_no_network_library_nor_sdk` (la regla de `network_rules.py` sobre el `apps/` real, con `PROVIDER_SDK_ALLOWLIST` vacía: sin violaciones), `test_AC_ENG_28_rule_scans_fake_provider` (escaneó `providers/__init__.py` y los seis archivos del Fake: no pasa en vacío), `test_AC_ENG_28_rule_flags_synthetic_violations` (violaciones exactas de `synthetic/integrations/providers/acme/`: `httpx`, `requests`, `socket`, `http.client`, `urllib.request`, import dinámico y `django.db`/núcleo), `test_AC_ENG_28_evasions_detected` (51 casos: bibliotecas HTTP, stdlib de red, privados de la stdlib, reexport desde el motor, otro proveedor, SDK sin ADR), `test_AC_ENG_28_allowed_imports_pass` y `test_AC_ENG_28_rule_applies_only_to_providers`. SDK solo con ADR: `test_RN_ENG_20_sdk_allowlist_entries_cite_adr`, `…_adr_dir_is_the_repo_decisions_folder` y `…_sdk_entry_is_scoped_to_its_provider`. Mutaciones sobre una copia del árbol real (§3.23): las tres detectadas | ✔ | — (huecos declarados del chequeo AST: O-32) |
 | AC-ENG-29 | `get` y `codes()`, con el registry armado a mano, en `test_registry.py`: `test_AC_ENG_29_get_unknown_raises_provider_not_registered` (código ajeno, en mayúsculas, con un espacio o vacío; el error lleva el código pedido) y `test_AC_ENG_29_codes_returns_exactly_registered` (vacío y con dos; es una copia). Desde settings, en `test_loading.py`: `test_AC_ENG_29_providers_of_the_settings_are_registered` (`codes()` exacto con dos rutas, al repetir la carga y con la lista vacía), `test_AC_ENG_29_adapter_without_flag_fails_start` (`ImproperlyConfigured` con la ruta y el flag que falta) y `test_AC_ENG_29_flag_may_be_off` (el flag tiene que existir, no estar encendido) | ✔ | — |
 | AC-ENG-30 | El motor, con un adaptador de prueba, en `test_pos_templates.py`: `test_AC_ENG_30_list_over_limit_is_too_many_resources` (`list_stores`, y `list_pos` con y sin `store_ref`, con un elemento más que el tope; el tope exacto pasa en `test_RF_ENG_03_pos_templates_return_what_the_hook_returns`), `test_AC_ENG_30_list_pos_with_store_ref_rejects_other_store` (un POS de otro Store o sin Store → `AdapterContractError`) y `test_AC_ENG_30_list_pos_without_store_ref_asks_for_all`. Con el Fake, en `fake/test_fake_pos.py`: `test_AC_ENG_30_list_pos_filters_by_store` (POS en dos Stores y uno sin Store: con `store_ref`, solo los suyos; sin él, los tres) y `test_AC_ENG_30_fake_over_limit_is_too_many_resources` (tope 2: con tres, `list_stores` y `list_pos` dan `too_many_resources`; `list_pos(S1)`, con dos de los tres, pasa) | ✔ | — |
 | AC-ENG-31 | `test_adapter_base.py::test_AC_ENG_31_default_provider_idempotency_value_is_identity`: el valor por defecto, que devuelve la misma clave. En el contrato: `contract/test_contract.py::test_AC_ENG_31_provider_idempotency_value_is_deterministic` (texto no vacío; la misma clave da el mismo valor en dos llamadas, la segunda desde el tipo de una instancia nueva; otra clave da otro valor) | ✔ | — (no comprueba que el adaptador use ese valor al enviar, O-27) |
@@ -71,7 +66,27 @@ una parte, también en verde. ✘: pendiente, sin test del AC. "Falta" sigue la 
 | AC-ENG-33 | `test_money_values.py::test_AC_ENG_33_*` (2): `1500.5` → `1500.50`; `1500.001` y `0.00` fallan. `test_operations.py::test_AC_ENG_33_contract_value_error_in_hook_becomes_invalid_provider_response`: las 12 operaciones, no `retryable`, con alerta. Con el Fake, en `fake/test_fake_invalid_provider_data.py`, al crear, consultar, buscar y cancelar: `test_AC_ENG_33_invalid_reported_data_is_invalid_provider_response` (`1500.001`, `0.00`, un monto que no es un número, un vencimiento sin zona y uno ilegible → `invalid_provider_response`, no `retryable`, una alerta, sin el dato en el log ni en el error) y `test_AC_ENG_33_reported_1500_5_becomes_1500_50` (`Decimal`). El monto de una devolución, fuera del texto del AC: §3.14 | ✔ | — |
 | AC-ENG-34 | `test_charge_request.py::test_AC_ENG_34_external_reference_rejected`, `…_description_over_150_or_with_control_rejected`. `pos_ref`: `fake/test_fake_charges.py::test_AC_ENG_34_fake_requires_pos_ref_for_qr` (una variante que lo exige: `QR` sin `pos_ref` → `pos_ref_required`, sin operación registrada; `QR` con `pos_ref` y `POS` sin él pasan) | ✔ | — |
 
-## 2. Ejecución (2026-12-08 y 2026-12-09)
+## 2. Ejecución
+
+### 2.1 Corrida completa (2026-12-10, sobre `2664944`)
+
+Worktree limpio en `2664944` (rama `log/2026-12-10-verify-03`, sin cambios en código ni tests), con la imagen
+`centro-pagos-backend:dev` y el worktree montado en `/repo` (`-w /repo/backend`, `config.settings.test`, variables
+ficticias como las del CI). PostgreSQL 16 y Redis 7 en contenedores descartables propios (red `ver03net`), sin los
+volúmenes de desarrollo. `check_spec_state.py`, desde el host.
+
+| Comando | Resultado |
+|---|---|
+| `pytest tests/integrations tests/architecture` | **1953 pasan**, sin fallos ni `skip` (141 s). Con el repo entero montado, `test_RN_ENG_20_adr_dir_is_the_repo_decisions_folder` corre (no se salta) |
+| `pytest -rs tests/integrations/engine tests/integrations/contract --cov=apps.integrations.engine --cov=apps.integrations.providers.fake --cov-branch` | **805 pasan**, ningún `skip`. Motor + Fake: 1679 sentencias, 24 sin cubrir → **98,57 % de líneas**; 378 ramas, 9 parciales → **97,61 % de ramas**. Por archivo, el mínimo es `dto/refs.py` (87 %, 1 línea y 1 rama) y `context.py` (90 %); `providers/fake/**`, `operations.py`, `registry.py`, `values.py` y `loading.py`, todas las líneas y ramas |
+| `pytest tests/architecture/test_AC_ENG_03_engine_boundary.py tests/architecture/test_AC_ENG_28_provider_network.py` | 96 pasan |
+| Mutaciones sobre una copia del `backend/` real dentro del contenedor (`/tmp`), corriendo los tests de AC-ENG-03, AC-ENG-28 y AC-PLT-14 | M1 `from apps.integrations import models` en `engine/values.py` → falla `test_AC_ENG_03_engine_does_not_import_core_layers_or_providers`. M2 `from django.conf import settings` en `engine/registry.py` → `…_django_only_in_loading`. M3 `import httpx` en `engine/operations.py` → `…_httpx_only_in_engine_http`. M4 `float(x)` en `engine/values.py` → `test_AC_ENG_07_float_rule_scans_engine`. M5 `import requests` en `providers/fake/world.py` → `test_AC_ENG_28_providers_import_no_network_library_nor_sdk`. M6 `importlib.import_module("socket")` en `providers/fake/pos.py` → ídem. M7 `apps/integrations/services/x.py` que importa `providers.fake` → `test_AC_ENG_03_…_core_layers_or_providers` y `test_AC_PLT_14_real_code_has_no_violations`. M9 `from django.db import transaction` en `providers/fake/adapter.py` → `test_AC_ENG_28_…`. **Sobrevive** M8 `from apps.tenancy import models` en `engine/values.py` (O-30). En cada corrida falla además `test_RN_PLT_09_architecture_job_runs_architecture_tests`, porque la copia no lleva `.github/` (falla conocida fuera de CI, `AGENTS.md`) |
+| `mypy .` | Sin errores (624 archivos) |
+| CI de `main` en `2664944` | Run `ci` 48699769273 (`gh run view 48699769273`), **success**: `lint`, `file-size`, `deps-audit`, `secrets`, `typecheck`, `architecture` (346 pasan, ningún `skip`), `tests` (backend 5093 pasan; `scripts/tests` 937 pasan, 22 deseleccionados; vitest 631 pasan), `coverage`, `migrations` y `build`. Reporte bajado con `gh run download 48699769273 -n coverage-reports`; `check_coverage.py`: `integrations-engine lines 98.57% (1655/1679) >= 90%`, `integrations-engine branches 97.61% (369/378) >= 90%`, `4 gate(s) passed` | |
+| `python scripts/check_spec_state.py` (después de pasar `T-ENG-29` a ✅ y de `--write`) | `03-integrations-engine: 33 tareas (33 ✅); 34 AC (34 con test que nombra el AC, 0 sin test con su ID, 0 en baseline)`. `OK: sin drift.` |
+| Suite completa de backend, frontend, scripts y `pre-commit` | No se repitieron en local: las corrió el CI de `main` sobre `2664944` (fila de arriba) |
+
+### 2.2 Corridas parciales anteriores (2026-12-08 y 2026-12-09)
 
 Sobre el árbol de `T-ENG-25` (y las filas "Con `T-ENG-26`"/"Con `T-ENG-27`", sobre el de cada una; ver la cabecera), en el contenedor `backend` salvo `ruff` y `check_spec_state.py`.
 El `qa-verifier` ejecutó las de `tests/integrations/engine`, `engine/http`, `mypy`, `ruff` y `check_spec_state.py`. Las
@@ -496,7 +511,44 @@ cambia código de producción: prueba un harness que miente).
   O-26). Las tres últimas quedaron cubiertas antes del commit: `results()` llama a `cancel_charge` y el caso exige el
   marcador en `raw_answers()`.
 
-## 4. Tests faltantes de T-ENG-01..27 y T-ENG-31..33
+### 3.22 T-ENG-28
+
+PR #237, `790439f` (head revisado `cf23601`, `reviewer` APROBADO sin bloqueantes). Verificado sobre `2664944`.
+
+| Regla | Comprobado | Resultado |
+|---|---|---|
+| AC-ENG-03, design §3.10, primera mitad | La regla de AC-PLT-14 corre otra vez sobre el código real, con `ADAPTER_IMPORT_ALLOWLIST == ()` (el registro carga por ruta desde settings, RF-ENG-01/Q-318; el comentario de la lista se corrigió) | Cumple. M7 (§2.1) la hace fallar |
+| AC-ENG-03, regla del motor | `engine_rules.engine_boundary_violations` sobre `apps/integrations/engine/**`: `CORE` (las seis capas de `apps.integrations` y `django.db`, también desde `loading.py`; un relativo sin resolver también), `DJANGO` (`django.*` fuera de `loading.py`) y `HTTPX` (`httpx` fuera de `engine/http/`). Sin allowlist. Reusa la lectura de imports de `ast_rules` y suma `import *` | Cumple. Cada test real comprueba que escaneó el archivo que importa (`registry.py`, `loading.py`, `http/client.py`); M1 a M3 detectadas |
+| Seguimiento de #231 | `replace_transport` del cliente no se importa ni se referencia (`.replace_transport`, `getattr(…, "replace_transport")`, `import *` del cliente) fuera de una ruta con segmento `tests` | Cumple. La exención es más amplia que `backend/tests/` (O-28) |
+| AC-ENG-07, RN-ENG-04, C-02 | `engine_float_violations`: la detección de AC-PLT-31 en todo el motor, con la parte de `FLOAT_ALLOWLIST` que le toca (vacía) | Cumple. M4 detectada; las anotaciones no cuentan (O-31) |
+| C-14 | `engine_rules.py` 163 líneas; `test_AC_ENG_03_engine_boundary.py` 229 | Cumple |
+| Archivos sintéticos | Fuera de la colección de pytest y de mypy; solo se parsean | Cumple |
+
+### 3.23 T-ENG-29
+
+PR #238, `2664944`. Primera revisión RECHAZADO sobre `13dbd16` (lista de red de la stdlib incompleta: `_socket`, `_ssl`,
+`logging.handlers`…); segunda, APROBADO sobre `082f0d3`, con los privados de la stdlib cerrados en bloque y un caso por
+módulo. Verificado sobre `2664944`.
+
+| Regla | Comprobado | Resultado |
+|---|---|---|
+| AC-ENG-28, RN-ENG-20, design §3.10 | `network_rules.network_violations` sobre `apps/integrations/providers/**`: solo la stdlib sin `NETWORK_STDLIB` (lista cerrada, por prefijo, más todo privado de la stdlib salvo `__future__`), `apps.integrations.engine`, el propio paquete y `PROVIDER_SDK_ALLOWLIST`. `HTTP_LIBRARIES` cambia solo la etiqueta. Reexport de la red desde el motor → `NETWORK` | Cumple. M5, M6 y M9 detectadas; la regla escanea los seis archivos del Fake y `providers/__init__.py` |
+| RN-ENG-03 | `django.*` y `apps.*` ajenos (núcleo, `apps.common`, otro proveedor) → `FOREIGN` | Cumple |
+| RN-ENG-20, C-13, ADR-0013 | `PROVIDER_SDK_ALLOWLIST` vacía; cada entrada exige `ADR-NNNN` con archivo en `context/decisions/`, un código de proveedor válido, un módulo que no sea stdlib/red/Django/`apps` y un motivo; una entrada sin uso es "muerta" y falla; una entrada vale solo para su proveedor | Cumple, con entradas sintéticas y un directorio de ADR descartable (no pasa en vacío) |
+| Más estricta que el diseño | Prohíbe `asyncio`, `multiprocessing`, `subprocess`, `ctypes` y `http` entero (con `http.HTTPStatus`); el diseño nombra "`asyncio` streams" | Aceptable y documentado; anotarlo en la próxima edición del diseño (O-33) |
+| C-14 | `network_rules.py` 195 líneas; `test_AC_ENG_28_provider_network.py` 270 | Cumple |
+
+### 3.24 T-ENG-30
+
+PR #236, `3199f47` (head revisado `22e9223`, `reviewer` APROBADO sin bloqueantes). Verificado sobre `2664944`.
+
+| Regla | Comprobado | Resultado |
+|---|---|---|
+| RNF-ENG-03, design §2.2 y §10 | `scripts/coverage_thresholds.toml` suma el gate `integrations-engine` sobre `backend/coverage/backend.json`, con `apps/integrations/engine/**` y `apps/integrations/providers/fake/**`, 90 % de líneas y de ramas. Sin cambios en `.github/workflows/` (el job `coverage` ya lee el TOML) | Cumple |
+| El gate muerde | `test_RNF_ENG_03_engine_gate_is_90_lines_and_branches`: el gate real es el de 90/90; con 89 % de líneas o de ramas en el motor falla, y código ajeno al 100 % no lo levanta | Cumple (lo corre el job `tests` de CI, `scripts/tests`) |
+| El valor real | Corrida local (§2.1): 98,57 % de líneas (1655/1679) y 97,61 % de ramas (369/378), los mismos números que dio el reviewer de #236 con el reporte de `main`, y el job `coverage` de CI en `2664944` | Cumple |
+
+## 4. Tests faltantes de T-ENG-01..33
 
 Están todos los tests que nombran las fichas. Faltan estos casos, ninguno exigido por un AC.
 
@@ -547,6 +599,12 @@ Están todos los tests que nombran las fichas. Faltan estos casos, ninguno exigi
 | T-ENG-27 | El marcador en el resultado de `cancel_charge` (ver la fila de `T-ENG-23`) |
 | T-ENG-27 | Que la parametrización falle con un adaptador sin harness: lo hace la fixture, pero solo se ve registrando uno en settings (mutación de §3.21); `test_RN_ENG_21_registered_adapter_without_harness_fails` prueba `missing_harnesses()`, no la fixture. La línea 35 de `test_contract.py` queda sin cubrir |
 
+| T-ENG-28 | Un módulo del motor que importa otra app (`apps.tenancy.models`, `apps.charges.services`): no hay caso porque la regla no lo prohíbe (O-30; M8 sobrevive) |
+| T-ENG-28 | `from .. import *` o `from apps.integrations import *` dentro del motor (O-29) |
+| T-ENG-28 | `replace_transport` importado desde un módulo de producción con segmento `tests` (`apps/charges/tests.py`) (O-28) |
+| T-ENG-29 | Los huecos declarados del chequeo AST: `os.system`/`os.popen`/`os.exec*`, `ProcessPoolExecutor`, `import_module(variable)`, `getattr(urllib, "request")`, un `import *` propio que reexporta y un reexport del motor con alias (O-32). Son límites del análisis estático, no casos que falten |
+| T-ENG-30 | Ninguno. El test toma el bloque del TOML real por texto y corta en la primera línea en blanco (O-36) |
+
 `T-ENG-25` cerró la última fila de `T-ENG-24` (`from None`).
 `T-ENG-33` cerró una fila de `T-ENG-20`: `refunded` llega como `REFUNDED` (`test_AC_ENG_20_refund_reflected_in_get_charge` y
 `test_RN_ENG_16_only_a_paid_charge_is_refunded`). Las demás de `T-ENG-20` siguen abiertas.
@@ -564,15 +622,33 @@ Los ganchos sin implementar de `T-ENG-11`, `12`, `13`, `31` y `32` salen de esta
 | Orden y reenvío de eventos | Parcial. Reenvío con el Fake: el mismo aviso, reenviado con otro `timestamp`, da la misma `dedup_key` (AC-ENG-22), en verde; un aviso más viejo que la tolerancia se rechaza. En el contrato (`T-ENG-27`): byte alterado, aviso viejo y la misma `dedup_key` al parsear dos veces, en verde. El orden de llegada y lo que se hace con un duplicado son de SPEC-07; un `id` vacío da `webhook_unparseable` (O-15, resuelta). Cuenta del aviso: `check_event_account` clasifica los cuatro casos (§3.17); el descarte y las alertas de RN-ENG-17 son de SPEC-07 (sin AC en 03) |
 | Sin secretos en logs ni errores | Parcial: `Credentials`, DTO, errores, `run_operation`, los argumentos de `verify_webhook`, `test_connection` del Fake con credenciales sintéticas en el contexto, los datos inválidos y la excepción ajena del Fake en una escritura, y el rechazo y la lectura fallida de un aviso del Fake (sin secreto, firma ni cuerpo en el log ni en el error; sonda, §3.16), en verde. La clasificación HTTP no copia el mensaje ni la URL de `httpx` (con un token en la query) al error (`test_RN_ENG_18_httpx_message_is_discarded`, §3.18). El cliente lanza sus errores fuera del `except` (sin `__context__`) y `EngineResponse` no muestra el cuerpo (§3.19). El log `provider_request` (`T-ENG-26`) no lleva URL, query, headers ni cuerpos (§3.20). El logger `httpx` de la biblioteca sigue escribiendo el host y la ruta concreta de cada pedido (query redactada): O-20. `route` la pasa el adaptador y el cliente no puede saber si es una plantilla: O-24 |
 | Migraciones | N/A: el motor no tiene tablas |
+| Fronteras del motor y red del adaptador | Con `T-ENG-28` y `T-ENG-29`: el motor no ve el núcleo, Django (salvo `loading.py`) ni `httpx` (salvo `engine/http/`), y un adaptador solo sale a la red por el cliente del motor. En verde sobre `2664944` y con 8 de 9 mutaciones detectadas (§2.1); la que sobrevive es O-30 |
+
+Todas las filas de esta tabla se volvieron a ejecutar sobre `2664944` (§2.1); los "Parcial" de idempotencia, orden y secretos lo son por alcance (lo que falta es de SPEC-05, 06 o 07), no por tests en rojo.
 
 ## 6. Validación funcional manual (la hace el dueño)
 
-No aplica: el módulo no tiene UI ni endpoints. El humo con el Fake es de 04 (`T-INT-52`).
+El módulo no tiene UI ni endpoints: no hay validación funcional de pantallas. El humo con el Fake es de 04 (`T-INT-52`).
+Para que el dueño confirme la evidencia por su cuenta (opcional, ~10 minutos):
+
+1. **Requisito:** Docker arriba y el repo en `main` (`2664944` o posterior). Desde la raíz, con el stack levantado:
+   `DC stop worker beat`.
+2. **Suites del módulo:** `DC exec -T -e DJANGO_SETTINGS_MODULE=config.settings.test backend pytest -q tests/integrations tests/architecture`.
+   **Esperado:** todo verde; solo puede fallar `test_RN_PLT_09_architecture_job_runs_architecture_tests` (lee `.github/`,
+   que no está montado; pasa en CI). Después, `DC start worker beat`.
+3. **La frontera muerde:** agregar al final de `backend/apps/integrations/providers/fake/world.py` la línea
+   `import requests`, correr `DC exec -T -e DJANGO_SETTINGS_MODULE=config.settings.test backend pytest -q tests/architecture/test_AC_ENG_28_provider_network.py`.
+   **Esperado:** falla `test_AC_ENG_28_providers_import_no_network_library_nor_sdk` nombrando `requests`. Deshacer con
+   `git checkout -- backend/apps/integrations/providers/fake/world.py` y repetir: verde.
+4. **Cobertura:** en GitHub, Actions → el run `ci` de `main` en `2664944` → job `coverage`, paso `check_coverage.py`.
+   **Esperado:** el gate `integrations-engine` pasa con ≥ 90 % de líneas y ramas (98,57 % y 97,61 %).
+5. **Estado:** `python scripts/check_spec_state.py`. **Esperado:** `03-integrations-engine: 33 tareas (33 ✅)` y `OK: sin drift.`
 
 ## 7. Revisión de código (reviewer)
 
-`T-ENG-01..26` y `T-ENG-31..33` se revisaron en sus PR (#201 a #232).
-`T-ENG-27` está sin veredicto al escribir esto: va en su PR (#234). La revisión del módulo completo se hace al mergear la última tarea.
+Las 33 tareas se revisaron en sus PR (#201 a #238), cada una con `reviewer` APROBADO sobre el head que se mergeó (`T-ENG-27`: #234; `T-ENG-28`: #237 sobre `cf23601`; `T-ENG-29`: #238, RECHAZADO sobre `13dbd16` y APROBADO sobre `082f0d3`; `T-ENG-30`: #236 sobre `22e9223`). Sus observaciones no bloqueantes de #236 a #238 son O-28 a O-36 (§8).
+
+**Pendiente:** la revisión del diff completo del módulo (`b7334e0^..2664944`, solo `engine/**`, `providers/fake/**`, sus tests y `tests/architecture/`) por el `reviewer`, como pide el procedimiento de verificación. El `qa-verifier` no puede invocarlo (los subagentes no crean subagentes); la pide la sesión principal y su veredicto se cita acá.
 
 ## 8. Hallazgos
 
@@ -593,6 +669,8 @@ resuelta en parte (#217; cerrada para el Fake en `T-ENG-22`), O-11 (#226), O-13 
 O-17, resuelta en parte en el cliente (`T-ENG-25` y `T-ENG-26`), O-18 y O-19 (#230), O-21 a O-23 (`T-ENG-25`), O-24 y
 O-25 (`T-ENG-26`) y O-27 (`T-ENG-27`); O-26 se resolvió antes del commit de `T-ENG-27`.
 Resueltas: O-4, O-6 a O-10 y O-12 (antes del commit de `T-ENG-21`), O-15 (antes del commit de `T-ENG-22`) y O-20 (#233).
+
+**Verificación completa (2026-12-10):** ningún defecto contra un AC en `T-ENG-28`, `T-ENG-29` ni `T-ENG-30`. Con ellas, AC-ENG-03, AC-ENG-07 y AC-ENG-28 pasan a ✔ y el gate de RNF-ENG-03 corre en CI. El seguimiento de #231 (`replace_transport` fuera de los tests) quedó cubierto en `T-ENG-28`. Observaciones nuevas, todas **no bloqueantes**: O-28 a O-36 (de las revisiones de #236, #237 y #238 y de las mutaciones de §2.1). La más relevante es O-30 (severidad media): la regla del motor no impide importar otra app del núcleo, y por esa vía entraría `django.db`; cumple el texto de AC-ENG-03 y design §3.10, pero no la intención de RN-ENG-03/RN-ENG-10. Siguen abiertas, sin cambios: O-1, O-2, O-3, O-5, O-11, O-13, O-14, O-16, O-17 (en parte), O-18, O-19, O-21 (en parte), O-23, O-24, O-25 y O-27; casi todas apuntan a SPEC-05 (primer adaptador real y su harness) o a la próxima edición de `design.md`.
 
 | ID | Observación | Archivo:línea | Regla | Sugerencia |
 |---|---|---|---|---|
@@ -622,8 +700,28 @@ Resueltas: O-4, O-6 a O-10 y O-12 (antes del commit de `T-ENG-21`), O-15 (antes 
 | O-25 | `integration_id` es opcional en el constructor del cliente y queda `null` en el log si el adaptador no lo pasa. Nada obliga a pasarlo ni lo prueba fuera del test del cliente; sin él, un `provider_request` solo se asocia a su integración por `organization_id` y el contexto ligado | `backend/apps/integrations/engine/http/client.py` (`__init__`) | RNF-ENG-02, design §3.11 | Que la suite de contrato o SPEC-05 fije que el adaptador construye el cliente con `context.integration_id`. **Tras `T-ENG-27`:** sigue abierta; la suite de contrato no tiene este caso (la ficha no lo pide, §3.21) |
 | O-26 | **Resuelta antes del commit:** `Harness.raw_answers()` devuelve las respuestas crudas de `results()` y el caso exige que existan y lleven el marcador. Era: el caso de AC-ENG-23 solo buscaba `harness.raw_marker` en los resultados; no comprueba que esté en las respuestas simuladas. Un harness que declara un marcador que no está en ninguna respuesta, o un Fake cuyas respuestas no lo llevan, pasan en verde (las dos mutaciones sobreviven). Para el Fake lo cubre `fake/test_no_raw_body.py`; para un adaptador real (SPEC-05), nada | `backend/tests/integrations/contract/cases.py` (`raw_marker_is_absent`) | RN-ENG-18, AC-ENG-23 | Que el harness exponga las respuestas crudas que usó (o un contador) y el caso exija que el marcador aparezca en ellas antes de buscarlo en los DTO; como mínimo, en el harness de SPEC-05 |
 | O-27 | El caso de AC-ENG-31 llama a `provider_idempotency_value` y comprueba que sea determinista, pero no que el adaptador mande ese valor al proveedor al crear, cancelar o devolver: un adaptador que mande la clave cruda (o una derivación propia) pasa. Tampoco puede ver un valor que cambia por ventana de tiempo (la mutación por minuto sobrevive) | `backend/tests/integrations/contract/cases.py` (`idempotency_value_is_deterministic`) | RN-ENG-06, AC-ENG-31 | Que el harness muestre la clave que recibió el proveedor (en el Fake, la clave de `world`; en SPEC-05, el header grabado por el transporte) y un caso compare con `provider_idempotency_value(KEY)`. Cierra también la fila de `T-ENG-19/20/33` de §4 |
+| O-28 | Baja. La exención de `replace_transport` vale para cualquier módulo con un segmento `tests` dentro de `apps/` o `config/` (por ejemplo `apps/charges/tests.py`), no solo para `backend/tests/` (que no se escanea). Hoy no hay ninguno (revisión de #237) | `backend/tests/architecture/engine_rules.py:131` | Seguimiento de #231, C-12 | Eximir solo `backend/tests/` (o por ruta, no por segmento) en una tarea de arquitectura |
+| O-29 | Baja. `from .. import *` o `from apps.integrations import *` dentro del motor no se marcan (`apps.integrations.*` no cae en `FORBIDDEN`); sería una violación solo si el `__init__` de `integrations` reexportara capas del núcleo (revisión de #237) | `backend/tests/architecture/engine_rules.py:21,80` | AC-ENG-03, RN-ENG-10 | Tratar `apps.integrations.*` como prohibido en el motor |
+| O-30 | **Media.** La frontera del motor solo prohíbe las capas de `apps.integrations`: un módulo de `engine/` que importe `apps.tenancy.models` o `apps.charges.services` pasa (mutación M8 de §2.1, sobrevive), y por esa vía entraría `django.db` transitivo. Fiel a design §3.10 y al texto de AC-ENG-03, no a la intención de RN-ENG-03/RN-ENG-10 (el motor no ve el núcleo) (revisión de #237 y sonda) | `backend/tests/architecture/engine_rules.py:51-52` | RN-ENG-03, RN-ENG-10, design §3.10 | En la próxima edición de `design.md §3.10` (con Historial): "`apps.*` salvo `apps.common` y el propio motor", como AC-ENG-28; después, una tarea que endurezca la regla y sume el caso |
+| O-31 | Informativa. AC-ENG-07 hereda la semántica de AC-PLT-31: una anotación `x: float` no se marca, solo usos como valor o llamada; el test fija ese comportamiento. Hoy el motor usa `float` solo en anotaciones de duración (`operations.py:191`, `http/logging.py:37`), no de montos | `backend/tests/architecture/test_AC_ENG_03_engine_boundary.py:227-229` | AC-ENG-07, C-02 | Ninguna; los DTO rechazan `float` en tiempo de ejecución (`test_AC_ENG_07_decimal_passes_exact_and_float_is_rejected`) |
+| O-32 | Informativa. Huecos declarados del chequeo AST de red: `os.system`/`os.popen`/`os.exec*`, `concurrent.futures.ProcessPoolExecutor`, `import_module(variable)`, `getattr(urllib, "request")`, un `import *` propio que reexporta, y los reexports del motor con alias o con los nombres `http`/`logging` (revisión de #238) | `backend/tests/architecture/network_rules.py:52-57,101-104` | AC-ENG-28, RN-ENG-20 | Que la revisión de cada adaptador (SPEC-05) los mire a mano; la regla es la frontera estática, no la única |
+| O-33 | Informativa. La regla de red es más estricta que design §3.10 ("`asyncio` streams"): prohíbe `asyncio`, `multiprocessing`, `subprocess`, `ctypes`, `http` entero (con `http.HTTPStatus`) y `xml.sax` (revisión de #238) | `backend/tests/architecture/network_rules.py:21-50,83-92` | design §3.10 | Registrarlo en la próxima edición de `design.md §3.10` y avisarlo en SPEC-05 (los códigos de estado los da el motor) |
+| O-34 | Informativa. `engine_reexport` busca nombres de red en cualquier segmento bajo `apps.integrations.engine`: un módulo futuro del motor llamado `select`, `ssl`, `socket` o `_x` daría un falso positivo. Falla cerrado (revisión de #238) | `backend/tests/architecture/network_rules.py:101-104,122-125` | ADR-0013 | Tenerlo en cuenta al nombrar módulos del motor |
+| O-35 | Baja. `test_RN_ENG_20_adr_dir_is_the_repo_decisions_folder` se salta si `context/` no existe. En CI corre (checkout completo) y en esta corrida local también; si un día el job no lo monta, se saltaría en silencio (revisión de #238) | `backend/tests/architecture/test_AC_ENG_28_provider_network.py:255-259` | C-13 | Que el job `architecture` falle con `skip` en ese test (por ejemplo, `-rs` y un chequeo), o cambiar el `skip` por `fail` cuando corre en CI |
+| O-36 | Baja. `test_RNF_ENG_03_engine_gate_is_90_lines_and_branches` toma el bloque del gate del TOML real buscando el texto `[[gate]]\nname = "integrations-engine"` y corta en la primera línea en blanco: un comentario o una línea en blanco dentro del bloque lo rompe (falla visible, no pasa en vacío) (revisión de #236) | `scripts/tests/test_AC_PLT_22_check_coverage.py:319-321` | C-15 | Armar el config a partir del `Gate` que devuelve `load_gates` |
 
 ## 9. Decisión
 
-**Pendiente.** La spec sigue *Approved* y ninguna tarea pasa a 🧪 por este documento. Se repite la verificación completa
-cuando estén mergeadas las 33 tareas.
+**Con hallazgos (propuesta: aprobable cuando el dueño dé el OK).** El resultado queda en "Con hallazgos" hasta la revisión del módulo completo y el OK del dueño; no hay bloqueantes. Los 34 AC quedan ✔, ejecutados en verde sobre `2664944` (local y CI); RNF-ENG-02
+y RNF-ENG-03 se cumplen (gate `integrations-engine`: 98,57 % de líneas y 97,61 % de ramas, umbral 90/90). No hay
+hallazgos bloqueantes: O-28 a O-36 son nuevos y no bloqueantes (O-30, media, pide una edición de `design.md §3.10` y una
+tarea que endurezca la regla); las observaciones abiertas anteriores apuntan a SPEC-05/06/07 o al diseño. No hay
+tareas a reabrir. Las 33 tareas pueden pasar a 🧪 cuando el dueño dé el OK (este documento no las mueve).
+
+**Falta para `Verified` (decisión del dueño):**
+1. La revisión del diff completo del módulo por el `reviewer` (§7), pedida por la sesión principal.
+2. El OK explícito del dueño, con conocimiento de O-30 (aceptarla como seguimiento o pedir antes la tarea que endurece la
+   regla) y de que RN-ENG-17 se verifica en SPEC-07 (H-11).
+3. Opcional: la confirmación propia del dueño con la checklist de §6.
+
+Al marcar `Verified`, se suma la fila al Historial de cambios de `spec.sdd.md` y las 33 filas de `tasks.md` pasan a 🧪.
