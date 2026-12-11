@@ -18,6 +18,12 @@ integrations only, and B's (id, name, webhook route key) must not show up in it.
 ``GET /api/integrations/{id}/capabilities/`` (T-INT-23) is the same: B's with A active is ``404``,
 A's own ``200`` (every role), also with A suspended.
 
+``POST /api/integrations/`` (T-INT-25) names no object: built for B with A active it creates in A
+(the route has no object to refuse), so each body has a name and an account of its own, built when
+the harness asks for it; the fake provider is on for the whole suite (``conftest.py``). A's own
+answers ``201``; with A suspended it is ``409 organization_suspended`` and nothing is created
+(AC-INT-17).
+
 ``GET /api/integration-providers/`` (T-INT-21) names no object: the catalog is the same for every
 organization and carries no rows, so the suite checks the organization's denials (unknown, B's,
 the operator's ``404``) and that A's owner reads it, also suspended (``READ``, AC-INT-17).
@@ -25,6 +31,8 @@ the operator's ``404``) and that A's owner reads it, also suspended (``READ``, A
 
 from __future__ import annotations
 
+import uuid
+from collections.abc import Mapping
 from typing import Any
 
 from apps.common.tenancy.current import tenant_scope
@@ -77,12 +85,24 @@ def _to_regenerate(organization: Organization) -> str:
     return _integration_url(organization, "webhook-key/regenerate/")
 
 
+def _new_integration(organization: Organization) -> Mapping[str, Any]:
+    """A fresh name and account on every call: each step that reaches the service creates one."""
+    unique = uuid.uuid4().hex[:12]
+    return {
+        "provider_code": "fake",
+        "name": f"Nueva {unique}",
+        "environment": "test",
+        "credentials": {"api_token": f"fake-{unique}"},
+    }
+
+
 def _catalog(organization: Organization) -> str:
     return f"/{PROVIDERS}"
 
 
 CASES: tuple[CrossTenantCase, ...] = (
     CrossTenantCase(INTEGRATIONS, "GET", _integrations),
+    CrossTenantCase(INTEGRATIONS, "POST", _integrations, body=_new_integration),
     CrossTenantCase("api/integrations/<uuid:id>/", "GET", _one_integration),
     CrossTenantCase("api/integrations/<uuid:id>/capabilities/", "GET", _capabilities),
     CrossTenantCase(PROVIDERS, "GET", _catalog),

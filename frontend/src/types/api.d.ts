@@ -390,7 +390,11 @@ export interface paths {
          */
         get: operations["integrations_list"];
         put?: never;
-        post?: never;
+        /**
+         * Crea una integración con credenciales probadas
+         * @description Solo owner y admin. Antes de guardar se prueba la conexión con el proveedor: si la rechaza no se guarda nada; si no responde, se guarda con connection_error. La respuesta trae la integración y el resultado de esa prueba; las credenciales no vuelven nunca.
+         */
+        post: operations["integrations_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -743,6 +747,11 @@ export interface components {
             /** @description Acciones sobre la caja que el rol y su estado permiten ahora. */
             readonly allowed_actions: string[];
         };
+        ConnectionTest: {
+            readonly result: components["schemas"]["ResultEnum"];
+            /** @description Motivo normalizado si no se pudo verificar la conexión; null si conectó. */
+            readonly reason: string | null;
+        };
         CreatedInvitation: {
             /** Format: uuid */
             readonly id: string;
@@ -823,6 +832,45 @@ export interface components {
          * @enum {string}
          */
         IntegrationConnectionStatusEnum: "unverified" | "connected" | "connection_error" | "credentials_invalid";
+        IntegrationCreateRequest: {
+            /** @description Un proveedor habilitado del catálogo (GET /api/integration-providers/). */
+            provider_code: string;
+            name: string;
+            /**
+             * @description Uno de los ambientes que declara el proveedor.
+             *
+             *     * `test` - test
+             *     * `production` - production
+             */
+            environment: components["schemas"]["EnvironmentEnum"];
+            /** @description Los campos de credenciales que pide el proveedor. Nunca vuelven en una respuesta: de un secreto solo se informa que está configurado. */
+            credentials: {
+                [key: string]: unknown;
+            };
+            /** @description Configuración no secreta, según el esquema del proveedor. */
+            configuration?: {
+                [key: string]: unknown;
+            };
+        };
+        IntegrationCreated: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly name: string;
+            readonly provider_code: string;
+            readonly provider_display_name: string;
+            readonly environment: components["schemas"]["EnvironmentEnum"];
+            readonly status: components["schemas"]["IntegrationStatusEnum"];
+            readonly connection_status: components["schemas"]["IntegrationConnectionStatusEnum"];
+            /** @description Vacía si el proveedor ya no está registrado. */
+            readonly capabilities: components["schemas"]["CapabilityEnum"][];
+            /** @description Si el proveedor está registrado y habilitado. Si no, la integración se sigue viendo pero no admite cobros nuevos. */
+            readonly provider_available: boolean;
+            /** @description Acciones sobre la integración que el rol y su estado permiten ahora. */
+            readonly allowed_actions: string[];
+            /** @description Solo para owner y admin: para operator y viewer la clave no existe. */
+            management?: components["schemas"]["IntegrationManagement"];
+            readonly connection_test: components["schemas"]["ConnectionTest"];
+        };
         IntegrationCredentials: {
             /** @description Campos no secretos de las credenciales, completos. */
             readonly public_fields: {
@@ -1241,6 +1289,12 @@ export interface components {
             readonly refresh_token: string | null;
             readonly session_expires_in: number;
         };
+        /**
+         * @description * `connected` - connected
+         *     * `connection_error` - connection_error
+         * @enum {string}
+         */
+        ResultEnum: "connected" | "connection_error";
         /**
          * @description * `owner` - owner
          *     * `admin` - admin
@@ -2967,6 +3021,95 @@ export interface operations {
             };
             /** @description code: organization_not_found (sin membership en la organización) */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error del cliente */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error del servidor */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    integrations_create: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Organización activa de la request (RN-TEN-03). */
+                "X-Organization-Id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IntegrationCreateRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IntegrationCreated"];
+                };
+            };
+            /** @description code: validation_error (unknown_field si el cuerpo trae otra clave, como organization_id; provider_code: not_available; environment fuera de los del proveedor; un campo de credentials o configuration inválido, nombrado como credentials.<campo>, nunca su valor; too_large) · connection_test_failed (con reason: auth_invalid, provider_validation, provider_rejected o provider_not_found; no se guardó nada) · organization_required */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description code: forbidden (solo owner y admin gestionan integraciones) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description code: organization_not_found (sin membership en la organización) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description code: conflict (ya hay una integración activa con ese nombre) · account_already_connected (la cuenta del proveedor ya está conectada; el cuerpo es siempre el mismo) · organization_suspended */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description code: organization_busy (otra operación tiene tomada la organización; no se escribió nada: se puede reenviar la misma request después de Retry-After: 2 s) */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };

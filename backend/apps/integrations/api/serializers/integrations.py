@@ -10,6 +10,13 @@ ever used for responses (``COMPONENT_SPLIT_REQUEST``), so no request component c
 ``IntegrationListQuerySerializer`` reads ``?status=active|inactive|disconnected``; any other value
 is ``400 validation_error`` on ``status``.
 
+``IntegrationCreateSerializer`` is the body of ``POST /api/integrations/`` for the contract only:
+``services/create_integration.py`` validates it against the provider's schema (design.md §4.1).
+``credentials`` and ``configuration`` are ``write_only``: no response carries them. The ``201`` is
+``IntegrationCreatedSerializer``: the ``Integration`` plus ``connection_test{result, reason}``, the
+connection status and reason the test left saved (a rejected test saves nothing: it is ``400
+connection_test_failed``, so ``result`` is only ``connected`` or ``connection_error``).
+
 Comments instead of docstrings on the classes: drf-spectacular would publish a docstring as the
 component's description.
 """
@@ -23,9 +30,14 @@ from rest_framework import serializers
 from apps.integrations.domain.connection import IntegrationConnectionStatus
 from apps.integrations.domain.lifecycle import IntegrationStatus
 from apps.integrations.engine import Capability
-from apps.integrations.models.integration import IntegrationEnvironment
+from apps.integrations.models.integration import NAME_MAX_LENGTH, IntegrationEnvironment
 
 _STATUSES = [status.value for status in IntegrationStatus]
+_ENVIRONMENTS = [environment.value for environment in IntegrationEnvironment]
+_TEST_RESULTS = [
+    IntegrationConnectionStatus.CONNECTED.value,
+    IntegrationConnectionStatus.CONNECTION_ERROR.value,
+]
 
 
 # A secret field of the set: its name and that it is configured. Never its value.
@@ -99,9 +111,7 @@ class IntegrationSerializer(serializers.Serializer[dict[str, Any]]):
     name = serializers.CharField(read_only=True)
     provider_code = serializers.CharField(read_only=True)
     provider_display_name = serializers.CharField(read_only=True)
-    environment = serializers.ChoiceField(
-        choices=[environment.value for environment in IntegrationEnvironment], read_only=True
-    )
+    environment = serializers.ChoiceField(choices=_ENVIRONMENTS, read_only=True)
     status = serializers.ChoiceField(choices=_STATUSES, read_only=True)
     connection_status = serializers.ChoiceField(
         choices=[status.value for status in IntegrationConnectionStatus], read_only=True
@@ -130,6 +140,53 @@ class IntegrationSerializer(serializers.Serializer[dict[str, Any]]):
 
     class Meta:
         ref_name = "Integration"
+
+
+# The body of POST /api/integrations/, for the contract: the service validates it.
+class IntegrationCreateSerializer(serializers.Serializer[dict[str, Any]]):
+    provider_code = serializers.CharField(
+        help_text="Un proveedor habilitado del catálogo (GET /api/integration-providers/)."
+    )
+    name = serializers.CharField(max_length=NAME_MAX_LENGTH)
+    environment = serializers.ChoiceField(
+        choices=_ENVIRONMENTS, help_text="Uno de los ambientes que declara el proveedor."
+    )
+    credentials = serializers.DictField(
+        write_only=True,
+        help_text=(
+            "Los campos de credenciales que pide el proveedor. Nunca vuelven en una respuesta: "
+            "de un secreto solo se informa que está configurado."
+        ),
+    )
+    configuration = serializers.DictField(
+        write_only=True,
+        required=False,
+        help_text="Configuración no secreta, según el esquema del proveedor.",
+    )
+
+    class Meta:
+        ref_name = "IntegrationCreate"
+
+
+# What the connection test of a save left: the status and reason stored with the integration.
+class ConnectionTestSerializer(serializers.Serializer[dict[str, Any]]):
+    result = serializers.ChoiceField(choices=_TEST_RESULTS, read_only=True)
+    reason = serializers.CharField(
+        read_only=True,
+        allow_null=True,
+        help_text="Motivo normalizado si no se pudo verificar la conexión; null si conectó.",
+    )
+
+    class Meta:
+        ref_name = "ConnectionTest"
+
+
+# A created integration: the Integration plus what its connection test answered.
+class IntegrationCreatedSerializer(IntegrationSerializer):
+    connection_test = ConnectionTestSerializer(read_only=True)
+
+    class Meta:
+        ref_name = "IntegrationCreated"
 
 
 # The filter of GET /api/integrations/.
