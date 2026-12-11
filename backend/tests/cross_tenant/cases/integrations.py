@@ -15,6 +15,8 @@ is ``409 organization_suspended`` (AC-INT-17).
 integrations only, and B's (id, name, webhook route key) must not show up in it.
 ``GET /api/integrations/{id}/`` names the integration by id: B's with A active is ``404``
 (AC-INT-10); A's own answers ``200``. Both are ``READ``: a suspended A still reads them (AC-INT-17).
+``GET /api/integrations/{id}/capabilities/`` (T-INT-23) is the same: B's with A active is ``404``,
+A's own ``200`` (every role), also with A suspended.
 
 ``GET /api/integration-providers/`` (T-INT-21) names no object: the catalog is the same for every
 organization and carries no rows, so the suite checks the organization's denials (unknown, B's,
@@ -67,6 +69,10 @@ def _one_integration(organization: Organization) -> str:
     return _integration_url(organization, "")
 
 
+def _capabilities(organization: Organization) -> str:
+    return _integration_url(organization, "capabilities/")
+
+
 def _to_regenerate(organization: Organization) -> str:
     return _integration_url(organization, "webhook-key/regenerate/")
 
@@ -78,6 +84,7 @@ def _catalog(organization: Organization) -> str:
 CASES: tuple[CrossTenantCase, ...] = (
     CrossTenantCase(INTEGRATIONS, "GET", _integrations),
     CrossTenantCase("api/integrations/<uuid:id>/", "GET", _one_integration),
+    CrossTenantCase("api/integrations/<uuid:id>/capabilities/", "GET", _capabilities),
     CrossTenantCase(PROVIDERS, "GET", _catalog),
     CrossTenantCase("api/integrations/<uuid:id>/webhook-key/regenerate/", "POST", _to_regenerate),
 )

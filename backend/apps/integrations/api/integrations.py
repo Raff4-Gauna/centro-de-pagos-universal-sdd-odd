@@ -16,6 +16,13 @@ superuser or staff without membership is ``404 organization_not_found``, AC-INT-
 Each one is the representation of design.md §6.5 (``api/representation.py``): the summary for
 every role, plus ``management`` for owner and admin. Creating, editing and the lifecycle arrive with
 their own tasks; until then ``POST``, ``PATCH``, ``PUT`` and ``DELETE`` here are ``405``.
+
+- ``GET /api/integrations/{id}/capabilities/`` (RF-INT-07, RN-INT-11): ``200 {capabilities[]}``,
+  exactly what the integration's adapter declares (``selectors/catalog.py::capabilities_of``, never
+  the database; AC-INT-15). ``integration.capabilities``: every role (AC-INT-30), also suspended
+  (``READ``). Another organization's is the same ``404 not_found`` (AC-INT-10). As in the
+  representation (Q-422 a)), a provider with its flag off keeps its capabilities and one out of the
+  registry answers ``[]``.
 """
 
 from __future__ import annotations
@@ -23,6 +30,7 @@ from __future__ import annotations
 from typing import Any
 
 from drf_spectacular.utils import extend_schema
+from rest_framework import serializers
 from rest_framework.request import Request
 from rest_framework.response import Response
 
@@ -42,9 +50,12 @@ from apps.integrations.api.serializers.integrations import (
     IntegrationSerializer,
 )
 from apps.integrations.domain.permissions import INTEGRATIONS_ACTIONS, IntegrationsAction
+from apps.integrations.engine import Capability
+from apps.integrations.selectors.catalog import capabilities_of
 from apps.integrations.selectors.integrations import get_integration, list_integrations
 
 _READ = INTEGRATIONS_ACTIONS[IntegrationsAction.INTEGRATION_READ]
+_CAPABILITIES = INTEGRATIONS_ACTIONS[IntegrationsAction.INTEGRATION_CAPABILITIES]
 _LIST_BAD_REQUEST = problem(
     "code: validation_error (status que no es active, inactive ni disconnected) · "
     "organization_required"
@@ -58,12 +69,27 @@ _ROLES = (
 )
 
 
+class IntegrationCapabilitiesSerializer(serializers.Serializer[dict[str, Any]]):
+    capabilities = serializers.ListField(
+        child=serializers.ChoiceField(choices=[capability.value for capability in Capability]),
+        read_only=True,
+        help_text=(
+            "Las que declara el adaptador de la integración, ordenadas. Vacía si el proveedor ya "
+            "no está registrado."
+        ),
+    )
+
+    class Meta:
+        ref_name = "IntegrationCapabilities"
+
+
 class IntegrationViewSet(IntegrationBaseViewSet):
     serializer_class = IntegrationSerializer
     pagination_class = HubPageNumberPagination
     action_specs = {  # noqa: RUF012 - read once by TenantViewSet.__init_subclass__
         "list": _READ,
         "retrieve": _READ,
+        "capabilities": _CAPABILITIES,
     }
 
     @extend_schema(
@@ -102,3 +128,22 @@ class IntegrationViewSet(IntegrationBaseViewSet):
         ctx = self.tenant
         [view] = integration_views(ctx, [get_integration(ctx, self.integration_id())])
         return Response(self.get_serializer(view).data)
+
+    @extend_schema(
+        operation_id="integrations_capabilities",
+        summary="Las capacidades que declara el adaptador de una integración",
+        description=(
+            "Todos los roles. Las declara el adaptador; la interfaz no las fija de antemano."
+        ),
+        tags=[INTEGRATIONS_TAG],
+        parameters=[INTEGRATION_ID],
+        responses={
+            200: IntegrationCapabilitiesSerializer,
+            (400, PROBLEM_CONTENT_TYPE): ORGANIZATION_REQUIRED,
+            (404, PROBLEM_CONTENT_TYPE): NOT_FOUND,
+        },
+    )
+    def capabilities(self, request: Request, **kwargs: Any) -> Response:
+        integration = get_integration(self.tenant, self.integration_id())
+        declared = sorted(capability.value for capability in capabilities_of(integration))
+        return Response(IntegrationCapabilitiesSerializer({"capabilities": declared}).data)

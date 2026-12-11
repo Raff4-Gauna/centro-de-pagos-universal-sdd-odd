@@ -417,6 +417,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/integrations/{id}/capabilities/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Las capacidades que declara el adaptador de una integración
+         * @description Todos los roles. Las declara el adaptador; la interfaz no las fija de antemano.
+         */
+        get: operations["integrations_capabilities"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/integrations/{id}/webhook-key/regenerate/": {
         parameters: {
             query?: never;
@@ -790,6 +810,10 @@ export interface components {
             readonly allowed_actions: string[];
             /** @description Solo para owner y admin: para operator y viewer la clave no existe. */
             management?: components["schemas"]["IntegrationManagement"];
+        };
+        IntegrationCapabilities: {
+            /** @description Las que declara el adaptador de la integración, ordenadas. Vacía si el proveedor ya no está registrado. */
+            readonly capabilities: components["schemas"]["CapabilityEnum"][];
         };
         /**
          * @description * `unverified` - unverified
@@ -2991,6 +3015,67 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Integration"];
+                };
+            };
+            /** @description code: organization_required (falta X-Organization-Id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description code: not_found (no existe o es de otra organización: el mismo cuerpo) · organization_not_found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error del cliente */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error del servidor */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    integrations_capabilities: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Organización activa de la request (RN-TEN-03). */
+                "X-Organization-Id": string;
+            };
+            path: {
+                /** @description La integración. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IntegrationCapabilities"];
                 };
             };
             /** @description code: organization_required (falta X-Organization-Id) */
