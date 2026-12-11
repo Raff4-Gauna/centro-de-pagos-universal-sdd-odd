@@ -111,8 +111,8 @@ Donde el diseño y el código de `main`, o el orden real, difieren, manda esta t
 | T-INT-18 | Cajas: listar, ver y "Caja utilizable" | AC-INT-17 (leer Cajas), AC-INT-18 (Caja), AC-INT-20 (Cajas), AC-INT-21 (leer Cajas), AC-INT-40 (selector) | Selector/API | `selectors/{cash_registers,usability}.py`, `api/{cash_registers,serializers/cash_registers}.py`, `tests/cross_tenant/cases/cash_registers.py` | T-INT-04, T-INT-16 | backend-dev | L | Sí | ✅ | #194 · b949442 |
 | T-INT-19 | Cajas: editar, desactivar y reactivar | AC-INT-17 (Cajas), AC-INT-20 (escrituras), AC-INT-21 (escrituras), AC-INT-46 (reactivar Caja) | Servicio/API | `services/cash_registers.py`, `api/cash_registers.py`, `api/urls.py` | T-INT-08, T-INT-18 | backend-dev | L | Sí | ✅ | #195 · 6503abc |
 | T-INT-20 | Validación contra el esquema del adaptador | AC-INT-05 (dominio) | Dominio | `domain/field_validation.py` | T-INT-01, T-ENG-09 | backend-dev | M | Sí | ✅ | #241 · 1e45113 |
-| T-INT-21 | Catálogo de providers y *feature flags* por provider | AC-INT-11 (catálogo), AC-INT-26, AC-INT-27 | Selector/API | `selectors/catalog.py`, `api/{providers,serializers/catalog}.py`, `apps/integrations/checks.py` | T-INT-13, T-INT-20, T-ENG-16, T-ENG-17 | backend-dev | L | Sí | 🟡 | — |
-| T-INT-22 | Listado y detalle por rol | AC-INT-06, AC-INT-10 (GET), AC-INT-12 (lecturas), AC-INT-17 (leer), AC-INT-30, AC-INT-41 (detalle) | Selector/API | `api/{integrations,representation,serializers/integrations}.py`, `selectors/integrations.py`, `apps/common/api/schema.py` | T-INT-21, T-ENG-16 | backend-dev | L | Sí | ☐ | — |
+| T-INT-21 | Catálogo de providers y *feature flags* por provider | AC-INT-11 (catálogo), AC-INT-26, AC-INT-27 | Selector/API | `selectors/catalog.py`, `api/{providers,serializers/catalog}.py`, `apps/integrations/checks.py` | T-INT-13, T-INT-20, T-ENG-16, T-ENG-17 | backend-dev | L | Sí | ✅ | #242 · a005a2b |
+| T-INT-22 | Listado y detalle por rol | AC-INT-06, AC-INT-10 (GET), AC-INT-12 (lecturas), AC-INT-17 (leer), AC-INT-30, AC-INT-41 (detalle) | Selector/API | `api/{integrations,representation,serializers/integrations}.py`, `selectors/integrations.py`, `apps/common/api/schema.py` | T-INT-21, T-ENG-16 | backend-dev | L | Sí | 🟡 | — |
 | T-INT-23 | `GET /api/integrations/{id}/capabilities/` | AC-INT-10 (capacidades), AC-INT-15, AC-INT-30 (capacidades) | API | `api/integrations.py`, `selectors/catalog.py` | T-INT-22 | backend-dev | S | Sí | ☐ | — |
 | T-INT-24 | Servicio de alta y escritura del juego (`writes.py`) | AC-INT-01, AC-INT-03, AC-INT-04 (validación), AC-INT-05, AC-INT-28, AC-INT-29, AC-INT-31 (alta), AC-INT-38 (alta) | Servicio | `services/{create_integration,writes}.py`, `apps/integrations/errors.py` | T-INT-06, T-INT-09, T-INT-20, T-INT-21, T-ENG-11, T-ENG-17 | backend-dev | L | Sí | ☐ | — |
 | T-INT-25 | `POST /api/integrations/` | AC-INT-01 (API), AC-INT-02, AC-INT-11 (crear), AC-INT-17 (crear) | API | `api/integrations.py`, `apps/common/api/problems.py` | T-INT-22, T-INT-24 | backend-dev | M | Sí | ☐ | — |
@@ -1057,6 +1057,12 @@ por worklog (Carril O). Las líneas son las del momento de la revisión.
   sección (`name=None`: `too_large`, más de 32 campos). Un texto de solo espacios pasa como presente en un requerido
   sin `pattern`. No hay regla de caracteres de control en los valores (Q-328 a) es solo de `require_text`):
   anotarlo para `design.md §7` o para SPEC-05.
+- **De #242 (T-INT-21):** `integrations.E002` detecta prod por `INTEGRATIONS_REJECT_TEST_KEYRING` y es solo system check
+  (sin guarda en runtime como `E001`): un setting propio o una guarda en `ready()`, en la próxima edición de
+  `design.md §3.6`/`§10`. El prefijo `INTEGRATIONS_PROVIDER_` está repetido en `selectors/catalog.py` y
+  `engine/loading.py`: una sola constante. `CapabilityEnum`, `EnvironmentEnum` y `FieldTypeEnum` están a mano en
+  `schema.py` sin test contra los del motor. La fila resumen de T-INT-21 no lista `api/urls.py`, `schema.py`, los
+  tests ni `api.d.ts`.
 
 ## Conciliación con git (generada, no editar a mano)
 
@@ -1086,8 +1092,8 @@ por worklog (Carril O). Las líneas son las del momento de la revisión.
 | T-INT-18 | #194 | b949442 | ✅ |
 | T-INT-19 | #195 | 6503abc | ✅ |
 | T-INT-20 | #241 | 1e45113 | ✅ |
-| T-INT-21 | — | — | 🟡 |
-| T-INT-22 | — | — | ☐ |
+| T-INT-21 | #242 | a005a2b | ✅ |
+| T-INT-22 | — | — | 🟡 |
 | T-INT-23 | — | — | ☐ |
 | T-INT-24 | — | — | ☐ |
 | T-INT-25 | — | — | ☐ |

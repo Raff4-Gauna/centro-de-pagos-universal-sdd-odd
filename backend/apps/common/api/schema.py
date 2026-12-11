@@ -16,7 +16,7 @@ from typing import Any
 
 from apps.common.api.problems import PROBLEM_CONTENT_TYPE
 
-API_VERSION = "0.25.0"
+API_VERSION = "0.26.0"
 PUBLIC_URLCONF = "config.urls"
 
 PROBLEM = "Problem"
@@ -121,6 +121,8 @@ def spectacular_settings() -> dict[str, Any]:
         # import no app, and the contract test fails if this list and the enum part ways).
         # The provider catalog (SPEC-04, T-INT-21) names the engine's values once: capabilities,
         # environments and field types come back in the integration's representation.
+        # The integration's own (T-INT-22): its activity status apart from the organization's and
+        # the membership's, and its connection status (the domain test checks both).
         "ENUM_NAME_OVERRIDES": {
             "LogoutReasonEnum": ["logout", "superseded"],
             "RoleEnum": ["owner", "admin", "operator", "viewer"],
@@ -156,6 +158,13 @@ def spectacular_settings() -> dict[str, Any]:
             ],
             "EnvironmentEnum": ["test", "production"],
             "FieldTypeEnum": ["string", "integer", "boolean", "choice", "decimal"],
+            "IntegrationStatusEnum": ["active", "inactive", "disconnected"],
+            "IntegrationConnectionStatusEnum": [
+                "unverified",
+                "connected",
+                "connection_error",
+                "credentials_invalid",
+            ],
         },
         "APPEND_COMPONENTS": {
             "schemas": {PROBLEM: _problem_schema(), FIELD_ERROR: _field_error_schema()},

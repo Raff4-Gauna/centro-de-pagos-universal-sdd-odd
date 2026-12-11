@@ -12,16 +12,38 @@ organization is never found nor listed.
   lifecycle services: two changes of one integration run one after the other. It waits at most the
   platform's lock timeout (``bounded_lock_wait``), inside the caller's transaction, after
   ``ensure_writable`` has locked the organization (lock order of design.md §4.6).
+- ``list_integrations(ctx, status=None)``: every integration of the organization, or only those
+  of one activity status (``?status``, design.md §6.1), oldest first.
+- ``credential_summaries(ctx, integration_ids)``: of each integration that has a credential set,
+  what the detail may show of it (RN-INT-04, Q-405): its public fields, the names of its configured
+  secret fields and the date of its last update. The query never selects ``ciphertext`` nor
+  ``key_id``: no secret, not even encrypted, reaches the API layer.
 """
 
 from __future__ import annotations
 
 import uuid
+from collections.abc import Collection, Mapping
+from dataclasses import dataclass
+from datetime import datetime
+from typing import Any
+
+from django.db.models import QuerySet
 
 from apps.common.tenancy.context import TenantContext
 from apps.common.tenancy.locks import bounded_lock_wait, require_transaction
+from apps.integrations.domain.lifecycle import IntegrationStatus
 from apps.integrations.errors import integration_not_found
-from apps.integrations.models import Integration
+from apps.integrations.models import CredentialSet, Integration
+
+
+@dataclass(frozen=True, slots=True)
+class CredentialSummary:
+    """What may be shown of a credential set: no secret value, no ciphertext (RN-INT-04)."""
+
+    public_fields: Mapping[str, Any]
+    secret_field_names: tuple[str, ...]
+    updated_at: datetime
 
 
 def get_integration(ctx: TenantContext, integration_id: uuid.UUID) -> Integration:
@@ -39,3 +61,34 @@ def lock_integration(ctx: TenantContext, integration_id: uuid.UUID) -> Integrati
     if integration is None:
         raise integration_not_found()
     return integration
+
+
+def list_integrations(
+    ctx: TenantContext, *, status: IntegrationStatus | None = None
+) -> QuerySet[Integration]:
+    integrations = Integration.objects.for_tenant(ctx)
+    if status is not None:
+        integrations = integrations.filter(status=status.value)
+    return integrations.order_by("created_at", "id")
+
+
+def credential_summaries(
+    ctx: TenantContext, integration_ids: Collection[uuid.UUID]
+) -> dict[uuid.UUID, CredentialSummary]:
+    if not integration_ids:
+        return {}
+    rows = (
+        CredentialSet.objects.for_tenant(ctx)
+        .filter(integration_id__in=list(integration_ids))
+        .values_list(
+            "integration_id", "public_fields", "secret_field_names", "credentials_updated_at"
+        )
+    )
+    return {
+        integration_id: CredentialSummary(
+            public_fields=dict(public_fields),
+            secret_field_names=tuple(sorted(secret_field_names)),
+            updated_at=updated_at,
+        )
+        for integration_id, public_fields, secret_field_names, updated_at in rows
+    }
