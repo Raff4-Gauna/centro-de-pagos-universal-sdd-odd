@@ -14,8 +14,8 @@ superuser or staff without membership is ``404 organization_not_found``, AC-INT-
   ``uuid`` converter (design.md §7), so an id that is not a UUID never reaches the view.
 
 Each one is the representation of design.md §6.5 (``api/representation.py``): the summary for
-every role, plus ``management`` for owner and admin. Editing and the lifecycle arrive with their
-own tasks; until then ``PATCH``, ``PUT`` and ``DELETE`` here are ``405``.
+every role, plus ``management`` for owner and admin. Replacing credentials and the lifecycle
+arrive with their own tasks; until then ``PUT`` and ``DELETE`` here are ``405``.
 
 - ``POST /api/integrations/`` (RF-INT-02, design.md §4.1): ``integration.create``, owner and admin
   (``403`` for operator and viewer, AC-INT-11), ``WRITE`` (``409 organization_suspended`` before
@@ -25,6 +25,13 @@ own tasks; until then ``PATCH``, ``PUT`` and ``DELETE`` here are ``405``.
   ``services/create_integration.py``. ``201``: the integration as its creator reads it plus
   ``connection_test{result, reason}``, the status and reason the test left saved. The credentials
   never come back, nor reach an error (RN-INT-04).
+
+- ``PATCH /api/integrations/{id}/`` (RF-INT-04, design.md §6.1): ``integration.update``, owner and
+  admin (``403`` for operator and viewer, AC-INT-11), ``WRITE`` (``409 organization_suspended``,
+  AC-INT-17). ``{name?, configuration?}``: ``environment`` is ``read_only`` (Q-414 a)), any other
+  key (``credentials`` among them) is ``unknown_field``; a name taken by another active
+  integration is ``409 conflict``. Editing never tests the connection (AC-INT-31). The rest is
+  ``services/update_integration.py``; ``200``: the integration as the editor reads it.
 
 - ``GET /api/integrations/{id}/capabilities/`` (RF-INT-07, RN-INT-11): ``200 {capabilities[]}``,
   exactly what the integration's adapter declares (``selectors/catalog.py::capabilities_of``, never
@@ -62,12 +69,14 @@ from apps.integrations.api.serializers.integrations import (
     IntegrationCreateSerializer,
     IntegrationListQuerySerializer,
     IntegrationSerializer,
+    IntegrationUpdateSerializer,
 )
 from apps.integrations.domain.permissions import INTEGRATIONS_ACTIONS, IntegrationsAction
 from apps.integrations.engine import Capability
 from apps.integrations.selectors.catalog import capabilities_of
 from apps.integrations.selectors.integrations import get_integration, list_integrations
 from apps.integrations.services.create_integration import create_integration
+from apps.integrations.services.update_integration import update_integration
 from apps.tenancy.api.base import ORGANIZATION_BUSY_RESPONSE
 from apps.tenancy.services.fields import unknown_field_errors
 
@@ -93,17 +102,31 @@ _CREATE_CONFLICT = problem(
     "(la cuenta del proveedor ya está conectada; el cuerpo es siempre el mismo) · "
     "organization_suspended"
 )
+_UPDATE_BAD_REQUEST = problem(
+    "code: validation_error (environment: read_only; unknown_field si el cuerpo trae otra clave, "
+    "como credentials u organization_id; name vacío o de más de 120 caracteres; un campo de "
+    "configuration inválido, nombrado como configuration.<campo>, nunca su valor) · "
+    "organization_required"
+)
+_UPDATE_CONFLICT = problem(
+    "code: conflict (ya hay otra integración activa con ese nombre) · organization_suspended"
+)
 _ROLES = (
     "Todos los roles. owner y admin reciben además management (credenciales como «configurado» "
     "y fecha, nunca el valor de un secreto); operator y viewer, solo el resumen."
 )
 
 
-def _create_body(request: Request) -> Mapping[str, object]:
-    """The body as an object with only the keys of a create (AC-INT-02); never echoes a value."""
+def _object_body(request: Request) -> Mapping[str, object]:
     body: Any = request.data
     if not isinstance(body, Mapping):
         raise ValidationError({"non_field_errors": ["El cuerpo tiene que ser un objeto."]})
+    return body
+
+
+def _create_body(request: Request) -> Mapping[str, object]:
+    """The body as an object with only the keys of a create (AC-INT-02); never echoes a value."""
+    body = _object_body(request)
     unknown = unknown_field_errors(body.keys(), _CREATE_FIELDS)
     if unknown:
         raise ValidationError(unknown)
@@ -131,6 +154,7 @@ class IntegrationViewSet(IntegrationBaseViewSet):
         "list": _READ,
         "retrieve": _READ,
         "create": INTEGRATIONS_ACTIONS[IntegrationsAction.INTEGRATION_CREATE],
+        "partial_update": INTEGRATIONS_ACTIONS[IntegrationsAction.INTEGRATION_UPDATE],
         "capabilities": _CAPABILITIES,
     }
 
@@ -209,6 +233,31 @@ class IntegrationViewSet(IntegrationBaseViewSet):
     def retrieve(self, request: Request, **kwargs: Any) -> Response:
         ctx = self.tenant
         [view] = integration_views(ctx, [get_integration(ctx, self.integration_id())])
+        return Response(self.get_serializer(view).data)
+
+    @extend_schema(
+        operation_id="integrations_partial_update",
+        summary="Edita el nombre y la configuración de una integración",
+        description=(
+            "Solo owner y admin. El ambiente no se cambia y las credenciales se reemplazan en su "
+            "propia ruta. Editar no prueba la conexión con el proveedor."
+        ),
+        tags=[INTEGRATIONS_TAG],
+        parameters=[INTEGRATION_ID],
+        request=IntegrationUpdateSerializer,
+        responses={
+            200: IntegrationSerializer,
+            (400, PROBLEM_CONTENT_TYPE): _UPDATE_BAD_REQUEST,
+            (403, PROBLEM_CONTENT_TYPE): FORBIDDEN,
+            (404, PROBLEM_CONTENT_TYPE): NOT_FOUND,
+            (409, PROBLEM_CONTENT_TYPE): _UPDATE_CONFLICT,
+            (503, PROBLEM_CONTENT_TYPE): ORGANIZATION_BUSY_RESPONSE,
+        },
+    )
+    def partial_update(self, request: Request, **kwargs: Any) -> Response:
+        ctx = self.tenant
+        updated = update_integration(ctx, self.integration_id(), _object_body(request))
+        [view] = integration_views(ctx, [get_integration(ctx, updated.pk)])
         return Response(self.get_serializer(view).data)
 
     @extend_schema(

@@ -120,8 +120,8 @@ Donde el diseño y el código de `main`, o el orden real, difieren, manda esta t
 | T-INT-27 | `provider_session` y `ProviderAuthError` en una operación real | AC-INT-32 | Servicio | `services/{provider_gateway,auth_failure}.py` | T-INT-26, T-ENG-11, T-ENG-19 | backend-dev | L | Sí | ✅ | #248 · 8f222ab |
 | T-INT-28 | Servicio de prueba de conexión a pedido | AC-INT-13, AC-INT-14, AC-INT-36, AC-INT-45 (prueba) | Servicio | `services/test_connection.py` | T-INT-09, T-INT-26, T-ENG-17 | backend-dev | L | Sí | ✅ | #249 · 1ca7c84 |
 | T-INT-29 | `POST …/test-connection/` y throttle | AC-INT-10 (probar), AC-INT-11 (probar), AC-INT-13 (API), AC-INT-14 (timeout), AC-INT-17 (probar) | API | `api/{integration_actions,throttling,urls}.py`, `config/settings/base.py`, `apps/common/api/{problems,schema}.py`, `backend/tests/cross_tenant/cases/integrations.py` | T-INT-22, T-INT-28 | backend-dev | M | Sí | ✅ | #250 · 613a270 |
-| T-INT-30 | `PATCH /api/integrations/{id}/` (datos no secretos) | AC-INT-10 (PATCH), AC-INT-11 (editar), AC-INT-17 (editar), AC-INT-31 (editar sin prueba) | Servicio/API | `services/update_integration.py`, `api/integrations.py` | T-INT-20, T-INT-22, T-INT-24 | backend-dev | M | Sí | ☐ | — |
-| T-INT-31 | Servicio de reemplazo de credenciales | AC-INT-09, AC-INT-31 (reemplazo), AC-INT-37, AC-INT-44 (reemplazo), AC-INT-45 (reemplazo) | Servicio | `services/replace_credentials.py`, `services/writes.py` | T-INT-24, T-INT-26 | backend-dev | L | Sí | 🟡 | — |
+| T-INT-30 | `PATCH /api/integrations/{id}/` (datos no secretos) | AC-INT-10 (PATCH), AC-INT-11 (editar), AC-INT-17 (editar), AC-INT-31 (editar sin prueba) | Servicio/API | `services/update_integration.py`, `api/integrations.py` | T-INT-20, T-INT-22, T-INT-24 | backend-dev | M | Sí | 🟡 | — |
+| T-INT-31 | Servicio de reemplazo de credenciales | AC-INT-09, AC-INT-31 (reemplazo), AC-INT-37, AC-INT-44 (reemplazo), AC-INT-45 (reemplazo) | Servicio | `services/replace_credentials.py`, `services/writes.py` | T-INT-24, T-INT-26 | backend-dev | L | Sí | ✅ | #251 · d708159 |
 | T-INT-32 | `PUT /api/integrations/{id}/credentials/` | AC-INT-10 (reemplazar), AC-INT-11 (reemplazar), AC-INT-17 (reemplazar) | API | `api/integration_actions.py`, `apps/common/api/problems.py` | T-INT-22, T-INT-31 | backend-dev | M | Sí | ☐ | — |
 | T-INT-33 | API del ciclo de vida (desactivar, reactivar, desconectar; sin `DELETE`) | AC-INT-10 (ciclo de vida), AC-INT-11 (ciclo de vida), AC-INT-17 (ciclo de vida), AC-INT-25 (API), AC-INT-33 (API) | API | `api/{integration_actions,urls}.py`, `apps/common/api/problems.py` | T-INT-11, T-INT-22 | backend-dev | M | Sí | ☐ | — |
 | T-INT-34 | Reactivar una desconectada con un juego nuevo | AC-INT-28 (reactivar), AC-INT-33 (reactivar), AC-INT-42, AC-INT-45 (reactivación) | Servicio/API | `services/integration_lifecycle.py`, `api/integration_actions.py` | T-INT-31, T-INT-33 | backend-dev | L | Sí | ☐ | — |
@@ -1200,8 +1200,8 @@ por worklog (Carril O). Las líneas son las del momento de la revisión.
 | T-INT-27 | #248 | 8f222ab | ✅ |
 | T-INT-28 | #249 | 1ca7c84 | ✅ |
 | T-INT-29 | #250 | 613a270 | ✅ |
-| T-INT-30 | — | — | ☐ |
-| T-INT-31 | — | — | 🟡 |
+| T-INT-30 | — | — | 🟡 |
+| T-INT-31 | #251 | d708159 | ✅ |
 | T-INT-32 | — | — | ☐ |
 | T-INT-33 | — | — | ☐ |
 | T-INT-34 | — | — | ☐ |

@@ -17,6 +17,9 @@ is ``400 validation_error`` on ``status``.
 connection status and reason the test left saved (a rejected test saves nothing: it is ``400
 connection_test_failed``, so ``result`` is only ``connected`` or ``connection_error``).
 
+``IntegrationUpdateSerializer`` is the body of ``PATCH /api/integrations/{id}/``, for the contract
+only: ``services/update_integration.py`` validates it (``environment`` is ``read_only``, Q-414 a)).
+
 Comments instead of docstrings on the classes: drf-spectacular would publish a docstring as the
 component's description.
 """
@@ -166,6 +169,21 @@ class IntegrationCreateSerializer(serializers.Serializer[dict[str, Any]]):
 
     class Meta:
         ref_name = "IntegrationCreate"
+
+
+# The body of PATCH /api/integrations/{id}/: the name and the whole configuration; no credentials.
+class IntegrationUpdateSerializer(serializers.Serializer[dict[str, Any]]):
+    name = serializers.CharField(required=False, max_length=NAME_MAX_LENGTH)
+    configuration = serializers.DictField(
+        required=False,
+        help_text=(
+            "La configuración completa, según el esquema del proveedor: reemplaza la guardada. "
+            "Editarla no prueba la conexión."
+        ),
+    )
+
+    class Meta:
+        ref_name = "IntegrationUpdate"
 
 
 # What the connection test of a save left: the status and reason stored with the integration.
