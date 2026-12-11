@@ -113,8 +113,8 @@ Donde el diseño y el código de `main`, o el orden real, difieren, manda esta t
 | T-INT-20 | Validación contra el esquema del adaptador | AC-INT-05 (dominio) | Dominio | `domain/field_validation.py` | T-INT-01, T-ENG-09 | backend-dev | M | Sí | ✅ | #241 · 1e45113 |
 | T-INT-21 | Catálogo de providers y *feature flags* por provider | AC-INT-11 (catálogo), AC-INT-26, AC-INT-27 | Selector/API | `selectors/catalog.py`, `api/{providers,serializers/catalog}.py`, `apps/integrations/checks.py` | T-INT-13, T-INT-20, T-ENG-16, T-ENG-17 | backend-dev | L | Sí | ✅ | #242 · a005a2b |
 | T-INT-22 | Listado y detalle por rol | AC-INT-06, AC-INT-10 (GET), AC-INT-12 (lecturas), AC-INT-17 (leer), AC-INT-30, AC-INT-41 (detalle) | Selector/API | `api/{integrations,representation,serializers/integrations}.py`, `selectors/integrations.py`, `apps/common/api/schema.py` | T-INT-21, T-ENG-16 | backend-dev | L | Sí | ✅ | #243 · 6e91f19 |
-| T-INT-23 | `GET /api/integrations/{id}/capabilities/` | AC-INT-10 (capacidades), AC-INT-15, AC-INT-30 (capacidades) | API | `api/{integrations,urls}.py`, `selectors/catalog.py`, `apps/common/api/schema.py` | T-INT-22 | backend-dev | S | Sí | 🟡 | — |
-| T-INT-24 | Servicio de alta y escritura del juego (`writes.py`) | AC-INT-01, AC-INT-03, AC-INT-04 (validación), AC-INT-05, AC-INT-28, AC-INT-29, AC-INT-31 (alta), AC-INT-38 (alta) | Servicio | `services/{create_integration,writes}.py`, `apps/integrations/errors.py` | T-INT-06, T-INT-09, T-INT-20, T-INT-21, T-ENG-11, T-ENG-17 | backend-dev | L | Sí | ☐ | — |
+| T-INT-23 | `GET /api/integrations/{id}/capabilities/` | AC-INT-10 (capacidades), AC-INT-15, AC-INT-30 (capacidades) | API | `api/{integrations,urls}.py`, `selectors/catalog.py`, `apps/common/api/schema.py` | T-INT-22 | backend-dev | S | Sí | ✅ | #244 · 94eb98c |
+| T-INT-24 | Servicio de alta y escritura del juego (`writes.py`) | AC-INT-01, AC-INT-03, AC-INT-04 (validación), AC-INT-05, AC-INT-28, AC-INT-29, AC-INT-31 (alta), AC-INT-38 (alta) | Servicio | `services/{create_integration,writes}.py`, `apps/integrations/errors.py` | T-INT-06, T-INT-09, T-INT-20, T-INT-21, T-ENG-11, T-ENG-17 | backend-dev | L | Sí | 🟡 | — |
 | T-INT-25 | `POST /api/integrations/` | AC-INT-01 (API), AC-INT-02, AC-INT-11 (crear), AC-INT-17 (crear) | API | `api/integrations.py`, `apps/common/api/problems.py` | T-INT-22, T-INT-24 | backend-dev | M | Sí | ☐ | — |
 | T-INT-26 | Resolución de credenciales (`resolve_integration_context`) | AC-INT-04 (contexto), AC-INT-16, AC-INT-17 (sistema), AC-INT-18 (sistema), AC-INT-44 (resolución) | Servicio | `services/resolve_context.py`, `selectors/credentials.py` | T-INT-24, T-ENG-07 | backend-dev | M | Sí | ☐ | — |
 | T-INT-27 | `provider_session` y `ProviderAuthError` en una operación real | AC-INT-32 | Servicio | `services/{provider_gateway,auth_failure}.py` | T-INT-26, T-ENG-11, T-ENG-19 | backend-dev | L | Sí | ☐ | — |
@@ -1070,6 +1070,11 @@ por worklog (Carril O). Las líneas son las del momento de la revisión.
   `provider_code` si no está registrado (confirmar en §6.5). La decisión del dueño sobre `Cache-Control: no-store`
   debe cubrir también list/detail (owner/admin ven `webhook_route_key`). Los enums `Capability`/`Environment`/
   `FieldType` de `schema.py` siguen sin test contra el motor.
+- **De #244 (T-INT-23):** con el adaptador no registrado `GET …/capabilities/` responde `200 {"capabilities": []}` sin
+  log (misma lectura que la representación de #243); confirmarlo junto a Q-422 en `design.md §6.5`. La regla de
+  capacidades vive en `selectors/catalog.py::capabilities_of` y en `api/representation.py::_provider`: unificarla
+  cuando una tarea toque `representation.py`. `IntegrationCapabilitiesSerializer` quedó en `api/integrations.py`
+  (moverlo a `api/serializers/` si ese archivo entra en una ficha).
 
 ## Conciliación con git (generada, no editar a mano)
 
@@ -1101,8 +1106,8 @@ por worklog (Carril O). Las líneas son las del momento de la revisión.
 | T-INT-20 | #241 | 1e45113 | ✅ |
 | T-INT-21 | #242 | a005a2b | ✅ |
 | T-INT-22 | #243 | 6e91f19 | ✅ |
-| T-INT-23 | — | — | 🟡 |
-| T-INT-24 | — | — | ☐ |
+| T-INT-23 | #244 | 94eb98c | ✅ |
+| T-INT-24 | — | — | 🟡 |
 | T-INT-25 | — | — | ☐ |
 | T-INT-26 | — | — | ☐ |
 | T-INT-27 | — | — | ☐ |
