@@ -112,8 +112,8 @@ Donde el diseño y el código de `main`, o el orden real, difieren, manda esta t
 | T-INT-19 | Cajas: editar, desactivar y reactivar | AC-INT-17 (Cajas), AC-INT-20 (escrituras), AC-INT-21 (escrituras), AC-INT-46 (reactivar Caja) | Servicio/API | `services/cash_registers.py`, `api/cash_registers.py`, `api/urls.py` | T-INT-08, T-INT-18 | backend-dev | L | Sí | ✅ | #195 · 6503abc |
 | T-INT-20 | Validación contra el esquema del adaptador | AC-INT-05 (dominio) | Dominio | `domain/field_validation.py` | T-INT-01, T-ENG-09 | backend-dev | M | Sí | ✅ | #241 · 1e45113 |
 | T-INT-21 | Catálogo de providers y *feature flags* por provider | AC-INT-11 (catálogo), AC-INT-26, AC-INT-27 | Selector/API | `selectors/catalog.py`, `api/{providers,serializers/catalog}.py`, `apps/integrations/checks.py` | T-INT-13, T-INT-20, T-ENG-16, T-ENG-17 | backend-dev | L | Sí | ✅ | #242 · a005a2b |
-| T-INT-22 | Listado y detalle por rol | AC-INT-06, AC-INT-10 (GET), AC-INT-12 (lecturas), AC-INT-17 (leer), AC-INT-30, AC-INT-41 (detalle) | Selector/API | `api/{integrations,representation,serializers/integrations}.py`, `selectors/integrations.py`, `apps/common/api/schema.py` | T-INT-21, T-ENG-16 | backend-dev | L | Sí | 🟡 | — |
-| T-INT-23 | `GET /api/integrations/{id}/capabilities/` | AC-INT-10 (capacidades), AC-INT-15, AC-INT-30 (capacidades) | API | `api/integrations.py`, `selectors/catalog.py` | T-INT-22 | backend-dev | S | Sí | ☐ | — |
+| T-INT-22 | Listado y detalle por rol | AC-INT-06, AC-INT-10 (GET), AC-INT-12 (lecturas), AC-INT-17 (leer), AC-INT-30, AC-INT-41 (detalle) | Selector/API | `api/{integrations,representation,serializers/integrations}.py`, `selectors/integrations.py`, `apps/common/api/schema.py` | T-INT-21, T-ENG-16 | backend-dev | L | Sí | ✅ | #243 · 6e91f19 |
+| T-INT-23 | `GET /api/integrations/{id}/capabilities/` | AC-INT-10 (capacidades), AC-INT-15, AC-INT-30 (capacidades) | API | `api/{integrations,urls}.py`, `selectors/catalog.py`, `apps/common/api/schema.py` | T-INT-22 | backend-dev | S | Sí | 🟡 | — |
 | T-INT-24 | Servicio de alta y escritura del juego (`writes.py`) | AC-INT-01, AC-INT-03, AC-INT-04 (validación), AC-INT-05, AC-INT-28, AC-INT-29, AC-INT-31 (alta), AC-INT-38 (alta) | Servicio | `services/{create_integration,writes}.py`, `apps/integrations/errors.py` | T-INT-06, T-INT-09, T-INT-20, T-INT-21, T-ENG-11, T-ENG-17 | backend-dev | L | Sí | ☐ | — |
 | T-INT-25 | `POST /api/integrations/` | AC-INT-01 (API), AC-INT-02, AC-INT-11 (crear), AC-INT-17 (crear) | API | `api/integrations.py`, `apps/common/api/problems.py` | T-INT-22, T-INT-24 | backend-dev | M | Sí | ☐ | — |
 | T-INT-26 | Resolución de credenciales (`resolve_integration_context`) | AC-INT-04 (contexto), AC-INT-16, AC-INT-17 (sistema), AC-INT-18 (sistema), AC-INT-44 (resolución) | Servicio | `services/resolve_context.py`, `selectors/credentials.py` | T-INT-24, T-ENG-07 | backend-dev | M | Sí | ☐ | — |
@@ -1063,6 +1063,13 @@ por worklog (Carril O). Las líneas son las del momento de la revisión.
   `engine/loading.py`: una sola constante. `CapabilityEnum`, `EnvironmentEnum` y `FieldTypeEnum` están a mano en
   `schema.py` sin test contra los del motor. La fila resumen de T-INT-21 no lista `api/urls.py`, `schema.py`, los
   tests ni `api.d.ts`.
+- **De #243 (T-INT-22):** `allowed_actions` de la integración = `update` y `regenerate_webhook_key` siempre + lo que
+  admite `decide_integration_event`, filtrado por rol y suspensión; `design.md §6.5` no las enumera: confirmarlas en
+  su próxima edición. Con el adaptador no registrado (Q-422 a): "toda operación falla") igual se ofrecen
+  `test_connection` y `replace_credentials`: decidirlo en T-INT-30..33 o junto a Q-422. `provider_display_name` cae a
+  `provider_code` si no está registrado (confirmar en §6.5). La decisión del dueño sobre `Cache-Control: no-store`
+  debe cubrir también list/detail (owner/admin ven `webhook_route_key`). Los enums `Capability`/`Environment`/
+  `FieldType` de `schema.py` siguen sin test contra el motor.
 
 ## Conciliación con git (generada, no editar a mano)
 
@@ -1093,8 +1100,8 @@ por worklog (Carril O). Las líneas son las del momento de la revisión.
 | T-INT-19 | #195 | 6503abc | ✅ |
 | T-INT-20 | #241 | 1e45113 | ✅ |
 | T-INT-21 | #242 | a005a2b | ✅ |
-| T-INT-22 | — | — | 🟡 |
-| T-INT-23 | — | — | ☐ |
+| T-INT-22 | #243 | 6e91f19 | ✅ |
+| T-INT-23 | — | — | 🟡 |
 | T-INT-24 | — | — | ☐ |
 | T-INT-25 | — | — | ☐ |
 | T-INT-26 | — | — | ☐ |

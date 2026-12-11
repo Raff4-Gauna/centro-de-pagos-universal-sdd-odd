@@ -9,6 +9,10 @@ RNF-INT-07). Only the enabled ones appear in the catalog and only they admit a n
 - ``list_enabled_providers()``: the adapter classes of the enabled providers, by ``provider_code``.
 - ``enabled_provider(code)``: the adapter class of that code, or ``None`` when it is not registered
   or its flag is off: the create service answers both the same (``not_available``, design.md §6.2).
+- ``capabilities_of(integration)``: what the adapter of that integration declares (RN-INT-11,
+  RF-INT-07), never a column of the database. Its flag does not matter (Q-422 a): an integration of
+  a disabled provider keeps its capabilities); out of the registry it is empty, as in the
+  representation of design.md §6.5 (``api/representation.py``).
 
 Everything is read from class attributes (``display_name``, ``environments``, ``capabilities``,
 ``field_schema``): nothing instantiates an adapter, decrypts or calls a provider (design.md §3.6).
@@ -21,8 +25,13 @@ provider without a flag is never enabled here (deny by default).
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 from apps.common import feature_flags
-from apps.integrations.engine import BaseAdapter, ProviderNotRegistered, get_registry
+from apps.integrations.engine import BaseAdapter, Capability, ProviderNotRegistered, get_registry
+
+if TYPE_CHECKING:
+    from apps.integrations.models import Integration
 
 # The same name the loader requires (``engine/loading.py``, RN-ENG-10).
 FLAG_PREFIX = "INTEGRATIONS_PROVIDER_"
@@ -53,3 +62,12 @@ def list_enabled_providers() -> tuple[type[BaseAdapter], ...]:
     """Every enabled adapter, ordered by ``provider_code`` so the catalog is stable."""
     registry = get_registry()
     return tuple(registry.get(code) for code in sorted(registry.codes()) if _flag_is_on(code))
+
+
+def capabilities_of(integration: Integration) -> frozenset[Capability]:
+    """The capabilities the adapter of ``integration`` declares; empty if it is not registered."""
+    try:
+        adapter_cls = get_registry().get(integration.provider_code)
+    except ProviderNotRegistered:
+        return frozenset()
+    return adapter_cls.capabilities

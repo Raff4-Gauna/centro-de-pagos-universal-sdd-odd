@@ -32,6 +32,12 @@ urlpatterns: list[URLPattern | URLResolver] = [
         IntegrationViewSet.as_view({"get": "retrieve"}),
         name="integration-detail",
     ),
+    # RF-INT-07, RN-INT-11: what the integration's adapter declares; every role reads it.
+    path(
+        "integrations/<uuid:id>/capabilities/",
+        IntegrationViewSet.as_view({"get": "capabilities"}),
+        name="integration-capabilities",
+    ),
     # RN-INT-27, RF-INT-14: a new webhook route key; the previous one stops routing.
     path(
         "integrations/<uuid:id>/webhook-key/regenerate/",
