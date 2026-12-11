@@ -118,8 +118,8 @@ Donde el diseño y el código de `main`, o el orden real, difieren, manda esta t
 | T-INT-25 | `POST /api/integrations/` | AC-INT-01 (API), AC-INT-02, AC-INT-11 (crear), AC-INT-17 (crear) | API | `api/{integrations,urls}.py`, `apps/common/api/problems.py`, `backend/tests/cross_tenant/conftest.py` | T-INT-22, T-INT-24 | backend-dev | M | Sí | ✅ | #247 · 05d4810 |
 | T-INT-26 | Resolución de credenciales (`resolve_integration_context`) | AC-INT-04 (contexto), AC-INT-16, AC-INT-17 (sistema), AC-INT-18 (sistema), AC-INT-44 (resolución) | Servicio | `services/resolve_context.py`, `selectors/credentials.py` | T-INT-24, T-ENG-07 | backend-dev | M | Sí | ✅ | #246 · 8b3744a |
 | T-INT-27 | `provider_session` y `ProviderAuthError` en una operación real | AC-INT-32 | Servicio | `services/{provider_gateway,auth_failure}.py` | T-INT-26, T-ENG-11, T-ENG-19 | backend-dev | L | Sí | ✅ | #248 · 8f222ab |
-| T-INT-28 | Servicio de prueba de conexión a pedido | AC-INT-13, AC-INT-14, AC-INT-36, AC-INT-45 (prueba) | Servicio | `services/test_connection.py` | T-INT-09, T-INT-26, T-ENG-17 | backend-dev | L | Sí | 🟡 | — |
-| T-INT-29 | `POST …/test-connection/` y throttle | AC-INT-10 (probar), AC-INT-11 (probar), AC-INT-13 (API), AC-INT-14 (timeout), AC-INT-17 (probar) | API | `api/{integration_actions,throttling}.py`, `config/settings/base.py`, `apps/common/api/problems.py` | T-INT-22, T-INT-28 | backend-dev | M | Sí | 🟡 | — |
+| T-INT-28 | Servicio de prueba de conexión a pedido | AC-INT-13, AC-INT-14, AC-INT-36, AC-INT-45 (prueba) | Servicio | `services/test_connection.py` | T-INT-09, T-INT-26, T-ENG-17 | backend-dev | L | Sí | ✅ | #249 · 1ca7c84 |
+| T-INT-29 | `POST …/test-connection/` y throttle | AC-INT-10 (probar), AC-INT-11 (probar), AC-INT-13 (API), AC-INT-14 (timeout), AC-INT-17 (probar) | API | `api/{integration_actions,throttling,urls}.py`, `config/settings/base.py`, `apps/common/api/{problems,schema}.py`, `backend/tests/cross_tenant/cases/integrations.py` | T-INT-22, T-INT-28 | backend-dev | M | Sí | 🟡 | — |
 | T-INT-30 | `PATCH /api/integrations/{id}/` (datos no secretos) | AC-INT-10 (PATCH), AC-INT-11 (editar), AC-INT-17 (editar), AC-INT-31 (editar sin prueba) | Servicio/API | `services/update_integration.py`, `api/integrations.py` | T-INT-20, T-INT-22, T-INT-24 | backend-dev | M | Sí | ☐ | — |
 | T-INT-31 | Servicio de reemplazo de credenciales | AC-INT-09, AC-INT-31 (reemplazo), AC-INT-37, AC-INT-44 (reemplazo), AC-INT-45 (reemplazo) | Servicio | `services/replace_credentials.py`, `services/writes.py` | T-INT-24, T-INT-26 | backend-dev | L | Sí | ☐ | — |
 | T-INT-32 | `PUT /api/integrations/{id}/credentials/` | AC-INT-10 (reemplazar), AC-INT-11 (reemplazar), AC-INT-17 (reemplazar) | API | `api/integration_actions.py`, `apps/common/api/problems.py` | T-INT-22, T-INT-31 | backend-dev | M | Sí | ☐ | — |
@@ -1129,6 +1129,21 @@ por worklog (Carril O). Las líneas son las del momento de la revisión.
   inactiva; `ensure_writable` dentro de la transacción de escritura (suspensión durante la llamada descarta el
   resultado); el rechazo con integración desconectada emite `transition.rejected`. `test_manual_test_accounts.py`
   importa de `test_manual_connection_test.py` y ambos de `test_resolve_context.py` (mismo patrón que "De #246").
+- **De #249 (T-INT-28):** `CredentialsChanged` (`409 conflict` por resultado viejo) está definida en
+  `services/test_connection.py` y no en `apps/integrations/errors.py` con el resto de los errores del módulo; moverla
+  cuando una ficha lo permita. Q-417 y Q-419 siguen como supuestos a) del diseño, sin decisión del dueño.
+- **De T-INT-29:** `backend/config/gunicorn.conf.py` no fija `timeout` (rige el default de 30 s de gunicorn); hoy supera
+  el presupuesto de §6.3 (~21 s para MP), pero es implícito y sin test, y los timeouts de httpx son por fase (un
+  proveedor que gotea bytes, o un `test_connection` con varias requests, puede pasarse). Propuesta para el dueño (zona
+  roja, fuera de `apps/`): fijar `timeout` explícito (35–60 s), un check contra el `http_timeouts` mayor de los
+  adaptadores y evaluar un deadline total en el cliente del motor. `ConnectionTestResultSerializer` repite los campos de
+  `IntegrationManagementSerializer` (unificar en `api/serializers/integrations.py`). Desvíos aceptados por el
+  coordinador: `API_VERSION` vive en `apps/common/api/schema.py` (0.29.0) y la semilla cross-tenant de integraciones
+  ahora tiene un juego de credenciales sellado sintético y vigila `connection_status`, `connection_reason`,
+  `connection_checked_at` y `account_id`. Título `account_mismatch` = "Cuenta distinta" (inferido, §6.2 no lo fija).
+  El throttle no cuenta los rechazos por rol/organización/suspensión (DRF chequea permisos antes). El test importa
+  helpers de tres módulos de test (mismo patrón que "De #246"). Cubre el seguimiento de #246: la org suspendida se
+  rechaza antes de `resolve_integration_context` (`test_AC_INT_17_suspended_rejects_test`).
 
 ## Conciliación con git (generada, no editar a mano)
 
@@ -1165,7 +1180,7 @@ por worklog (Carril O). Las líneas son las del momento de la revisión.
 | T-INT-25 | #247 | 05d4810 | ✅ |
 | T-INT-26 | #246 | 8b3744a | ✅ |
 | T-INT-27 | #248 | 8f222ab | ✅ |
-| T-INT-28 | — | — | 🟡 |
+| T-INT-28 | #249 | 1ca7c84 | ✅ |
 | T-INT-29 | — | — | 🟡 |
 | T-INT-30 | — | — | ☐ |
 | T-INT-31 | — | — | ☐ |
