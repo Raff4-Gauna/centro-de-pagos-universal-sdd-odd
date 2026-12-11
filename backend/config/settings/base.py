@@ -64,6 +64,10 @@ INTEGRATIONS_PROVIDERS: tuple[str, ...] = ()
 # NoChargesModule with its own port; apps.integrations.checks refuses apps.charges without it.
 INTEGRATIONS_PENDING_CHARGES_PORT = "apps.integrations.services.ports.NoChargesModule"
 
+# Connection tests on demand per organization and integration (apps.integrations.api.throttling,
+# design.md §6.3 of SPEC-04, RNF-INT-08); past it, 429 throttled. Read on every request.
+INTEGRATIONS_CONNECTION_TEST_RATE = "6/min"
+
 # Refreshes per client IP and minute (apps.identity.api.throttles, T-IDA-14): a ceiling for made-up
 # session ids, generous so that many tabs or a NAT never meet it. Read on every request.
 IDENTITY_REFRESH_IP_RATE = "60/min"

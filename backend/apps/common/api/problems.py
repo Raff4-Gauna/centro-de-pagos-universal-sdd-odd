@@ -64,6 +64,7 @@ TITLES: Mapping[str, str] = {
     # SPEC-04 (design.md §6.2): saving a credential set.
     "connection_test_failed": "La prueba de conexión falló",
     "account_already_connected": "Cuenta ya conectada",
+    "account_mismatch": "Cuenta distinta",
     INTERNAL_ERROR: "Error interno",
 }
 

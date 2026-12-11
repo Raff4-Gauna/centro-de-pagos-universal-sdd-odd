@@ -4,8 +4,13 @@ Every ``TenantViewSet`` route of the module registers one ``CrossTenantCase`` pe
 the PR that adds it (design.md §9; ``tasks.md``: the links and the registers have their own files,
 ``cases/branch_links.py`` and ``cases/cash_registers.py``).
 
-``SEEDS`` gives each organization one integration. Its rows carry the webhook route key, so a
-regeneration that lands on B, or on A while it is suspended, shows up as a changed row.
+``SEEDS`` gives each organization one integration with a sealed credential set (synthetic values).
+Its rows carry the webhook route key and the connection state, so a regeneration or a connection
+test that lands on B, or on A while it is suspended, shows up as a changed row.
+
+``POST /api/integrations/{id}/test-connection/`` (T-INT-29) names the integration by id: B's with
+A active is ``404`` and the provider is not called (AC-INT-10); A's own answers ``200`` with the
+fake's default answer; with A suspended it is ``409 organization_suspended`` (Q-417 a)).
 
 ``POST /api/integrations/{id}/webhook-key/regenerate/`` (T-INT-13) names the integration by id: B's
 with A active is ``404`` (AC-INT-10); A's own answers ``200`` with A's new key; with A suspended it
@@ -35,16 +40,31 @@ import uuid
 from collections.abc import Mapping
 from typing import Any
 
+from django.db import transaction
+from django.utils import timezone
+
 from apps.common.tenancy.current import tenant_scope
-from apps.integrations.models import Integration
+from apps.integrations.domain.credential_cipher import seal
+from apps.integrations.keyring import get_keyring
+from apps.integrations.models import CredentialSet, Integration
 from apps.tenancy.models import Organization
 from tests.cross_tenant.registry import CrossTenantCase, Seed
 from tests.integrations.test_integration_constraints import insert
 from tests.tenancy.api.probe import platform_ctx
+from tests.tenancy.locking import system_ctx
 
 INTEGRATIONS = "api/integrations/"
 PROVIDERS = "api/integration-providers/"
-_FIELDS = ("id", "name", "status", "webhook_route_key")
+_FIELDS = (
+    "id",
+    "name",
+    "status",
+    "webhook_route_key",
+    "connection_status",
+    "connection_reason",
+    "connection_checked_at",
+    "account_id",
+)
 
 
 def _name_of(organization: Organization) -> str:
@@ -53,7 +73,23 @@ def _name_of(organization: Organization) -> str:
 
 
 def _create_integration(organization: Organization) -> None:
-    insert(organization, _name_of(organization))
+    """The integration and its set: a connection test needs one to reach the provider."""
+    integration = insert(organization, _name_of(organization))
+    secrets = {"api_token": f"fake-token-{organization.name}"}
+    sealed = seal(get_keyring(), organization.id, integration.pk, secrets)
+    ctx = system_ctx(organization.id)
+    with tenant_scope(ctx), transaction.atomic():
+        CredentialSet.objects.for_tenant(ctx).create(
+            integration=integration,
+            version=1,
+            key_id=sealed.key_id,
+            format_version=sealed.format_version,
+            ciphertext=sealed.blob,
+            public_fields={},
+            secret_field_names=sorted(secrets),
+            credentials_updated_at=timezone.now(),
+            updated_by_id=integration.created_by_id,
+        )
 
 
 def _integration_rows(organization: Organization) -> frozenset[tuple[Any, ...]]:
@@ -85,6 +121,10 @@ def _to_regenerate(organization: Organization) -> str:
     return _integration_url(organization, "webhook-key/regenerate/")
 
 
+def _to_test(organization: Organization) -> str:
+    return _integration_url(organization, "test-connection/")
+
+
 def _new_integration(organization: Organization) -> Mapping[str, Any]:
     """A fresh name and account on every call: each step that reaches the service creates one."""
     unique = uuid.uuid4().hex[:12]
@@ -107,5 +147,6 @@ CASES: tuple[CrossTenantCase, ...] = (
     CrossTenantCase("api/integrations/<uuid:id>/capabilities/", "GET", _capabilities),
     CrossTenantCase(PROVIDERS, "GET", _catalog),
     CrossTenantCase("api/integrations/<uuid:id>/webhook-key/regenerate/", "POST", _to_regenerate),
+    CrossTenantCase("api/integrations/<uuid:id>/test-connection/", "POST", _to_test),
 )
 SEEDS: tuple[Seed, ...] = (Seed(create=_create_integration, rows=_integration_rows),)

@@ -43,6 +43,12 @@ urlpatterns: list[URLPattern | URLResolver] = [
         IntegrationViewSet.as_view({"get": "capabilities"}),
         name="integration-capabilities",
     ),
+    # RF-INT-05, RN-INT-10: the stored set tested on demand; owner and admin, throttled.
+    path(
+        "integrations/<uuid:id>/test-connection/",
+        IntegrationActionsViewSet.as_view({"post": "test_connection"}),
+        name="integration-test-connection",
+    ),
     # RN-INT-27, RF-INT-14: a new webhook route key; the previous one stops routing.
     path(
         "integrations/<uuid:id>/webhook-key/regenerate/",
