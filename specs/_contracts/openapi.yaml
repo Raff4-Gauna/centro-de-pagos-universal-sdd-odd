@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: Centro de Pagos Universal API
-  version: 0.28.0
+  version: 0.29.0
 paths:
   /api/auth/bff/login/complete/:
     post:
@@ -1742,6 +1742,93 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
+  /api/integrations/{id}/test-connection/:
+    post:
+      operationId: integrations_test_connection
+      description: Llama al proveedor con las credenciales guardadas y actualiza el
+        estado de conexión. La respuesta lleva solo el motivo normalizado, nunca el
+        cuerpo del proveedor.
+      summary: Prueba la conexión de una integración con sus credenciales guardadas
+      parameters:
+      - in: header
+        name: X-Organization-Id
+        schema:
+          type: string
+          format: uuid
+        description: Organización activa de la request (RN-TEN-03).
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: La integración.
+        required: true
+      tags:
+      - integrations
+      security:
+      - HubBearer: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConnectionTestResult'
+          description: ''
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: 'code: organization_required (falta X-Organization-Id)'
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: 'code: forbidden (solo owner y admin gestionan integraciones)'
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: 'code: not_found (no existe o es de otra organización: el mismo
+            cuerpo) · organization_not_found'
+        '409':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: 'code: invalid_transition (desconectada) · conflict (las credenciales
+            cambiaron durante la prueba) · account_mismatch (otra cuenta) · account_already_connected
+            · organization_suspended'
+        '429':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: 'code: throttled (demasiadas pruebas de esta integración; con
+            Retry-After)'
+        '503':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: 'code: organization_busy (otra operación tiene tomada la organización;
+            no se escribió nada: se puede reenviar la misma request después de Retry-After:
+            2 s)'
+        4XX:
+          description: Error del cliente
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        5XX:
+          description: Error del servidor
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
   /api/integrations/{id}/webhook-key/regenerate/:
     post:
       operationId: integrations_webhook_key_regenerate
@@ -2985,6 +3072,35 @@ components:
       required:
       - reason
       - result
+    ConnectionTestResult:
+      type: object
+      properties:
+        connection_status:
+          allOf:
+          - $ref: '#/components/schemas/IntegrationConnectionStatusEnum'
+          readOnly: true
+        connection_reason:
+          type: string
+          readOnly: true
+          nullable: true
+          description: Motivo normalizado si no se pudo verificar la conexión; null
+            si conectó.
+        connection_checked_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        account_id:
+          type: string
+          readOnly: true
+          nullable: true
+          description: Identificador de la cuenta del proveedor; null mientras no
+            se conoce.
+      required:
+      - account_id
+      - connection_checked_at
+      - connection_reason
+      - connection_status
     CreatedInvitation:
       type: object
       properties:

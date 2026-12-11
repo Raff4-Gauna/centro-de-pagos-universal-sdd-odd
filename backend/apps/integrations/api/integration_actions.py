@@ -1,5 +1,15 @@
 """The ``POST /api/integrations/{id}/{action}/`` routes of an integration (design.md §6.1).
 
+``test-connection/`` (RF-INT-05, RN-INT-10): ``integration.test_connection``, owner and admin,
+``WRITE`` (``403`` for operator and viewer, AC-INT-11; ``409 organization_suspended``, Q-417 a)).
+No body; it runs ``services/test_connection.py`` and answers ``200 {connection_status,
+connection_reason, connection_checked_at, account_id}`` from the integration as written: the
+normalized ``reason`` only, never a credential nor the provider's body (AC-INT-13). The service's
+``409`` (``invalid_transition``, ``conflict``, ``account_mismatch``, ``account_already_connected``)
+reach the exception handler as they are. ``ConnectionTestThrottle`` (``api/throttling.py``) limits
+it per organization and integration (``429 throttled`` with ``Retry-After``, RNF-INT-08); the other
+actions of this view keep the platform's throttles only.
+
 ``webhook-key/regenerate/`` (RN-INT-27, RF-INT-14): ``integration.regenerate_webhook_key``, owner
 and admin, ``WRITE`` (``403`` for operator and viewer, AC-INT-11; ``409 organization_suspended``,
 AC-INT-17). No body; it answers ``200 {webhook_route_key}`` with the new key, the only place it
@@ -19,6 +29,7 @@ from drf_spectacular.utils import extend_schema
 from rest_framework import serializers
 from rest_framework.request import Request
 from rest_framework.response import Response
+from rest_framework.throttling import BaseThrottle
 
 from apps.common.api.problems import PROBLEM_CONTENT_TYPE
 from apps.integrations.api.base import (
@@ -29,8 +40,12 @@ from apps.integrations.api.base import (
     ORGANIZATION_REQUIRED,
     SUSPENDED,
     IntegrationBaseViewSet,
+    problem,
 )
+from apps.integrations.api.throttling import ConnectionTestThrottle
+from apps.integrations.domain.connection import IntegrationConnectionStatus
 from apps.integrations.domain.permissions import INTEGRATIONS_ACTIONS, IntegrationsAction
+from apps.integrations.services.test_connection import run_manual_connection_test
 from apps.integrations.services.webhook_key import regenerate_webhook_key
 from apps.tenancy.api.base import ORGANIZATION_BUSY_RESPONSE
 
@@ -45,12 +60,78 @@ class WebhookRouteKeySerializer(serializers.Serializer[dict[str, str]]):
     )
 
 
+class ConnectionTestResultSerializer(serializers.Serializer[dict[str, Any]]):
+    connection_status = serializers.ChoiceField(
+        choices=[status.value for status in IntegrationConnectionStatus], read_only=True
+    )
+    connection_reason = serializers.CharField(
+        read_only=True,
+        allow_null=True,
+        help_text="Motivo normalizado si no se pudo verificar la conexión; null si conectó.",
+    )
+    connection_checked_at = serializers.DateTimeField(read_only=True, allow_null=True)
+    account_id = serializers.CharField(
+        read_only=True,
+        allow_null=True,
+        help_text="Identificador de la cuenta del proveedor; null mientras no se conoce.",
+    )
+
+    class Meta:
+        ref_name = "ConnectionTestResult"
+
+
+TEST_CONFLICT = problem(
+    "code: invalid_transition (desconectada) · conflict (las credenciales cambiaron durante la "
+    "prueba) · account_mismatch (otra cuenta) · account_already_connected · "
+    "organization_suspended"
+)
+THROTTLED = problem("code: throttled (demasiadas pruebas de esta integración; con Retry-After)")
+TEST_CONNECTION = "test_connection"
+
+
 class IntegrationActionsViewSet(IntegrationBaseViewSet):
     action_specs = {  # noqa: RUF012 - read once by TenantViewSet.__init_subclass__
+        TEST_CONNECTION: INTEGRATIONS_ACTIONS[IntegrationsAction.INTEGRATION_TEST_CONNECTION],
         "regenerate_webhook_key": INTEGRATIONS_ACTIONS[
             IntegrationsAction.INTEGRATION_REGENERATE_WEBHOOK_KEY
         ],
     }
+
+    def get_throttles(self) -> list[BaseThrottle]:
+        throttles = list(super().get_throttles())
+        if self.action == TEST_CONNECTION:
+            throttles.append(ConnectionTestThrottle())
+        return throttles
+
+    @extend_schema(
+        operation_id="integrations_test_connection",
+        summary="Prueba la conexión de una integración con sus credenciales guardadas",
+        description=(
+            "Llama al proveedor con las credenciales guardadas y actualiza el estado de conexión. "
+            "La respuesta lleva solo el motivo normalizado, nunca el cuerpo del proveedor."
+        ),
+        tags=[INTEGRATIONS_TAG],
+        parameters=[INTEGRATION_ID],
+        request=None,
+        responses={
+            200: ConnectionTestResultSerializer,
+            (400, PROBLEM_CONTENT_TYPE): ORGANIZATION_REQUIRED,
+            (403, PROBLEM_CONTENT_TYPE): FORBIDDEN,
+            (404, PROBLEM_CONTENT_TYPE): NOT_FOUND,
+            (409, PROBLEM_CONTENT_TYPE): TEST_CONFLICT,
+            (429, PROBLEM_CONTENT_TYPE): THROTTLED,
+            (503, PROBLEM_CONTENT_TYPE): ORGANIZATION_BUSY_RESPONSE,
+        },
+    )
+    def test_connection(self, request: Request, **kwargs: Any) -> Response:
+        integration = run_manual_connection_test(self.tenant, self.integration_id())
+        result = {
+            "connection_status": integration.connection_status,
+            "connection_reason": integration.connection_reason,
+            "connection_checked_at": integration.connection_checked_at,
+            "account_id": integration.account_id,
+        }
+        return Response(ConnectionTestResultSerializer(result).data)
 
     @extend_schema(
         operation_id="integrations_webhook_key_regenerate",

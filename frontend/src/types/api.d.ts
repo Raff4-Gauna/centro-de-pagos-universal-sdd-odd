@@ -441,6 +441,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/integrations/{id}/test-connection/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Prueba la conexión de una integración con sus credenciales guardadas
+         * @description Llama al proveedor con las credenciales guardadas y actualiza el estado de conexión. La respuesta lleva solo el motivo normalizado, nunca el cuerpo del proveedor.
+         */
+        post: operations["integrations_test_connection"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/integrations/{id}/webhook-key/regenerate/": {
         parameters: {
             query?: never;
@@ -751,6 +771,15 @@ export interface components {
             readonly result: components["schemas"]["ResultEnum"];
             /** @description Motivo normalizado si no se pudo verificar la conexión; null si conectó. */
             readonly reason: string | null;
+        };
+        ConnectionTestResult: {
+            readonly connection_status: components["schemas"]["IntegrationConnectionStatusEnum"];
+            /** @description Motivo normalizado si no se pudo verificar la conexión; null si conectó. */
+            readonly connection_reason: string | null;
+            /** Format: date-time */
+            readonly connection_checked_at: string | null;
+            /** @description Identificador de la cuenta del proveedor; null mientras no se conoce. */
+            readonly account_id: string | null;
         };
         CreatedInvitation: {
             /** Format: uuid */
@@ -3232,6 +3261,103 @@ export interface operations {
             };
             /** @description code: not_found (no existe o es de otra organización: el mismo cuerpo) · organization_not_found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error del cliente */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error del servidor */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    integrations_test_connection: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Organización activa de la request (RN-TEN-03). */
+                "X-Organization-Id": string;
+            };
+            path: {
+                /** @description La integración. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConnectionTestResult"];
+                };
+            };
+            /** @description code: organization_required (falta X-Organization-Id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description code: forbidden (solo owner y admin gestionan integraciones) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description code: not_found (no existe o es de otra organización: el mismo cuerpo) · organization_not_found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description code: invalid_transition (desconectada) · conflict (las credenciales cambiaron durante la prueba) · account_mismatch (otra cuenta) · account_already_connected · organization_suspended */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description code: throttled (demasiadas pruebas de esta integración; con Retry-After) */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description code: organization_busy (otra operación tiene tomada la organización; no se escribió nada: se puede reenviar la misma request después de Retry-After: 2 s) */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
