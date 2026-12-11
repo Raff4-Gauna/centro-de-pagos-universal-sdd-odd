@@ -357,6 +357,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/integration-providers/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Los proveedores que la organización puede conectar, con sus campos
+         * @description Solo los registrados y habilitados. Cada campo es el que declara el adaptador, en su orden; nunca trae valores de ninguna integración.
+         */
+        get: operations["integration_providers_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/integrations/{id}/webhook-key/regenerate/": {
         parameters: {
             query?: never;
@@ -631,6 +651,17 @@ export interface components {
             /** @description Acciones sobre el vínculo que el rol y su estado permiten ahora. */
             readonly allowed_actions: string[];
         };
+        /**
+         * @description * `qr_payment` - qr_payment
+         *     * `pos_payment` - pos_payment
+         *     * `payment_status` - payment_status
+         *     * `cancel_charge` - cancel_charge
+         *     * `refund` - refund
+         *     * `webhooks` - webhooks
+         *     * `pos_management` - pos_management
+         * @enum {string}
+         */
+        CapabilityEnum: "qr_payment" | "pos_payment" | "payment_status" | "cancel_charge" | "refund" | "webhooks" | "pos_management";
         CashRegister: {
             /** Format: uuid */
             readonly id: string;
@@ -687,6 +718,21 @@ export interface components {
          * @enum {string}
          */
         EndedReasonEnum: "revoked" | "left";
+        /**
+         * @description * `test` - test
+         *     * `production` - production
+         * @enum {string}
+         */
+        EnvironmentEnum: "test" | "production";
+        /**
+         * @description * `string` - string
+         *     * `integer` - integer
+         *     * `boolean` - boolean
+         *     * `choice` - choice
+         *     * `decimal` - decimal
+         * @enum {string}
+         */
+        FieldTypeEnum: "string" | "integer" | "boolean" | "choice" | "decimal";
         InvitationAcceptRequest: {
             token: string;
         };
@@ -1001,6 +1047,36 @@ export interface components {
             code: string;
             /** @description Puede reflejar lo que envió el cliente: se muestra como texto plano, nunca se interpreta como HTML. */
             message: string;
+        };
+        Provider: {
+            readonly provider_code: string;
+            readonly display_name: string;
+            readonly environments: components["schemas"]["EnvironmentEnum"][];
+            readonly capabilities: components["schemas"]["CapabilityEnum"][];
+            readonly fields: components["schemas"]["ProviderFields"];
+        };
+        ProviderFieldSpec: {
+            readonly name: string;
+            readonly type: components["schemas"]["FieldTypeEnum"];
+            readonly label: string;
+            readonly required: boolean;
+            /** @description Un campo secreto no se devuelve nunca después de guardarlo. */
+            readonly secret: boolean;
+            readonly help_text: string;
+            /** @description Expresión regular que el valor completo tiene que cumplir (fullmatch). */
+            readonly pattern: string | null;
+            readonly max_length: number | null;
+            readonly choices: string[];
+            /** @description Entero en un campo integer; texto decimal en un campo decimal. */
+            readonly min_value: (number | string) | null;
+            /** @description Entero en un campo integer; texto decimal en un campo decimal. */
+            readonly max_value: (number | string) | null;
+            readonly decimal_places: number | null;
+        };
+        ProviderFields: {
+            readonly credentials: components["schemas"]["ProviderFieldSpec"][];
+            readonly configuration: components["schemas"]["ProviderFieldSpec"][];
+            readonly branch_link: components["schemas"]["ProviderFieldSpec"][];
         };
         RefreshRequest: {
             refresh_token: string;
@@ -2599,6 +2675,73 @@ export interface operations {
             };
             /** @description code: organization_busy (otra operación tiene tomada la organización; no se escribió nada: se puede reenviar la misma request después de Retry-After: 2 s) */
             503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error del cliente */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error del servidor */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    integration_providers_list: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Organización activa de la request (RN-TEN-03). */
+                "X-Organization-Id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Provider"][];
+                };
+            };
+            /** @description code: organization_required (falta X-Organization-Id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description code: forbidden (solo owner y admin gestionan integraciones) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description code: organization_not_found (sin membership en la organización) */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

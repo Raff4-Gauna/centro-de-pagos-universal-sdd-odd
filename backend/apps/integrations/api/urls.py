@@ -13,10 +13,17 @@ from django.urls import URLPattern, URLResolver, path
 from apps.integrations.api.branch_links import BranchLinkViewSet
 from apps.integrations.api.cash_registers import CashRegisterViewSet
 from apps.integrations.api.integration_actions import IntegrationActionsViewSet
+from apps.integrations.api.providers import ProviderCatalogViewSet
 
 app_name = "integrations"
 
 urlpatterns: list[URLPattern | URLResolver] = [
+    # RF-INT-01, RNF-INT-07: the enabled providers and the fields each asks for; owner and admin.
+    path(
+        "integration-providers/",
+        ProviderCatalogViewSet.as_view({"get": "list"}),
+        name="integration-provider-list",
+    ),
     # RN-INT-27, RF-INT-14: a new webhook route key; the previous one stops routing.
     path(
         "integrations/<uuid:id>/webhook-key/regenerate/",

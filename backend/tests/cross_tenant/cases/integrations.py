@@ -10,6 +10,10 @@ regeneration that lands on B, or on A while it is suspended, shows up as a chang
 ``POST /api/integrations/{id}/webhook-key/regenerate/`` (T-INT-13) names the integration by id: B's
 with A active is ``404`` (AC-INT-10); A's own answers ``200`` with A's new key; with A suspended it
 is ``409 organization_suspended`` (AC-INT-17).
+
+``GET /api/integration-providers/`` (T-INT-21) names no object: the catalog is the same for every
+organization and carries no rows, so the suite checks the organization's denials (unknown, B's,
+the operator's ``404``) and that A's owner reads it, also suspended (``READ``, AC-INT-17).
 """
 
 from __future__ import annotations
@@ -24,6 +28,7 @@ from tests.integrations.test_integration_constraints import insert
 from tests.tenancy.api.probe import platform_ctx
 
 INTEGRATIONS = "api/integrations/"
+PROVIDERS = "api/integration-providers/"
 _FIELDS = ("id", "name", "status", "webhook_route_key")
 
 
@@ -53,7 +58,12 @@ def _to_regenerate(organization: Organization) -> str:
     return _integration_url(organization, "webhook-key/regenerate/")
 
 
+def _catalog(organization: Organization) -> str:
+    return f"/{PROVIDERS}"
+
+
 CASES: tuple[CrossTenantCase, ...] = (
+    CrossTenantCase(PROVIDERS, "GET", _catalog),
     CrossTenantCase("api/integrations/<uuid:id>/webhook-key/regenerate/", "POST", _to_regenerate),
 )
 SEEDS: tuple[Seed, ...] = (Seed(create=_create_integration, rows=_integration_rows),)
