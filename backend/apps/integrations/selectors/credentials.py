@@ -1,0 +1,54 @@
+"""The stored credential set of one integration, to resolve its context (RF-INT-08, design.md §4.8).
+
+``stored_credentials(ctx, integration_id)``: the integration and its set in one query
+(``CredentialSet.objects.for_tenant(ctx)`` with ``select_related``); only when there is no set,
+a second ``for_tenant`` read tells a disconnected integration (no set, RN-INT-24) from one that is
+not of the organization. An integration of another organization, or one that does not exist, is
+the same ``404 not_found`` (RN-INT-09), before anything is decrypted (AC-INT-16).
+
+It reads in any state of the integration and of the organization: neither the suspension nor the
+deactivation stops the system processes over existing charges (RN-INT-15). It decrypts nothing:
+the set comes back sealed, as ``credential_cipher.Sealed``, whose ``repr`` never shows the blob
+(C-06). Here, and only here besides the re-encryption, ``ciphertext`` leaves the database.
+"""
+
+from __future__ import annotations
+
+import uuid
+from collections.abc import Mapping
+from dataclasses import dataclass, field
+from typing import Any
+
+from apps.common.tenancy.context import TenantContext
+from apps.integrations.domain.credential_cipher import Sealed
+from apps.integrations.models import CredentialSet, Integration
+from apps.integrations.selectors.integrations import get_integration
+
+
+@dataclass(frozen=True, slots=True)
+class StoredCredentials:
+    """An integration and its sealed set; ``sealed`` is ``None`` when it has none (disconnected)."""
+
+    integration: Integration
+    sealed: Sealed | None
+    public_fields: Mapping[str, Any] = field(repr=False)
+
+
+def stored_credentials(ctx: TenantContext, integration_id: uuid.UUID) -> StoredCredentials:
+    row = (
+        CredentialSet.objects.for_tenant(ctx)
+        .select_related("integration")
+        .filter(integration_id=integration_id)
+        .first()
+    )
+    if row is None:
+        return StoredCredentials(
+            integration=get_integration(ctx, integration_id), sealed=None, public_fields={}
+        )
+    sealed = Sealed(
+        key_id=row.key_id, format_version=row.format_version, blob=bytes(row.ciphertext)
+    )
+    integration: Integration = row.integration
+    return StoredCredentials(
+        integration=integration, sealed=sealed, public_fields=dict(row.public_fields)
+    )
