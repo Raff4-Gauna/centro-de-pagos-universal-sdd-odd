@@ -1,9 +1,9 @@
 ---
 spec: SPEC-03
 fecha: 2026-12-10
-resultado: Aprobada     # Aprobada | Con hallazgos | Rechazada
+resultado: Con hallazgos     # Aprobada | Con hallazgos | Rechazada
 alcance: completo (T-ENG-01..33, las 33 tareas)
-verificado_por: qa-verifier + reviewer
+verificado_por: qa-verifier (revisión del módulo completo por reviewer: pendiente)
 version_spec: 1.0.8
 commit_verificado: 2664944a9fd07546984870b3d82360c8bc196e4c
 ---
@@ -712,7 +712,7 @@ Resueltas: O-4, O-6 a O-10 y O-12 (antes del commit de `T-ENG-21`), O-15 (antes 
 
 ## 9. Decisión
 
-**Aprobada (propuesta: aprobable).** Los 34 AC quedan ✔, ejecutados en verde sobre `2664944` (local y CI); RNF-ENG-02
+**Con hallazgos (propuesta: aprobable cuando el dueño dé el OK).** El resultado queda en "Con hallazgos" hasta la revisión del módulo completo y el OK del dueño; no hay bloqueantes. Los 34 AC quedan ✔, ejecutados en verde sobre `2664944` (local y CI); RNF-ENG-02
 y RNF-ENG-03 se cumplen (gate `integrations-engine`: 98,57 % de líneas y 97,61 % de ramas, umbral 90/90). No hay
 hallazgos bloqueantes: O-28 a O-36 son nuevos y no bloqueantes (O-30, media, pide una edición de `design.md §3.10` y una
 tarea que endurezca la regla); las observaciones abiertas anteriores apuntan a SPEC-05/06/07 o al diseño. No hay
