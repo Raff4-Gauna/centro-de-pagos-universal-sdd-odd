@@ -15,6 +15,18 @@ include = ["apps/**", "config/**"]
 lines = 85
 branches = 85
 
+# Integrations engine (SPEC-03, RNF-ENG-03): the engine and the Fake provider, measured on the same
+# backend report, at 90 % of lines and branches. A provider other than the Fake is gated by its own
+# spec, not here. If this gate fails, the fix is more tests in the task that owns the code, never a
+# lower number (lowering it needs a row in the change history of specs/03-integrations-engine/spec.sdd.md).
+[[gate]]
+name = "integrations-engine"
+report = "backend/coverage/backend.json"
+format = "coverage.py"
+include = ["apps/integrations/engine/**", "apps/integrations/providers/fake/**"]
+lines = 90
+branches = 90
+
 # Repo-level scripts: `pytest -c scripts/pytest.ini scripts/tests --cov=scripts --cov-branch` from the
 # repo root. Their own tests are measured too but are not what is gated.
 # The 85 % applies to lines and branches, as for the backend (RNF-PLT-08 names only the number).

@@ -290,7 +290,7 @@ def test_AC_PLT_22_missing_thresholds_file_is_a_usage_error(tmp_path: Path) -> N
 def test_AC_PLT_22_real_thresholds_match_rnf_plt_08() -> None:
     # Lowering a threshold needs a row in the spec's change history (RNF-PLT-08): pin the values.
     gates = {gate.name: gate for gate in check_coverage.load_gates(check_coverage.DEFAULT_CONFIG)}
-    assert set(gates) == {"backend", "scripts", "frontend"}
+    assert set(gates) == {"backend", "integrations-engine", "scripts", "frontend"}
     backend, scripts, frontend = gates["backend"], gates["scripts"], gates["frontend"]
     assert backend.include == ("apps/**", "config/**")
     assert (backend.lines, backend.branches) == (85, 85)
@@ -302,6 +302,37 @@ def test_AC_PLT_22_real_thresholds_match_rnf_plt_08() -> None:
     assert (frontend.lines, frontend.branches) == (70, None)
     with check_coverage.DEFAULT_CONFIG.open("rb") as handle:
         assert tomllib.load(handle)  # parses as plain TOML too
+
+
+ENGINE_INCLUDE = ("apps/integrations/engine/**", "apps/integrations/providers/fake/**")
+
+
+def test_RNF_ENG_03_engine_gate_is_90_lines_and_branches(tmp_path: Path) -> None:
+    # The real gate: the engine and the Fake, on the backend report, at 90 % of lines and branches.
+    gates = {gate.name: gate for gate in check_coverage.load_gates(check_coverage.DEFAULT_CONFIG)}
+    engine = gates["integrations-engine"]
+    assert engine.report == gates["backend"].report
+    assert engine.format == "coverage.py"
+    assert engine.include == ENGINE_INCLUDE
+    assert (engine.lines, engine.branches) == (90, 90)
+    # And it bites: 89 % in the engine and the Fake fails, and code outside them does not lift it.
+    config = check_coverage.DEFAULT_CONFIG.read_text(encoding="utf-8")
+    start = config.index('[[gate]]\nname = "integrations-engine"')
+    engine_gate = config[start : config.index("\n\n", start)]
+    report = tmp_path / "backend/coverage/backend.json"
+    outside = {"apps/common/x.py": coverage_py_file((1000, 1000), (1000, 1000))}
+
+    def gate_with(lines: tuple[int, int], branches: tuple[int, int]) -> int:
+        engine_files = {
+            "apps/integrations/engine/client.py": coverage_py_file(lines, branches),
+            "apps/integrations/providers/fake/adapter.py": coverage_py_file(lines, branches),
+        }
+        write_coverage_py(report, outside | engine_files)
+        return run_gate(tmp_path, engine_gate)
+
+    assert gate_with((89, 100), (100, 100)) == 1
+    assert gate_with((100, 100), (89, 100)) == 1
+    assert gate_with((90, 100), (90, 100)) == 0
 
 
 def ci_jobs() -> dict[str, Any]:
