@@ -242,3 +242,21 @@ TENANT_EXEMPT_MODELS: dict[str, str] = {
         "entidades globales de SPEC-01 (spec §9): la persona existe antes que su organización"
     ),
 }
+
+# --- AC-ENG-28 (RN-ENG-20, C-13, Q-317, ADR-0013; network_rules.py) -------------------------------
+
+
+@dataclass(frozen=True)
+class SdkEntry:
+    """A provider SDK that one adapter may import: only for pure functions (signing, parsing),
+    never for the network, which goes through the engine's HTTP client (RN-ENG-20)."""
+
+    provider: str  # provider code: the folder under apps/integrations/providers/
+    module: str  # dotted module allowed, with everything below it ("acme_sdk.signing")
+    adr: str  # "ADR-NNNN" of the accepted decision in context/decisions/
+    reason: str
+
+
+# SDKs that an adapter may import. Stays empty: every entry needs its own ADR (C-13) and
+# ``network_rules.sdk_allowlist_problems`` fails an entry whose ADR file does not exist.
+PROVIDER_SDK_ALLOWLIST: tuple[SdkEntry, ...] = ()
