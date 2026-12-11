@@ -1182,6 +1182,14 @@ por worklog (Carril O). Las líneas son las del momento de la revisión.
   el proveedor fuera del registro termina en `500` (Q-422 a) pide error tipado). El docstring de
   `IntegrationNameConflict` (`errors.py`) dice "creating" y ahora la usa también la edición.
   `test_AC_INT_02_other_keys_are_unknown_field` del PATCH lleva un AC del alta (RN-INT-07/Q-414 lo describen mejor).
+- **De T-INT-32:** el `200` del `PUT …/credentials/` reutiliza `IntegrationCreated` (integración + `connection_test`
+  con `result`/`reason` del estado guardado, como el alta); un nombre neutro (p. ej. `IntegrationWithConnectionTest`)
+  en `api/serializers/integrations.py` serviría para alta, reemplazo y la reactivación de T-INT-34. El cuerpo estricto
+  está en dos lugares (`_create_body` en `api/integrations.py` y `_replace_body` en `api/integration_actions.py`):
+  unificarlo con las claves permitidas como parámetro. Sin throttle en el reemplazo (§6.3: "Solo para la prueba a
+  pedido"; §6.1 no lista `429` en el `PUT`). El caso cross-tenant reenvía el token de la semilla (`_token_of`) para que
+  el Fake devuelva la misma cuenta. El docstring de `api/integrations.py` todavía dice que `PUT` es `405` "hasta su
+  tarea" (sigue siendo cierto en el detalle; apuntar a `…/credentials/`).
 
 ## Conciliación con git (generada, no editar a mano)
 
