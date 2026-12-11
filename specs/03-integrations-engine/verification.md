@@ -3,7 +3,7 @@ spec: SPEC-03
 fecha: 2026-12-10
 resultado: Con hallazgos     # Aprobada | Con hallazgos | Rechazada
 alcance: completo (T-ENG-01..33, las 33 tareas)
-verificado_por: qa-verifier (revisión del módulo completo por reviewer: pendiente)
+verificado_por: qa-verifier + reviewer (revisión del módulo completo en #239, sobre `038e77f`)
 version_spec: 1.0.8
 commit_verificado: 2664944a9fd07546984870b3d82360c8bc196e4c
 ---
@@ -598,7 +598,6 @@ Están todos los tests que nombran las fichas. Faltan estos casos, ninguno exigi
 | T-ENG-27 | Dos avisos distintos dan `dedup_key` distintas (la mutación `dedup_key` constante sobrevive a la suite; la detecta `fake/test_fake_webhooks.py`) |
 | T-ENG-27 | El marcador en el resultado de `cancel_charge` (ver la fila de `T-ENG-23`) |
 | T-ENG-27 | Que la parametrización falle con un adaptador sin harness: lo hace la fixture, pero solo se ve registrando uno en settings (mutación de §3.21); `test_RN_ENG_21_registered_adapter_without_harness_fails` prueba `missing_harnesses()`, no la fixture. La línea 35 de `test_contract.py` queda sin cubrir |
-
 | T-ENG-28 | Un módulo del motor que importa otra app (`apps.tenancy.models`, `apps.charges.services`): no hay caso porque la regla no lo prohíbe (O-30; M8 sobrevive) |
 | T-ENG-28 | `from .. import *` o `from apps.integrations import *` dentro del motor (O-29) |
 | T-ENG-28 | `replace_transport` importado desde un módulo de producción con segmento `tests` (`apps/charges/tests.py`) (O-28) |
@@ -620,7 +619,7 @@ Los ganchos sin implementar de `T-ENG-11`, `12`, `13`, `31` y `32` salen de esta
 | Permisos por rol | N/A: sin endpoints |
 | Idempotencia y duplicados | Parcial. `create_charge` con el Fake: reintento, timeout ambiguo, conflicto (AC-ENG-06, 21 y 25), dos hilos con la misma clave (RN-ENG-06) y varios cobros con la misma referencia (Q-333), en verde. `cancel_charge` con el Fake: cobro ya cerrado, timeout ambiguo y la misma clave con otro cobro (AC-ENG-24, RN-ENG-06 y RN-ENG-11), en verde. `refund` con el Fake: reintento, conflicto por otro monto, timeout ambiguo y dos devoluciones a la vez (RN-ENG-06, RN-ENG-11 y RN-ENG-16), en verde. Del motor están el formato de la clave (`test_RN_ENG_06_*`, en `values.py` y en `cancel_charge`/`refund`), su paso al gancho y al log, y el mapeo por defecto (AC-ENG-31); en el contrato, `provider_idempotency_value` determinista en cada adaptador (`T-ENG-27`, §3.21; sin mirar que se use al enviar, O-27). Repetir `test_connection` con el Fake da lo mismo (AC-ENG-11). El cliente HTTP no reintenta: 503, 429 y un timeout registran un solo pedido (AC-ENG-26, §3.19). `ensure_*` con el Fake: "crear si no existe" por `external_key`, consulta que falla, respuesta perdida y dos hilos a la vez (AC-ENG-13, AC-ENG-14 y RN-ENG-12), en verde; en el contrato, `ensure_store` con recurso existente y `test_connection`/`list_stores` sin escrituras (`T-ENG-27`, en verde; `ensure_pos` y AC-ENG-14 no están en el contrato) |
 | Orden y reenvío de eventos | Parcial. Reenvío con el Fake: el mismo aviso, reenviado con otro `timestamp`, da la misma `dedup_key` (AC-ENG-22), en verde; un aviso más viejo que la tolerancia se rechaza. En el contrato (`T-ENG-27`): byte alterado, aviso viejo y la misma `dedup_key` al parsear dos veces, en verde. El orden de llegada y lo que se hace con un duplicado son de SPEC-07; un `id` vacío da `webhook_unparseable` (O-15, resuelta). Cuenta del aviso: `check_event_account` clasifica los cuatro casos (§3.17); el descarte y las alertas de RN-ENG-17 son de SPEC-07 (sin AC en 03) |
-| Sin secretos en logs ni errores | Parcial: `Credentials`, DTO, errores, `run_operation`, los argumentos de `verify_webhook`, `test_connection` del Fake con credenciales sintéticas en el contexto, los datos inválidos y la excepción ajena del Fake en una escritura, y el rechazo y la lectura fallida de un aviso del Fake (sin secreto, firma ni cuerpo en el log ni en el error; sonda, §3.16), en verde. La clasificación HTTP no copia el mensaje ni la URL de `httpx` (con un token en la query) al error (`test_RN_ENG_18_httpx_message_is_discarded`, §3.18). El cliente lanza sus errores fuera del `except` (sin `__context__`) y `EngineResponse` no muestra el cuerpo (§3.19). El log `provider_request` (`T-ENG-26`) no lleva URL, query, headers ni cuerpos (§3.20). El logger `httpx` de la biblioteca sigue escribiendo el host y la ruta concreta de cada pedido (query redactada): O-20. `route` la pasa el adaptador y el cliente no puede saber si es una plantilla: O-24 |
+| Sin secretos en logs ni errores | Parcial: `Credentials`, DTO, errores, `run_operation`, los argumentos de `verify_webhook`, `test_connection` del Fake con credenciales sintéticas en el contexto, los datos inválidos y la excepción ajena del Fake en una escritura, y el rechazo y la lectura fallida de un aviso del Fake (sin secreto, firma ni cuerpo en el log ni en el error; sonda, §3.16), en verde. La clasificación HTTP no copia el mensaje ni la URL de `httpx` (con un token en la query) al error (`test_RN_ENG_18_httpx_message_is_discarded`, §3.18). El cliente lanza sus errores fuera del `except` (sin `__context__`) y `EngineResponse` no muestra el cuerpo (§3.19). El log `provider_request` (`T-ENG-26`) no lleva URL, query, headers ni cuerpos (§3.20). El logger `httpx` de la biblioteca ya no escribe host ni ruta: `httpx` y `httpcore` están silenciados desde #233 (`f5d7d40`, O-20 resuelta). `route` la pasa el adaptador y el cliente no puede saber si es una plantilla: O-24 |
 | Migraciones | N/A: el motor no tiene tablas |
 | Fronteras del motor y red del adaptador | Con `T-ENG-28` y `T-ENG-29`: el motor no ve el núcleo, Django (salvo `loading.py`) ni `httpx` (salvo `engine/http/`), y un adaptador solo sale a la red por el cliente del motor. En verde sobre `2664944` y con 8 de 9 mutaciones detectadas (§2.1); la que sobrevive es O-30 |
 
@@ -648,7 +647,7 @@ Para que el dueño confirme la evidencia por su cuenta (opcional, ~10 minutos):
 
 Las 33 tareas se revisaron en sus PR (#201 a #238), cada una con `reviewer` APROBADO sobre el head que se mergeó (`T-ENG-27`: #234; `T-ENG-28`: #237 sobre `cf23601`; `T-ENG-29`: #238, RECHAZADO sobre `13dbd16` y APROBADO sobre `082f0d3`; `T-ENG-30`: #236 sobre `22e9223`). Sus observaciones no bloqueantes de #236 a #238 son O-28 a O-36 (§8).
 
-**Pendiente:** la revisión del diff completo del módulo (`b7334e0^..2664944`, solo `engine/**`, `providers/fake/**`, sus tests y `tests/architecture/`) por el `reviewer`, como pide el procedimiento de verificación. El `qa-verifier` no puede invocarlo (los subagentes no crean subagentes); la pide la sesión principal y su veredicto se cita acá.
+**Revisión transversal del módulo (hecha):** el `reviewer` revisó `engine/**` y `providers/fake/**` sobre `main` `2664944` junto con el PR de esta verificación (#239, veredicto APROBADO sobre `038e77f`, comentario del 2026-12-10). Sin bloqueantes contra C-02, C-06, C-09, C-14, ADR-0011, red ni BD. O-30 no se viola hoy: el motor solo importa `apps.integrations.engine.*`, `apps.common.logging` (`operations.py:19`, `http/logging.py:14`) y `apps.common.feature_flags` (`loading.py:13`); al endurecer la regla, permitir solo esos. Informativa: `FakeWorld` es un singleton por proceso (un cobro creado en `web` no lo ve `worker`); tenerlo en cuenta para el humo de 04 (`T-INT-52`).
 
 ## 8. Hallazgos
 
@@ -719,7 +718,7 @@ tarea que endurezca la regla); las observaciones abiertas anteriores apuntan a S
 tareas a reabrir. Las 33 tareas pueden pasar a 🧪 cuando el dueño dé el OK (este documento no las mueve).
 
 **Falta para `Verified` (decisión del dueño):**
-1. La revisión del diff completo del módulo por el `reviewer` (§7), pedida por la sesión principal.
+1. ~~La revisión del diff completo del módulo por el `reviewer` (§7).~~ Hecha en #239 (APROBADO sobre `038e77f`).
 2. El OK explícito del dueño, con conocimiento de O-30 (aceptarla como seguimiento o pedir antes la tarea que endurece la
    regla) y de que RN-ENG-17 se verifica en SPEC-07 (H-11).
 3. Opcional: la confirmación propia del dueño con la checklist de §6.

@@ -1,9 +1,9 @@
 ---
-actualizado: 2026-12-04
-ultimo_commit: aff9a79
-ultimo_pr: "#199"
-modulo_activo: 03-integrations-engine (T-ENG-01..30 listas; 01 y 02 esperan Verified del dueño)
-fase: cierre de 01 y 02 (Q-108), verificados Con hallazgos; 00 con verificación Con hallazgos
+actualizado: 2026-12-11
+ultimo_commit: 5ea7036
+ultimo_pr: "#239"
+modulo_activo: 04-integration-management (T-INT-20 en adelante; 03 completo y verificado, espera Verified del dueño)
+fase: 03 verificado Con hallazgos (sin bloqueantes); 00, 01 y 02 con verificación Con hallazgos
 ---
 
 # Estado actual del proyecto
@@ -13,15 +13,15 @@ fase: cierre de 01 y 02 (Q-108), verificados Con hallazgos; 00 con verificación
 > estado viejas): si contradicen a este archivo, gana este.
 
 
-## 1. Dónde estamos (2026-12-09)
+## 1. Dónde estamos (2026-12-11)
 
 | Módulo | Spec | Tareas | Código | Nota |
 |---|---|---|---|---|
 | 00-platform | Approved 1.0.23 | 42 ✅ (42) | 42 de 42 tareas | Verificación **Con hallazgos** (falta AC-PLT-01); ruleset activo |
 | 01-identity-access | Approved 1.0.2 | 33 ✅ (33) | 33 de 33 tareas | Verificación conjunta **Con hallazgos** (#153): 38 ✔; Q-130 y Q-131 decididas; se cierra con 02 (Q-108) |
 | 02-tenancy-rbac | Approved 1.0.4 | 40 ✅ (40) | 40 de 40 tareas | Verificación conjunta **Con hallazgos** (#153): 40 ✔ (AC-TEN-17 cerrado por T-TEN-40, #155); falta la validación manual de la UI; Q-229 abierta, no bloquea |
-| 03-integrations-engine | Approved 1.0.1 | 33 (30 ✅ · 3 ☐) | 30 de 33 tareas | `T-ENG-01..27` y `T-ENG-31..33` mergeadas (#201 a #234); faltan `T-ENG-28..30` (reglas de arquitectura y gate de cobertura). `verification.md` parcial al día hasta `T-ENG-27` (31 ✔ · 1 ⚠ · 2 ✘, los ✘ son de `T-ENG-28/29`) |
-| 04-integration-management | Approved 1.0.2 | 52 (19 ✅ · 32 ☐ · 1 ⛔ Q-434) | 19 de 52 tareas | `T-INT-01..19` mergeadas (#167 a #195); `T-INT-20..42` y `44..52` dependen de los `T-ENG-NN` (Q-433 a)); `T-INT-43` espera el cambio de 02 (Q-434); bloquea a 06 |
+| 03-integrations-engine | Approved 1.0.8 | 33 ✅ (33) | 33 de 33 tareas | Todas mergeadas (#201 a #238). Verificación completa (#239, sobre `2664944`): **Con hallazgos, sin bloqueantes** (34 ✔, gate de cobertura 98,57 %/97,61 %); revisión transversal del `reviewer` hecha. Falta el OK del dueño para *Verified* (O-30) |
+| 04-integration-management | Approved 1.0.2 | 52 (19 ✅ · 32 ☐ · 1 ⛔ Q-434) | 19 de 52 tareas | `T-INT-01..19` mergeadas (#167 a #195); `T-INT-20..42` y `44..52` destrabadas (el motor está completo); `T-INT-43` espera el cambio de 02 (Q-434); bloquea a 06 |
 | 05-mercadopago-adapter | Draft | — | 0 % | Depende del spike S-001 |
 | 06-charges | Draft | — | 0 % | Núcleo del dinero; hereda AC-CHG-18 de AC-TEN-28 (Q-244) |
 | 07–14 | Por redactar / Futuro | — | 0 % | Ver `specs/ROADMAP.md` |
@@ -41,13 +41,13 @@ fase: cierre de 01 y 02 (Q-108), verificados Con hallazgos; 00 con verificación
 - **Requisito vigente para hosting (Q-065):** el puerto del backend no se expone a internet y el HTTPS queda a cargo
   del frente. **Webhooks:** ruta de entrada sin definir; abrir un `Q-xxx` al redactar ese módulo.
 - **Q-063:** todo PR que agregue o cambie un archivo de `.github/workflows/` lo mergea el dueño.
-- **04:** *Approved* 1.0.1 (1.0.0 en #165, con ADR-0003 aceptado; 1.0.1 solo corrige `design.md §10`) y `tasks.md` (#166).
+- **04:** *Approved* 1.0.2 (1.0.0 en #165, con ADR-0003 aceptado; 1.0.1 solo corrige `design.md §10`) y `tasks.md` (#166).
   Implementación: `T-INT-01..19` en `main` (#167–#195; #174 es un fix de T-INT-06), todas con `reviewer` APROBADO sobre el head; no queda ninguna ☐ sin el motor. Rutas en `main`: regenerar el identificador de webhooks, vínculos (leer, desactivar, reactivar) y Cajas (leer, editar, desactivar, reactivar; selector "Caja utilizable"); contrato 0.24.0. Sin `verification.md` todavía. Q-220 decidida: la Caja es de 04. Es el bloqueo de `06-charges`. **S-001 (Mercado Pago sandbox):** sin ejecutar; es el mayor
   riesgo abierto del roadmap.
 
 ## 2. Qué está terminado y NO se debe rehacer
 
-- Tareas mergeadas: `T-PLT-01..42`, `T-IDA-00..32`, `T-TEN-01..40`, `T-INT-01..19`, `T-ENG-01..27` y `T-ENG-31..33` (detalle y
+- Tareas mergeadas: `T-PLT-01..42`, `T-IDA-00..32`, `T-TEN-01..40`, `T-INT-01..19`, `T-ENG-01..33` (detalle y
   evidencia en el `tasks.md` de cada módulo).
 - No reabrir una tarea `✅` sin evidencia nueva (test que falla, bug reproducible o cambio de spec aprobado).
 - No re-especificar 00, 01 ni 02: están `Approved`. Un cambio de comportamiento va por “Historial de cambios”.
@@ -60,10 +60,12 @@ fase: cierre de 01 y 02 (Q-108), verificados Con hallazgos; 00 con verificación
    (Q-108). Ningún agente lo marca. Google real queda para cuando haya hosting (Q-131).
 2. **Dependabot:** #179, #181, #182, #215 y #216 mergeados. Quedan dos que mergea el dueño (Q-063, tocan `.github/actions/`): #67 (`pnpm/action-setup` 6.1.1) y #68 (uv 0.13.10
    en Dockerfile, test de AC-PLT-25, `design.md` de 00 y `.github/actions/setup/`; opción A del dueño).
-3. **SPEC-03:** `T-ENG-01..27` y `31..33` mergeadas. **Próxima acción de código: `T-ENG-28`** (frontera del motor), después
-   `T-ENG-29` (red solo por el cliente del motor) y `T-ENG-30` (gate de cobertura 90 %); al terminar, `/verify` del
-   módulo y OK del dueño para *Verified*. Luego se destraban `T-INT-20..42` y `44..52` de 04. **Antes de T-INT-22:** decisión del dueño sobre `Cache-Control: no-store` en la
-   respuesta `200 {webhook_route_key}` (seguimiento de #189 en `tasks.md` de 04).
+3. **SPEC-03:** las 33 tareas mergeadas y verificadas (#239: 34 ✔, sin bloqueantes). **Decisión del dueño:** *Verified*
+   de 03, sabiendo O-30 (la regla de frontera del motor no prohíbe importar otras apps; hoy no se viola) y que RN-ENG-17 se
+   verifica en SPEC-07 (H-11); o pedir antes una tarea que endurezca la regla (con edición de design §3.10). **Próxima
+   acción de código: `T-INT-20`** (04, validación contra el esquema del adaptador), ya destrabada con el resto de `T-INT-20..42` y `44..52`.
+   **Antes de T-INT-22:** decisión del dueño sobre `Cache-Control: no-store` en la respuesta `200 {webhook_route_key}`
+   (seguimiento de #189 en `tasks.md` de 04).
 4. **Pendientes de 04 fuera de su lista:** una tarea de SPEC-02 que sume `integration_provider.list` a `allowed_actions`
    del detalle de la organización (Q-434 a), con entrada en el Historial de 02; la necesita `T-INT-43`), y alinear
    Q-220 en los textos de 02 y `context/07` antes de `T-INT-49`/`T-INT-50` (`design.md §11.3`).
@@ -94,6 +96,18 @@ repetir esa verificación.
 - Actualizar este archivo antes de cerrar (`/handoff`).
 
 ## 6. Pie de la última sesión
+
+- **Hecho (2026-12-10/11, SPEC-03 cerrado en código):** #236 (`3199f47`, `T-ENG-30`, gate de cobertura `integrations-engine`
+  90/90), #237 (`790439f`, `T-ENG-28`, frontera del motor; incluye la regla de `replace_transport` del seguimiento de #231),
+  #238 (`2664944`, `T-ENG-29`, red solo por el cliente del motor; RECHAZADO sobre `13dbd16` por módulos de red privados de la
+  stdlib y `logging.handlers`, corregido y APROBADO sobre `082f0d3`), #239 (`5ea7036`, verificación completa de 03 con la
+  revisión transversal del módulo). Cada PR con `reviewer` APROBADO sobre el head, `zona-roja` re-ejecutado y pipeline
+  completo en verde.
+- **Hallazgos nuevos de 03 (no bloqueantes):** O-28 a O-36 en `verification.md §8`; el principal, O-30 (media).
+- **Pendiente / dudas:** OK del dueño para *Verified* de 03; `Cache-Control` (antes de T-INT-22); validación manual de 02 y
+  *Verified* de 01 y 02 (Q-108); Q-229; #67 y #68 (los mergea el dueño); S-001 sin ejecutar.
+- **Siguiente rol sugerido:** backend-dev con `/implement T-INT-20`; el dueño, *Verified* de 03, `Cache-Control`,
+  validación manual de 02 y merge de #67 y #68.
 
 - **Hecho (2026-12-04 a 2026-12-09, SPEC-03, motor de integraciones):** `T-ENG-01..27` y `T-ENG-31..33` mergeadas (#201 a
   #234), cada una con `reviewer` APROBADO sobre el head, `zona-roja` re-ejecutado y pipeline completo en verde. Últimas de
