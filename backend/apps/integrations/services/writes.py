@@ -5,7 +5,9 @@
   section that passed the first check, so an adapter never sees a value of the wrong type
   (design.md §3.6). Errors are keyed ``<section>.<field>`` (``<section>`` for one about the whole
   section) and never carry a value (design.md §7). ``body_too_large`` is the 16 KiB of every
-  section together.
+  section together. ``checked_credentials`` is both for a body that is only a new set (replace,
+  reactivate): every error in one ``400 validation_error``; ``candidate_credentials`` is the set
+  as the adapter receives it, every value as text (the create service's conversion).
 - ``run_connection_test``: ``test_connection`` outside any transaction (design.md §3.3, §7), its
   result as an ``Outcome`` of ``domain/connection.py`` and one ``integrations.connection_test``
   log (design.md §3.10). The engine already turned auth and availability errors into a status;
@@ -31,7 +33,7 @@ from typing import Any
 
 from django.db import IntegrityError, connection
 from django.db.transaction import TransactionManagementError
-from rest_framework.exceptions import ErrorDetail
+from rest_framework.exceptions import ErrorDetail, ValidationError
 from rest_framework.settings import api_settings
 
 from apps.common.logging import get_logger
@@ -47,6 +49,7 @@ from apps.integrations.domain.field_validation import (
 from apps.integrations.engine import (
     BaseAdapter,
     ConnectionResult,
+    Credentials,
     FieldIssue,
     FieldSection,
     FieldSpec,
@@ -108,6 +111,25 @@ def check_section(
             raise TypeError("validate_fields must answer FieldIssues of the section it was given")
         errors.setdefault(f"{section.value}.{issue.name}", _error(FieldErrorCode.INVALID))
     return clean, errors
+
+
+def checked_credentials(
+    adapter_cls: type[BaseAdapter], values: object, *, environment: ProviderEnvironment
+) -> dict[str, CleanValue]:
+    """A new ``credentials`` section, checked whole before any call; ``ValidationError`` if not."""
+    errors = body_too_large(values)
+    if not errors:
+        clean, errors = check_section(
+            adapter_cls, FieldSection.CREDENTIALS, values, environment=environment
+        )
+    if errors:
+        raise ValidationError(errors)
+    return clean
+
+
+def candidate_credentials(values: Mapping[str, CleanValue]) -> Credentials:
+    """The set a connection test receives before it is stored: every value as text."""
+    return Credentials({name: str(value) for name, value in values.items()})
 
 
 def run_connection_test(
