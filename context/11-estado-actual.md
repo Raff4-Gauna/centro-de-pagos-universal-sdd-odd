@@ -1,9 +1,9 @@
 ---
-actualizado: 2026-12-04
-ultimo_commit: aff9a79
-ultimo_pr: "#199"
-modulo_activo: 03-integrations-engine (T-ENG-01..30 listas; 01 y 02 esperan Verified del dueño)
-fase: cierre de 01 y 02 (Q-108), verificados Con hallazgos; 00 con verificación Con hallazgos
+actualizado: 2026-12-11
+ultimo_commit: 5ea7036
+ultimo_pr: "#239"
+modulo_activo: 04-integration-management (T-INT-20 en adelante; 03 completo y verificado, espera Verified del dueño)
+fase: 03 verificado Con hallazgos (sin bloqueantes); 00, 01 y 02 con verificación Con hallazgos
 ---
 
 # Estado actual del proyecto
@@ -41,7 +41,7 @@ fase: cierre de 01 y 02 (Q-108), verificados Con hallazgos; 00 con verificación
 - **Requisito vigente para hosting (Q-065):** el puerto del backend no se expone a internet y el HTTPS queda a cargo
   del frente. **Webhooks:** ruta de entrada sin definir; abrir un `Q-xxx` al redactar ese módulo.
 - **Q-063:** todo PR que agregue o cambie un archivo de `.github/workflows/` lo mergea el dueño.
-- **04:** *Approved* 1.0.1 (1.0.0 en #165, con ADR-0003 aceptado; 1.0.1 solo corrige `design.md §10`) y `tasks.md` (#166).
+- **04:** *Approved* 1.0.2 (1.0.0 en #165, con ADR-0003 aceptado; 1.0.1 solo corrige `design.md §10`) y `tasks.md` (#166).
   Implementación: `T-INT-01..19` en `main` (#167–#195; #174 es un fix de T-INT-06), todas con `reviewer` APROBADO sobre el head; no queda ninguna ☐ sin el motor. Rutas en `main`: regenerar el identificador de webhooks, vínculos (leer, desactivar, reactivar) y Cajas (leer, editar, desactivar, reactivar; selector "Caja utilizable"); contrato 0.24.0. Sin `verification.md` todavía. Q-220 decidida: la Caja es de 04. Es el bloqueo de `06-charges`. **S-001 (Mercado Pago sandbox):** sin ejecutar; es el mayor
   riesgo abierto del roadmap.
 
