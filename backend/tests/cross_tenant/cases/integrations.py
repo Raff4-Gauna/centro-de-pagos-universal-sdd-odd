@@ -23,6 +23,10 @@ integrations only, and B's (id, name, webhook route key) must not show up in it.
 ``GET /api/integrations/{id}/capabilities/`` (T-INT-23) is the same: B's with A active is ``404``,
 A's own ``200`` (every role), also with A suspended.
 
+``PATCH /api/integrations/{id}/`` (T-INT-30, a new name) names the integration by id: B's with A
+active is ``404`` (AC-INT-10); A's own answers ``200``; with A suspended it is ``409
+organization_suspended`` and nothing changes (AC-INT-17).
+
 ``POST /api/integrations/`` (T-INT-25) names no object: built for B with A active it creates in A
 (the route has no object to refuse), so each body has a name and an account of its own, built when
 the harness asks for it; the fake provider is on for the whole suite (``conftest.py``). A's own
@@ -136,6 +140,10 @@ def _new_integration(organization: Organization) -> Mapping[str, Any]:
     }
 
 
+def _renamed(organization: Organization) -> Mapping[str, Any]:
+    return {"name": f"{_name_of(organization)}-renombrada"}
+
+
 def _catalog(organization: Organization) -> str:
     return f"/{PROVIDERS}"
 
@@ -144,6 +152,7 @@ CASES: tuple[CrossTenantCase, ...] = (
     CrossTenantCase(INTEGRATIONS, "GET", _integrations),
     CrossTenantCase(INTEGRATIONS, "POST", _integrations, body=_new_integration),
     CrossTenantCase("api/integrations/<uuid:id>/", "GET", _one_integration),
+    CrossTenantCase("api/integrations/<uuid:id>/", "PATCH", _one_integration, body=_renamed),
     CrossTenantCase("api/integrations/<uuid:id>/capabilities/", "GET", _capabilities),
     CrossTenantCase(PROVIDERS, "GET", _catalog),
     CrossTenantCase("api/integrations/<uuid:id>/webhook-key/regenerate/", "POST", _to_regenerate),

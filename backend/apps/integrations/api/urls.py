@@ -32,9 +32,10 @@ urlpatterns: list[URLPattern | URLResolver] = [
         IntegrationViewSet.as_view({"get": "list", "post": "create"}),
         name="integration-list",
     ),
+    # RF-INT-04, Q-414 a): owner and admin edit the name and the configuration, not the environment.
     path(
         "integrations/<uuid:id>/",
-        IntegrationViewSet.as_view({"get": "retrieve"}),
+        IntegrationViewSet.as_view({"get": "retrieve", "patch": "partial_update"}),
         name="integration-detail",
     ),
     # RF-INT-07, RN-INT-11: what the integration's adapter declares; every role reads it.

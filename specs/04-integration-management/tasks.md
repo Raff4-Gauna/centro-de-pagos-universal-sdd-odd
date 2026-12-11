@@ -120,8 +120,8 @@ Donde el diseño y el código de `main`, o el orden real, difieren, manda esta t
 | T-INT-27 | `provider_session` y `ProviderAuthError` en una operación real | AC-INT-32 | Servicio | `services/{provider_gateway,auth_failure}.py` | T-INT-26, T-ENG-11, T-ENG-19 | backend-dev | L | Sí | ✅ | #248 · 8f222ab |
 | T-INT-28 | Servicio de prueba de conexión a pedido | AC-INT-13, AC-INT-14, AC-INT-36, AC-INT-45 (prueba) | Servicio | `services/test_connection.py` | T-INT-09, T-INT-26, T-ENG-17 | backend-dev | L | Sí | ✅ | #249 · 1ca7c84 |
 | T-INT-29 | `POST …/test-connection/` y throttle | AC-INT-10 (probar), AC-INT-11 (probar), AC-INT-13 (API), AC-INT-14 (timeout), AC-INT-17 (probar) | API | `api/{integration_actions,throttling,urls}.py`, `config/settings/base.py`, `apps/common/api/{problems,schema}.py`, `backend/tests/cross_tenant/cases/integrations.py` | T-INT-22, T-INT-28 | backend-dev | M | Sí | ✅ | #250 · 613a270 |
-| T-INT-30 | `PATCH /api/integrations/{id}/` (datos no secretos) | AC-INT-10 (PATCH), AC-INT-11 (editar), AC-INT-17 (editar), AC-INT-31 (editar sin prueba) | Servicio/API | `services/update_integration.py`, `api/integrations.py` | T-INT-20, T-INT-22, T-INT-24 | backend-dev | M | Sí | ☐ | — |
-| T-INT-31 | Servicio de reemplazo de credenciales | AC-INT-09, AC-INT-31 (reemplazo), AC-INT-37, AC-INT-44 (reemplazo), AC-INT-45 (reemplazo) | Servicio | `services/replace_credentials.py`, `services/writes.py` | T-INT-24, T-INT-26 | backend-dev | L | Sí | 🟡 | — |
+| T-INT-30 | `PATCH /api/integrations/{id}/` (datos no secretos) | AC-INT-10 (PATCH), AC-INT-11 (editar), AC-INT-17 (editar), AC-INT-31 (editar sin prueba) | Servicio/API | `services/update_integration.py`, `api/integrations.py` | T-INT-20, T-INT-22, T-INT-24 | backend-dev | M | Sí | 🟡 | — |
+| T-INT-31 | Servicio de reemplazo de credenciales | AC-INT-09, AC-INT-31 (reemplazo), AC-INT-37, AC-INT-44 (reemplazo), AC-INT-45 (reemplazo) | Servicio | `services/replace_credentials.py`, `services/writes.py` | T-INT-24, T-INT-26 | backend-dev | L | Sí | ✅ | #251 · d708159 |
 | T-INT-32 | `PUT /api/integrations/{id}/credentials/` | AC-INT-10 (reemplazar), AC-INT-11 (reemplazar), AC-INT-17 (reemplazar) | API | `api/integration_actions.py`, `apps/common/api/problems.py` | T-INT-22, T-INT-31 | backend-dev | M | Sí | ☐ | — |
 | T-INT-33 | API del ciclo de vida (desactivar, reactivar, desconectar; sin `DELETE`) | AC-INT-10 (ciclo de vida), AC-INT-11 (ciclo de vida), AC-INT-17 (ciclo de vida), AC-INT-25 (API), AC-INT-33 (API) | API | `api/{integration_actions,urls}.py`, `apps/common/api/problems.py` | T-INT-11, T-INT-22 | backend-dev | M | Sí | ☐ | — |
 | T-INT-34 | Reactivar una desconectada con un juego nuevo | AC-INT-28 (reactivar), AC-INT-33 (reactivar), AC-INT-42, AC-INT-45 (reactivación) | Servicio/API | `services/integration_lifecycle.py`, `api/integration_actions.py` | T-INT-31, T-INT-33 | backend-dev | L | Sí | ☐ | — |
@@ -1162,6 +1162,26 @@ por worklog (Carril O). Las líneas son las del momento de la revisión.
   reemplazo es `Reject` (§4.2): nunca escribe `credentials_invalid`. `test_replace_credentials.py` está en 400 líneas
   (cualquier agregado exige dividirlo). Las partes de AC-INT-45 del selector "utilizable" y del lock de cobro nuevo
   quedan para T-INT-35.
+- **De T-INT-30:** reglas inferidas a fijar en el diseño: solo `environment` da `read_only` (Q-414 a)); el resto de
+  las claves (`credentials`, `provider_code`, `status`…) da `unknown_field`, como en el alta; `configuration` reemplaza
+  la sección completa (§6.1; un opcional ausente se borra; `null` → `invalid`); se edita en cualquier estado (inactiva y
+  desconectada incluidas); un campo igual al guardado no cuenta como cambiado (sin cambios no hay escritura ni evento).
+  Con el proveedor fuera del registro, renombrar funciona pero editar `configuration` levanta `ProviderNotRegistered`
+  (Q-422 a)) sin mapeo propio en la API. `@audit_trigger` de `integration.updated` queda en `update_integration`.
+  Desvíos aceptados por el coordinador: `api/serializers/integrations.py` (`IntegrationUpdateSerializer`, solo para el
+  contrato), `api/urls.py`, `apps/common/api/schema.py` (0.30.0) y el caso PATCH de `tests/cross_tenant/cases/
+  integrations.py`. El test importa `CrossFieldFake` de `test_create_integration.py` (mismo patrón que "De #246").
+- **De #251 (T-INT-31):** el estado de la integración y la versión del juego se leen en dos consultas; una
+  desconexión + reactivación en esa ventana que vuelva a la versión 1 dejaría pasar el reemplazo (depende de la
+  numeración monótona de T-INT-34). Un proveedor quitado del registro da `500` antes de la red en el reemplazo y en la
+  prueba a pedido (fijar el error tipado de Q-422 a)). El reemplazo lee la integración antes de validar (el esquema
+  depende del proveedor; así otra org da 404 antes que 400): reflejarlo en §4.3. `create_integration.py` todavía
+  valida inline en lugar de usar `writes.checked_credentials`.
+- **De #252 (T-INT-30):** el PATCH no aplica el tope de 16 KiB (`writes.body_too_large`) que sí aplica el alta (hoy el
+  esquema ya limita el tamaño); aplicarlo o dejar escrito en §7 que no corre en la edición. Editar `configuration` con
+  el proveedor fuera del registro termina en `500` (Q-422 a) pide error tipado). El docstring de
+  `IntegrationNameConflict` (`errors.py`) dice "creating" y ahora la usa también la edición.
+  `test_AC_INT_02_other_keys_are_unknown_field` del PATCH lleva un AC del alta (RN-INT-07/Q-414 lo describen mejor).
 
 ## Conciliación con git (generada, no editar a mano)
 
@@ -1200,8 +1220,8 @@ por worklog (Carril O). Las líneas son las del momento de la revisión.
 | T-INT-27 | #248 | 8f222ab | ✅ |
 | T-INT-28 | #249 | 1ca7c84 | ✅ |
 | T-INT-29 | #250 | 613a270 | ✅ |
-| T-INT-30 | — | — | ☐ |
-| T-INT-31 | — | — | 🟡 |
+| T-INT-30 | — | — | 🟡 |
+| T-INT-31 | #251 | d708159 | ✅ |
 | T-INT-32 | — | — | ☐ |
 | T-INT-33 | — | — | ☐ |
 | T-INT-34 | — | — | ☐ |

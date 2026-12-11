@@ -418,7 +418,11 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        patch?: never;
+        /**
+         * Edita el nombre y la configuración de una integración
+         * @description Solo owner y admin. El ambiente no se cambia y las credenciales se reemplazan en su propia ruta. Editar no prueba la conexión con el proveedor.
+         */
+        patch: operations["integrations_partial_update"];
         trace?: never;
     };
     "/api/integrations/{id}/capabilities/": {
@@ -1237,6 +1241,13 @@ export interface components {
         PatchedCashRegisterUpdateRequest: {
             /** @description Renombrar no cambia el punto de venta del proveedor. */
             name?: string;
+        };
+        PatchedIntegrationUpdateRequest: {
+            name?: string;
+            /** @description La configuración completa, según el esquema del proveedor: reemplaza la guardada. Editarla no prueba la conexión. */
+            configuration?: {
+                [key: string]: unknown;
+            };
         };
         PatchedMembershipRoleUpdateRequest: {
             role?: components["schemas"]["RoleEnum"];
@@ -3200,6 +3211,98 @@ export interface operations {
             };
             /** @description code: not_found (no existe o es de otra organización: el mismo cuerpo) · organization_not_found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error del cliente */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error del servidor */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    integrations_partial_update: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Organización activa de la request (RN-TEN-03). */
+                "X-Organization-Id": string;
+            };
+            path: {
+                /** @description La integración. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedIntegrationUpdateRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Integration"];
+                };
+            };
+            /** @description code: validation_error (environment: read_only; unknown_field si el cuerpo trae otra clave, como credentials u organization_id; name vacío o de más de 120 caracteres; un campo de configuration inválido, nombrado como configuration.<campo>, nunca su valor) · organization_required */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description code: forbidden (solo owner y admin gestionan integraciones) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description code: not_found (no existe o es de otra organización: el mismo cuerpo) · organization_not_found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description code: conflict (ya hay otra integración activa con ese nombre) · organization_suspended */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description code: organization_busy (otra operación tiene tomada la organización; no se escribió nada: se puede reenviar la misma request después de Retry-After: 2 s) */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
