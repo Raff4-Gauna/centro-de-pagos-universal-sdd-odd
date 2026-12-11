@@ -120,9 +120,9 @@ Donde el diseño y el código de `main`, o el orden real, difieren, manda esta t
 | T-INT-27 | `provider_session` y `ProviderAuthError` en una operación real | AC-INT-32 | Servicio | `services/{provider_gateway,auth_failure}.py` | T-INT-26, T-ENG-11, T-ENG-19 | backend-dev | L | Sí | ✅ | #248 · 8f222ab |
 | T-INT-28 | Servicio de prueba de conexión a pedido | AC-INT-13, AC-INT-14, AC-INT-36, AC-INT-45 (prueba) | Servicio | `services/test_connection.py` | T-INT-09, T-INT-26, T-ENG-17 | backend-dev | L | Sí | ✅ | #249 · 1ca7c84 |
 | T-INT-29 | `POST …/test-connection/` y throttle | AC-INT-10 (probar), AC-INT-11 (probar), AC-INT-13 (API), AC-INT-14 (timeout), AC-INT-17 (probar) | API | `api/{integration_actions,throttling,urls}.py`, `config/settings/base.py`, `apps/common/api/{problems,schema}.py`, `backend/tests/cross_tenant/cases/integrations.py` | T-INT-22, T-INT-28 | backend-dev | M | Sí | ✅ | #250 · 613a270 |
-| T-INT-30 | `PATCH /api/integrations/{id}/` (datos no secretos) | AC-INT-10 (PATCH), AC-INT-11 (editar), AC-INT-17 (editar), AC-INT-31 (editar sin prueba) | Servicio/API | `services/update_integration.py`, `api/integrations.py` | T-INT-20, T-INT-22, T-INT-24 | backend-dev | M | Sí | 🟡 | — |
+| T-INT-30 | `PATCH /api/integrations/{id}/` (datos no secretos) | AC-INT-10 (PATCH), AC-INT-11 (editar), AC-INT-17 (editar), AC-INT-31 (editar sin prueba) | Servicio/API | `services/update_integration.py`, `api/integrations.py` | T-INT-20, T-INT-22, T-INT-24 | backend-dev | M | Sí | ✅ | #252 · 7e04f55 |
 | T-INT-31 | Servicio de reemplazo de credenciales | AC-INT-09, AC-INT-31 (reemplazo), AC-INT-37, AC-INT-44 (reemplazo), AC-INT-45 (reemplazo) | Servicio | `services/replace_credentials.py`, `services/writes.py` | T-INT-24, T-INT-26 | backend-dev | L | Sí | ✅ | #251 · d708159 |
-| T-INT-32 | `PUT /api/integrations/{id}/credentials/` | AC-INT-10 (reemplazar), AC-INT-11 (reemplazar), AC-INT-17 (reemplazar) | API | `api/integration_actions.py`, `apps/common/api/problems.py` | T-INT-22, T-INT-31 | backend-dev | M | Sí | ☐ | — |
+| T-INT-32 | `PUT /api/integrations/{id}/credentials/` | AC-INT-10 (reemplazar), AC-INT-11 (reemplazar), AC-INT-17 (reemplazar) | API | `api/integration_actions.py`, `apps/common/api/problems.py` | T-INT-22, T-INT-31 | backend-dev | M | Sí | 🟡 | — |
 | T-INT-33 | API del ciclo de vida (desactivar, reactivar, desconectar; sin `DELETE`) | AC-INT-10 (ciclo de vida), AC-INT-11 (ciclo de vida), AC-INT-17 (ciclo de vida), AC-INT-25 (API), AC-INT-33 (API) | API | `api/{integration_actions,urls}.py`, `apps/common/api/problems.py` | T-INT-11, T-INT-22 | backend-dev | M | Sí | ☐ | — |
 | T-INT-34 | Reactivar una desconectada con un juego nuevo | AC-INT-28 (reactivar), AC-INT-33 (reactivar), AC-INT-42, AC-INT-45 (reactivación) | Servicio/API | `services/integration_lifecycle.py`, `api/integration_actions.py` | T-INT-31, T-INT-33 | backend-dev | L | Sí | ☐ | — |
 | T-INT-35 | "Integración utilizable" y lock del cobro nuevo | AC-INT-18 (integración), AC-INT-36 (selector), AC-INT-45 (selector y lock) | Selector | `selectors/{usability,locks}.py`, `tests/architecture/allowlists.py` | T-INT-21, T-INT-31, T-ENG-16 | backend-dev | L | Sí | ☐ | — |
@@ -1182,6 +1182,14 @@ por worklog (Carril O). Las líneas son las del momento de la revisión.
   el proveedor fuera del registro termina en `500` (Q-422 a) pide error tipado). El docstring de
   `IntegrationNameConflict` (`errors.py`) dice "creating" y ahora la usa también la edición.
   `test_AC_INT_02_other_keys_are_unknown_field` del PATCH lleva un AC del alta (RN-INT-07/Q-414 lo describen mejor).
+- **De T-INT-32:** el `200` del `PUT …/credentials/` reutiliza `IntegrationCreated` (integración + `connection_test`
+  con `result`/`reason` del estado guardado, como el alta); un nombre neutro (p. ej. `IntegrationWithConnectionTest`)
+  en `api/serializers/integrations.py` serviría para alta, reemplazo y la reactivación de T-INT-34. El cuerpo estricto
+  está en dos lugares (`_create_body` en `api/integrations.py` y `_replace_body` en `api/integration_actions.py`):
+  unificarlo con las claves permitidas como parámetro. Sin throttle en el reemplazo (§6.3: "Solo para la prueba a
+  pedido"; §6.1 no lista `429` en el `PUT`). El caso cross-tenant reenvía el token de la semilla (`_token_of`) para que
+  el Fake devuelva la misma cuenta. El docstring de `api/integrations.py` todavía dice que `PUT` es `405` "hasta su
+  tarea" (sigue siendo cierto en el detalle; apuntar a `…/credentials/`).
 
 ## Conciliación con git (generada, no editar a mano)
 
@@ -1220,9 +1228,9 @@ por worklog (Carril O). Las líneas son las del momento de la revisión.
 | T-INT-27 | #248 | 8f222ab | ✅ |
 | T-INT-28 | #249 | 1ca7c84 | ✅ |
 | T-INT-29 | #250 | 613a270 | ✅ |
-| T-INT-30 | — | — | 🟡 |
+| T-INT-30 | #252 | 7e04f55 | ✅ |
 | T-INT-31 | #251 | d708159 | ✅ |
-| T-INT-32 | — | — | ☐ |
+| T-INT-32 | — | — | 🟡 |
 | T-INT-33 | — | — | ☐ |
 | T-INT-34 | — | — | ☐ |
 | T-INT-35 | — | — | ☐ |

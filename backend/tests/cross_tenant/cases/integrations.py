@@ -16,6 +16,12 @@ fake's default answer; with A suspended it is ``409 organization_suspended`` (Q-
 with A active is ``404`` (AC-INT-10); A's own answers ``200`` with A's new key; with A suspended it
 is ``409 organization_suspended`` (AC-INT-17).
 
+``PUT /api/integrations/{id}/credentials/`` (T-INT-32) names the integration by id: B's with A
+active is ``404`` and the provider is not called (AC-INT-10); A's own answers ``200`` with the
+fake's default answer. The body is always the seed's own token, so the account the test returns is
+A's own every time and a repeated step is the same account (RN-INT-19), never a mismatch; with A
+suspended it is ``409 organization_suspended`` and the set is kept (AC-INT-17).
+
 ``GET /api/integrations/`` (T-INT-22) names no object: built for B with A active it lists A's
 integrations only, and B's (id, name, webhook route key) must not show up in it.
 ``GET /api/integrations/{id}/`` names the integration by id: B's with A active is ``404``
@@ -76,10 +82,15 @@ def _name_of(organization: Organization) -> str:
     return f"{organization.name}-cuenta"
 
 
+def _token_of(organization: Organization) -> str:
+    """The seed's synthetic token; the replacement case sends it again (same account)."""
+    return f"fake-token-{organization.name}"
+
+
 def _create_integration(organization: Organization) -> None:
     """The integration and its set: a connection test needs one to reach the provider."""
     integration = insert(organization, _name_of(organization))
-    secrets = {"api_token": f"fake-token-{organization.name}"}
+    secrets = {"api_token": _token_of(organization)}
     sealed = seal(get_keyring(), organization.id, integration.pk, secrets)
     ctx = system_ctx(organization.id)
     with tenant_scope(ctx), transaction.atomic():
@@ -129,6 +140,14 @@ def _to_test(organization: Organization) -> str:
     return _integration_url(organization, "test-connection/")
 
 
+def _to_replace(organization: Organization) -> str:
+    return _integration_url(organization, "credentials/")
+
+
+def _same_credentials(organization: Organization) -> Mapping[str, Any]:
+    return {"credentials": {"api_token": _token_of(organization)}}
+
+
 def _new_integration(organization: Organization) -> Mapping[str, Any]:
     """A fresh name and account on every call: each step that reaches the service creates one."""
     unique = uuid.uuid4().hex[:12]
@@ -157,5 +176,8 @@ CASES: tuple[CrossTenantCase, ...] = (
     CrossTenantCase(PROVIDERS, "GET", _catalog),
     CrossTenantCase("api/integrations/<uuid:id>/webhook-key/regenerate/", "POST", _to_regenerate),
     CrossTenantCase("api/integrations/<uuid:id>/test-connection/", "POST", _to_test),
+    CrossTenantCase(
+        "api/integrations/<uuid:id>/credentials/", "PUT", _to_replace, body=_same_credentials
+    ),
 )
 SEEDS: tuple[Seed, ...] = (Seed(create=_create_integration, rows=_integration_rows),)
