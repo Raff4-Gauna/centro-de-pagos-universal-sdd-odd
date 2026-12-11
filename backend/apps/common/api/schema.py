@@ -16,7 +16,7 @@ from typing import Any
 
 from apps.common.api.problems import PROBLEM_CONTENT_TYPE
 
-API_VERSION = "0.24.0"
+API_VERSION = "0.25.0"
 PUBLIC_URLCONF = "config.urls"
 
 PROBLEM = "Problem"
@@ -119,6 +119,8 @@ def spectacular_settings() -> dict[str, Any]:
         # invitation's.
         # So does "allowed_actions": SPEC-02's actions (TenancyAction, in its order; the settings
         # import no app, and the contract test fails if this list and the enum part ways).
+        # The provider catalog (SPEC-04, T-INT-21) names the engine's values once: capabilities,
+        # environments and field types come back in the integration's representation.
         "ENUM_NAME_OVERRIDES": {
             "LogoutReasonEnum": ["logout", "superseded"],
             "RoleEnum": ["owner", "admin", "operator", "viewer"],
@@ -143,6 +145,17 @@ def spectacular_settings() -> dict[str, Any]:
                 "branch.deactivate",
                 "branch.reactivate",
             ],
+            "CapabilityEnum": [
+                "qr_payment",
+                "pos_payment",
+                "payment_status",
+                "cancel_charge",
+                "refund",
+                "webhooks",
+                "pos_management",
+            ],
+            "EnvironmentEnum": ["test", "production"],
+            "FieldTypeEnum": ["string", "integer", "boolean", "choice", "decimal"],
         },
         "APPEND_COMPONENTS": {
             "schemas": {PROBLEM: _problem_schema(), FIELD_ERROR: _field_error_schema()},

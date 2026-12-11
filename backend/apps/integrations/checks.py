@@ -27,6 +27,12 @@ design.md §3.7): ``apps.charges`` installed while ``INTEGRATIONS_PENDING_CHARGE
 ``NoChargesModule``. It registers itself when ``ready()`` imports this module. The processes that
 never run checks are covered by ``services.ports.get_pending_charges_port``, which refuses to hand
 out the port in that same case.
+
+``check_no_fake_provider_in_prod`` is another system check (``integrations.E002``, RNF-INT-07,
+design.md §3.6, §10): the ``fake`` provider registered in prod, flag on or off. It moves no money
+and confirms whatever its script says, so it is for dev and test only. Prod is
+``INTEGRATIONS_REJECT_TEST_KEYRING``, the setting only ``prod.py`` turns on for this app. The
+missing flag of a registered provider is the engine loader's (AC-ENG-29), not a check here.
 """
 
 from __future__ import annotations
@@ -42,6 +48,7 @@ from django.core.checks import CheckMessage, register
 from django.core.checks import Error as CheckError
 from django.core.exceptions import ImproperlyConfigured
 
+from apps.integrations.engine import get_registry
 from apps.integrations.keyring import (
     TEST_KEYRING_ACTIVE_ID,
     TEST_KEYRING_KEY,
@@ -51,6 +58,8 @@ from apps.integrations.keyring import (
 )
 from apps.integrations.services.ports import MISSING_CHARGES_PORT, charges_port_missing
 
+FAKE_PROVIDER_IN_PROD: Final = "integrations.E002"
+FAKE_PROVIDER_CODE: Final = "fake"
 GENERATE_KEY_COMMAND: Final = "integrations_generate_key"
 # argv[0] of the Django entry points that dispatch argv[1] as a management command.
 _COMMAND_RUNNERS: Final = frozenset({"manage.py", "django-admin", "django-admin.py"})
@@ -122,3 +131,21 @@ def check_pending_charges_port(
     if not charges_port_missing():
         return []
     return [CheckError(MISSING_CHARGES_PORT, id="integrations.E001")]
+
+
+@register()
+def check_no_fake_provider_in_prod(
+    app_configs: Sequence[AppConfig] | None, **kwargs: Any
+) -> list[CheckMessage]:
+    """The ``fake`` provider registered where prod settings run (RNF-INT-07, design.md §10)."""
+    if not settings.INTEGRATIONS_REJECT_TEST_KEYRING:
+        return []
+    if FAKE_PROVIDER_CODE not in get_registry().codes():
+        return []
+    return [
+        CheckError(
+            "INTEGRATIONS_PROVIDERS: the fake provider is registered in prod",
+            hint="Remove it from INTEGRATIONS_PROVIDERS: it is for dev and test only.",
+            id=FAKE_PROVIDER_IN_PROD,
+        )
+    ]
