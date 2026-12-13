@@ -7,11 +7,11 @@ not of the organization. An integration of another organization, or one that doe
 the same ``404 not_found`` (RN-INT-09), before anything is decrypted (AC-INT-16).
 
 It reads in any state of the integration and of the organization: neither the suspension nor the
-deactivation stops the system processes over existing charges (RN-INT-15). ``version`` comes in the
-same row as the set: it is that set's, and the integration is as it was then (design.md §4.7). It
-decrypts nothing: the set comes back sealed, as ``credential_cipher.Sealed``, whose ``repr`` never
-shows the blob (C-06). Here, and only here besides the re-encryption, ``ciphertext`` leaves the
-database.
+deactivation stops the system processes over existing charges (RN-INT-15). ``credential_set_id`` and
+``version`` come in the same row as the set: they are that set's, and the integration is as it was
+then (design.md §4.7). It decrypts nothing: the set comes back sealed, as
+``credential_cipher.Sealed``, whose ``repr`` never shows the blob (C-06). Here, and only here
+besides the re-encryption, ``ciphertext`` leaves the database.
 """
 
 from __future__ import annotations
@@ -33,7 +33,8 @@ class StoredCredentials:
 
     integration: Integration
     sealed: Sealed | None
-    version: int | None  # of the sealed set; ``None`` without one
+    credential_set_id: uuid.UUID | None  # of the sealed set, as ``version``: ``None`` without one
+    version: int | None
     public_fields: Mapping[str, Any] = field(repr=False)
 
 
@@ -48,6 +49,7 @@ def stored_credentials(ctx: TenantContext, integration_id: uuid.UUID) -> StoredC
         return StoredCredentials(
             integration=get_integration(ctx, integration_id),
             sealed=None,
+            credential_set_id=None,
             version=None,
             public_fields={},
         )
@@ -58,6 +60,7 @@ def stored_credentials(ctx: TenantContext, integration_id: uuid.UUID) -> StoredC
     return StoredCredentials(
         integration=integration,
         sealed=sealed,
+        credential_set_id=row.pk,
         version=row.version,
         public_fields=dict(row.public_fields),
     )

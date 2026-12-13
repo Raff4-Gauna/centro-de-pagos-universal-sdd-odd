@@ -32,8 +32,9 @@ always ``ctx``'s (RN-INT-09) and ``updated_by`` its user. Steps (design.md §4.3
    per action). After it, the log of the change.
 
 A resolution that runs meanwhile reads the old row or the new one, whole (MVCC and one
-``UPDATE``, AC-INT-09). The version only grows on the same row: an auth error reported for an older
-version is never applied to the new set (``auth_failure.py``). An unreachable provider stores the
+``UPDATE``, AC-INT-09). The version only grows on the same row, and a reactivation inserts another
+row: an auth error reported for an older version or another row is never applied to the current set
+(``auth_failure.py`` compares the id and the version). An unreachable provider stores the
 set with ``connection_error`` and, with a known account, ``account_unconfirmed`` (Q-430 a),
 AC-INT-45). No credential value reaches a log, an event or an error (C-06).
 """
