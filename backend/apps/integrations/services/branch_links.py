@@ -2,7 +2,7 @@
 
 ``deactivate_link(ctx, link_id)`` and ``reactivate_link(ctx, link_id)``. Who may call them (owner
 or admin, ``branch_link.deactivate``/``reactivate``) is the route's ``ActionPermission``, as in the
-integration's lifecycle services. Creating a link calls the provider and arrives with its task.
+integration's lifecycle services. Creating a link is ``services/create_branch_link.py``.
 
 Every write runs in one transaction (design.md §3.3, §4.6): ``ensure_writable``
 (``organization_suspended`` if the organization is suspended, RN-INT-15), the link locked
