@@ -172,6 +172,14 @@ TENANT_QUERY_ALLOWLIST: tuple[AllowEntry, ...] = (
         count=1,
     ),
     AllowEntry(
+        "apps/integrations/selectors/locks.py",
+        "connection.cursor",
+        "lock del cobro nuevo (SPEC-04 design.md §4.5, RN-INT-24, T-INT-35): SELECT id ... WHERE "
+        "organization_id = %s AND id = %s FOR KEY SHARE, que select_for_update no ofrece en "
+        "PostgreSQL; solo toma el lock, los datos se leen después con for_tenant",
+        count=1,
+    ),
+    AllowEntry(
         "apps/integrations/services/reencrypt.py",
         "system_context",
         "re-cifrado del operador (SPEC-04 ADR-0003 §5.3, §6, design.md §11, T-INT-14): el operador "
