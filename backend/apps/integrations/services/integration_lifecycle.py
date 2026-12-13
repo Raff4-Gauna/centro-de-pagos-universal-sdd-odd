@@ -1,11 +1,11 @@
 """Deactivate, reactivate and disconnect an integration (RF-INT-06, RN-INT-14, 15, 18, 24).
 
 ``deactivate_integration(ctx, integration_id)``, ``reactivate_integration(ctx, integration_id)``
-(an **inactive** one, which keeps its credentials) and ``disconnect_integration(ctx,
-integration_id)`` (Q-408). Who may call them (owner or admin, ``integration.deactivate``/
-``reactivate``/``disconnect``) is the route's ``ActionPermission`` (T-INT-33), as in SPEC-02's
-services. Reactivating a disconnected one with a new credential set calls the provider and is
-T-INT-34.
+(an **inactive** one, which keeps its credentials), ``reactivate_with_credentials(ctx,
+integration_id, *, credentials)`` (a **disconnected** one, with a new set; Q-427) and
+``disconnect_integration(ctx, integration_id)`` (Q-408). Who may call them (owner or admin,
+``integration.deactivate``/``reactivate``/``disconnect``) is the route's ``ActionPermission``
+(``api/integration_lifecycle.py``), as in SPEC-02's services.
 
 Every write runs in one transaction (design.md §3.3): ``ensure_writable``
 (``organization_suspended`` if the organization is suspended, RN-INT-15), the integration
@@ -22,6 +22,20 @@ in the audit.
   validation_error`` with ``name``: ``taken``, without ``full_clean`` (Q-229) and without changes.
 - Reactivating a disconnected one without a new set is ``400 validation_error`` with
   ``credentials``: ``required`` (``CredentialsRequired``, spec §10), without changes nor events.
+- Reactivating a disconnected one with a new set (design.md §4.3) is the only one that calls the
+  provider, outside any transaction and after everything that can be refused without it: a
+  suspended organization, one that is not disconnected (``409 invalid_transition``), the set
+  against the schema field by field and then ``validate_fields`` (``writes.checked_credentials``)
+  and the name already taken. ``decide_save`` decides with the account the integration kept
+  (RN-INT-22, Q-427). Then one transaction: if the integration is not in the same disconnection
+  with the same account, another write won (``409 conflict``); otherwise it turns active with the
+  state of the test (``account_unconfirmed`` if the known account was not confirmed, Q-430 a)), in
+  a savepoint where the constraints decide the name (``400`` ``taken``) and the account, reserved
+  again (``409 account_already_connected``), and its new set is inserted, sealed with the active
+  key. Events: ``integration.reactivated`` (``with_new_credentials=true``) and
+  ``integration.connection_status_changed``. A refusal leaves it disconnected, without a set.
+  The set is a new row that starts at version 1, like the one the disconnection deleted: tell two
+  sets apart by their id too, never by the version alone (``replace_credentials.py`` does).
 - Disconnecting (design.md §4.5) locks the integration ``FOR UPDATE``, not ``FOR NO KEY UPDATE``:
   it conflicts with the ``FOR KEY SHARE`` a new charge takes (SPEC-06), so the check of ``pending``
   charges and the delete never interleave with one (RN-INT-24). It asks
@@ -43,35 +57,52 @@ is where that is built.
 from __future__ import annotations
 
 import uuid
+from collections.abc import Sequence
+from datetime import datetime
 
 from django.db import IntegrityError, transaction
 from django.utils import timezone
 from rest_framework import status
 from rest_framework.exceptions import APIException
 
-from apps.common.tenancy.context import TenantContext
+from apps.common.logging import get_logger
+from apps.common.tenancy.context import OrgStatus, TenantContext, UserActor
+from apps.common.tenancy.errors import OrganizationSuspended
 from apps.common.tenancy.locks import bounded_lock_wait, ensure_writable
 from apps.integrations.domain import lifecycle
 from apps.integrations.domain.audit_events import IntegrationsAuditAction
+from apps.integrations.domain.connection import Reject, Save, decide_save
 from apps.integrations.domain.lifecycle import (
     CredentialsRequired,
     Entity,
     IntegrationEvent,
     decide_integration_event,
 )
+from apps.integrations.engine import IntegrationContext, ProviderEnvironment, get_registry
 from apps.integrations.errors import (
+    AccountAlreadyConnected,
+    IntegrationChangedMeanwhile,
     InvalidTransition,
     credentials_required,
     integration_not_found,
     name_taken,
+    save_rejected,
 )
 from apps.integrations.models import CredentialSet, Integration
 from apps.integrations.models.integration import IntegrationConnectionStatus
-from apps.integrations.selectors.integrations import lock_integration
+from apps.integrations.selectors.integrations import get_integration, lock_integration
+from apps.integrations.services import writes
 from apps.integrations.services.audit import audit_trigger, record_event
+from apps.integrations.services.auth_failure import CONNECTION_STATUS_CHANGED_EVENT, StatusOrigin
+from apps.integrations.services.create_integration import (
+    ACCOUNT_RESERVED,
+    UNIQUE_ACTIVE_NAME,
+    name_is_free,
+)
 from apps.integrations.services.ports import get_pending_charges_port
+from apps.integrations.services.resolve_context import _configuration
 
-UNIQUE_ACTIVE_NAME = "integration_unique_active_name"
+REACTIVATE_OPERATION = "reactivate"
 _STATE_FIELDS = ["status", "deactivated_at", "updated_at"]
 _DISCONNECT_FIELDS = [
     *_STATE_FIELDS,
@@ -81,6 +112,9 @@ _DISCONNECT_FIELDS = [
     "connection_checked_at",
     "account_unconfirmed",
 ]
+_REACTIVATE_FIELDS = [*_DISCONNECT_FIELDS, "account_id"]
+
+logger = get_logger(__name__)
 
 
 class PendingCharges(APIException):
@@ -95,17 +129,21 @@ def _metadata(integration: Integration) -> dict[str, object]:
     return {"integration_id": str(integration.pk)}
 
 
-def _save_state(integration: Integration) -> bool:
-    """Saves the state in a savepoint; ``False`` if the name is taken among the active ones."""
+def _save_state(
+    integration: Integration,
+    fields: Sequence[str] = _STATE_FIELDS,
+    refusals: Sequence[str] = (UNIQUE_ACTIVE_NAME,),
+) -> str | None:
+    """Saves ``fields`` in a savepoint; the constraint of ``refusals`` that refused, if any."""
     try:
         with transaction.atomic():
-            integration.save(update_fields=_STATE_FIELDS)
+            integration.save(update_fields=list(fields))
     except IntegrityError as error:
-        diagnostics = getattr(error.__cause__, "diag", None)
-        if getattr(diagnostics, "constraint_name", None) != UNIQUE_ACTIVE_NAME:
+        refused = writes.refused_constraint(error)
+        if refused not in refusals:
             raise  # any other integrity error is a bug
-        return False
-    return True
+        return refused
+    return None
 
 
 @audit_trigger(IntegrationsAuditAction.INTEGRATION_DEACTIVATED)
@@ -147,7 +185,7 @@ def reactivate_integration(ctx: TenantContext, integration_id: uuid.UUID) -> Int
             refusal = error
         else:
             integration.status, integration.deactivated_at = target.value, None
-            if not _save_state(integration):
+            if _save_state(integration) is not None:
                 raise name_taken()  # rolls back: the integration stays inactive
             metadata = {**_metadata(integration), "with_new_credentials": False}
             record_event(
@@ -158,6 +196,119 @@ def reactivate_integration(ctx: TenantContext, integration_id: uuid.UUID) -> Int
     if isinstance(refusal, lifecycle.InvalidTransition):
         raise _rejected(ctx, integration, refusal)
     raise refusal
+
+
+def reactivate_with_credentials(
+    ctx: TenantContext, integration_id: uuid.UUID, *, credentials: object
+) -> Integration:
+    """A disconnected integration back to active with a new, tested set (design.md §4.3, Q-427).
+
+    The triggers of its two events are ``reactivate_integration`` and ``auth_failure``'s report
+    (one function per action).
+    """
+    actor = ctx.actor
+    if not isinstance(actor, UserActor):
+        raise TypeError("an integration is reactivated with credentials by a user (updated_by)")
+    if ctx.organization_status is OrgStatus.SUSPENDED:
+        raise OrganizationSuspended  # before the provider; ensure_writable stays the authority
+    integration = get_integration(ctx, integration_id)
+    _refuse_unless_disconnected(ctx, integration)
+    if credentials is None:
+        raise credentials_required()
+    adapter_cls = get_registry().get(integration.provider_code)
+    environment = ProviderEnvironment(integration.environment)
+    values = writes.checked_credentials(adapter_cls, credentials, environment=environment)
+    if not name_is_free(ctx, integration.name):
+        raise name_taken()
+
+    candidate = IntegrationContext(
+        integration_id=integration.pk,
+        organization_id=ctx.organization_id,
+        environment=environment,
+        account_id=integration.account_id,
+        credentials=writes.candidate_credentials(values),
+        configuration=_configuration(adapter_cls, integration.configuration),
+    )
+    outcome = writes.run_connection_test(
+        adapter_cls, candidate, operation=REACTIVATE_OPERATION, integration_id=integration.pk
+    )
+    decision = decide_save(outcome, integration.account_id)
+    if isinstance(decision, Reject):
+        raise save_rejected(decision.code, decision.reason)
+
+    refused: str | None = None
+    with transaction.atomic():
+        ensure_writable(ctx)
+        locked = lock_integration(ctx, integration.pk)
+        unchanged = _disconnection(locked) == _disconnection(integration)
+        if unchanged:
+            from_status, now = locked.connection_status, timezone.now()
+            refused = _save_reactivated(locked, decision, now)
+            if refused is None:
+                specs = adapter_cls.field_schema.credentials
+                columns = writes.sealed_set_fields(
+                    ctx.organization_id, locked.pk, specs, values, now=now
+                )
+                CredentialSet.objects.for_tenant(ctx).create(
+                    integration=locked, version=1, updated_by_id=actor.user_id, **columns
+                )
+                change = _record_reactivated(ctx, locked, from_status)
+    # Raised outside the except block and the transaction: the database message is not chained.
+    if not unchanged:
+        raise IntegrationChangedMeanwhile()
+    if refused is not None:
+        raise AccountAlreadyConnected() if refused == ACCOUNT_RESERVED else name_taken()
+    log = logger.bind(integration_id=str(locked.pk), provider_code=locked.provider_code)
+    log.info(CONNECTION_STATUS_CHANGED_EVENT, **change)
+    return locked
+
+
+def _refuse_unless_disconnected(ctx: TenantContext, integration: Integration) -> None:
+    """``409 invalid_transition`` + ``transition.rejected``: a set is never silently ignored."""
+    try:
+        decide_integration_event(integration.status, IntegrationEvent.REACTIVATE_WITH_CREDENTIALS)
+    except lifecycle.InvalidTransition as error:
+        refusal = _rejected(ctx, integration, error)
+    else:
+        return
+    raise refusal  # outside the except block: nothing chained
+
+
+def _disconnection(integration: Integration) -> tuple[object, ...]:
+    """What the test was made on: a later disconnection or a new account is another one."""
+    return (integration.status, integration.disconnected_at, integration.account_id)
+
+
+def _save_reactivated(integration: Integration, decision: Save, now: datetime) -> str | None:
+    """Active with the state the test decided; the constraint that refused it, if any."""
+    integration.status = lifecycle.IntegrationStatus.ACTIVE.value
+    integration.deactivated_at = integration.disconnected_at = None
+    writes.apply_save(integration, decision, now=now)
+    return _save_state(integration, _REACTIVATE_FIELDS, (UNIQUE_ACTIVE_NAME, ACCOUNT_RESERVED))
+
+
+def _record_reactivated(
+    ctx: TenantContext, integration: Integration, from_status: str
+) -> dict[str, object]:
+    """The two events; the change of status (it always changes) for the log after the commit."""
+    metadata = _metadata(integration)
+    record_event(
+        IntegrationsAuditAction.INTEGRATION_REACTIVATED,
+        ctx=ctx,
+        metadata={**metadata, "with_new_credentials": True},
+    )
+    change: dict[str, object] = {
+        "from_status": from_status,
+        "to_status": integration.connection_status,
+        "reason": integration.connection_reason,
+        "origin": StatusOrigin.TEST.value,
+    }
+    record_event(
+        IntegrationsAuditAction.INTEGRATION_CONNECTION_STATUS_CHANGED,
+        ctx=ctx,
+        metadata={**metadata, **change, "operation": REACTIVATE_OPERATION},
+    )
+    return change
 
 
 @audit_trigger(IntegrationsAuditAction.INTEGRATION_DISCONNECTED)

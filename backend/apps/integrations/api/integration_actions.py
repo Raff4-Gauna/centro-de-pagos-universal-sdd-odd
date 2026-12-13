@@ -1,4 +1,4 @@
-"""The ``POST /api/integrations/{id}/{action}/`` routes of an integration (design.md §6.1).
+"""``/api/integrations/{id}/{action}/``: the test, the webhook key, the set (design.md §6.1).
 
 ``test-connection/`` (RF-INT-05, RN-INT-10): ``integration.test_connection``, owner and admin,
 ``WRITE`` (``403`` for operator and viewer, AC-INT-11; ``409 organization_suspended``, Q-417 a)).
@@ -26,15 +26,8 @@ its manager reads it plus ``connection_test{result, reason}``, the status and re
 saved, as the create answers. No credential value comes back nor reaches an error (RN-INT-04). The
 throttle is the platform's only: ``ConnectionTestThrottle`` is for the on-demand test (§6.3).
 
-``deactivate/``, ``reactivate/`` and ``disconnect/`` (RF-INT-06, RN-INT-14, RN-INT-18, RN-INT-24):
-``integration.deactivate``/``reactivate``/``disconnect``, owner and admin, ``WRITE`` (``403`` for
-operator and viewer, AC-INT-11; ``409 organization_suspended``, AC-INT-17). No body yet: they run
-``services/integration_lifecycle.py`` and answer ``200 Integration`` as the actor reads it
-(``api/representation.py``). A transition the state does not admit is ``409 invalid_transition``
-with ``transition.rejected`` (AC-INT-25); disconnecting with ``pending`` charges is ``409
-pending_charges`` (AC-INT-33); reactivating a disconnected one is ``400`` ``credentials``:
-``required`` until T-INT-34 adds the ``{credentials}`` body. There is no ``DELETE``: the detail
-route maps none, so it is ``405`` and nothing is ever deleted by the API (AC-INT-33).
+``deactivate/``, ``reactivate/`` and ``disconnect/`` are ``api/integration_lifecycle.py``, which
+shares ``strict_body``.
 
 Each action is mounted in ``urls.py`` with ``as_view({"post": ...})``, not with ``@action``
 (``tasks.md``, "Ajustes al diseño"): drf-spectacular keeps the ``@extend_schema`` of an ``@action``
@@ -44,10 +37,10 @@ the guard. ``ActionPermission`` reads the action by name all the same.
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Collection, Mapping
 from typing import Any
 
-from drf_spectacular.utils import OpenApiResponse, extend_schema
+from drf_spectacular.utils import extend_schema
 from rest_framework import serializers
 from rest_framework.exceptions import ValidationError
 from rest_framework.request import Request
@@ -66,16 +59,11 @@ from apps.integrations.api.base import (
     problem,
 )
 from apps.integrations.api.representation import integration_views
-from apps.integrations.api.serializers.integrations import (
-    IntegrationCreatedSerializer,
-    IntegrationSerializer,
-)
+from apps.integrations.api.serializers.integrations import IntegrationCreatedSerializer
 from apps.integrations.api.throttling import ConnectionTestThrottle
 from apps.integrations.domain.connection import IntegrationConnectionStatus
 from apps.integrations.domain.permissions import INTEGRATIONS_ACTIONS, IntegrationsAction
-from apps.integrations.models import Integration
 from apps.integrations.selectors.integrations import get_integration
-from apps.integrations.services import integration_lifecycle as lifecycle
 from apps.integrations.services.replace_credentials import replace_credentials
 from apps.integrations.services.test_connection import run_manual_connection_test
 from apps.integrations.services.webhook_key import regenerate_webhook_key
@@ -149,38 +137,15 @@ class IntegrationCredentialsReplaceSerializer(serializers.Serializer[dict[str, A
         ref_name = "IntegrationCredentialsReplace"
 
 
-def _replace_body(request: Request) -> Mapping[str, object]:
-    """The body as an object with ``credentials`` only; never echoes a value."""
+def strict_body(request: Request, allowed: Collection[str]) -> Mapping[str, object]:
+    """The body as an object with the ``allowed`` keys only; never echoes a value."""
     body: Any = request.data
     if not isinstance(body, Mapping):
         raise ValidationError({"non_field_errors": ["El cuerpo tiene que ser un objeto."]})
-    unknown = unknown_field_errors(body.keys(), _REPLACE_FIELDS)
+    unknown = unknown_field_errors(body.keys(), allowed)
     if unknown:
         raise ValidationError(unknown)
     return body
-
-
-_TRANSITION = "invalid_transition (el estado actual no admite la acción)"
-_TRANSITION_CONFLICT = problem(f"code: {_TRANSITION} · organization_suspended")
-_DISCONNECT_CONFLICT = problem(
-    f"code: pending_charges (tiene cobros pendientes; nada cambió) · {_TRANSITION} · "
-    "organization_suspended"
-)
-_REACTIVATE_BAD_REQUEST = problem(
-    "code: validation_error (credentials: required si está desconectada; name: taken si otra "
-    "integración activa usa el nombre) · organization_required"
-)
-
-
-def _lifecycle_responses(bad_request: OpenApiResponse, conflict: OpenApiResponse) -> dict[Any, Any]:
-    return {
-        200: IntegrationSerializer,
-        (400, PROBLEM_CONTENT_TYPE): bad_request,
-        (403, PROBLEM_CONTENT_TYPE): FORBIDDEN,
-        (404, PROBLEM_CONTENT_TYPE): NOT_FOUND,
-        (409, PROBLEM_CONTENT_TYPE): conflict,
-        (503, PROBLEM_CONTENT_TYPE): ORGANIZATION_BUSY_RESPONSE,
-    }
 
 
 class IntegrationActionsViewSet(IntegrationBaseViewSet):
@@ -192,10 +157,6 @@ class IntegrationActionsViewSet(IntegrationBaseViewSet):
         "replace_credentials": INTEGRATIONS_ACTIONS[
             IntegrationsAction.INTEGRATION_REPLACE_CREDENTIALS
         ],
-        # RF-INT-06 (T-INT-33).
-        "deactivate": INTEGRATIONS_ACTIONS[IntegrationsAction.INTEGRATION_DEACTIVATE],
-        "reactivate": INTEGRATIONS_ACTIONS[IntegrationsAction.INTEGRATION_REACTIVATE],
-        "disconnect": INTEGRATIONS_ACTIONS[IntegrationsAction.INTEGRATION_DISCONNECT],
     }
 
     def get_throttles(self) -> list[BaseThrottle]:
@@ -279,7 +240,7 @@ class IntegrationActionsViewSet(IntegrationBaseViewSet):
         },
     )
     def replace_credentials(self, request: Request, **kwargs: Any) -> Response:
-        payload = _replace_body(request)
+        payload = strict_body(request, _REPLACE_FIELDS)
         ctx = self.tenant
         replaced = replace_credentials(
             ctx, self.integration_id(), credentials=payload.get("credentials")
@@ -290,59 +251,3 @@ class IntegrationActionsViewSet(IntegrationBaseViewSet):
             "reason": replaced.integration.connection_reason,
         }
         return Response(IntegrationCreatedSerializer(view).data)
-
-    # --- RF-INT-06: the lifecycle (T-INT-33) ---
-
-    def _integration(self, integration: Integration) -> Response:
-        """The integration as it stays, read again as the actor may read it (design.md §6.5)."""
-        ctx = self.tenant
-        [view] = integration_views(ctx, [get_integration(ctx, integration.pk)])
-        return Response(IntegrationSerializer(view).data)
-
-    @extend_schema(
-        operation_id="integrations_deactivate",
-        summary="Desactiva una integración (no se borra nunca)",
-        description=(
-            "Deja de admitir cobros nuevos. Conserva las credenciales, la cuenta, los vínculos y "
-            "las cajas. No llama al proveedor."
-        ),
-        tags=[INTEGRATIONS_TAG],
-        parameters=[INTEGRATION_ID],
-        request=None,
-        responses=_lifecycle_responses(ORGANIZATION_REQUIRED, _TRANSITION_CONFLICT),
-    )
-    def deactivate(self, request: Request, **kwargs: Any) -> Response:
-        integration = lifecycle.deactivate_integration(self.tenant, self.integration_id())
-        return self._integration(integration)
-
-    @extend_schema(
-        operation_id="integrations_reactivate",
-        summary="Reactiva una integración inactiva",
-        description=(
-            "Vuelve a activa con sus credenciales, sin llamar al proveedor. Una desconectada "
-            "necesita credenciales nuevas."
-        ),
-        tags=[INTEGRATIONS_TAG],
-        parameters=[INTEGRATION_ID],
-        request=None,
-        responses=_lifecycle_responses(_REACTIVATE_BAD_REQUEST, _TRANSITION_CONFLICT),
-    )
-    def reactivate(self, request: Request, **kwargs: Any) -> Response:
-        integration = lifecycle.reactivate_integration(self.tenant, self.integration_id())
-        return self._integration(integration)
-
-    @extend_schema(
-        operation_id="integrations_disconnect",
-        summary="Desconecta una integración: borra sus credenciales",
-        description=(
-            "Queda inactiva y sin credenciales; conserva la cuenta, los vínculos, las cajas y el "
-            "histórico. Se rechaza si tiene cobros pendientes. No llama al proveedor."
-        ),
-        tags=[INTEGRATIONS_TAG],
-        parameters=[INTEGRATION_ID],
-        request=None,
-        responses=_lifecycle_responses(ORGANIZATION_REQUIRED, _DISCONNECT_CONFLICT),
-    )
-    def disconnect(self, request: Request, **kwargs: Any) -> Response:
-        integration = lifecycle.disconnect_integration(self.tenant, self.integration_id())
-        return self._integration(integration)

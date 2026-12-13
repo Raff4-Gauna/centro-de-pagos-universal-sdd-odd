@@ -11,15 +11,16 @@ always ``ctx``'s (RN-INT-09) and ``updated_by`` its user. Steps (design.md §4.3
    reactivated with a new set, T-INT-34). The new set is checked whole against the adapter's
    schema, field by field and then ``validate_fields`` (``writes.checked_credentials``): any error
    is ``400 validation_error`` and nobody is called (RN-INT-07).
-2. What the set is now: the integration's status and account and the version of its set, read
-   still sealed. A set gone since step 1 (a disconnection) is ``409 conflict``, nobody called.
+2. What the set is now: the integration's status and account and the id and version of its set,
+   read still sealed. A set gone since step 1 (a disconnection) is ``409 conflict``, nobody called.
 3. ``test_connection`` of the new set in memory, outside any transaction, with the integration's
    environment, account and configuration (``operation=replace``), and ``decide_save`` with the
    known account (design.md §4.2): a ``Reject`` keeps the set, the state and the account as they
    were (``400 connection_test_failed``, ``409 account_mismatch``; AC-INT-31, AC-INT-37).
 4. One transaction: ``ensure_writable``, the integration locked ``FOR NO KEY UPDATE``. If its
-   status, its account or the version of its set changed since step 2, another write won: ``409
-   conflict`` and nothing written (RN-INT-06; the client loads the set again). Otherwise, in a
+   status, its account, or the id or version of its set changed since step 2, another write won:
+   ``409 conflict`` and nothing written (RN-INT-06; the client loads the set again). The id tells
+   apart the set of a reactivation, a new row at version 1 again (T-INT-34). Otherwise, in a
    savepoint, the connection state ``decide_save`` gave (``writes.apply_save``) and **one**
    ``UPDATE`` of the set row: sealed with the active key (AC-INT-44), its public fields, the names
    of its secret ones, ``version + 1``, ``credentials_updated_at`` and ``updated_by``. A returned
@@ -105,12 +106,20 @@ class ReplacedCredentials:
 
 
 @dataclass(frozen=True, slots=True)
+class _SetSeen:
+    """Which set it is: a reactivated integration has a new row, at version 1 again (T-INT-34)."""
+
+    id: uuid.UUID
+    version: int
+
+
+@dataclass(frozen=True, slots=True)
 class _Seen:
-    """What step 4 compares under the lock: status, account and version of the set."""
+    """What step 4 compares under the lock: status, account, and id and version of the set."""
 
     status: str
     account_id: str | None
-    version: int | None
+    credential_set: _SetSeen | None
 
 
 @audit_trigger(IntegrationsAuditAction.INTEGRATION_CREDENTIALS_REPLACED)
@@ -127,10 +136,10 @@ def replace_credentials(
     adapter_cls = get_registry().get(integration.provider_code)
     environment = ProviderEnvironment(integration.environment)
     values = writes.checked_credentials(adapter_cls, credentials, environment=environment)
-    version = _set_version(ctx, integration.pk)
-    if version is None:  # disconnected since the first read
+    stored_set = _stored_set(ctx, integration.pk)
+    if stored_set is None:  # disconnected since the first read
         raise CredentialsReplacedMeanwhile()
-    seen = _Seen(integration.status, integration.account_id, version)
+    seen = _Seen(integration.status, integration.account_id, stored_set)
 
     outcome = writes.run_connection_test(
         adapter_cls,
@@ -146,7 +155,7 @@ def replace_credentials(
     with transaction.atomic():
         ensure_writable(ctx)
         locked = lock_integration(ctx, integration.pk)
-        current = _Seen(locked.status, locked.account_id, _set_version(ctx, locked.pk))
+        current = _Seen(locked.status, locked.account_id, _stored_set(ctx, locked.pk))
         from_status = locked.connection_status
         if current == seen:
             now = timezone.now()
@@ -155,7 +164,7 @@ def replace_credentials(
                 ctx.organization_id, locked.pk, specs, values, now=now
             )
             columns["updated_by_id"] = actor.user_id
-            written = _write(ctx, locked, decision, version, columns, now=now)
+            written = _write(ctx, locked, decision, stored_set, columns, now=now)
         if written is not None:
             _record(ctx, locked, written, from_status)
     if current != seen:
@@ -179,15 +188,15 @@ def _refuse_unreplaceable(ctx: TenantContext, integration: Integration) -> None:
     raise refusal  # outside the except block: nothing chained
 
 
-def _set_version(ctx: TenantContext, integration_id: uuid.UUID) -> int | None:
-    """The version of the integration's set, still sealed; ``None`` if it has none."""
-    version: int | None = (
+def _stored_set(ctx: TenantContext, integration_id: uuid.UUID) -> _SetSeen | None:
+    """The id and version of the integration's set, still sealed; ``None`` if it has none."""
+    row = (
         CredentialSet.objects.for_tenant(ctx)
         .filter(integration_id=integration_id)
-        .values_list("version", flat=True)
+        .values_list("id", "version")
         .first()
     )
-    return version
+    return None if row is None else _SetSeen(*row)
 
 
 def _candidate(
@@ -212,16 +221,17 @@ def _write(
     ctx: TenantContext,
     integration: Integration,
     decision: Save,
-    version: int,
+    stored_set: _SetSeen,
     columns: dict[str, Any],
     *,
     now: datetime,
 ) -> int | None:
     """The state and the new set in a savepoint; the new version, ``None`` if the account is taken.
 
-    The set is one ``UPDATE`` of its row (RN-INT-06), filtered by the version read in step 2: under
-    the integration's lock nothing else changes it, so it always writes one row. The version grows
-    on that same row, never restarts (a report for an older one never applies, ``auth_failure``).
+    The set is one ``UPDATE`` of its row (RN-INT-06), filtered by the id and version read in
+    step 2: under the integration's lock nothing else changes it, so it always writes one row. The
+    version grows on that same row, never restarts (a report for an older one never applies,
+    ``auth_failure``).
     """
     try:
         with transaction.atomic():
@@ -229,7 +239,7 @@ def _write(
             integration.save(update_fields=_FIELDS)
             rows = (
                 CredentialSet.objects.for_tenant(ctx)
-                .filter(integration_id=integration.pk, version=version)
+                .filter(pk=stored_set.id, version=stored_set.version)
                 .update(**columns, version=F("version") + 1)
             )
             if rows != 1:
@@ -238,7 +248,7 @@ def _write(
         if writes.refused_constraint(error) != ACCOUNT_RESERVED:
             raise  # any other integrity error is a bug
         return None
-    return version + 1
+    return stored_set.version + 1
 
 
 def _record(ctx: TenantContext, integration: Integration, version: int, from_status: str) -> None:

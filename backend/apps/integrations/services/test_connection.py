@@ -7,15 +7,17 @@
    provider is called; ``ensure_writable`` in step 5 stays the authority.
 2. The integration ``for_tenant(ctx)`` (another organization's is ``404``). A disconnected one
    has no set to test: ``409 invalid_transition`` and ``transition.rejected`` (spec §10).
-3. The version ``v`` of its credential set, read before the set is decrypted, then its context
+3. The id and version of its credential set, read before the set is decrypted, then its context
    (``resolve_integration_context``, design.md §4.8). A disconnection between the two reads is the
    same ``409 invalid_transition``.
 4. ``test_connection`` outside any transaction (``writes.run_connection_test``, which logs
    ``integrations.connection_test`` with ``operation=manual``); the adapter receives nothing else
    (AC-INT-14).
-5. One transaction: ``ensure_writable``, the integration locked; if its set is no longer ``v`` the
-   result is of credentials that are gone: it is discarded (``integrations.connection_test`` with
-   ``result=stale``) and the answer is ``409 conflict`` (RN-INT-10). Otherwise
+5. One transaction: ``ensure_writable``, the integration locked; if its set is no longer that
+   one the result is of credentials that are gone (replaced, or deleted by a disconnection and
+   loaded again by a reactivation: a new row at version 1 again, AC-INT-45): it is
+   discarded (``integrations.connection_test`` with ``result=stale``) and the answer is ``409
+   conflict`` (RN-INT-10). Otherwise
    ``decide_manual_test`` with the account the locked row knows (design.md §4.2) and its state
    written in a savepoint: a returned account that ``integration_account_reserved`` refuses is
    not stored, the state becomes ``connection_error`` with ``account_already_connected``
@@ -108,8 +110,8 @@ def run_manual_connection_test(ctx: TenantContext, integration_id: uuid.UUID) ->
         raise OrganizationSuspended
     integration = get_integration(ctx, integration_id)
     _refuse_untestable(ctx, integration, integration.status)
-    version = _set_version(ctx, integration.pk)
-    context = None if version is None else _context(ctx, integration.pk)
+    tested = _stored_set(ctx, integration.pk)
+    context = None if tested is None else _context(ctx, integration.pk)
     if context is None:  # disconnected since the first read: spec §10 refuses it
         gone = lifecycle.InvalidTransition(Entity.INTEGRATION, _DISCONNECTED, _TEST.value)
         raise _rejected(ctx, integration, gone)
@@ -123,7 +125,7 @@ def run_manual_connection_test(ctx: TenantContext, integration_id: uuid.UUID) ->
     with transaction.atomic():
         ensure_writable(ctx)
         locked = lock_integration(ctx, integration.pk)
-        if _set_version(ctx, locked.pk) == version:
+        if _stored_set(ctx, locked.pk) == tested:
             from_status = locked.connection_status
             decision = _write(locked, decide_manual_test(_normalized(outcome), locked.account_id))
             if locked.connection_status != from_status:
@@ -172,15 +174,15 @@ def _normalized(outcome: Outcome) -> Outcome:
     return outcome
 
 
-def _set_version(ctx: TenantContext, integration_id: uuid.UUID) -> int | None:
-    """The version of the integration's credential set, still sealed; ``None`` if it has none."""
-    version: int | None = (
+def _stored_set(ctx: TenantContext, integration_id: uuid.UUID) -> tuple[uuid.UUID, int] | None:
+    """The id and version of the integration's set, still sealed; ``None`` if it has none."""
+    stored: tuple[uuid.UUID, int] | None = (
         CredentialSet.objects.for_tenant(ctx)
         .filter(integration_id=integration_id)
-        .values_list("version", flat=True)
+        .values_list("id", "version")
         .first()
     )
-    return version
+    return stored
 
 
 def _write(integration: Integration, decision: Apply) -> Apply:
