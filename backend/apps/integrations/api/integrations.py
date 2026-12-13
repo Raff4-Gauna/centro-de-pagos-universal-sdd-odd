@@ -14,8 +14,10 @@ superuser or staff without membership is ``404 organization_not_found``, AC-INT-
   ``uuid`` converter (design.md §7), so an id that is not a UUID never reaches the view.
 
 Each one is the representation of design.md §6.5 (``api/representation.py``): the summary for
-every role, plus ``management`` for owner and admin. Replacing credentials and the lifecycle
-arrive with their own tasks; until then ``PUT`` and ``DELETE`` here are ``405``.
+every role, plus ``management`` for owner and admin. Replacing credentials
+is ``PUT …/credentials/`` (``api/integration_actions.py``) and the lifecycle ``POST …/deactivate/``,
+``…/reactivate/`` and ``…/disconnect/`` (``api/integration_lifecycle.py``): ``PUT`` and ``DELETE``
+here are ``405``.
 
 - ``POST /api/integrations/`` (RF-INT-02, design.md §4.1): ``integration.create``, owner and admin
   (``403`` for operator and viewer, AC-INT-11), ``WRITE`` (``409 organization_suspended`` before

@@ -13,6 +13,7 @@ from django.urls import URLPattern, URLResolver, path
 from apps.integrations.api.branch_links import BranchLinkViewSet
 from apps.integrations.api.cash_registers import CashRegisterViewSet
 from apps.integrations.api.integration_actions import IntegrationActionsViewSet
+from apps.integrations.api.integration_lifecycle import IntegrationLifecycleViewSet
 from apps.integrations.api.integrations import IntegrationViewSet
 from apps.integrations.api.providers import ProviderCatalogViewSet
 
@@ -65,17 +66,17 @@ urlpatterns: list[URLPattern | URLResolver] = [
     # RF-INT-06, RN-INT-14, RN-INT-18, RN-INT-24: the lifecycle; owner and admin. No DELETE (405).
     path(
         "integrations/<uuid:id>/deactivate/",
-        IntegrationActionsViewSet.as_view({"post": "deactivate"}),
+        IntegrationLifecycleViewSet.as_view({"post": "deactivate"}),
         name="integration-deactivate",
     ),
     path(
         "integrations/<uuid:id>/reactivate/",
-        IntegrationActionsViewSet.as_view({"post": "reactivate"}),
+        IntegrationLifecycleViewSet.as_view({"post": "reactivate"}),
         name="integration-reactivate",
     ),
     path(
         "integrations/<uuid:id>/disconnect/",
-        IntegrationActionsViewSet.as_view({"post": "disconnect"}),
+        IntegrationLifecycleViewSet.as_view({"post": "disconnect"}),
         name="integration-disconnect",
     ),
     # RF-INT-10, RN-INT-25: the links Branch <-> integration; every role reads them.

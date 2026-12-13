@@ -77,7 +77,8 @@ def org_a() -> Organization:
 
 def post(client: Client, user: User, organization_id: Any, integration_id: Any, action: str) -> Any:
     path = f"/api/integrations/{integration_id}/{action}/"
-    return client.post(path, headers=as_member(user, organization_id))
+    # No body at all: ``client.post`` without data still sends an empty multipart one (``415``).
+    return client.generic("POST", path, headers=as_member(user, organization_id))
 
 
 def stored(integration: Integration) -> Integration:

@@ -515,8 +515,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Reactiva una integración inactiva
-         * @description Vuelve a activa con sus credenciales, sin llamar al proveedor. Una desconectada necesita credenciales nuevas.
+         * Reactiva una integración inactiva o desconectada
+         * @description Una inactiva vuelve a activa con sus credenciales, sin cuerpo y sin llamar al proveedor. Una desconectada necesita credenciales nuevas de la misma cuenta, que se prueban antes de guardar: si el proveedor las rechaza o son de otra cuenta, sigue desconectada; si no responde, se guarda con connection_error. Solo entonces la respuesta trae connection_test; las credenciales no vuelven nunca.
          */
         post: operations["integrations_reactivate"];
         delete?: never;
@@ -1038,6 +1038,32 @@ export interface components {
             readonly deactivated_at: string | null;
             /** Format: date-time */
             readonly disconnected_at: string | null;
+        };
+        IntegrationReactivateRequest: {
+            /** @description El juego completo de credenciales, de la misma cuenta: obligatorio si la integración está desconectada; en cualquier otro estado se rechaza. Nunca vuelve en una respuesta. */
+            credentials?: {
+                [key: string]: unknown;
+            };
+        };
+        IntegrationReactivated: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly name: string;
+            readonly provider_code: string;
+            readonly provider_display_name: string;
+            readonly environment: components["schemas"]["EnvironmentEnum"];
+            readonly status: components["schemas"]["IntegrationStatusEnum"];
+            readonly connection_status: components["schemas"]["IntegrationConnectionStatusEnum"];
+            /** @description Vacía si el proveedor ya no está registrado. */
+            readonly capabilities: components["schemas"]["CapabilityEnum"][];
+            /** @description Si el proveedor está registrado y habilitado. Si no, la integración se sigue viendo pero no admite cobros nuevos. */
+            readonly provider_available: boolean;
+            /** @description Acciones sobre la integración que el rol y su estado permiten ahora. */
+            readonly allowed_actions: string[];
+            /** @description Solo para owner y admin: para operator y viewer la clave no existe. */
+            management?: components["schemas"]["IntegrationManagement"];
+            /** @description Solo si se reactivó con credenciales nuevas. */
+            connection_test?: components["schemas"]["ConnectionTest"];
         };
         IntegrationSecretField: {
             readonly name: string;
@@ -3603,7 +3629,7 @@ export interface operations {
                     "application/json": components["schemas"]["Integration"];
                 };
             };
-            /** @description code: organization_required (falta X-Organization-Id) */
+            /** @description code: validation_error (unknown_field: no lleva cuerpo) · organization_required */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -3691,7 +3717,7 @@ export interface operations {
                     "application/json": components["schemas"]["Integration"];
                 };
             };
-            /** @description code: organization_required (falta X-Organization-Id) */
+            /** @description code: validation_error (unknown_field: no lleva cuerpo) · organization_required */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -3769,17 +3795,21 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["IntegrationReactivateRequest"];
+            };
+        };
         responses: {
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Integration"];
+                    "application/json": components["schemas"]["IntegrationReactivated"];
                 };
             };
-            /** @description code: validation_error (credentials: required si está desconectada; name: taken si otra integración activa usa el nombre) · organization_required */
+            /** @description code: validation_error (credentials: required si está desconectada; un campo de credentials inválido, nombrado como credentials.<campo>, nunca su valor; too_large; name: taken si otra integración activa usa el nombre; unknown_field si el cuerpo trae otra clave) · connection_test_failed (con reason: auth_invalid, provider_validation, provider_rejected o provider_not_found; sigue desconectada) · organization_required */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -3806,7 +3836,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description code: invalid_transition (el estado actual no admite la acción) · organization_suspended */
+            /** @description code: invalid_transition (ya está activa, o trae credentials y no está desconectada) · conflict (la integración cambió durante la prueba) · account_mismatch (las credenciales son de otra cuenta) · account_already_connected (el cuerpo es siempre el mismo) · organization_suspended */
             409: {
                 headers: {
                     [name: string]: unknown;

@@ -20,6 +20,11 @@ connection_test_failed``, so ``result`` is only ``connected`` or ``connection_er
 ``IntegrationUpdateSerializer`` is the body of ``PATCH /api/integrations/{id}/``, for the contract
 only: ``services/update_integration.py`` validates it (``environment`` is ``read_only``, Q-414 a)).
 
+``IntegrationReactivateSerializer`` is the body of ``POST …/reactivate/``, for the contract only:
+``credentials`` is optional there and the service validates it. Its ``200`` is
+``IntegrationReactivatedSerializer``: ``connection_test`` is there only if a new set was tested, so
+it is not required nor ``read_only``, for the same reason as ``management``.
+
 Comments instead of docstrings on the classes: drf-spectacular would publish a docstring as the
 component's description.
 """
@@ -215,6 +220,31 @@ class IntegrationCreatedSerializer(IntegrationSerializer):
 
     class Meta:
         ref_name = "IntegrationCreated"
+
+
+# The body of POST /api/integrations/{id}/reactivate/: only a disconnected one takes credentials.
+class IntegrationReactivateSerializer(serializers.Serializer[dict[str, Any]]):
+    credentials = serializers.DictField(
+        write_only=True,
+        required=False,
+        help_text=(
+            "El juego completo de credenciales, de la misma cuenta: obligatorio si la integración "
+            "está desconectada; en cualquier otro estado se rechaza. Nunca vuelve en una respuesta."
+        ),
+    )
+
+    class Meta:
+        ref_name = "IntegrationReactivate"
+
+
+# A reactivated integration: plus what its connection test answered, if it took a new set.
+class IntegrationReactivatedSerializer(IntegrationSerializer):
+    connection_test = ConnectionTestSerializer(
+        required=False, help_text="Solo si se reactivó con credenciales nuevas."
+    )
+
+    class Meta:
+        ref_name = "IntegrationReactivated"
 
 
 # The filter of GET /api/integrations/.

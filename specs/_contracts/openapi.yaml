@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: Centro de Pagos Universal API
-  version: 0.32.0
+  version: 0.33.0
 paths:
   /api/auth/bff/login/complete/:
     post:
@@ -1958,7 +1958,8 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
-          description: 'code: organization_required (falta X-Organization-Id)'
+          description: 'code: validation_error (unknown_field: no lleva cuerpo) ·
+            organization_required'
         '403':
           content:
             application/problem+json:
@@ -2037,7 +2038,8 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
-          description: 'code: organization_required (falta X-Organization-Id)'
+          description: 'code: validation_error (unknown_field: no lleva cuerpo) ·
+            organization_required'
         '403':
           content:
             application/problem+json:
@@ -2081,9 +2083,13 @@ paths:
   /api/integrations/{id}/reactivate/:
     post:
       operationId: integrations_reactivate
-      description: Vuelve a activa con sus credenciales, sin llamar al proveedor.
-        Una desconectada necesita credenciales nuevas.
-      summary: Reactiva una integración inactiva
+      description: 'Una inactiva vuelve a activa con sus credenciales, sin cuerpo
+        y sin llamar al proveedor. Una desconectada necesita credenciales nuevas de
+        la misma cuenta, que se prueban antes de guardar: si el proveedor las rechaza
+        o son de otra cuenta, sigue desconectada; si no responde, se guarda con connection_error.
+        Solo entonces la respuesta trae connection_test; las credenciales no vuelven
+        nunca.'
+      summary: Reactiva una integración inactiva o desconectada
       parameters:
       - in: header
         name: X-Organization-Id
@@ -2101,6 +2107,11 @@ paths:
         required: true
       tags:
       - integrations
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IntegrationReactivateRequest'
       security:
       - HubBearer: []
       responses:
@@ -2108,7 +2119,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Integration'
+                $ref: '#/components/schemas/IntegrationReactivated'
           description: ''
         '400':
           content:
@@ -2116,7 +2127,11 @@ paths:
               schema:
                 $ref: '#/components/schemas/Problem'
           description: 'code: validation_error (credentials: required si está desconectada;
-            name: taken si otra integración activa usa el nombre) · organization_required'
+            un campo de credentials inválido, nombrado como credentials.<campo>, nunca
+            su valor; too_large; name: taken si otra integración activa usa el nombre;
+            unknown_field si el cuerpo trae otra clave) · connection_test_failed (con
+            reason: auth_invalid, provider_validation, provider_rejected o provider_not_found;
+            sigue desconectada) · organization_required'
         '403':
           content:
             application/problem+json:
@@ -2135,8 +2150,10 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
-          description: 'code: invalid_transition (el estado actual no admite la acción)
-            · organization_suspended'
+          description: 'code: invalid_transition (ya está activa, o trae credentials
+            y no está desconectada) · conflict (la integración cambió durante la prueba)
+            · account_mismatch (las credenciales son de otra cuenta) · account_already_connected
+            (el cuerpo es siempre el mismo) · organization_suspended'
         '503':
           content:
             application/problem+json:
@@ -3960,6 +3977,82 @@ components:
       - disconnect_blocked_reason
       - disconnected_at
       - webhook_route_key
+    IntegrationReactivateRequest:
+      type: object
+      properties:
+        credentials:
+          type: object
+          additionalProperties: {}
+          writeOnly: true
+          description: 'El juego completo de credenciales, de la misma cuenta: obligatorio
+            si la integración está desconectada; en cualquier otro estado se rechaza.
+            Nunca vuelve en una respuesta.'
+    IntegrationReactivated:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        name:
+          type: string
+          readOnly: true
+        provider_code:
+          type: string
+          readOnly: true
+        provider_display_name:
+          type: string
+          readOnly: true
+        environment:
+          allOf:
+          - $ref: '#/components/schemas/EnvironmentEnum'
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/IntegrationStatusEnum'
+          readOnly: true
+        connection_status:
+          allOf:
+          - $ref: '#/components/schemas/IntegrationConnectionStatusEnum'
+          readOnly: true
+        capabilities:
+          type: array
+          items:
+            $ref: '#/components/schemas/CapabilityEnum'
+          readOnly: true
+          description: Vacía si el proveedor ya no está registrado.
+        provider_available:
+          type: boolean
+          readOnly: true
+          description: Si el proveedor está registrado y habilitado. Si no, la integración
+            se sigue viendo pero no admite cobros nuevos.
+        allowed_actions:
+          type: array
+          items:
+            type: string
+          readOnly: true
+          description: Acciones sobre la integración que el rol y su estado permiten
+            ahora.
+        management:
+          allOf:
+          - $ref: '#/components/schemas/IntegrationManagement'
+          description: 'Solo para owner y admin: para operator y viewer la clave no
+            existe.'
+        connection_test:
+          allOf:
+          - $ref: '#/components/schemas/ConnectionTest'
+          description: Solo si se reactivó con credenciales nuevas.
+      required:
+      - allowed_actions
+      - capabilities
+      - connection_status
+      - environment
+      - id
+      - name
+      - provider_available
+      - provider_code
+      - provider_display_name
+      - status
     IntegrationSecretField:
       type: object
       properties:

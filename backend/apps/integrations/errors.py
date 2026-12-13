@@ -10,7 +10,9 @@ Saving a credential set (create, replace, reactivate; RN-INT-19, RN-INT-22) adds
 ``400 connection_test_failed`` with its closed ``reason``, ``409 account_already_connected`` and
 ``409 account_mismatch``, all with a constant body: never the organization, the integration nor
 the account that holds the account (Q-403). ``409 conflict`` is a name taken at create (§4.1). The
-other codes of §6.2 (``pending_charges``…) arrive with their tasks.
+same ``409 conflict`` answers a reactivation whose integration changed while its set was tested
+(§4.3). ``409 pending_charges`` is ``services/integration_lifecycle.py::PendingCharges``; the codes
+of §6.2 about links, registers and provider lookups arrive with their tasks.
 """
 
 from __future__ import annotations
@@ -26,6 +28,7 @@ __all__ = [
     "AccountAlreadyConnected",
     "AccountMismatch",
     "ConnectionTestFailed",
+    "IntegrationChangedMeanwhile",
     "IntegrationNameConflict",
     "InvalidTransition",
     "credentials_required",
@@ -61,6 +64,14 @@ class IntegrationNameConflict(APIException):
     status_code = status.HTTP_409_CONFLICT
     default_code = "conflict"
     default_detail = NAME_TAKEN
+
+
+class IntegrationChangedMeanwhile(APIException):
+    """``409 conflict``: another write won while the new set was tested (§4.3); nothing saved."""
+
+    status_code = status.HTTP_409_CONFLICT
+    default_code = "conflict"
+    default_detail = "La integración cambió mientras se probaban las credenciales; revisala."
 
 
 class ConnectionTestFailed(APIException):

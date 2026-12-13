@@ -23,9 +23,11 @@ A's own every time and a repeated step is the same account (RN-INT-19), never a 
 suspended it is ``409 organization_suspended`` and the set is kept (AC-INT-17).
 
 ``POST /api/integrations/{id}/deactivate/`` and ``…/disconnect/`` (T-INT-33) name the seed's active
-integration, ``…/reactivate/`` the inactive one (``-baja``, with its own set and no account), by id:
-B's with A active is ``404`` (AC-INT-10); A's own answers ``200``; with A suspended they are ``409
-organization_suspended`` and nothing changes (AC-INT-17). None calls the provider.
+integration, ``…/reactivate/`` the disconnected one (``-baja``, without a set nor an account) with
+new credentials (T-INT-34; its path that calls the provider and writes a set), by id: B's with A
+active is ``404`` (AC-INT-10); A's own answers ``200``; with A suspended they are ``409
+organization_suspended`` and nothing changes (AC-INT-17). Reactivating an inactive one without a
+body is checked across organizations in ``tests/integrations/api/test_lifecycle_api.py``.
 
 ``GET /api/integrations/`` (T-INT-22) names no object: built for B with A active it lists A's
 integrations only, and B's (id, name, webhook route key) must not show up in it.
@@ -93,10 +95,11 @@ def _token_of(organization: Organization) -> str:
 
 
 def _create_integration(organization: Organization) -> None:
-    """The active integration and the inactive one, each with its set."""
+    """The active integration with its set and the disconnected one, which has none."""
     _with_set(organization, insert(organization, _name_of(organization)))
-    inactive = {"status": "inactive", "deactivated_at": timezone.now()}
-    _with_set(organization, insert(organization, f"{_name_of(organization)}-baja", **inactive))
+    now = timezone.now()
+    disconnected = {"status": "disconnected", "deactivated_at": now, "disconnected_at": now}
+    insert(organization, f"{_name_of(organization)}-baja", **disconnected)
 
 
 def _with_set(organization: Organization, integration: Integration) -> None:
@@ -168,6 +171,11 @@ def _to_reactivate(organization: Organization) -> str:
     return _integration_url(organization, "reactivate/", "-baja")
 
 
+def _new_credentials(organization: Organization) -> Mapping[str, Any]:
+    """Of an account of its own: the active integration of the seed may hold the seed's."""
+    return {"credentials": {"api_token": f"{_token_of(organization)}-baja"}}
+
+
 def _to_disconnect(organization: Organization) -> str:
     return _integration_url(organization, "disconnect/")
 
@@ -204,7 +212,9 @@ CASES: tuple[CrossTenantCase, ...] = (
         "api/integrations/<uuid:id>/credentials/", "PUT", _to_replace, body=_same_credentials
     ),
     CrossTenantCase("api/integrations/<uuid:id>/deactivate/", "POST", _to_deactivate),
-    CrossTenantCase("api/integrations/<uuid:id>/reactivate/", "POST", _to_reactivate),
+    CrossTenantCase(
+        "api/integrations/<uuid:id>/reactivate/", "POST", _to_reactivate, body=_new_credentials
+    ),
     CrossTenantCase("api/integrations/<uuid:id>/disconnect/", "POST", _to_disconnect),
 )
 SEEDS: tuple[Seed, ...] = (Seed(create=_create_integration, rows=_integration_rows),)
