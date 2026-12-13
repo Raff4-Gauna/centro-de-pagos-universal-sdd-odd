@@ -30,6 +30,7 @@ from typing import Any
 
 from rest_framework import serializers
 
+from apps.integrations.api.representation import DISCONNECT_BLOCKED_BY_PENDING_CHARGES
 from apps.integrations.domain.connection import IntegrationConnectionStatus
 from apps.integrations.domain.lifecycle import IntegrationStatus
 from apps.integrations.engine import Capability
@@ -97,6 +98,15 @@ class IntegrationManagementSerializer(serializers.Serializer[dict[str, Any]]):
         help_text=(
             "Identificador de ruteo de webhooks, parte de la URL que se pega en el panel del "
             "proveedor. No es una credencial: no autentica."
+        ),
+    )
+    disconnect_blocked_reason = serializers.ChoiceField(
+        choices=[DISCONNECT_BLOCKED_BY_PENDING_CHARGES],
+        read_only=True,
+        allow_null=True,
+        help_text=(
+            "Por qué no se puede desconectar ahora: pending_charges si tiene cobros pendientes; "
+            "null si nada lo impide o si ya está desconectada."
         ),
     )
     created_at = serializers.DateTimeField(read_only=True)

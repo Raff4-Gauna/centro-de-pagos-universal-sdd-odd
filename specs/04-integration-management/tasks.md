@@ -122,8 +122,8 @@ Donde el diseño y el código de `main`, o el orden real, difieren, manda esta t
 | T-INT-29 | `POST …/test-connection/` y throttle | AC-INT-10 (probar), AC-INT-11 (probar), AC-INT-13 (API), AC-INT-14 (timeout), AC-INT-17 (probar) | API | `api/{integration_actions,throttling,urls}.py`, `config/settings/base.py`, `apps/common/api/{problems,schema}.py`, `backend/tests/cross_tenant/cases/integrations.py` | T-INT-22, T-INT-28 | backend-dev | M | Sí | ✅ | #250 · 613a270 |
 | T-INT-30 | `PATCH /api/integrations/{id}/` (datos no secretos) | AC-INT-10 (PATCH), AC-INT-11 (editar), AC-INT-17 (editar), AC-INT-31 (editar sin prueba) | Servicio/API | `services/update_integration.py`, `api/integrations.py` | T-INT-20, T-INT-22, T-INT-24 | backend-dev | M | Sí | ✅ | #252 · 7e04f55 |
 | T-INT-31 | Servicio de reemplazo de credenciales | AC-INT-09, AC-INT-31 (reemplazo), AC-INT-37, AC-INT-44 (reemplazo), AC-INT-45 (reemplazo) | Servicio | `services/replace_credentials.py`, `services/writes.py` | T-INT-24, T-INT-26 | backend-dev | L | Sí | ✅ | #251 · d708159 |
-| T-INT-32 | `PUT /api/integrations/{id}/credentials/` | AC-INT-10 (reemplazar), AC-INT-11 (reemplazar), AC-INT-17 (reemplazar) | API | `api/integration_actions.py`, `apps/common/api/problems.py` | T-INT-22, T-INT-31 | backend-dev | M | Sí | 🟡 | — |
-| T-INT-33 | API del ciclo de vida (desactivar, reactivar, desconectar; sin `DELETE`) | AC-INT-10 (ciclo de vida), AC-INT-11 (ciclo de vida), AC-INT-17 (ciclo de vida), AC-INT-25 (API), AC-INT-33 (API) | API | `api/{integration_actions,urls}.py`, `apps/common/api/problems.py` | T-INT-11, T-INT-22 | backend-dev | M | Sí | ☐ | — |
+| T-INT-32 | `PUT /api/integrations/{id}/credentials/` | AC-INT-10 (reemplazar), AC-INT-11 (reemplazar), AC-INT-17 (reemplazar) | API | `api/integration_actions.py`, `apps/common/api/problems.py` | T-INT-22, T-INT-31 | backend-dev | M | Sí | ✅ | #253 · 615b6da |
+| T-INT-33 | API del ciclo de vida (desactivar, reactivar, desconectar; sin `DELETE`) | AC-INT-10 (ciclo de vida), AC-INT-11 (ciclo de vida), AC-INT-17 (ciclo de vida), AC-INT-25 (API), AC-INT-33 (API) | API | `api/{integration_actions,urls}.py`, `apps/common/api/problems.py` | T-INT-11, T-INT-22 | backend-dev | M | Sí | 🟡 | — |
 | T-INT-34 | Reactivar una desconectada con un juego nuevo | AC-INT-28 (reactivar), AC-INT-33 (reactivar), AC-INT-42, AC-INT-45 (reactivación) | Servicio/API | `services/integration_lifecycle.py`, `api/integration_actions.py` | T-INT-31, T-INT-33 | backend-dev | L | Sí | ☐ | — |
 | T-INT-35 | "Integración utilizable" y lock del cobro nuevo | AC-INT-18 (integración), AC-INT-36 (selector), AC-INT-45 (selector y lock) | Selector | `selectors/{usability,locks}.py`, `tests/architecture/allowlists.py` | T-INT-21, T-INT-31, T-ENG-16 | backend-dev | L | Sí | ☐ | — |
 | T-INT-36 | `provider_session` con `NewChargeLock` | AC-INT-45 (concurrencia) | Servicio | `services/provider_gateway.py` | T-INT-27, T-INT-35 | backend-dev | M | Sí | ☐ | — |
@@ -1190,6 +1190,17 @@ por worklog (Carril O). Las líneas son las del momento de la revisión.
   pedido"; §6.1 no lista `429` en el `PUT`). El caso cross-tenant reenvía el token de la semilla (`_token_of`) para que
   el Fake devuelva la misma cuenta. El docstring de `api/integrations.py` todavía dice que `PUT` es `405` "hasta su
   tarea" (sigue siendo cierto en el detalle; apuntar a `…/credentials/`).
+- **De #253 (T-INT-32):** el `connection_test` del `200` del `PUT …/credentials/` se arma con el estado guardado de la
+  integración (`connection_status`/`connection_reason`), no con `replaced.outcome`; si T-INT-34 sigue el mismo patrón en
+  la reactivación, dejarlo escrito. Varios tests de `test_replace_credentials_api.py` llevan ID de RF o RN y no de AC.
+- **De T-INT-33:** `management.disconnect_blocked_reason` pregunta al puerto de cobros una vez por integración de la
+  página (owner y admin): con SPEC-06 será N+1 en el listado; el puerto va a necesitar un método por lote. Con
+  `apps.charges` instalada sin su puerto, esas lecturas también dan `500` (antes solo desconectar; lo avisa
+  `integrations.E001`). `integration.disconnect` sigue en `allowed_actions` con cobros pendientes: la UI deshabilita el
+  botón con el motivo y la ruta decide bajo su lock. Las tres rutas ignoran el cuerpo hasta T-INT-34 (`{credentials?}`
+  en `reactivate`). Docstrings viejos: `api/integrations.py` (el ciclo de vida "arrives with its own task") y
+  `errors.py` (`pending_charges` como pendiente). `integration_actions.py` (348 líneas) y `test_lifecycle_api.py` (378)
+  quedan cerca del tope de C-14: T-INT-34 puede tener que dividirlos.
 
 ## Conciliación con git (generada, no editar a mano)
 
@@ -1230,8 +1241,8 @@ por worklog (Carril O). Las líneas son las del momento de la revisión.
 | T-INT-29 | #250 | 613a270 | ✅ |
 | T-INT-30 | #252 | 7e04f55 | ✅ |
 | T-INT-31 | #251 | d708159 | ✅ |
-| T-INT-32 | — | — | 🟡 |
-| T-INT-33 | — | — | ☐ |
+| T-INT-32 | #253 | 615b6da | ✅ |
+| T-INT-33 | — | — | 🟡 |
 | T-INT-34 | — | — | ☐ |
 | T-INT-35 | — | — | ☐ |
 | T-INT-36 | — | — | ☐ |

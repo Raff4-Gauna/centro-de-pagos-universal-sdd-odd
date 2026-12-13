@@ -27,6 +27,13 @@ activity status admits (spec §10, ``domain/lifecycle.py::decide_integration_eve
 ``integration.update`` and ``integration.regenerate_webhook_key`` in every status (design.md §6.1
 restricts neither by status), plus the lifecycle and credential actions the state machine accepts.
 Reactivating a disconnected one is offered: it needs a new credential set, which the route asks for.
+
+``management.disconnect_blocked_reason`` (design.md §6.5, RN-INT-24) is ``"pending_charges"`` while
+the charges module (``services/ports.py::PendingChargesPort``) reports ``pending`` charges of an
+integration that could otherwise be disconnected, and ``null`` otherwise (a disconnected one is
+never "blocked": it cannot be disconnected again). The UI disables "Desconectar" with it; the
+route still decides under its lock (design.md §4.5), so this is a hint read now, not a promise. The
+port is asked only to build ``management`` (owner and admin), once per integration of the page.
 """
 
 from __future__ import annotations
@@ -47,10 +54,13 @@ from apps.integrations.engine import BaseAdapter, ProviderNotRegistered, get_reg
 from apps.integrations.models import Integration
 from apps.integrations.selectors.catalog import enabled_provider
 from apps.integrations.selectors.integrations import CredentialSummary, credential_summaries
+from apps.integrations.services.integration_lifecycle import PendingCharges
+from apps.integrations.services.ports import get_pending_charges_port
 
 _A = IntegrationsAction
 _E = IntegrationEvent
 _READ_DETAIL = INTEGRATIONS_ACTIONS[_A.INTEGRATION_READ_DETAIL]
+DISCONNECT_BLOCKED_BY_PENDING_CHARGES: str = PendingCharges.default_code
 # In the order the UI offers them; each lifecycle action with the event that decides it.
 _ACTIONS: tuple[tuple[IntegrationsAction, IntegrationEvent | None], ...] = (
     (_A.INTEGRATION_UPDATE, None),
@@ -115,7 +125,16 @@ def _credentials(summary: CredentialSummary | None) -> dict[str, Any] | None:
     }
 
 
-def _management(integration: Integration, summary: CredentialSummary | None) -> dict[str, Any]:
+def _disconnect_blocked_reason(ctx: TenantContext, integration: Integration) -> str | None:
+    if not _admits(integration.status, _E.DISCONNECT):
+        return None
+    pending = get_pending_charges_port().has_pending_charges(ctx, integration.pk)
+    return DISCONNECT_BLOCKED_BY_PENDING_CHARGES if pending is True else None
+
+
+def _management(
+    ctx: TenantContext, integration: Integration, summary: CredentialSummary | None
+) -> dict[str, Any]:
     return {
         "connection_reason": integration.connection_reason,
         "connection_checked_at": integration.connection_checked_at,
@@ -124,6 +143,7 @@ def _management(integration: Integration, summary: CredentialSummary | None) -> 
         "configuration": dict(integration.configuration),
         "credentials": _credentials(summary),
         "webhook_route_key": integration.webhook_route_key,
+        "disconnect_blocked_reason": _disconnect_blocked_reason(ctx, integration),
         "created_at": integration.created_at,
         "created_by_id": integration.created_by_id,
         "deactivated_at": integration.deactivated_at,
@@ -154,5 +174,5 @@ def integration_views(
         return views
     summaries = credential_summaries(ctx, [integration.pk for integration in rows])
     for view, integration in zip(views, rows, strict=True):
-        view["management"] = _management(integration, summaries.get(integration.pk))
+        view["management"] = _management(ctx, integration, summaries.get(integration.pk))
     return views

@@ -62,6 +62,22 @@ urlpatterns: list[URLPattern | URLResolver] = [
         IntegrationActionsViewSet.as_view({"post": "regenerate_webhook_key"}),
         name="integration-webhook-key-regenerate",
     ),
+    # RF-INT-06, RN-INT-14, RN-INT-18, RN-INT-24: the lifecycle; owner and admin. No DELETE (405).
+    path(
+        "integrations/<uuid:id>/deactivate/",
+        IntegrationActionsViewSet.as_view({"post": "deactivate"}),
+        name="integration-deactivate",
+    ),
+    path(
+        "integrations/<uuid:id>/reactivate/",
+        IntegrationActionsViewSet.as_view({"post": "reactivate"}),
+        name="integration-reactivate",
+    ),
+    path(
+        "integrations/<uuid:id>/disconnect/",
+        IntegrationActionsViewSet.as_view({"post": "disconnect"}),
+        name="integration-disconnect",
+    ),
     # RF-INT-10, RN-INT-25: the links Branch <-> integration; every role reads them.
     path("branch-links/", BranchLinkViewSet.as_view({"get": "list"}), name="branch-link-list"),
     path(

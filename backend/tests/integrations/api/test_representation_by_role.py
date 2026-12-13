@@ -69,6 +69,7 @@ MANAGEMENT_KEYS = {
     "configuration",
     "credentials",
     "webhook_route_key",
+    "disconnect_blocked_reason",
     "created_at",
     "created_by_id",
     "deactivated_at",
