@@ -123,9 +123,9 @@ Donde el diseño y el código de `main`, o el orden real, difieren, manda esta t
 | T-INT-30 | `PATCH /api/integrations/{id}/` (datos no secretos) | AC-INT-10 (PATCH), AC-INT-11 (editar), AC-INT-17 (editar), AC-INT-31 (editar sin prueba) | Servicio/API | `services/update_integration.py`, `api/integrations.py` | T-INT-20, T-INT-22, T-INT-24 | backend-dev | M | Sí | ✅ | #252 · 7e04f55 |
 | T-INT-31 | Servicio de reemplazo de credenciales | AC-INT-09, AC-INT-31 (reemplazo), AC-INT-37, AC-INT-44 (reemplazo), AC-INT-45 (reemplazo) | Servicio | `services/replace_credentials.py`, `services/writes.py` | T-INT-24, T-INT-26 | backend-dev | L | Sí | ✅ | #251 · d708159 |
 | T-INT-32 | `PUT /api/integrations/{id}/credentials/` | AC-INT-10 (reemplazar), AC-INT-11 (reemplazar), AC-INT-17 (reemplazar) | API | `api/integration_actions.py`, `apps/common/api/problems.py` | T-INT-22, T-INT-31 | backend-dev | M | Sí | ✅ | #253 · 615b6da |
-| T-INT-33 | API del ciclo de vida (desactivar, reactivar, desconectar; sin `DELETE`) | AC-INT-10 (ciclo de vida), AC-INT-11 (ciclo de vida), AC-INT-17 (ciclo de vida), AC-INT-25 (API), AC-INT-33 (API) | API | `api/{integration_actions,urls}.py`, `apps/common/api/problems.py` | T-INT-11, T-INT-22 | backend-dev | M | Sí | 🟡 | — |
+| T-INT-33 | API del ciclo de vida (desactivar, reactivar, desconectar; sin `DELETE`) | AC-INT-10 (ciclo de vida), AC-INT-11 (ciclo de vida), AC-INT-17 (ciclo de vida), AC-INT-25 (API), AC-INT-33 (API) | API | `api/{integration_actions,urls}.py`, `apps/common/api/problems.py` | T-INT-11, T-INT-22 | backend-dev | M | Sí | ✅ | #254 · 4bf4caf |
 | T-INT-34 | Reactivar una desconectada con un juego nuevo | AC-INT-28 (reactivar), AC-INT-33 (reactivar), AC-INT-42, AC-INT-45 (reactivación) | Servicio/API | `services/integration_lifecycle.py`, `api/integration_actions.py` | T-INT-31, T-INT-33 | backend-dev | L | Sí | ☐ | — |
-| T-INT-35 | "Integración utilizable" y lock del cobro nuevo | AC-INT-18 (integración), AC-INT-36 (selector), AC-INT-45 (selector y lock) | Selector | `selectors/{usability,locks}.py`, `tests/architecture/allowlists.py` | T-INT-21, T-INT-31, T-ENG-16 | backend-dev | L | Sí | ☐ | — |
+| T-INT-35 | "Integración utilizable" y lock del cobro nuevo | AC-INT-18 (integración), AC-INT-36 (selector), AC-INT-45 (selector y lock) | Selector | `selectors/{usability,locks}.py`, `tests/architecture/allowlists.py` | T-INT-21, T-INT-31, T-ENG-16 | backend-dev | L | Sí | 🟡 | — |
 | T-INT-36 | `provider_session` con `NewChargeLock` | AC-INT-45 (concurrencia) | Servicio | `services/provider_gateway.py` | T-INT-27, T-INT-35 | backend-dev | M | Sí | ☐ | — |
 | T-INT-37 | Servicio de alta de vínculo (crear, importar, manual, sin referencia) | AC-INT-34 (alta), AC-INT-39, AC-INT-43 (alta duplicada), AC-INT-46 (vínculo) | Servicio | `services/branch_links.py`, `domain/errors.py` | T-INT-17, T-INT-20, T-INT-27, T-ENG-21 | backend-dev | L | Sí | ☐ | — |
 | T-INT-38 | `POST /api/branch-links/` y `GET …/provider-stores/` | AC-INT-10 (Stores), AC-INT-11 (Stores), AC-INT-17 (crear vínculo), AC-INT-21 (crear vínculo), AC-INT-34 (de otra organización) | API | `api/branch_links.py`, `services/provider_lookup.py`, `api/integration_actions.py`, `apps/common/api/problems.py` | T-INT-22, T-INT-37 | backend-dev | L | Sí | ☐ | — |
@@ -1201,6 +1201,20 @@ por worklog (Carril O). Las líneas son las del momento de la revisión.
   en `reactivate`). Docstrings viejos: `api/integrations.py` (el ciclo de vida "arrives with its own task") y
   `errors.py` (`pending_charges` como pendiente). `integration_actions.py` (348 líneas) y `test_lifecycle_api.py` (378)
   quedan cerca del tope de C-14: T-INT-34 puede tener que dividirlos.
+- **De #254 (T-INT-33):** las tres rutas del ciclo de vida descartan el cuerpo sin avisar (§6 pide entrada estricta):
+  `reactivate` con `{credentials}` sobre una **inactiva** responde `200` y conserva el juego viejo, cuando §4.3 pide
+  `409 invalid_transition`. Lo cierra T-INT-34, con test de "inactiva + credenciales" y rechazo de campos desconocidos
+  en las tres. La respuesta se arma con lecturas posteriores al commit: si el puerto de cobros falla ahí, el cambio ya
+  está hecho y auditado y el cliente ve `500` (no pasa con `NoChargesModule`; decidirlo en SPEC-06).
+  `_disconnect_blocked_reason` toma una respuesta no booleana del puerto como "no bloqueada"; el servicio lanza
+  `TypeError`.
+- **De T-INT-35:** `lock_integration_for_new_charge` no recibe la capacidad (§3.7): exige al menos una de
+  `PAYMENT_CAPABILITIES` y la exacta la pide `get_usable_integration`; §4.5 dice "re-chequeo de capacidad" y debería
+  aclararlo. Reglas que el diseño no escribe: una activa sin juego es `inactive` (falla cerrado),
+  `connection_status` no decide "utilizable" (RN-INT-26 no lo lista) y el lock no mira si la organización está
+  suspendida (SPEC-06 llama antes a `ensure_writable`). `NewChargeLock` identifica el juego solo por versión: depende
+  de que T-INT-34 la mantenga monótona. Cierra el seguimiento de #185 sobre la carrera "desconectar frente a cobro
+  nuevo".
 
 ## Conciliación con git (generada, no editar a mano)
 
@@ -1242,9 +1256,9 @@ por worklog (Carril O). Las líneas son las del momento de la revisión.
 | T-INT-30 | #252 | 7e04f55 | ✅ |
 | T-INT-31 | #251 | d708159 | ✅ |
 | T-INT-32 | #253 | 615b6da | ✅ |
-| T-INT-33 | — | — | 🟡 |
+| T-INT-33 | #254 | 4bf4caf | ✅ |
 | T-INT-34 | — | — | ☐ |
-| T-INT-35 | — | — | ☐ |
+| T-INT-35 | — | — | 🟡 |
 | T-INT-36 | — | — | ☐ |
 | T-INT-37 | — | — | ☐ |
 | T-INT-38 | — | — | ☐ |
