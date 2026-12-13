@@ -7,9 +7,11 @@ not of the organization. An integration of another organization, or one that doe
 the same ``404 not_found`` (RN-INT-09), before anything is decrypted (AC-INT-16).
 
 It reads in any state of the integration and of the organization: neither the suspension nor the
-deactivation stops the system processes over existing charges (RN-INT-15). It decrypts nothing:
-the set comes back sealed, as ``credential_cipher.Sealed``, whose ``repr`` never shows the blob
-(C-06). Here, and only here besides the re-encryption, ``ciphertext`` leaves the database.
+deactivation stops the system processes over existing charges (RN-INT-15). ``version`` comes in the
+same row as the set: it is that set's, and the integration is as it was then (design.md §4.7). It
+decrypts nothing: the set comes back sealed, as ``credential_cipher.Sealed``, whose ``repr`` never
+shows the blob (C-06). Here, and only here besides the re-encryption, ``ciphertext`` leaves the
+database.
 """
 
 from __future__ import annotations
@@ -31,6 +33,7 @@ class StoredCredentials:
 
     integration: Integration
     sealed: Sealed | None
+    version: int | None  # of the sealed set; ``None`` without one
     public_fields: Mapping[str, Any] = field(repr=False)
 
 
@@ -43,12 +46,18 @@ def stored_credentials(ctx: TenantContext, integration_id: uuid.UUID) -> StoredC
     )
     if row is None:
         return StoredCredentials(
-            integration=get_integration(ctx, integration_id), sealed=None, public_fields={}
+            integration=get_integration(ctx, integration_id),
+            sealed=None,
+            version=None,
+            public_fields={},
         )
     sealed = Sealed(
         key_id=row.key_id, format_version=row.format_version, blob=bytes(row.ciphertext)
     )
     integration: Integration = row.integration
     return StoredCredentials(
-        integration=integration, sealed=sealed, public_fields=dict(row.public_fields)
+        integration=integration,
+        sealed=sealed,
+        version=row.version,
+        public_fields=dict(row.public_fields),
     )

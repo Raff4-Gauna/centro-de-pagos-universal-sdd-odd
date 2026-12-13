@@ -28,6 +28,10 @@ Every outcome logs ``integrations.context_resolved`` (``integration_id``, ``prov
 ``operation``, ``result``, ``duration_ms``; design.md §3.10). No decrypted value, ciphertext nor
 key reaches a log, an exception, a ``repr`` or an event (C-06, C-16): ``Credentials`` and the
 context's ``repr`` are redacted by the engine. Nothing is written and no transaction is opened.
+
+It is two functions in a row, for ``provider_session`` to check a new charge in between (design.md
+§4.7 step 3): ``read_stored`` (step 1, still sealed) and ``open_stored`` (steps 2 to 5), which never
+reads the database again: what it opens is what was checked.
 """
 
 from __future__ import annotations
@@ -61,7 +65,7 @@ from apps.integrations.engine import (
     get_registry,
 )
 from apps.integrations.keyring import get_keyring
-from apps.integrations.selectors.credentials import stored_credentials
+from apps.integrations.selectors.credentials import StoredCredentials, stored_credentials
 
 CONTEXT_RESOLVED_EVENT = "integrations.context_resolved"
 CIPHER_KEY_MISSING_EVENT = "integrations.cipher_key_missing"
@@ -94,14 +98,37 @@ def resolve_integration_context(
     ctx: TenantContext, integration_id: uuid.UUID, *, operation: str | None = None
 ) -> IntegrationContext:
     started = time.perf_counter()
-    log = logger.bind(integration_id=str(integration_id), operation=operation)
+    stored = read_stored(ctx, integration_id, operation=operation, started=started)
+    return open_stored(ctx, stored, operation=operation, started=started)
+
+
+def read_stored(
+    ctx: TenantContext, integration_id: uuid.UUID, *, operation: str | None, started: float
+) -> StoredCredentials:
+    """The integration and its set as one read gives them, still sealed."""
     try:
-        stored = stored_credentials(ctx, integration_id)
+        return stored_credentials(ctx, integration_id)
     except NotFound:
-        log.info(CONTEXT_RESOLVED_EVENT, provider_code=None, **_outcome(_R.NOT_FOUND, started))
+        logger.info(
+            CONTEXT_RESOLVED_EVENT,
+            integration_id=str(integration_id),
+            operation=operation,
+            provider_code=None,
+            **_outcome(_R.NOT_FOUND, started),
+        )
         raise
+
+
+def open_stored(
+    ctx: TenantContext, stored: StoredCredentials, *, operation: str | None, started: float
+) -> IntegrationContext:
+    """The context of what ``read_stored`` read; ``started``, when the resolution did (the log)."""
     integration = stored.integration
-    log = log.bind(provider_code=integration.provider_code)
+    log = logger.bind(
+        integration_id=str(integration.pk),
+        operation=operation,
+        provider_code=integration.provider_code,
+    )
     sealed = stored.sealed
     if sealed is None or integration.status == IntegrationStatus.DISCONNECTED.value:
         log.info(CONTEXT_RESOLVED_EVENT, **_outcome(_R.WITHOUT_CREDENTIALS, started))
