@@ -22,6 +22,11 @@ fake's default answer. The body is always the seed's own token, so the account t
 A's own every time and a repeated step is the same account (RN-INT-19), never a mismatch; with A
 suspended it is ``409 organization_suspended`` and the set is kept (AC-INT-17).
 
+``POST /api/integrations/{id}/deactivate/`` and ``…/disconnect/`` (T-INT-33) name the seed's active
+integration, ``…/reactivate/`` the inactive one (``-baja``, with its own set and no account), by id:
+B's with A active is ``404`` (AC-INT-10); A's own answers ``200``; with A suspended they are ``409
+organization_suspended`` and nothing changes (AC-INT-17). None calls the provider.
+
 ``GET /api/integrations/`` (T-INT-22) names no object: built for B with A active it lists A's
 integrations only, and B's (id, name, webhook route key) must not show up in it.
 ``GET /api/integrations/{id}/`` names the integration by id: B's with A active is ``404``
@@ -88,8 +93,14 @@ def _token_of(organization: Organization) -> str:
 
 
 def _create_integration(organization: Organization) -> None:
-    """The integration and its set: a connection test needs one to reach the provider."""
-    integration = insert(organization, _name_of(organization))
+    """The active integration and the inactive one, each with its set."""
+    _with_set(organization, insert(organization, _name_of(organization)))
+    inactive = {"status": "inactive", "deactivated_at": timezone.now()}
+    _with_set(organization, insert(organization, f"{_name_of(organization)}-baja", **inactive))
+
+
+def _with_set(organization: Organization, integration: Integration) -> None:
+    """Its credential set: a connection test needs one to reach the provider."""
     secrets = {"api_token": _token_of(organization)}
     sealed = seal(get_keyring(), organization.id, integration.pk, secrets)
     ctx = system_ctx(organization.id)
@@ -113,10 +124,11 @@ def _integration_rows(organization: Organization) -> frozenset[tuple[Any, ...]]:
         return frozenset(Integration.objects.for_tenant(ctx).values_list(*_FIELDS))
 
 
-def _integration_url(organization: Organization, action: str) -> str:
+def _integration_url(organization: Organization, action: str, suffix: str = "") -> str:
     ctx = platform_ctx(organization)
+    name = f"{_name_of(organization)}{suffix}"
     with tenant_scope(ctx):
-        integration = Integration.objects.for_tenant(ctx).filter(name=_name_of(organization)).get()
+        integration = Integration.objects.for_tenant(ctx).filter(name=name).get()
     return f"/{INTEGRATIONS}{integration.pk}/{action}"
 
 
@@ -146,6 +158,18 @@ def _to_replace(organization: Organization) -> str:
 
 def _same_credentials(organization: Organization) -> Mapping[str, Any]:
     return {"credentials": {"api_token": _token_of(organization)}}
+
+
+def _to_deactivate(organization: Organization) -> str:
+    return _integration_url(organization, "deactivate/")
+
+
+def _to_reactivate(organization: Organization) -> str:
+    return _integration_url(organization, "reactivate/", "-baja")
+
+
+def _to_disconnect(organization: Organization) -> str:
+    return _integration_url(organization, "disconnect/")
 
 
 def _new_integration(organization: Organization) -> Mapping[str, Any]:
@@ -179,5 +203,8 @@ CASES: tuple[CrossTenantCase, ...] = (
     CrossTenantCase(
         "api/integrations/<uuid:id>/credentials/", "PUT", _to_replace, body=_same_credentials
     ),
+    CrossTenantCase("api/integrations/<uuid:id>/deactivate/", "POST", _to_deactivate),
+    CrossTenantCase("api/integrations/<uuid:id>/reactivate/", "POST", _to_reactivate),
+    CrossTenantCase("api/integrations/<uuid:id>/disconnect/", "POST", _to_disconnect),
 )
 SEEDS: tuple[Seed, ...] = (Seed(create=_create_integration, rows=_integration_rows),)

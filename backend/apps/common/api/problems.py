@@ -65,6 +65,8 @@ TITLES: Mapping[str, str] = {
     "connection_test_failed": "La prueba de conexión falló",
     "account_already_connected": "Cuenta ya conectada",
     "account_mismatch": "Cuenta distinta",
+    # SPEC-04 (design.md §6.2, RN-INT-24): disconnecting with pending charges.
+    "pending_charges": "Cobros pendientes",
     INTERNAL_ERROR: "Error interno",
 }
 
