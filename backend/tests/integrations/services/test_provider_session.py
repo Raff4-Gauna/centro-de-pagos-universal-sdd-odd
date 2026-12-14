@@ -266,6 +266,9 @@ def test_RN_INT_21_report_of_another_organization_is_not_found(recorded: Recordi
         report_provider_auth_error(
             task_ctx(other),
             integration.pk,
+            credential_set_id=CredentialSet.objects.unscoped(PLATFORM)
+            .get(integration=integration)
+            .pk,
             version=1,
             reason=ErrorReason.PROVIDER_AUTH_ERROR,
             operation=Operation.GET_CHARGE,

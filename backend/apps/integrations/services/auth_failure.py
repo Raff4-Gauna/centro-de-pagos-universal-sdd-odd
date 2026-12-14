@@ -1,18 +1,21 @@
 """A ``ProviderAuthError`` in a real operation (RF-INT-13, RN-INT-21, Q-409, design.md §4.7).
 
-``report_provider_auth_error(ctx, integration_id, *, version, reason, operation)`` is what
-``provider_session`` calls when the provider refused the credentials of an operation over a charge
-or a Store (SPEC-05/06/07); never a connection test, which has its own outcome (§4.2, §4.4).
+``report_provider_auth_error(ctx, integration_id, *, credential_set_id, version, reason,
+operation)`` is what ``provider_session`` calls when the provider refused the credentials of an
+operation over a charge or a Store (SPEC-05/06/07); never a connection test, which has its own
+outcome (§4.2, §4.4).
 
 In its own transaction it locks the integration (``selectors/integrations.py::lock_integration``;
-one of another organization is ``404 not_found``) and reads the version of its credential set.
-Only if that is still ``version``, the one the session decrypted, the report applies: a set replaced
-since then (or deleted by a disconnection) is not the one the provider refused, and it is not
-overwritten. Applied to an integration that was not ``credentials_invalid`` yet, it writes that
-status with ``reason`` and the check date, and emits ``integration.connection_status_changed``
-(``origin=real_operation``, ``operation``) with the ``SYSTEM`` actor ``provider_auth_error``. One
-already invalid keeps its state and nothing is emitted. It does not call ``ensure_writable``: like
-the ``SystemActor`` changes, it is the system's, not a request of the organization (RN-INT-15).
+one of another organization is ``404 not_found``) and reads the id and version of its credential
+set. Only if both are still the ones the session decrypted, the report applies: after a replacement
+(``version + 1`` on the same row), a disconnection (no set) or a later reactivation (another row, at
+version 1 again: only the id tells it apart, §4.3), the set the provider refused is not the current
+one, whose state is not overwritten. Applied to an integration that was not ``credentials_invalid``
+yet, it writes that status with ``reason`` and the check date, and emits
+``integration.connection_status_changed`` (``origin=real_operation``, ``operation``) with the
+``SYSTEM`` actor ``provider_auth_error``. One already invalid keeps its
+state and nothing is emitted. It does not call ``ensure_writable``: like the ``SystemActor``
+changes, it is the system's, not a request of the organization (RN-INT-15).
 
 There is no renewal nor retry in the MVP (Q-409): the caller re-raises the error. Logs (after the
 transaction): ``integrations.provider_auth_failure`` (``applied``) and, when the status changed,
@@ -59,21 +62,22 @@ def report_provider_auth_error(
     ctx: TenantContext,
     integration_id: uuid.UUID,
     *,
+    credential_set_id: uuid.UUID | None,
     version: int | None,
     reason: ErrorReason,
     operation: Operation,
 ) -> bool:
-    """Whether the report applied: the set was still ``version`` (``None`` never applies)."""
+    """Whether it applied: the set was still that one, at ``version`` (no set never applies)."""
     from_status: str | None = None
     with transaction.atomic():
         integration = lock_integration(ctx, integration_id)
         current = (
             CredentialSet.objects.for_tenant(ctx)
             .filter(integration_id=integration.pk)
-            .values_list("version", flat=True)
+            .values_list("pk", "version")
             .first()
         )
-        applied = version is not None and current == version
+        applied = current is not None and current == (credential_set_id, version)
         if applied and integration.connection_status != _INVALID.value:
             from_status = integration.connection_status
             integration.connection_status = _INVALID.value

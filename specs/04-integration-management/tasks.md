@@ -124,7 +124,7 @@ Donde el diseño y el código de `main`, o el orden real, difieren, manda esta t
 | T-INT-31 | Servicio de reemplazo de credenciales | AC-INT-09, AC-INT-31 (reemplazo), AC-INT-37, AC-INT-44 (reemplazo), AC-INT-45 (reemplazo) | Servicio | `services/replace_credentials.py`, `services/writes.py` | T-INT-24, T-INT-26 | backend-dev | L | Sí | ✅ | #251 · d708159 |
 | T-INT-32 | `PUT /api/integrations/{id}/credentials/` | AC-INT-10 (reemplazar), AC-INT-11 (reemplazar), AC-INT-17 (reemplazar) | API | `api/integration_actions.py`, `apps/common/api/problems.py` | T-INT-22, T-INT-31 | backend-dev | M | Sí | ✅ | #253 · 615b6da |
 | T-INT-33 | API del ciclo de vida (desactivar, reactivar, desconectar; sin `DELETE`) | AC-INT-10 (ciclo de vida), AC-INT-11 (ciclo de vida), AC-INT-17 (ciclo de vida), AC-INT-25 (API), AC-INT-33 (API) | API | `api/{integration_actions,urls}.py`, `apps/common/api/problems.py` | T-INT-11, T-INT-22 | backend-dev | M | Sí | ✅ | #254 · 4bf4caf |
-| T-INT-34 | Reactivar una desconectada con un juego nuevo | AC-INT-28 (reactivar), AC-INT-33 (reactivar), AC-INT-42, AC-INT-45 (reactivación) | Servicio/API | `services/integration_lifecycle.py`, `api/integration_actions.py` | T-INT-31, T-INT-33 | backend-dev | L | Sí | 🟡 | — |
+| T-INT-34 | Reactivar una desconectada con un juego nuevo | AC-INT-28 (reactivar), AC-INT-33 (reactivar), AC-INT-42, AC-INT-45 (reactivación) | Servicio/API | `services/integration_lifecycle.py`, `api/integration_actions.py` | T-INT-31, T-INT-33 | backend-dev | L | Sí | ✅ | #257 · 5591753 |
 | T-INT-35 | "Integración utilizable" y lock del cobro nuevo | AC-INT-18 (integración), AC-INT-36 (selector), AC-INT-45 (selector y lock) | Selector | `selectors/{usability,locks}.py`, `tests/architecture/allowlists.py` | T-INT-21, T-INT-31, T-ENG-16 | backend-dev | L | Sí | ✅ | #255 · 670d247 |
 | T-INT-36 | `provider_session` con `NewChargeLock` | AC-INT-45 (concurrencia) | Servicio | `services/provider_gateway.py` | T-INT-27, T-INT-35 | backend-dev | M | Sí | ✅ | #256 · 7477731 |
 | T-INT-37 | Servicio de alta de vínculo (crear, importar, manual, sin referencia) | AC-INT-34 (alta), AC-INT-39, AC-INT-43 (alta duplicada), AC-INT-46 (vínculo) | Servicio | `services/branch_links.py`, `domain/errors.py` | T-INT-17, T-INT-20, T-INT-27, T-ENG-21 | backend-dev | L | Sí | ☐ | — |
@@ -1240,20 +1240,28 @@ por worklog (Carril O). Las líneas son las del momento de la revisión.
   `version=1`, como la que borró la desconexión (un contador monótono exige una columna en `Integration`, o sea una
   migración y un cambio de §5). El reemplazo y la prueba a pedido ya comparan el `id` del juego además de la versión
   (cierra "De #251"; sin eso, el resultado del juego viejo dejaba `conectada` y confirmada una reactivación sin
-  confirmar, AC-INT-45). Siguen abiertos, porque comparan solo la versión: (1) `report_provider_auth_error`
-  (`auth_failure.py`, `provider_gateway.py`): un `ProviderAuthError` del juego viejo marca `credentials_invalid` el
-  nuevo; (2) `NewChargeLock` (T-INT-35/36): lo cubre en la práctica el cobro `pending`, que impide desconectar
-  (RN-INT-24), recién desde que SPEC-06 instale su puerto. Recomendación: comparar también el `id` del juego en los dos,
-  sin migración. **En `NewChargeLock` eso cambia el contrato de design §3.7 y necesita una entrada en el Historial de
-  cambios.** La alternativa es la columna monótona. A decidir antes de SPEC-06. Reglas inferidas a fijar en §4.3: en
-  `reactivate/` decide la clave `credentials`, también con `null` (`409 invalid_transition` si no está desconectada;
-  `required` si lo está); el nombre se mira después de validar el juego; "cambió el estado" compara también
+  confirmar, AC-INT-45). (1) `report_provider_auth_error` (`auth_failure.py`, `provider_gateway.py`), **cerrado**: el
+  reporte lleva el `id` y la versión del juego que leyó la sesión y solo aplica si los dos siguen vigentes, así que un
+  `ProviderAuthError` del juego viejo ya no marca `credentials_invalid` el nuevo. (2) `NewChargeLock` (T-INT-35/36),
+  **abierto**, a la espera de la decisión del dueño en Q-439: compara solo la versión. Lo cubre en la práctica el cobro
+  `pending`, que impide desconectar (RN-INT-24), recién desde que SPEC-06 instale su puerto. Recomendación: comparar
+  también el `id` del juego, sin migración. **Eso cambia el contrato de design §3.7 y necesita una entrada en el
+  Historial de cambios.** La alternativa es la columna monótona. A decidir antes de SPEC-06. Reglas inferidas a fijar
+  en §4.3: en `reactivate/` decide la clave `credentials`, también con `null` (`409 invalid_transition` si no está
+  desconectada; `required` si lo está); el nombre se mira después de validar el juego; "cambió el estado" compara también
   `disconnected_at` y `account_id`; no se mira el feature flag del proveedor (como en el reemplazo). §6.1 no lista el
   `409 conflict` de §4.3 en `reactivate/`. El ciclo de vida pasó a `api/integration_lifecycle.py` y usa `strict_body` de
   `integration_actions.py`; `_create_body` (`api/integrations.py`) sigue con su copia. `services/integration_lifecycle.py`
   queda en 376 líneas. `IntegrationChangedMeanwhile` (`errors.py`) y `CredentialsReplacedMeanwhile` son el mismo `409
   conflict`: unificarlos. El caso cross-tenant de `reactivate/` usa ahora una desconectada con credenciales. Para
   T-INT-48: las tres rutas leen el cuerpo, así que uno que no sea JSON da `415`; sin cuerpo o con `{}` funcionan.
+- **De #257 (T-INT-34):** `strict_body` está en `api/integration_actions.py` y lo importan las rutas del ciclo de vida:
+  va en `api/base.py`, y `_create_body` (`api/integrations.py`) debería usarlo. `IntegrationChangedMeanwhile` y
+  `CredentialsReplacedMeanwhile` están duplicados: dejar uno solo. `design.md` quedó atrás del código y hay que ponerlo
+  al día con entrada en el Historial: §4.3, §4.4 y §4.7 (el `id` del juego además de la `version`), §4.3 (`disconnected_at` y
+  `account_id` en el re-chequeo y las reglas inferidas de "De T-INT-34") y §6.1 (`409 conflict` en `reactivate/`). Un
+  proveedor quitado del registro da `500` también en `reactivate/` (Q-422 a)), como en el reemplazo.
+  `services/integration_lifecycle.py` está en 376 líneas: partirlo antes de sumarle otro caso de uso.
 
 ## Conciliación con git (generada, no editar a mano)
 
@@ -1296,7 +1304,7 @@ por worklog (Carril O). Las líneas son las del momento de la revisión.
 | T-INT-31 | #251 | d708159 | ✅ |
 | T-INT-32 | #253 | 615b6da | ✅ |
 | T-INT-33 | #254 | 4bf4caf | ✅ |
-| T-INT-34 | — | — | 🟡 |
+| T-INT-34 | #257 | 5591753 | ✅ |
 | T-INT-35 | #255 | 670d247 | ✅ |
 | T-INT-36 | #256 | 7477731 | ✅ |
 | T-INT-37 | — | — | ☐ |

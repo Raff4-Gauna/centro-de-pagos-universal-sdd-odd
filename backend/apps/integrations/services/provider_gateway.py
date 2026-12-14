@@ -5,8 +5,8 @@ hands out the adapter of the integration, built with its context (SPEC-05/06/07)
 
 1. It refuses to open inside a transaction (``TransactionManagementError``, design.md §3.3): a
    provider call never holds a lock nor a connection in a transaction.
-2. One read of the integration and its credential set, with its version, still sealed (another
-   organization's is ``404``).
+2. One read of the integration and its credential set, with its id and version, still sealed
+   (another organization's is ``404``).
 3. An operation of ``NEW_CHARGE_OPERATIONS`` requires the ``NewChargeLock`` its charge was admitted
    with (``selectors/locks.py``) and checks it on that same read: ``IntegrationNotUsable(reason)``,
    with nothing decrypted and no call to the provider, if the set is another one or the integration
@@ -18,8 +18,8 @@ hands out the adapter of the integration, built with its context (SPEC-05/06/07)
    replacement that lands from here on does not change the set this session uses.
 5. The adapter of its ``provider_code`` is built with that context.
 6. ``yield``. A ``ProviderAuthError`` from the block goes to ``report_provider_auth_error`` with
-   the version of step 2 and comes back as it was: no retry, no renewal (RN-INT-21, Q-409). Any
-   other outcome, a success included, does not touch the connection status.
+   the id and version of step 2 and comes back as it was: no retry, no renewal (RN-INT-21, Q-409).
+   Any other outcome, a success included, does not touch the connection status.
 
 A call without its lock, with the one of another integration or with one it does not take is a
 bug of the caller, not a state of the integration: ``TypeError`` or ``ValueError``, and no call.
@@ -107,6 +107,11 @@ def provider_session(
         yield adapter
     except ProviderAuthError as error:
         report_provider_auth_error(
-            ctx, integration_id, version=stored.version, reason=error.reason, operation=operation
+            ctx,
+            integration_id,
+            credential_set_id=stored.credential_set_id,
+            version=stored.version,
+            reason=error.reason,
+            operation=operation,
         )
         raise
