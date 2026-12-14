@@ -135,7 +135,7 @@ Donde el diseño y el código de `main`, o el orden real, difieren, manda esta t
 | T-INT-41 | Suite de secretos (RNF-INT-01) | AC-INT-07, AC-INT-08 (otros caminos) | Seguridad | `backend/tests/integrations/security/test_no_secret_leaks.py` | T-INT-25, T-INT-29, T-INT-32, T-INT-33 | backend-dev | M | Sí | ☐ | — |
 | T-INT-42 | Completitud: cross-tenant, suspendida, auditoría y rutas | AC-INT-10, AC-INT-12, AC-INT-17, AC-INT-20, AC-INT-22, AC-INT-23, AC-INT-24 | Aislamiento | `backend/tests/cross_tenant/cases/*`, `backend/tests/integrations/test_audit_triggers.py` | T-INT-23, T-INT-30, T-INT-34, T-INT-36, T-INT-40, T-INT-41 | backend-dev | M | Sí | ☐ | — |
 | T-INT-43 | Frontend: lista de integraciones y entrada de Configuración | — (RF-INT-03, spec §14) | UI | `frontend/src/app/(dashboard)/configuracion/integraciones/page.tsx`, `frontend/src/modules/integrations/{components/IntegrationsScreen,components/IntegrationCard,hooks/useIntegrations}.tsx`, `frontend/src/modules/settings/settings-sections.ts` | T-INT-22, cambio de SPEC-02 por Q-434 (sin tarea todavía) | frontend-dev | M | No | ⛔ | Q-434 |
-| T-INT-44 | Frontend: `SchemaFields` y `schema-to-zod` | — (RF-INT-01, RN-INT-07) | UI | `frontend/src/modules/integrations/{lib/schema-to-zod.ts,components/SchemaFields.tsx}` | T-INT-21 | frontend-dev | M | Sí | ☐ | — |
+| T-INT-44 | Frontend: `SchemaFields` y `schema-to-zod` | — (RF-INT-01, RN-INT-07) | UI | `frontend/src/modules/integrations/{lib/schema-to-zod.ts,components/SchemaFields.tsx}` | T-INT-21 | frontend-dev | M | Sí | 🟡 | — |
 | T-INT-45 | Frontend: alta de integración | — (RF-INT-02, spec §14 "Alta") | UI | `frontend/src/modules/integrations/{components/CreateIntegrationDialog.tsx,hooks/useProviderCatalog.ts,hooks/useIntegrationMutations.ts}` | T-INT-25, T-INT-43, T-INT-44 | frontend-dev | L | Sí | ☐ | — |
 | T-INT-46 | Frontend: detalle y "Probar conexión" | — (RF-INT-03, RF-INT-05) | UI | `frontend/src/app/(dashboard)/configuracion/integraciones/[id]/page.tsx`, `frontend/src/modules/integrations/{components/IntegrationDetailScreen.tsx,components/ConnectionTestButton.tsx,lib/connection-messages.ts}` | T-INT-29, T-INT-43 | frontend-dev | L | Sí | ☐ | — |
 | T-INT-47 | Frontend: identificador de webhooks (Copiar, Regenerar) | — (RF-INT-14) | UI | `frontend/src/modules/integrations/components/WebhookKeyPanel.tsx` | T-INT-13, T-INT-46 | frontend-dev | S | Sí | ☐ | — |
@@ -1303,6 +1303,23 @@ por worklog (Carril O). Las líneas son las del momento de la revisión.
 - **De #260 (T-INT-53):** `selectors/credentials.py:48` (anterior a ese PR): sin juego, `read_stored` hace una segunda
   consulta. Si una reactivación confirma entre las dos, la sesión de un cobro nuevo da `inactive` en vez de
   `credentials_changed`. Falla cerrado, sin descifrar ni llamar al proveedor; a mirar en SPEC-06 si reintenta según el motivo.
+- **De T-INT-44:** para T-INT-45, T-INT-48 y T-INT-49. `SchemaFields` es de react-hook-form y recibe `control` y,
+  opcional, `section` (`credentials.<campo>`, el mismo nombre que da el backend en `errors[].field`, así que alcanza con
+  `setError`). `flatZodResolver` (`lib/form-resolver.ts`) solo sirve para un formulario de campos planos: uno con
+  secciones (alta) necesita un resolver que respete la ruta completa del error. Los errores de toda la sección
+  (`credentials`, `non_field_errors`: `unknown_field`, `too_large`) no tienen campo y los muestra el diálogo. Los valores
+  del formulario son texto y arrancan con `initialSchemaValues`. Reglas de UI que el diseño no fija: un `boolean` es una
+  lista Sí/No (más "Sin especificar" si es opcional), para no tomar "sin responder" por "No"; las `choices` se muestran
+  con su valor, porque `FieldSpec` no trae texto para cada una; un decimal con coma se rechaza con un aviso, sin
+  convertirlo. Diferencias con `validate_section`: una `pattern` que JavaScript no lee igual (`(?i)`, `(?P<…>)`, `\A`,
+  `\b`, referencias hacia atrás, `[^\W]`, entre otras) la decide solo el backend; un entero que no entra exacto en un
+  número JSON de JavaScript (más de 2^53 - 1) se rechaza en el cliente; los topes de 32 campos y 16 KiB los decide el
+  backend.
+- **De #262 (T-INT-44):** `schema-to-zod.ts:68`: un `$` en medio de una `pattern` calza en Python antes de un salto de
+  línea final y en JavaScript no; debería decidirla el backend (hoy ninguna lo usa). `SchemaFields.tsx:60`: una `choice`
+  opcional con un valor guardado que ya no se ofrece se ve vacía y "Sin especificar" no la borra: resolver antes de la
+  primera pantalla que precargue configuración o datos del vínculo. `SchemaFields.tsx:52`: si alguien precarga un secreto, se
+  borra lo tipeado cuando coincide con él. `schema-to-zod.ts:44`: escribir los espacios Unicode como `\u….`.
 
 ## Conciliación con git (generada, no editar a mano)
 
@@ -1355,7 +1372,7 @@ por worklog (Carril O). Las líneas son las del momento de la revisión.
 | T-INT-41 | — | — | ☐ |
 | T-INT-42 | — | — | ☐ |
 | T-INT-43 | — | — | ⛔ |
-| T-INT-44 | — | — | ☐ |
+| T-INT-44 | — | — | 🟡 |
 | T-INT-45 | — | — | ☐ |
 | T-INT-46 | — | — | ☐ |
 | T-INT-47 | — | — | ☐ |
