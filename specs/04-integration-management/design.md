@@ -1,7 +1,7 @@
 ---
 spec: SPEC-04
 estado: Aprobado         # Draft | Aprobado — aprobado por el dueño el 2026-11-27
-actualizado: 2026-12-04
+actualizado: 2026-12-13
 ---
 # Diseño — Módulo de Gestión de Integraciones (integraciones, credenciales, vínculos y Cajas)
 
@@ -67,7 +67,7 @@ actualizado: 2026-12-04
 | RN-INT-23 | `BranchLink` + `services/branch_links.py` (modos `create`/`import`/`manual`/`none`) · `domain/external_keys.py::store_key` · `list_stores` (Q-428) · `branch_link_one_per_pair` (Q-429) |
 | RN-INT-24 | `services/integration_lifecycle.py::disconnect` (§4.5): lock `FOR UPDATE` de la integración + `PendingChargesPort` + `DELETE` del juego · `integration_disconnected_coherent` |
 | RN-INT-25 | `INTEGRATIONS_ACTIONS` (`branch_link.*`, `cash_register.*`) |
-| RN-INT-26 | `selectors/usability.py::get_usable_integration`, `get_usable_cash_register` · `selectors/locks.py::lock_integration_for_new_charge` (las dos excluyen `account_unconfirmed`, Q-430 a)) · `provider_session(..., new_charge=NewChargeLock)` re-chequea versión y "utilizable" antes de crear el cobro en el proveedor (§4.5) |
+| RN-INT-26 | `selectors/usability.py::get_usable_integration`, `get_usable_cash_register` · `selectors/locks.py::lock_integration_for_new_charge` (las dos excluyen `account_unconfirmed`, Q-430 a), y `credentials_invalid`, Q-440 a)) · `provider_session(..., new_charge=NewChargeLock)` re-chequea el juego (`id` y versión, Q-439 a)) y "utilizable" antes de crear el cobro en el proveedor (§4.5) |
 | RN-INT-27 | `Integration.webhook_route_key` (único) · `services/webhook_key.py::regenerate_webhook_key` · `selectors/webhook_routing.py::find_by_webhook_route_key` (scope de modelo restringido) |
 | RF-INT-01 | `GET /api/integration-providers/` · `selectors/catalog.py::list_enabled_providers` |
 | RF-INT-02 | `POST /api/integrations/` · `services/create_integration.py` |
@@ -264,11 +264,11 @@ en la 1.0.2, Q-433 a)). Importada solo de `apps.integrations.engine` (su `__init
 ### 3.7 Interfaz ofrecida a otros módulos (Python)
 | Para | Función | Contrato |
 |---|---|---|
-| 06 | `selectors.usability.get_usable_integration(ctx, integration_id, capability)` | `UsableIntegration` o `IntegrationNotUsable(reason ∈ {inactive, unknown_account, account_unconfirmed, capability_not_supported, provider_unavailable})`; otra organización → `NotFound` (RN-INT-26, Q-422 a)) |
+| 06 | `selectors.usability.get_usable_integration(ctx, integration_id, capability)` | `UsableIntegration` o `IntegrationNotUsable(reason ∈ {inactive, unknown_account, account_unconfirmed, credentials_invalid, capability_not_supported, provider_unavailable})`, en el orden de §4.5; otra organización → `NotFound` (RN-INT-26, Q-422 a)) |
 | 06 | `selectors.usability.get_usable_cash_register(ctx, cash_register_id, integration_id)` | Caja activa, de esa integración, `Branch` activa y vínculo activo; si no, `CashRegisterNotUsable(reason)` |
-| 06 | `selectors.locks.lock_integration_for_new_charge(ctx, integration_id) -> NewChargeLock(integration_id, credential_version)` | dentro de la transacción del cobro nuevo: `SELECT … FOR KEY SHARE` de la fila, re-chequeo de "utilizable" y lectura de la `version` del juego vigente (§4.5); SPEC-06 guarda el `NewChargeLock` y lo pasa a `provider_session` |
+| 06 | `selectors.locks.lock_integration_for_new_charge(ctx, integration_id) -> NewChargeLock(integration_id, credential_set_id, credential_version)` | dentro de la transacción del cobro nuevo: `SELECT … FOR KEY SHARE` de la fila, re-chequeo de "utilizable" y lectura del `id` y la `version` del juego vigente (§4.5, Q-439 a)); SPEC-06 guarda el `NewChargeLock` y lo pasa a `provider_session` |
 | 06 | `services.ports.PendingChargesPort.has_pending_charges(ctx, integration_id) -> bool` | lo **implementa** SPEC-06 y se registra en `settings.INTEGRATIONS_PENDING_CHARGES_PORT`; hasta entonces, `NoChargesModule` (no hay cobros) y `checks.py` falla si `apps.charges` está instalada sin puerto propio |
-| 05/06/07 | `services.provider_gateway.provider_session(ctx, integration_id, *, operation, new_charge: NewChargeLock \| None = None)` | context manager que entrega el adaptador ya construido; ante `ProviderAuthError` llama `report_provider_auth_error` y re-lanza; nunca dentro de una transacción. Para una operación que **crea un cobro nuevo** (`operation ∈ NEW_CHARGE_OPERATIONS`, hoy `create_charge`) `new_charge` es obligatorio (sin él, `TypeError`) y la sesión, al resolver, exige que el juego vigente siga siendo `new_charge.credential_version` y que la integración siga utilizable (incluido `account_unconfirmed=false`); si no, `IntegrationNotUsable(reason ∈ {credentials_changed, account_unconfirmed, inactive, …})` **antes** de llamar al proveedor (§4.7). Las operaciones sobre cobros existentes no lo pasan y no miran "utilizable" (RN-INT-15) |
+| 05/06/07 | `services.provider_gateway.provider_session(ctx, integration_id, *, operation, new_charge: NewChargeLock \| None = None)` | context manager que entrega el adaptador ya construido; ante `ProviderAuthError` llama `report_provider_auth_error` y re-lanza; nunca dentro de una transacción. Para una operación que **crea un cobro nuevo** (`operation ∈ NEW_CHARGE_OPERATIONS`, hoy `create_charge`) `new_charge` es obligatorio (sin él, `TypeError`) y la sesión, al resolver, exige que el juego vigente siga siendo el de `new_charge` (`credential_set_id` y `credential_version`) y que la integración siga utilizable (incluido `account_unconfirmed=false`); si no, `IntegrationNotUsable(reason ∈ {credentials_changed, account_unconfirmed, credentials_invalid, inactive, …})` **antes** de llamar al proveedor (§4.7). Las operaciones sobre cobros existentes no lo pasan y no miran "utilizable" (RN-INT-15) |
 | 07 | `services.resolve_context.resolve_integration_context(ctx, integration_id)` | `IntegrationContext` (para `verify_webhook`); no lo bloquea la suspensión ni la inactividad (RN-INT-15) |
 | 07 | `selectors.webhook_routing.find_by_webhook_route_key(key) -> RoutedIntegration(organization_id, integration_id) \| None` | lectura global de una fila por igualdad, antes de conocer el tenant |
 
@@ -394,10 +394,12 @@ con ese `reason` (AC-INT-36, AC-INT-45).
 1. Validar el juego contra el esquema (sin lock). Leer la integración `for_tenant(ctx)` (`404` si es de otra org).
    Reemplazo sobre una desconectada, o reactivación de una que no lo está → `409 invalid_transition` +
    `transition.rejected`. Reactivación: pre-chequeo de nombre libre (`400 validation_error`/`taken`).
-2. Recordar `known_account` y `version` del juego vigente (o `None`).
+2. Recordar `known_account` y el `id` y la `version` del juego vigente (o `None`); en una reactivación, también
+   `disconnected_at`. El juego de una reactivación es una fila nueva que empieza otra vez en `version=1`: la versión sola
+   no distingue dos juegos.
 3. `test_connection()` con el juego candidato en memoria, fuera de transacción → `decide_save(...)`.
-4. `atomic`: `ensure_writable` → `select_for_update(no_key=True)` de la integración → si cambió el estado o la
-   `version` desde el paso 2, `409 conflict` (otra escritura ganó; se reintenta) → escribir:
+4. `atomic`: `ensure_writable` → `select_for_update(no_key=True)` de la integración → si cambió el estado, la
+   cuenta, `disconnected_at` o el juego (`id` o `version`) desde el paso 2, `409 conflict` (otra escritura ganó; se reintenta) → escribir:
    - reemplazo: una sola `UPDATE` de `credential_set` (`ciphertext`, `key_id`, `public_fields`,
      `secret_field_names`, `version+1`, `credentials_updated_at`, `updated_by`) + campos de conexión y
      `account_unconfirmed` según `decide_save` (§4.2);
@@ -414,8 +416,8 @@ paso 4 en orden, queda el último juego y hay un evento por cada uno (spec §12)
 
 ### 4.4 Prueba de conexión a pedido (RF-INT-05)
 Throttle por integración (§6.3) → leer integración (desconectada → `409 invalid_transition`) → resolver el juego
-vigente (`version` v) → `test_connection()` fuera de transacción → `decide_manual_test` → `atomic`: lock de la fila;
-si la `version` ya no es v, el resultado se descarta (log `integrations.connection_test`, `result=stale`) y la
+vigente (`id` y `version` v) → `test_connection()` fuera de transacción → `decide_manual_test` → `atomic`: lock de la fila;
+si el `id` o la `version` ya no son esos, el resultado se descarta (log `integrations.connection_test`, `result=stale`) y la
 respuesta es `409 conflict` ("las credenciales cambiaron, probá de nuevo") → si no, aplica estado, `reason`,
 `connection_checked_at`, `account_unconfirmed` y, si corresponde, `account_id` (savepoint; colisión → §4.2) →
 evento de cambio de estado solo si cambió (Q-419 a)) → se cierra el `atomic` → recién ahí, si el resultado fue
@@ -432,7 +434,9 @@ Respuesta `200 {connection_status, connection_reason, connection_checked_at, acc
 - **Cobro nuevo (SPEC-06)**: dentro de su transacción, antes de insertar el cobro, `lock_integration_for_new_charge`
   = `SELECT … FROM integrations_integration WHERE organization_id=%s AND id=%s FOR KEY SHARE` y re-chequeo de
   "utilizable" con las mismas condiciones que `get_usable_integration` (activa, cuenta conocida, **no**
-  `account_unconfirmed`, capacidad, provider disponible). `FOR KEY SHARE` choca con el `FOR UPDATE` de desconectar y no con las `UPDATE` de estado de conexión
+  `account_unconfirmed`, **no** `credentials_invalid` (Q-440 a)), provider disponible, capacidad; en ese orden, gana la
+  primera que falla). El lock no recibe la capacidad: exige al menos una de cobro, y la exacta ya la pidió
+  `get_usable_integration`. `FOR KEY SHARE` choca con el `FOR UPDATE` de desconectar y no con las `UPDATE` de estado de conexión
   (`NO KEY UPDATE`), así que los cobros no se serializan entre sí:
   - si el cobro toma el lock primero, inserta su `pending` y confirma; desconectar espera, ve el `pending` y rechaza;
   - si desconectar va primero, el cobro espera, relee `disconnected` y no se crea.
@@ -440,10 +444,10 @@ Respuesta `200 {connection_status, connection_reason, connection_checked_at, acc
   **Reemplazo entre el lock y la llamada (Q-430 a)).** `FOR KEY SHARE` no choca con el `FOR NO KEY UPDATE` del
   reemplazo de credenciales, así que entre que el cobro confirma su `pending` (con el juego J1, versión v) y que
   llama al proveedor puede guardarse J2 con `UNREACHABLE` y `account_unconfirmed=true`. Por eso
-  `lock_integration_for_new_charge` devuelve `NewChargeLock(credential_version=v)` y SPEC-06 abre
+  `lock_integration_for_new_charge` devuelve `NewChargeLock` con el `id` del juego y su versión v (Q-439 a)) y SPEC-06 abre
   `provider_session(..., operation="create_charge", new_charge=lock)`: la sesión resuelve en **una** lectura la
-  integración y su juego y, si la versión ya no es v o la integración dejó de ser utilizable (inactiva, desconectada,
-  `account_unconfirmed`), lanza `IntegrationNotUsable` sin descifrar nada ni llamar al proveedor. Si la versión
+  integración y su juego y, si el juego ya no es ese (otro `id` u otra versión) o la integración dejó de ser utilizable (inactiva, desconectada,
+  `account_unconfirmed`, `credentials_invalid`), lanza `IntegrationNotUsable` sin descifrar nada ni llamar al proveedor. Si el juego
   coincide, la sesión usa J1, cuya cuenta estaba confirmada: un reemplazo que llegue después de esa lectura no
   cambia el juego que se usa. Qué hace SPEC-06 con su `pending` cuando la sesión falla es de SPEC-06 (§11.3).
 - `bounded_lock_wait()` de `common/tenancy/locks.py` acota la espera (5 s → `503 organization_busy`).
@@ -456,7 +460,11 @@ Respuesta `200 {connection_status, connection_reason, connection_checked_at, acc
 - **Crear vínculo** (`store_mode`): `create` → `ensure_store(EnsureStore(store_key, branch.name, data))`; `import`
   → `list_stores()` y la `store_ref` tiene que estar en la lista (si no, `400 validation_error` en `store_ref`);
   `manual` → `store_ref` obligatoria, sin llamar al adaptador; `none` → sin referencia. `create`/`import` sin
-  `POS_MANAGEMENT` → `409 capability_not_supported`.
+  `POS_MANAGEMENT` → `409 capability_not_supported`; `manual`/`none` con `POS_MANAGEMENT` → `400 validation_error`
+  (`not_available`) en `store_mode` (Q-438 a)).
+- **Nombre que va al proveedor (Q-437 a)).** `ensure_store` y `ensure_pos` reciben el nombre sin los caracteres que el
+  motor rechaza (categorías Unicode Cc, Cf, Zl y Zp) y sin espacios en los bordes; la `Branch` y la Caja no cambian. Las
+  claves estables no dependen de esa limpieza.
 - **Integración y `Branch` activas (Q-431 b)).** Crear un vínculo o una Caja exige `integration.status='active'` y
   `branch.is_active`; si no, `409 resource_inactive` con `reason ∈ {integration_inactive, branch_inactive}` (se
   chequea primero la integración), sin crear nada y **sin llamar al proveedor**. Una integración inactiva con
@@ -471,7 +479,7 @@ Respuesta `200 {connection_status, connection_reason, connection_checked_at, acc
   `branch_link_required`). `create` → `ensure_pos(EnsurePos(pos_key, link.store_ref, name))`; `import` →
   `list_pos(link.store_ref)` (el motor recibe la `store_ref` del vínculo; 04 no filtra, §3.6) y la `provider_ref`
   tiene que estar; `manual` → `provider_ref`
-  obligatoria, sin adaptador. Misma regla de capacidad.
+  obligatoria, sin adaptador. Misma regla de capacidad (`manual` con `POS_MANAGEMENT` → `not_available` en `mode`).
 - Orden: validar → chequeo de actividad (lectura; integración, `Branch`, vínculo) → pre-chequeo de unicidad
   (lectura) → llamada al proveedor dentro de `provider_session` (fuera de transacción) → `atomic`: `ensure_writable`
   → `select_for_update(no_key=True)` de la integración → `lock_branch(ctx, id)` de SPEC-02 → (Caja)
@@ -498,11 +506,11 @@ Respuesta `200 {connection_status, connection_reason, connection_checked_at, acc
 `provider_session(ctx, integration_id, operation=…, new_charge=None)`, en este orden literal: (1) verifica que no hay
 transacción abierta; (2) **una sola lectura** de la integración y su juego de credenciales (`version` v, todavía
 cifrado); (3) si `operation` crea un cobro nuevo, exige `new_charge` y comprueba sobre esa misma fila
-`v == new_charge.credential_version` y las condiciones de "utilizable" de RN-INT-26 (activa, cuenta conocida,
-`account_unconfirmed=false`, capacidad, provider disponible); si falla, `IntegrationNotUsable` sin descifrar ni llamar
+que el juego es el de `new_charge` (`id` y versión v, Q-439 a)) y las condiciones de "utilizable" de RN-INT-26 (activa, cuenta conocida,
+`account_unconfirmed=false`, no `credentials_invalid`, provider disponible, capacidad); si falla, `IntegrationNotUsable` sin descifrar ni llamar
 al proveedor (§4.5); (4) recién entonces descifra (§4.8); (5) instancia el adaptador; (6) `yield`. Si el bloque lanza `ProviderAuthError`:
-`report_provider_auth_error(ctx, integration_id, version=v, reason, operation)` abre su propia transacción, toma el
-lock de la fila y, **solo si el juego vigente sigue siendo v** (un reemplazo posterior no se pisa), pasa a
+`report_provider_auth_error(ctx, integration_id, credential_set_id, version=v, reason, operation)` abre su propia transacción, toma el
+lock de la fila y, **solo si el juego vigente sigue siendo ese, por `id` y versión** (un reemplazo o una reactivación posteriores no se pisan), pasa a
 `credentials_invalid` (si no lo estaba) y emite `integration.connection_status_changed` (`origin=real_operation`,
 `operation`), con actor `SYSTEM` (`name="provider_auth_error"`); no llama a `ensure_writable` (es un cambio de
 estado del sistema, como los de `SystemActor`, RN-INT-15). Después re-lanza el mismo error: no hay reintento ni
@@ -578,7 +586,7 @@ estrictas. Sin `DELETE` (`405`).
 | PUT | `/api/integrations/{id}/credentials/` | `integration.replace_credentials` | `{credentials{}}` | `200 Integration + connection_test` | 400 `validation_error` (esquema, `too_large`), 400 `connection_test_failed`, 409 `account_mismatch` / `account_already_connected` / `invalid_transition` / `conflict` |
 | POST | `/api/integrations/{id}/test-connection/` | `integration.test_connection` | — | `200 {connection_status, connection_reason, connection_checked_at, account_id}` | 409 `account_already_connected` / `account_mismatch` / `invalid_transition` / `conflict`, 429 `throttled` |
 | POST | `/api/integrations/{id}/deactivate/` | `integration.deactivate` | — | `200 Integration` | 409 `invalid_transition` |
-| POST | `/api/integrations/{id}/reactivate/` | `integration.reactivate` | `{credentials?}` (obligatorio si está desconectada) | `200 Integration` (+ `connection_test` si hubo prueba) | 400 `validation_error` (`credentials`: `required`; `name`: `taken`), 400 `connection_test_failed`, 409 `account_mismatch` / `account_already_connected` / `invalid_transition` |
+| POST | `/api/integrations/{id}/reactivate/` | `integration.reactivate` | `{credentials?}` (obligatorio si está desconectada) | `200 Integration` (+ `connection_test` si hubo prueba) | 400 `validation_error` (`credentials`: `required`; `name`: `taken`), 400 `connection_test_failed`, 409 `account_mismatch` / `account_already_connected` / `invalid_transition` (también con `credentials` sobre una que no está desconectada) / `conflict` |
 | POST | `/api/integrations/{id}/disconnect/` | `integration.disconnect` | — | `200 Integration` | 409 `pending_charges` / `invalid_transition` |
 | POST | `/api/integrations/{id}/webhook-key/regenerate/` | `integration.regenerate_webhook_key` | — | `200 {webhook_route_key}` | 403, 404, 409 suspendida |
 | GET | `/api/integrations/{id}/capabilities/` | `integration.capabilities` | — | `200 {capabilities[]}` | 404 |
@@ -761,10 +769,10 @@ Decididas por el dueño el 2026-11-27 (revisión del PR #158), ya no son supuest
   Para **crear** la orden en el proveedor tiene que pasar el `NewChargeLock` que le devolvió el lock
   (`provider_session(..., operation="create_charge", new_charge=lock)`, §4.5); si la sesión lanza
   `IntegrationNotUsable` (el juego cambió o la cuenta quedó sin confirmar entre el `pending` y la llamada), no hubo
-  llamada al proveedor y SPEC-06 decide qué hace con ese `pending`. La igualdad de versión falla cerrado: también rechaza si en el medio
+  llamada al proveedor y SPEC-06 decide qué hace con ese `pending`. La igualdad de juego falla cerrado: también rechaza si en el medio
   hubo un reemplazo confirmado con la misma cuenta, así que SPEC-06 debería tratar
   `IntegrationNotUsable(reason="credentials_changed")` como reintentable (volver a tomar el lock y releer "utilizable")
-  y no como un fallo definitivo del cobro; los demás `reason` (`account_unconfirmed`, `inactive`, …) no se reintentan. Las operaciones
+  y no como un fallo definitivo del cobro; los demás `reason` (`account_unconfirmed`, `credentials_invalid`, `inactive`, …) no se reintentan. Las operaciones
   sobre cobros existentes (consultar, cancelar, devolver, webhooks, poller) no pasan `new_charge` (RN-INT-15).
 - **SPEC-07**: ruta de webhooks con `webhook_route_key` y su `Q-xxx` de ruta (tablero §1); usa
   `find_by_webhook_route_key` y `resolve_integration_context`.

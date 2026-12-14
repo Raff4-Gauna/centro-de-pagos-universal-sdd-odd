@@ -3,9 +3,9 @@ id: SPEC-04
 modulo: integration-management
 estado: Approved
 track: S
-version: 1.0.2
+version: 1.0.3
 depende_de: [SPEC-02, SPEC-03]
-actualizado: 2026-12-04
+actualizado: 2026-12-13
 ---
 
 # Módulo de Gestión de Integraciones
@@ -182,9 +182,10 @@ Organización `suspended` (SPEC-02 §4.1): lectura igual; toda escritura de esta
   proveedor (POS) la gestiona el adaptador; el núcleo guarda de ella solo una referencia opaca (Q-411):
   - si el adaptador declara `POS_MANAGEMENT`, la Caja se **crea** en el Hub y en el proveedor (`ensure_pos`, "crear
     si no existe": ante la duda no se crea a ciegas, RN-MP-13), bajo el Store de ese vínculo, o se **importa** un POS
-    existente del proveedor y se liga;
+    existente del proveedor y se liga; ligarla a mano se rechaza (Q-438 a));
   - si no la declara, solo se **liga a mano** con la referencia del proveedor que carga el usuario, sin llamar al
     adaptador; pedir crear o importar responde `capability_not_supported`.
+  El nombre que se manda al proveedor sigue el criterio de RN-INT-23 (Q-437 a)).
 - **RN-INT-13** Todo vínculo entre `Branch`, `Integration` y Caja une entidades de la **misma** organización, y lo
   garantiza también la base de datos, no solo el servicio (RN-TEN-15; FK compuesta sobre `(organization_id, id)`,
   ADR-0002 §1).
@@ -256,9 +257,13 @@ Organización `suspended` (SPEC-02 §4.1): lectura igual; toda escritura de esta
   la ubicación que el proveedor exija; esos datos se validan contra el esquema como en RN-INT-07. No se agregan
   campos a `Branch` (SPEC-02). La referencia al Store se obtiene con el mismo criterio que la Caja (Q-424, Q-411):
   - si el adaptador declara `POS_MANAGEMENT`, crear el vínculo **crea** el Store en el proveedor (`ensure_store`,
-    "crear si no existe", sin crear a ciegas ante la duda) o **importa** un Store existente del proveedor;
+    "crear si no existe", sin crear a ciegas ante la duda) o **importa** un Store existente del proveedor; la
+    referencia manual u omitida se rechaza, porque no hay control de que el Store exista en la cuenta (Q-438 a));
   - si no la declara, la referencia se carga a mano o se omite, sin llamar al adaptador; pedir crear o importar
     responde `capability_not_supported`.
+  Al crear un Store o un POS, el Hub quita **solo del nombre que manda al proveedor** los caracteres de control, de
+  formato y separadores de línea que el motor no admite (SPEC-03 Q-328; p. ej. el que une un emoji compuesto); el
+  nombre de la `Branch` o de la Caja en el Hub no cambia (Q-437 a)).
   Para importar, el adaptador lista los Stores de la cuenta con `list_stores()` (solo con `POS_MANAGEMENT`), y la
   referencia importada tiene que estar en esa lista; si no está, se rechaza sin crear nada (Q-428, SPEC-03
   RF-ENG-03). Hay **a lo sumo un vínculo** por `Branch` + integración, en cualquier estado; un vínculo desactivado
@@ -282,7 +287,9 @@ Organización `suspended` (SPEC-02 §4.1): lectura igual; toda escritura de esta
 - **RN-INT-25** **Cajas y vínculos (Q-412, Q-429):** solo `owner` y `admin` crean, editan, desactivan y reactivan
   Cajas y crean, desactivan y reactivan vínculos `Branch` ↔ `Integration`; `operator` y `viewer` solo los leen.
 - **RN-INT-26** **Utilizable para un cobro nuevo (RN-INT-14, Q-423, Q-424, Q-430):** una integración lo es si está
-  activa, es de la organización, tiene cuenta conocida **y confirmada** (RN-INT-19) y declara la capacidad pedida. Una Caja lo es si está
+  activa, es de la organización, tiene cuenta conocida **y confirmada** (RN-INT-19), **no está en `credenciales
+  inválidas`** (RN-INT-21, Q-440 a): el proveedor ya las rechazó; en `error de conexión` sí, puede ser transitorio) y
+  declara la capacidad pedida. Una Caja lo es si está
   activa, es de esa integración, su `Branch` está activa y el vínculo de esa `Branch` con esa integración está activo.
   Nada de esto limita los procesos de sistema sobre cobros existentes (RN-INT-15). Si un provider retirado del
   registry o con su *feature flag* apagado también deja de ser utilizable: Q-422 (`design.md` lo toma así, supuesto
@@ -564,7 +571,10 @@ Transición inválida → rechazada con `invalid_transition` y auditada (RN-INT-
   las obtiene. (Prueba de conexión: Q-417; `design.md` la rechaza como escritura, supuesto a).)
 - **AC-INT-18** (RN-INT-14, RN-INT-26) **Dado** una integración inactiva de A **cuando** SPEC-06 consulta el selector
   "integración utilizable para un cobro nuevo" **entonces** no la devuelve; **y** una tarea de sistema puede seguir
-  resolviendo sus credenciales para un cobro existente. Lo mismo para una Caja inactiva, una Caja de una `Branch`
+  resolviendo sus credenciales para un cobro existente. **Dado** una integración activa, con cuenta confirmada y en
+  `credenciales inválidas` **entonces** tampoco la devuelve, la toma de lock para un cobro nuevo la rechaza y una tarea
+  de sistema la sigue resolviendo; en `error de conexión` con cuenta confirmada sí la devuelve (Q-440). Lo mismo que
+  para la inactiva vale para una Caja inactiva, una Caja de una `Branch`
   inactiva o una Caja cuyo vínculo `Branch` ↔ `Integration` está inactivo en el selector "Caja utilizable".
 - **AC-INT-19** (RN-INT-12, RN-INT-13; Q-424) **Dado** una `Branch` y una integración de A con un vínculo activo
   entre ellas **cuando** un `admin` de A crea una Caja con ellas **entonces** existe la Caja de A; **cuando** no hay
@@ -643,7 +653,10 @@ Transición inválida → rechazada con `invalid_transition` y auditada (RN-INT-
   referencia que devuelve; **cuando** la crea en modo "importar" con un POS que devuelve `list_pos` **entonces** la
   Caja guarda esa referencia y no se invoca `ensure_pos`. **Dado** un `FakeAdapter` sin `POS_MANAGEMENT` **cuando**
   crea una Caja ligada a mano con una referencia **entonces** la Caja guarda esa referencia sin ninguna llamada al
-  adaptador; **y cuando** pide "crear" o "importar" **entonces** `capability_not_supported` y nada creado.
+  adaptador; **y cuando** pide "crear" o "importar" **entonces** `capability_not_supported` y nada creado. **Dado** uno
+  que la declara **cuando** pide ligarla a mano **entonces** error de validación en el modo, sin llamadas y nada creado
+  (Q-438); **y cuando** crea una Caja cuyo nombre tiene caracteres que el motor no admite **entonces** `ensure_pos`
+  recibe el nombre sin ellos y la Caja conserva el suyo (Q-437).
 - **AC-INT-36** (RN-INT-19, RN-INT-26; Q-423) **Dado** una integración de A guardada con `UNREACHABLE` (sin cuenta
   conocida) **cuando** SPEC-06 consulta el selector "integración utilizable para un cobro nuevo" **entonces** no la
   devuelve; **cuando** una prueba posterior devuelve `CONNECTED` con una cuenta `X` libre **entonces** guarda `X`, pasa
@@ -665,7 +678,10 @@ Transición inválida → rechazada con `invalid_transition` y auditada (RN-INT-
   `ensure_store`; **cuando** la referencia a importar no está en lo que devuelve `list_stores` **entonces** error de
   validación y nada creado (Q-428). **Dado** un `FakeAdapter` sin `POS_MANAGEMENT` **cuando** crea un vínculo con
   referencia manual o sin referencia **entonces** se guarda sin ninguna llamada al adaptador; **y cuando** pide
-  "crear" o "importar", o la lista de Stores, **entonces** `capability_not_supported` y nada creado.
+  "crear" o "importar", o la lista de Stores, **entonces** `capability_not_supported` y nada creado. **Dado** uno que
+  la declara **cuando** pide referencia manual o sin referencia **entonces** error de validación en el modo, sin
+  llamadas y nada creado (Q-438); **y cuando** crea el vínculo de una `Branch` cuyo nombre tiene caracteres que el motor
+  no admite **entonces** `ensure_store` recibe el nombre sin ellos y la `Branch` conserva el suyo (Q-437).
 - **AC-INT-40** (RN-INT-14, RN-INT-26; Q-424) **Dado** un vínculo activo con una Caja activa **cuando** un `admin`
   desactiva el vínculo **entonces** la Caja sigue activa (su estado no cambia), el selector "Caja utilizable" ya no
   la devuelve y no se puede crear una Caja nueva sobre ese vínculo; los cobros `pending` de esa Caja siguen
@@ -707,7 +723,8 @@ Transición inválida → rechazada con `invalid_transition` y auditada (RN-INT-
   cobro nuevo que ya tomó el lock de la integración con el juego J1 y confirmó su `pending` **cuando**, antes de que
   llame al proveedor, un reemplazo guarda J2 con `UNREACHABLE` **entonces** la sesión de proveedor del cobro falla
   con "integración no utilizable" y el adaptador no recibe ninguna llamada; una operación sobre un cobro existente
-  en el mismo momento sigue pudiendo usar el juego vigente (RN-INT-15).
+  en el mismo momento sigue pudiendo usar el juego vigente (RN-INT-15). Falla igual si el juego vigente es el de una
+  desconexión y reactivación posteriores, aunque tenga el mismo número de versión (Q-439).
 - **AC-INT-46** (RN-INT-12, RN-INT-23; Q-431) **Dado** una `Branch` activa y una integración de A inactiva (o
   desconectada) **cuando** un `admin` crea un vínculo entre ellas, en cualquier modo **entonces** se rechaza, no se
   crea nada y no se llamó al adaptador; **dado** una integración activa y una `Branch` inactiva **entonces** lo mismo;
@@ -775,7 +792,7 @@ Ver `specs/04-integration-management/clarifications.md`. **Decididas el 2026-11-
 Q-421 y Q-423 a Q-429, y las cuatro interpretaciones del clarifier (desconectar desde activa o inactiva, editar
 configuración sin prueba, datos del vínculo en RF-ENG-06, identificador de cuenta de MP estable a confirmar en
 S-001); durante la revisión del PR #158, Q-430 a), Q-431 b) (reconfirmada tras corregir la descripción de las opciones)
-y Q-432 a). **Ninguna bloquea *Clarified* ni
+y Q-432 a); el 2026-12-13, durante la implementación, Q-437 a), Q-438 a), Q-439 a) y Q-440 a). **Ninguna bloquea *Clarified* ni
 *Designed*.** Abiertas, tomadas como supuesto en `design.md §11.2`: Q-413, Q-414, Q-416, Q-417, Q-419 y Q-422.
 Q-420 bloquea SPEC-11. Decididas que aplican: Q-001, Q-006, Q-010, Q-014, Q-215, Q-220 (b). Q-015 queda resuelta
 por Q-415 en lo que toca a este módulo (la ruta es de SPEC-07).
@@ -794,10 +811,11 @@ Se completa al generar `tasks.md`.
 | 1.0.0 | 2026-11-27 | Estado → **Approved** por el dueño, junto con la aceptación de ADR-0003. Sin cambios en RN/RF/RNF/AC (27 RN, 15 RF, 10 RNF, 46 AC); los textos de estado (aviso inicial, RNF-INT-02, §15 y pie) pasan a *Approved* y ADR-0003 *Aceptado* | Gate humano *Approved* (2026-11-27), después de la revisión de `design.md` en #158 |
 | 1.0.1 | 2026-12-03 | Solo `design.md §10`: `INTEGRATIONS_PENDING_CHARGES_PORT` deja la lista de configuración de `env.example` y queda como ruta fija en `config/settings/base.py`, que no se lee del entorno. Sin cambios en RN/RF/RNF/AC (27 RN, 15 RF, 10 RNF, 46 AC) | Desvío declarado en T-INT-11 (PR #185, `8838e5d`): un puerto configurable por entorno permitiría volver a `NoChargesModule` y borrar credenciales con cobros `pending` (RN-INT-24); decisión del dueño del 2026-12-03 |
 | 1.0.2 | 2026-12-04 | Solo `design.md`: §3.6 alineada pieza por pieza con SPEC-03 `design.md §3.12` (filas Δ 2, 3, 4, 5, 6, 7, 10, 11, 13, 14, 16, 18 y 19: registry por instancia con `get_registry()` y `ProviderNotRegistered`; capacidades en minúscula sin `card_payment`/`settlements`; invariantes de `FieldSchema`; `FieldSpec` con tipo `decimal`, `min_value`/`max_value` y `decimal_places`; `validate_fields`; `display_name` y `environments`; `IntegrationContext.account_id`; `Credentials` no serializable ni `Mapping`; `list_stores`/`list_pos` devuelven `tuple` con tope y `too_many_resources`; `list_pos(store_ref)`; `pos_store_mismatch`; `reason` nuevos; la falta del flag la detecta el loader del motor); §3.2 lista los archivos de `engine/` y `providers/fake/`; §3.9 `schema-to-zod` con `decimal` y `min`/`max`; §4.6 pasa la `store_ref` del vínculo a `list_pos` en vez de filtrar; §4.8 arma `Credentials` con los secretos descifrados y `public_fields`; §6.2 suma `too_many_resources` y `pos_store_mismatch` al `reason` cerrado de `409 provider_rejected` y deja `existence_ambiguous`, `connection_failed`, `response_unreadable` e `invalid_provider_response` en `503 provider_unavailable`; §11.1, §11.3 y pie al día. Sin cambios en RN/RF/RNF/AC (27 RN, 15 RF, 10 RNF, 46 AC) ni en el comportamiento de `T-INT-01..19` | Diseño de SPEC-03, Q-433 a) |
+| 1.0.3 | 2026-12-13 | Q-437 a): el nombre que se manda al proveedor va sin los caracteres que el motor no admite (RN-INT-12, RN-INT-23; AC-INT-35, AC-INT-39). Q-438 a): con `POS_MANAGEMENT` se rechazan la referencia manual y la omitida (RN-INT-12, RN-INT-23; AC-INT-35, AC-INT-39). Q-439 a): `NewChargeLock` lleva también el `id` del juego (AC-INT-45). Q-440 a): `credenciales inválidas` no es utilizable para un cobro nuevo (RN-INT-26; AC-INT-18). `design.md`: §2, §3.7, §4.3 a §4.7, §11.3; de paso se ponen al día §4.3, §4.4, §4.7 y §6.1 con lo que ya hace el código de `T-INT-31`, `T-INT-34` y #258 (el `id` del juego en el re-chequeo, `disconnected_at` y `account_id`, `409 conflict` en `reactivate/`). Sin RN, RF, RNF ni AC nuevos (27 RN, 15 RF, 10 RNF, 46 AC) | Decisiones del dueño del 2026-12-13 sobre preguntas surgidas en `/implement` y en la revisión de #255 y #257 |
 
 ---
 **Hecho:** *Approved* 1.0.0 (2026-11-27, por el dueño): `design.md` y ADR-0003 (*Aceptado*); SPEC-03 0.3.0 con
 Q-421 y Q-428. 1.0.1 (2026-12-03): solo `design.md §10` (puerto de cobros como ruta fija). 1.0.2 (2026-12-04): solo `design.md`,
-alineado con el diseño de SPEC-03 (Q-433 a)). `tasks.md` listo (#166).
+alineado con el diseño de SPEC-03 (Q-433 a)). 1.0.3 (2026-12-13): Q-437 a Q-440. `tasks.md` listo (#166).
 **Pendiente:** Q-420 con SPEC-11; supuestos abiertos de §16; SPEC-03 *Approved* para `T-INT-20..52` (Q-433).
 **Siguiente rol:** backend-dev en `T-INT-12..19` (no usan el motor).
