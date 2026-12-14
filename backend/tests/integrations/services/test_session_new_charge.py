@@ -201,7 +201,7 @@ def test_AC_INT_45_replace_between_lock_and_call_fails_without_calls(
         charging.join(PATIENCE)
 
     assert not charging.is_alive()
-    assert locks == [NewChargeLock(integration_id=integration.pk, credential_version=1)]
+    assert locks == [NewChargeLock(integration.pk, sets_of(integration).get().pk, 1)]
     assert isinstance(charging.error, IntegrationNotUsable)
     assert charging.error.reason is _R.CREDENTIALS_CHANGED
     assert calls() == [Operation.TEST_CONNECTION]  # the replacement's, nothing of the charge

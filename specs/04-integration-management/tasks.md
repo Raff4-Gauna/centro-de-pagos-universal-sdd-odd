@@ -144,7 +144,7 @@ Donde el diseño y el código de `main`, o el orden real, difieren, manda esta t
 | T-INT-50 | Frontend: Cajas de la sucursal | — (RF-INT-09, spec §14 "Sucursales y cajas") | UI | `frontend/src/modules/integrations/{components/CashRegistersTable.tsx,components/CashRegisterDialog.tsx,hooks/useCashRegisters.ts}` | T-INT-19, T-INT-40, T-INT-49 | frontend-dev | L | No | ☐ | — |
 | T-INT-51 | Frontend: tarjetas de integraciones en Inicio | — (RF-INT-03, spec §14 "Inicio") | UI | `frontend/src/modules/integrations/components/IntegrationStatusCards.tsx`, `frontend/src/app/(dashboard)/inicio/page.tsx` | T-INT-22 | frontend-dev | S | No | ☐ | — |
 | T-INT-52 | Humo E2E por HTTP con `FakeAdapter` | AC-INT-01 (humo), AC-INT-33 (humo), AC-INT-35 (humo) | E2E | `scripts/e2e_integrations.py`, `scripts/tests/test_e2e_integrations.py` | T-INT-34, T-INT-40, T-INT-42 | backend-dev | M | Sí | ☐ | — |
-| T-INT-53 | Lock del cobro nuevo por `id` del juego y `credentials_invalid` no utilizable | AC-INT-18 (credenciales inválidas), AC-INT-45 (reactivación entre el lock y la llamada) | Selector/Servicio | `selectors/{usability,locks}.py`, `services/provider_gateway.py` | T-INT-34, T-INT-35, T-INT-36 | backend-dev | M | Sí | ☐ | — |
+| T-INT-53 | Lock del cobro nuevo por `id` del juego y `credentials_invalid` no utilizable | AC-INT-18 (credenciales inválidas), AC-INT-45 (reactivación entre el lock y la llamada) | Selector/Servicio | `selectors/{usability,locks}.py`, `services/provider_gateway.py` | T-INT-34, T-INT-35, T-INT-36 | backend-dev | M | Sí | 🟡 | — |
 
 ## Cobertura AC → tareas
 | AC | Tareas |
@@ -230,7 +230,7 @@ suspendida, resultado de la prueba, cuenta ya conectada) → en cada tarea de UI
 | 0 | T-INT-01 → T-INT-02 → T-INT-03 → T-INT-04 (en serie: son las cuatro migraciones) · después de T-INT-01, en paralelo: {T-INT-05, T-INT-07, T-INT-08, T-INT-09, T-INT-12} | Arrancan ya: no usan el motor. Ninguna de las paralelas crea migraciones |
 | 1 | T-INT-06 · T-INT-10 → T-INT-11 · T-INT-13 → T-INT-16 → {T-INT-17, T-INT-18 → T-INT-19} · T-INT-14 → T-INT-15 | Arrancan ya. Con T-INT-13 existe la primera ruta del módulo |
 | 2 (tras los `T-ENG-NN`) | T-INT-20 → T-INT-21 → T-INT-22 → T-INT-23 · T-INT-24 → {T-INT-25, T-INT-26 → {T-INT-27, T-INT-28 → T-INT-29}} · T-INT-30 | Desde acá hace falta el motor de SPEC-03 (cada fila del resumen dice qué `T-ENG-NN`) |
-| 3 (tras los `T-ENG-NN`) | T-INT-31 → {T-INT-32, T-INT-35 → T-INT-36} · T-INT-33 → T-INT-34 · T-INT-37 → {T-INT-38, T-INT-39 → T-INT-40} | Con T-INT-35/36, SPEC-06 tiene los contratos de §3.7 |
+| 3 (tras los `T-ENG-NN`) | T-INT-31 → {T-INT-32, T-INT-35 → T-INT-36} · T-INT-33 → T-INT-34 · {T-INT-34, T-INT-36} → T-INT-53 · T-INT-37 → {T-INT-38, T-INT-39 → T-INT-40} | Con T-INT-35/36/53, SPEC-06 tiene los contratos de §3.7 |
 | 4 (tras los `T-ENG-NN`) | T-INT-41 → T-INT-42 · T-INT-43 → {T-INT-45, T-INT-46 → {T-INT-47, T-INT-48}} · T-INT-44 · T-INT-49 → T-INT-50 · T-INT-51 → T-INT-52 | T-INT-43 espera además el cambio de SPEC-02 de Q-434. Después de T-INT-52: verificación (paso 6) y validación manual de §14 |
 
 ---
@@ -1228,16 +1228,14 @@ por worklog (Carril O). Las líneas son las del momento de la revisión.
   `TypeError`.
 - **De T-INT-35:** `lock_integration_for_new_charge` no recibe la capacidad (§3.7): exige al menos una de
   `PAYMENT_CAPABILITIES` y la exacta la pide `get_usable_integration`; §4.5 dice "re-chequeo de capacidad" y debería
-  aclararlo. Reglas que el diseño no escribe: una activa sin juego es `inactive` (falla cerrado),
-  `connection_status` no decide "utilizable" (RN-INT-26 no lo lista) y el lock no mira si la organización está
-  suspendida (SPEC-06 llama antes a `ensure_writable`). `NewChargeLock` identifica el juego solo por versión: depende
-  de que T-INT-34 la mantenga monótona. Cierra el seguimiento de #185 sobre la carrera "desconectar frente a cobro
+  aclararlo. Reglas que el diseño no escribe: una activa sin juego es `inactive` (falla cerrado) y el
+  lock no mira si la organización está suspendida (SPEC-06 llama antes a `ensure_writable`). **Cerrado en `T-INT-53`:**
+  `credentials_invalid` no es utilizable y `connection_error` sí (Q-440 a)); `NewChargeLock` identifica el juego por
+  `id` y versión (Q-439 a)). Cierra el seguimiento de #185 sobre la carrera "desconectar frente a cobro
   nuevo".
-- **De #255 (T-INT-35):** `selectors/locks.py:71` no comprueba que el `FOR KEY SHARE` haya devuelto una fila: lanzar
-  `integration_not_found()` cuando `fetchone()` es `None` lo cierra (no es alcanzable en la práctica). A confirmar por el
-  dueño antes de SPEC-06: una integración activa en `credentials_invalid` con la cuenta confirmada sigue siendo
-  utilizable (RN-INT-26 literal), así que el cobro se admite y falla en el proveedor; el test solo cubre
-  `connection_error`. La carrera entre un reemplazo y la segunda lectura del lock no tiene test de hilos.
+- **De #255 (T-INT-35):** **cerrados en `T-INT-53`:** `lock_integration_for_new_charge` da `404` cuando el
+  `FOR KEY SHARE` no devuelve fila, y una integración activa en `credentials_invalid` con la cuenta confirmada no es
+  utilizable (Q-440 a)). La carrera entre un reemplazo y la segunda lectura del lock no tiene test de hilos.
 - **De T-INT-36:** para SPEC-06: `create_charge` exige el `NewChargeLock` que devolvió el lock de **esa** integración
   (sin él o con otro tipo, `TypeError`; de otra integración, `ValueError`) y la sesión falla con
   `IntegrationNotUsable(reason)` sin descifrar ni llamar al proveedor. La versión se mira primero (§4.7), así que un
@@ -1249,7 +1247,7 @@ por worklog (Carril O). Las líneas son las del momento de la revisión.
   re-chequea como en el lock (al menos una de `PAYMENT_CAPABILITIES`); el rechazo no se loguea (§3.10 no tiene evento:
   SPEC-06 debería registrar el `reason`). Cierra la lectura única y la versión desde el resolver de "De T-INT-27"
   (`read_stored`/`open_stored` en `resolve_context.py`); el guard de transacción sigue copiado. La comparación es
-  solo por versión: ver "De T-INT-34".
+  por `id` del juego y versión desde `T-INT-53` (Q-439 a)).
 - **De #256 (T-INT-36):** `operation` la declara quien llama: una sesión abierta con otra operación (p. ej.
   `GET_CHARGE`) entrega el adaptador completo y nada impide llamar a `create_charge()` sin `NewChargeLock`. Viene de la
   interfaz de §3.7; SPEC-06 tiene que cerrarlo (un solo punto que cree el cobro, o un adaptador acotado a la operación).
@@ -1261,10 +1259,8 @@ por worklog (Carril O). Las líneas son las del momento de la revisión.
   confirmar, AC-INT-45). (1) `report_provider_auth_error` (`auth_failure.py`, `provider_gateway.py`), **cerrado**: el
   reporte lleva el `id` y la versión del juego que leyó la sesión y solo aplica si los dos siguen vigentes, así que un
   `ProviderAuthError` del juego viejo ya no marca `credentials_invalid` el nuevo. (2) `NewChargeLock` (T-INT-35/36),
-  **abierto hasta `T-INT-53`** (Q-439 a), decidida): compara solo la versión. Lo cubre en la práctica el cobro
-  `pending`, que impide desconectar (RN-INT-24), recién desde que SPEC-06 instale su puerto. Recomendación: comparar
-  también el `id` del juego, sin migración. **Eso cambia el contrato de design §3.7 y necesita una entrada en el
-  Historial de cambios.** La alternativa es la columna monótona. A decidir antes de SPEC-06. Reglas inferidas a fijar
+  **cerrado en `T-INT-53`** (Q-439 a), spec 1.0.3): lleva el `id` del juego además de la versión y la sesión compara
+  los dos. Reglas inferidas a fijar
   en §4.3: en `reactivate/` decide la clave `credentials`, también con `null` (`409 invalid_transition` si no está
   desconectada; `required` si lo está); el nombre se mira después de validar el juego; "cambió el estado" compara también
   `disconnected_at` y `account_id`; no se mira el feature flag del proveedor (como en el reemplazo). §6.1 no lista el
@@ -1341,5 +1337,5 @@ por worklog (Carril O). Las líneas son las del momento de la revisión.
 | T-INT-50 | — | — | ☐ |
 | T-INT-51 | — | — | ☐ |
 | T-INT-52 | — | — | ☐ |
-| T-INT-53 | — | — | ☐ |
+| T-INT-53 | — | — | 🟡 |
 <!-- check_spec_state:end -->
