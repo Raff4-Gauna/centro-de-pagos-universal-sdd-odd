@@ -1,10 +1,11 @@
 """``selectors/usability.py::get_usable_integration`` (RF-INT-11, RN-INT-14, RN-INT-26; T-INT-35).
 
 What SPEC-06 asks before a new charge: an integration is usable when it is active, its account is
-known and confirmed, its provider is available (registered and with its flag on, Q-422 a)) and it
-declares the capability. Each condition that fails has its reason; an integration of another
-organization is the ``404`` of one that does not exist (RN-INT-09). AC-INT-36 and AC-INT-45 walk
-the whole way through the real services. On the real database; values are synthetic.
+known and confirmed, its credentials are not ones the provider refused (Q-440 a)), its provider is
+available (registered and with its flag on, Q-422 a)) and it declares the capability. Each condition
+that fails has its reason; an integration of another organization is the ``404`` of one that does
+not exist (RN-INT-09). AC-INT-36 and AC-INT-45 walk the whole way through the real services.
+On the real database; values are synthetic.
 """
 
 from __future__ import annotations
@@ -185,8 +186,22 @@ def test_AC_INT_45_unconfirmed_not_usable_and_lock_rejects(
         assert lock_integration_for_new_charge(ctx, integration.pk).credential_version == 2
 
 
-def test_RN_INT_26_connection_status_alone_does_not_decide(org_a: Organization) -> None:
-    """RN-INT-26 asks for a known and confirmed account, not for ``connected``."""
+def test_AC_INT_18_credentials_invalid_not_usable_and_lock_rejects(org_a: Organization) -> None:
+    """The provider already refused that set (Q-440 a)): knowing the account is not enough."""
+    refused: dict[str, Any] = {
+        "connection_status": "credentials_invalid",
+        "connection_reason": "provider_auth_error",
+    }
+    integration = new_integration(org_a, NAME, account_id=X, **refused)
+    assert reason_of(integration) == lock_reason_of(integration) == _R.CREDENTIALS_INVALID
+
+    world.script(CONNECTION, connected(X))  # the provider takes them again
+    run(admin_of(org_a), integration)
+    assert usable(integration).integration_id == integration.pk
+
+
+def test_AC_INT_18_connection_error_with_confirmed_account_is_usable(org_a: Organization) -> None:
+    """It may be transient (Q-440 a)): neither the selector nor the lock asks for ``connected``."""
     failed: dict[str, Any] = {
         "connection_status": "connection_error",
         "connection_reason": "timeout",
@@ -194,6 +209,9 @@ def test_RN_INT_26_connection_status_alone_does_not_decide(org_a: Organization) 
     integration = new_integration(org_a, NAME, account_id=X, **failed)
 
     assert usable(integration).integration_id == integration.pk
+    ctx = system_ctx(org_a.id)
+    with tenant_scope(ctx), transaction.atomic():
+        assert lock_integration_for_new_charge(ctx, integration.pk).integration_id == integration.pk
 
 
 def test_RN_INT_26_capability_not_declared_not_usable(org_a: Organization) -> None:

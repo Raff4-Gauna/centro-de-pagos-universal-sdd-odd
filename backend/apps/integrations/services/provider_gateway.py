@@ -10,10 +10,11 @@ hands out the adapter of the integration, built with its context (SPEC-05/06/07)
 3. An operation of ``NEW_CHARGE_OPERATIONS`` requires the ``NewChargeLock`` its charge was admitted
    with (``selectors/locks.py``) and checks it on that same read: ``IntegrationNotUsable(reason)``,
    with nothing decrypted and no call to the provider, if the set is another one or the integration
-   is no longer usable (RN-INT-26, Q-430 a)). The version goes first: ``credentials_changed`` wins,
-   the one reason SPEC-06 retries by taking the lock again, which gives the definitive one
-   (design.md §11.3). The other operations are on existing charges: they take no lock and never ask
-   whether the integration is usable (RN-INT-15).
+   is no longer usable (RN-INT-26, Q-430 a), Q-440 a)). The set is the lock's only with the same id
+   and version: a reactivation stores another one at version 1 again (Q-439 a)). It goes first:
+   ``credentials_changed`` wins, the one reason SPEC-06 retries by taking the lock again, which
+   gives the definitive one (design.md §11.3). The other operations are on existing charges: they
+   take no lock and never ask whether the integration is usable (RN-INT-15).
 4. What was read is decrypted (§4.8; a disconnected one is ``IntegrationWithoutCredentials``). A
    replacement that lands from here on does not change the set this session uses.
 5. The adapter of its ``provider_code`` is built with that context.
@@ -77,11 +78,13 @@ def _check_new_charge(
         raise TypeError(f"{operation.value} creates a charge: new_charge must be its NewChargeLock")
     if new_charge.integration_id != stored.integration.pk:
         raise ValueError("new_charge is the lock of another integration")
-    if stored.version is not None and stored.version != new_charge.credential_version:
+    current = (stored.credential_set_id, stored.version)
+    admitted = (new_charge.credential_set_id, new_charge.credential_version)
+    if stored.sealed is not None and current != admitted:
         raise IntegrationNotUsable(IntegrationNotUsableReason.CREDENTIALS_CHANGED)
     # As the lock: which capability the charge needs was asked to ``get_usable_integration``.
     reason = integration_not_usable_reason(stored.integration, PAYMENT_CAPABILITIES)
-    if reason is None and stored.version is None:
+    if reason is None and stored.sealed is None:
         # Only a disconnected integration has no set (RN-INT-24): without one there is no charge.
         reason = IntegrationNotUsableReason.INACTIVE
     if reason is not None:

@@ -1,10 +1,11 @@
 """``selectors/locks.py::lock_integration_for_new_charge`` (RN-INT-24, RN-INT-26; T-INT-35).
 
 The lock a new charge takes inside its transaction (design.md §4.5): ``FOR KEY SHARE`` on the
-integration, then "usable" and the version of the credential set in one read. The races run with
-threads, each with its own connection and transaction, as two requests have; ``transaction=True``
-because the rows have to be committed for the other connections to see them. The order is forced:
-the first one is held inside its transaction until the other one waits on the lock.
+integration, then "usable" and the id and version of the credential set in one read. The races run
+with threads, each with its own connection and transaction, as two requests have;
+``transaction=True`` because the rows have to be committed for the other connections to see them.
+The order is forced: the first one is held inside its transaction until the other one waits on the
+lock.
 """
 
 from __future__ import annotations
@@ -161,7 +162,11 @@ def test_RN_INT_24_disconnect_vs_new_charge_lock() -> None:
         disconnection.join(PATIENCE)
 
     assert charge.error is None
-    assert charge.result == NewChargeLock(integration_id=integration.pk, credential_version=1)
+    assert charge.result == NewChargeLock(
+        integration_id=integration.pk,
+        credential_set_id=sets_of(integration).get().pk,
+        credential_version=1,
+    )
     assert isinstance(disconnection.error, PendingCharges)
     assert stored(integration).status == "active"
     assert sets_of(integration).exists()
@@ -224,7 +229,11 @@ def test_RN_INT_26_lock_is_key_share_and_one_read_gives_version_and_state() -> N
     ):
         lock = lock_integration_for_new_charge(ctx, integration.pk)
 
-    assert lock == NewChargeLock(integration_id=integration.pk, credential_version=7)
+    assert lock == NewChargeLock(
+        integration_id=integration.pk,
+        credential_set_id=sets_of(integration).get().pk,
+        credential_version=7,
+    )
     about_rows = [q["sql"] for q in captured.captured_queries if "FROM" in q["sql"]]
     [locking, reading] = about_rows
     assert locking.endswith("FOR KEY SHARE")
@@ -255,7 +264,7 @@ def test_RN_INT_26_lock_of_other_org_not_found() -> None:
     ctx = system_ctx(new_org("A").id)
 
     with tenant_scope(ctx):
-        with pytest.raises(NotFound) as other:
+        with pytest.raises(NotFound) as other, CaptureQueriesContext(connection) as refused:
             new_charge(ctx, of_b.pk)
         with pytest.raises(NotFound) as missing:
             new_charge(ctx, uuid.uuid4())
@@ -267,6 +276,9 @@ def test_RN_INT_26_lock_of_other_org_not_found() -> None:
         ):
             lock_integration_for_new_charge(system_ctx(of_b.organization_id), of_b.pk)
     assert other.value.detail == missing.value.detail
+    # A lock that took no row ends there: nothing is read without it.
+    [locking] = [q["sql"] for q in refused.captured_queries if "FROM" in q["sql"]]
+    assert locking.endswith("FOR KEY SHARE")
     assert not [q for q in captured.captured_queries if "FOR KEY SHARE" in q["sql"]]
 
 

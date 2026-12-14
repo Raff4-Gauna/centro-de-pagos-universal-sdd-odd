@@ -1,8 +1,9 @@
 """What admits a new charge, for SPEC-06 (RF-INT-11, RN-INT-26, design.md §3.7).
 
 **Integration.** It is usable when it is active, its account is known and confirmed
-(RN-INT-19, Q-430), its provider is available (registered and with its flag on, Q-422 a)) and its
-adapter declares the capability asked for. Its connection status is not a condition of RN-INT-26.
+(RN-INT-19, Q-430), the provider did not refuse its credentials (``credentials_invalid``, Q-440 a)),
+its provider is available (registered and with its flag on, Q-422 a)) and its adapter declares the
+capability asked for. ``connection_error`` is usable: it may be transient (Q-440 a)).
 
 - ``integration_not_usable_reason(integration, any_of)``: the first condition that fails, in that
   order, or ``None``; one of the capabilities in ``any_of`` is enough. The one place with the
@@ -40,6 +41,7 @@ from dataclasses import dataclass
 from enum import StrEnum
 
 from apps.common.tenancy.context import TenantContext
+from apps.integrations.domain.connection import IntegrationConnectionStatus
 from apps.integrations.domain.lifecycle import IntegrationStatus
 from apps.integrations.engine import Capability
 from apps.integrations.models import CashRegister, Integration
@@ -54,6 +56,7 @@ class IntegrationNotUsableReason(StrEnum):
     INACTIVE = "inactive"  # disconnected too
     UNKNOWN_ACCOUNT = "unknown_account"
     ACCOUNT_UNCONFIRMED = "account_unconfirmed"
+    CREDENTIALS_INVALID = "credentials_invalid"
     PROVIDER_UNAVAILABLE = "provider_unavailable"
     CAPABILITY_NOT_SUPPORTED = "capability_not_supported"
     # Only ``provider_session``: the set is no longer the one of the ``NewChargeLock`` (T-INT-36).
@@ -86,6 +89,8 @@ def integration_not_usable_reason(
         return IntegrationNotUsableReason.UNKNOWN_ACCOUNT
     if integration.account_unconfirmed:
         return IntegrationNotUsableReason.ACCOUNT_UNCONFIRMED
+    if integration.connection_status == IntegrationConnectionStatus.CREDENTIALS_INVALID.value:
+        return IntegrationNotUsableReason.CREDENTIALS_INVALID
     adapter_cls = enabled_provider(integration.provider_code)
     if adapter_cls is None:
         return IntegrationNotUsableReason.PROVIDER_UNAVAILABLE
