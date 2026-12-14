@@ -1,13 +1,14 @@
 ---
 spec: SPEC-04
-actualizado: 2026-12-04
+actualizado: 2026-12-13
 ---
 # Tareas — Módulo de Gestión de Integraciones (integraciones, credenciales, vínculos y Cajas)
 
 Reglas: rebanada vertical · ≤ ~300 líneas de diff · mergeable sola · cita AC · lista archivos esperados · incluye su plan de pruebas.
 
 > Entradas: `spec.sdd.md` **Approved 1.0.0**, `design.md` **Aprobado** (2026-11-27), datos con los que se planificó;
-> alineada después a la spec **1.0.2** (`design.md §3.6` ajustado al diseño de SPEC-03, 2026-12-04). `clarifications.md` (Q-401…Q-434),
+> alineada después a la spec **1.0.2** (`design.md §3.6` ajustado al diseño de SPEC-03, 2026-12-04) y a la **1.0.3** (Q-437 a Q-440, 2026-12-13: `T-INT-37`, `T-INT-39` y
+> `T-INT-53`). `clarifications.md` (Q-401…Q-440),
 > ADR-0003 **Aceptado**, ADR-0001/ADR-0002 (base de SPEC-02), `context/08-control-de-versiones-ci-cd.md`.
 > **Dependencia con SPEC-03 (Q-433 a), resuelta 2026-12-04):** SPEC-03 está *Approved* 1.0.0 con su `tasks.md`
 > (`T-ENG-01..33`). Las tareas que consumen el motor (`apps/integrations/engine/`) dependen ahora de los `T-ENG-NN`
@@ -85,7 +86,7 @@ Donde el diseño y el código de `main`, o el orden real, difieren, manda esta t
 
 ## Resumen
 
-> 52 tareas: `T-INT-01` a `T-INT-19` no usan el motor (mergeadas); `T-INT-20..42` y `T-INT-44..52` dependen de los
+> 53 tareas (`T-INT-53` se sumó el 2026-12-13 por Q-439 y Q-440): `T-INT-01` a `T-INT-19` no usan el motor (mergeadas); `T-INT-20..42` y `T-INT-44..52` dependen de los
 > `T-ENG-NN` de SPEC-03 (☐ desde 2026-12-04, Q-433 a)); `T-INT-43` sigue ⛔ por el cambio de SPEC-02 de Q-434 a). La columna **Evidencia** es obligatoria para `✅` y para `⛔` y la verifica
 > `scripts/check_spec_state.py`.
 
@@ -143,6 +144,7 @@ Donde el diseño y el código de `main`, o el orden real, difieren, manda esta t
 | T-INT-50 | Frontend: Cajas de la sucursal | — (RF-INT-09, spec §14 "Sucursales y cajas") | UI | `frontend/src/modules/integrations/{components/CashRegistersTable.tsx,components/CashRegisterDialog.tsx,hooks/useCashRegisters.ts}` | T-INT-19, T-INT-40, T-INT-49 | frontend-dev | L | No | ☐ | — |
 | T-INT-51 | Frontend: tarjetas de integraciones en Inicio | — (RF-INT-03, spec §14 "Inicio") | UI | `frontend/src/modules/integrations/components/IntegrationStatusCards.tsx`, `frontend/src/app/(dashboard)/inicio/page.tsx` | T-INT-22 | frontend-dev | S | No | ☐ | — |
 | T-INT-52 | Humo E2E por HTTP con `FakeAdapter` | AC-INT-01 (humo), AC-INT-33 (humo), AC-INT-35 (humo) | E2E | `scripts/e2e_integrations.py`, `scripts/tests/test_e2e_integrations.py` | T-INT-34, T-INT-40, T-INT-42 | backend-dev | M | Sí | ☐ | — |
+| T-INT-53 | Lock del cobro nuevo por `id` del juego y `credentials_invalid` no utilizable | AC-INT-18 (credenciales inválidas), AC-INT-45 (reactivación entre el lock y la llamada) | Selector/Servicio | `selectors/{usability,locks}.py`, `services/provider_gateway.py` | T-INT-34, T-INT-35, T-INT-36 | backend-dev | M | Sí | ☐ | — |
 
 ## Cobertura AC → tareas
 | AC | Tareas |
@@ -164,7 +166,7 @@ Donde el diseño y el código de `main`, o el orden real, difieren, manda esta t
 | AC-INT-15 | T-INT-23 |
 | AC-INT-16 | T-INT-26 |
 | AC-INT-17 | T-INT-13, T-INT-17, T-INT-18, T-INT-19, T-INT-22, T-INT-25, T-INT-26, T-INT-29, T-INT-30, T-INT-32, T-INT-33, T-INT-38, T-INT-40, T-INT-42 |
-| AC-INT-18 | T-INT-18 (Caja), T-INT-26 (sistema), T-INT-35 (integración) |
+| AC-INT-18 | T-INT-18 (Caja), T-INT-26 (sistema), T-INT-35 (integración), T-INT-53 (credenciales inválidas) |
 | AC-INT-19 | T-INT-04 (constraint), T-INT-39, T-INT-40 |
 | AC-INT-20 | T-INT-16, T-INT-17, T-INT-18, T-INT-19, T-INT-42 |
 | AC-INT-21 | T-INT-07, T-INT-16, T-INT-17, T-INT-18, T-INT-19, T-INT-38, T-INT-40 |
@@ -191,7 +193,7 @@ Donde el diseño y el código de `main`, o el orden real, difieren, manda esta t
 | AC-INT-42 | T-INT-09, T-INT-34 |
 | AC-INT-43 | T-INT-03, T-INT-08, T-INT-17, T-INT-37 |
 | AC-INT-44 | T-INT-05, T-INT-14, T-INT-15, T-INT-26, T-INT-31 |
-| AC-INT-45 | T-INT-09, T-INT-28, T-INT-31, T-INT-34, T-INT-35, T-INT-36 |
+| AC-INT-45 | T-INT-09, T-INT-28, T-INT-31, T-INT-34, T-INT-35, T-INT-36, T-INT-53 |
 | AC-INT-46 | T-INT-17, T-INT-19, T-INT-37, T-INT-39 |
 
 **RF → tareas:** RF-INT-01 → T-INT-21, T-INT-44 · RF-INT-02 → T-INT-24, T-INT-25, T-INT-45 · RF-INT-03 → T-INT-22,
@@ -790,7 +792,9 @@ suspendida, resultado de la prueba, cuenta ya conectada) → en cada tarea de UI
   `test_AC_INT_39_import_ref_not_listed_rejected`, `test_AC_INT_39_without_pos_management_manual_or_none_no_calls`,
   `test_AC_INT_43_second_link_conflict`, `test_AC_INT_46_inactive_integration_or_branch_rejected_without_calls`,
   `test_AC_INT_46_deactivation_between_call_and_insert_rejected`,
-  `test_AC_INT_34_field_issue_from_validate_fields_names_field_without_calls`.
+  `test_AC_INT_34_field_issue_from_validate_fields_names_field_without_calls`,
+  `test_AC_INT_39_manual_or_none_with_pos_management_rejected_without_calls` (Q-438 a)),
+  `test_AC_INT_39_store_name_is_sent_without_unsupported_characters` (Q-437 a)).
 
 ### T-INT-38 — `POST /api/branch-links/` y `GET …/provider-stores/`
 - **AC:** AC-INT-10 (Stores), AC-INT-11 (Stores), AC-INT-17 (crear vínculo), AC-INT-21 (crear vínculo), AC-INT-34 (de
@@ -818,7 +822,9 @@ suspendida, resultado de la prueba, cuenta ya conectada) → en cada tarea de UI
 - **Pruebas:** `test_AC_INT_19_create_with_active_link`, `test_AC_INT_19_without_or_inactive_link_rejected`,
   `test_AC_INT_35_create_mode_calls_ensure_pos`, `test_AC_INT_35_import_mode_uses_list_pos`,
   `test_AC_INT_35_manual_without_pos_management_no_calls`, `test_AC_INT_35_create_or_import_without_capability_409`,
-  `test_AC_INT_40_no_new_cash_register_on_inactive_link`, `test_AC_INT_46_cash_register_on_inactive_integration_or_branch_rejected`.
+  `test_AC_INT_40_no_new_cash_register_on_inactive_link`, `test_AC_INT_46_cash_register_on_inactive_integration_or_branch_rejected`,
+  `test_AC_INT_35_manual_with_pos_management_rejected_without_calls` (Q-438 a)),
+  `test_AC_INT_35_pos_name_is_sent_without_unsupported_characters` (Q-437 a)).
 
 ### T-INT-40 — `POST /api/cash-registers/` y `GET /api/branch-links/{id}/provider-pos/`
 - **AC:** AC-INT-11 (POS), AC-INT-17 (crear Caja), AC-INT-19 (de otra organización), AC-INT-21 (crear Caja). **Zona
@@ -943,6 +949,18 @@ suspendida, resultado de la prueba, cuenta ya conectada) → en cada tarea de UI
 - **Cambios:** como `scripts/e2e_tenancy.py` (por HTTP, sin navegador): alta → prueba → vínculo → Caja → desconectar,
   con `INTEGRATIONS_PROVIDER_FAKE` en dev.
 - **Pruebas:** `test_AC_INT_01_smoke_create`, `test_AC_INT_35_smoke_cash_register`, `test_AC_INT_33_smoke_disconnect`.
+
+### T-INT-53 — Lock del cobro nuevo por `id` del juego y `credentials_invalid` no utilizable
+- **AC:** AC-INT-18 (credenciales inválidas), AC-INT-45 (reactivación entre el lock y la llamada). RN-INT-15, RN-INT-26;
+  Q-439 a), Q-440 a). **Zona roja:** sí. **Depende:** T-INT-34, T-INT-35, T-INT-36. Antes de SPEC-06.
+- **Archivos:** `selectors/usability.py` (motivo `credentials_invalid`, en el orden de design §4.5), `selectors/locks.py`
+  (`NewChargeLock.credential_set_id`; `404` si el `FOR KEY SHARE` no devuelve fila, "De #255"),
+  `services/provider_gateway.py`, `backend/tests/integrations/services/{test_integration_usability,test_new_charge_lock,
+  test_session_new_charge}.py` (la última está en 400 líneas: lo nuevo va en otro archivo).
+- **Pruebas:** `test_AC_INT_18_credentials_invalid_not_usable_and_lock_rejects`,
+  `test_AC_INT_18_connection_error_with_confirmed_account_is_usable`,
+  `test_AC_INT_18_credentials_invalid_still_resolves_for_existing_charge`,
+  `test_AC_INT_45_reactivation_between_lock_and_call_fails_without_calls` (hilos; falla si solo se compara la versión).
 
 ## Seguimientos técnicos (de las revisiones, sin tarea)
 
@@ -1243,7 +1261,7 @@ por worklog (Carril O). Las líneas son las del momento de la revisión.
   confirmar, AC-INT-45). (1) `report_provider_auth_error` (`auth_failure.py`, `provider_gateway.py`), **cerrado**: el
   reporte lleva el `id` y la versión del juego que leyó la sesión y solo aplica si los dos siguen vigentes, así que un
   `ProviderAuthError` del juego viejo ya no marca `credentials_invalid` el nuevo. (2) `NewChargeLock` (T-INT-35/36),
-  **abierto**, a la espera de la decisión del dueño en Q-439: compara solo la versión. Lo cubre en la práctica el cobro
+  **abierto hasta `T-INT-53`** (Q-439 a), decidida): compara solo la versión. Lo cubre en la práctica el cobro
   `pending`, que impide desconectar (RN-INT-24), recién desde que SPEC-06 instale su puerto. Recomendación: comparar
   también el `id` del juego, sin migración. **Eso cambia el contrato de design §3.7 y necesita una entrada en el
   Historial de cambios.** La alternativa es la columna monótona. A decidir antes de SPEC-06. Reglas inferidas a fijar
@@ -1323,4 +1341,5 @@ por worklog (Carril O). Las líneas son las del momento de la revisión.
 | T-INT-50 | — | — | ☐ |
 | T-INT-51 | — | — | ☐ |
 | T-INT-52 | — | — | ☐ |
+| T-INT-53 | — | — | ☐ |
 <!-- check_spec_state:end -->
