@@ -130,7 +130,7 @@ Donde el diseño y el código de `main`, o el orden real, difieren, manda esta t
 | T-INT-36 | `provider_session` con `NewChargeLock` | AC-INT-45 (concurrencia) | Servicio | `services/provider_gateway.py` | T-INT-27, T-INT-35 | backend-dev | M | Sí | ✅ | #256 · 7477731 |
 | T-INT-37 | Servicio de alta de vínculo (crear, importar, manual, sin referencia) | AC-INT-34 (alta), AC-INT-39, AC-INT-43 (alta duplicada), AC-INT-46 (vínculo) | Servicio | `services/branch_links.py`, `domain/errors.py` | T-INT-17, T-INT-20, T-INT-27, T-ENG-21 | backend-dev | L | Sí | ✅ | #261 · 0a2b071 |
 | T-INT-38 | `POST /api/branch-links/` y `GET …/provider-stores/` | AC-INT-10 (Stores), AC-INT-11 (Stores), AC-INT-17 (crear vínculo), AC-INT-21 (crear vínculo), AC-INT-34 (de otra organización) | API | `api/branch_links.py`, `services/provider_lookup.py`, `api/integration_actions.py`, `apps/common/api/problems.py` | T-INT-22, T-INT-37 | backend-dev | L | Sí | ☐ | — |
-| T-INT-39 | Servicio de alta de Caja (crear, importar, manual) | AC-INT-19, AC-INT-35, AC-INT-40 (sin Caja nueva), AC-INT-46 (Caja) | Servicio | `services/cash_registers.py` | T-INT-19, T-INT-37, T-ENG-21 | backend-dev | L | Sí | ☐ | — |
+| T-INT-39 | Servicio de alta de Caja (crear, importar, manual) | AC-INT-19, AC-INT-35, AC-INT-40 (sin Caja nueva), AC-INT-46 (Caja) | Servicio | `services/cash_registers.py` | T-INT-19, T-INT-37, T-ENG-21 | backend-dev | L | Sí | 🟡 | — |
 | T-INT-40 | `POST /api/cash-registers/` y `GET /api/branch-links/{id}/provider-pos/` | AC-INT-11 (POS), AC-INT-17 (crear Caja), AC-INT-19 (de otra organización), AC-INT-21 (crear Caja) | API | `api/{cash_registers,branch_links}.py`, `services/provider_lookup.py`, `apps/common/api/problems.py` | T-INT-38, T-INT-39 | backend-dev | M | Sí | ☐ | — |
 | T-INT-41 | Suite de secretos (RNF-INT-01) | AC-INT-07, AC-INT-08 (otros caminos) | Seguridad | `backend/tests/integrations/security/test_no_secret_leaks.py` | T-INT-25, T-INT-29, T-INT-32, T-INT-33 | backend-dev | M | Sí | ☐ | — |
 | T-INT-42 | Completitud: cross-tenant, suspendida, auditoría y rutas | AC-INT-10, AC-INT-12, AC-INT-17, AC-INT-20, AC-INT-22, AC-INT-23, AC-INT-24 | Aislamiento | `backend/tests/cross_tenant/cases/*`, `backend/tests/integrations/test_audit_triggers.py` | T-INT-23, T-INT-30, T-INT-34, T-INT-36, T-INT-40, T-INT-41 | backend-dev | M | Sí | ☐ | — |
@@ -142,7 +142,7 @@ Donde el diseño y el código de `main`, o el orden real, difieren, manda esta t
 | T-INT-48 | Frontend: reemplazar credenciales y ciclo de vida | — (RF-INT-04, RF-INT-06) | UI | `frontend/src/modules/integrations/components/{CredentialsDialog,IntegrationLifecycleDialogs}.tsx` | T-INT-32, T-INT-34, T-INT-44, T-INT-46 | frontend-dev | L | Sí | ☐ | — |
 | T-INT-49 | Frontend: detalle de sucursal con sus vínculos | — (RF-INT-10, spec §14 "Sucursales y cajas") | UI | `frontend/src/app/(dashboard)/configuracion/sucursales/[id]/page.tsx`, `frontend/src/modules/integrations/components/{BranchDetailScreen,BranchLinksPanel,BranchLinkDialog}.tsx`, `frontend/src/modules/tenancy/components/{BranchesTable,BranchDetailLink}.tsx` | T-INT-17, T-INT-38, T-INT-44 | frontend-dev | L | No | ☐ | — |
 | T-INT-50 | Frontend: Cajas de la sucursal | — (RF-INT-09, spec §14 "Sucursales y cajas") | UI | `frontend/src/modules/integrations/{components/CashRegistersTable.tsx,components/CashRegisterDialog.tsx,hooks/useCashRegisters.ts}` | T-INT-19, T-INT-40, T-INT-49 | frontend-dev | L | No | ☐ | — |
-| T-INT-51 | Frontend: tarjetas de integraciones en Inicio | — (RF-INT-03, spec §14 "Inicio") | UI | `frontend/src/modules/integrations/components/IntegrationStatusCards.tsx`, `frontend/src/app/(dashboard)/inicio/page.tsx` | T-INT-22 | frontend-dev | S | No | 🟡 | — |
+| T-INT-51 | Frontend: tarjetas de integraciones en Inicio | — (RF-INT-03, spec §14 "Inicio") | UI | `frontend/src/modules/integrations/components/IntegrationStatusCards.tsx`, `frontend/src/app/(dashboard)/inicio/page.tsx` | T-INT-22 | frontend-dev | S | No | ✅ | #270 · 897c742 |
 | T-INT-52 | Humo E2E por HTTP con `FakeAdapter` | AC-INT-01 (humo), AC-INT-33 (humo), AC-INT-35 (humo) | E2E | `scripts/e2e_integrations.py`, `scripts/tests/test_e2e_integrations.py` | T-INT-34, T-INT-40, T-INT-42 | backend-dev | M | Sí | ☐ | — |
 | T-INT-53 | Lock del cobro nuevo por `id` del juego y `credentials_invalid` no utilizable | AC-INT-18 (credenciales inválidas), AC-INT-45 (reactivación entre el lock y la llamada) | Selector/Servicio | `selectors/{usability,locks}.py`, `services/provider_gateway.py` | T-INT-34, T-INT-35, T-INT-36 | backend-dev | M | Sí | ✅ | #260 · fed2c9e |
 
@@ -826,7 +826,9 @@ suspendida, resultado de la prueba, cuenta ya conectada) → en cada tarea de UI
   `test_AC_INT_35_manual_without_pos_management_no_calls`, `test_AC_INT_35_create_or_import_without_capability_409`,
   `test_AC_INT_40_no_new_cash_register_on_inactive_link`, `test_AC_INT_46_cash_register_on_inactive_integration_or_branch_rejected`,
   `test_AC_INT_35_manual_with_pos_management_rejected_without_calls` (Q-438 a)),
-  `test_AC_INT_35_pos_name_is_sent_without_unsupported_characters` (Q-437 a)).
+  `test_AC_INT_35_pos_name_is_sent_without_unsupported_characters` (Q-437 a)),
+  `test_RN_INT_12_name_empty_once_clean_rejected_without_calls` (Q-441 a)),
+  `test_RN_INT_12_link_without_store_never_calls_the_provider` (Q-442 a)).
 
 ### T-INT-40 — `POST /api/cash-registers/` y `GET /api/branch-links/{id}/provider-pos/`
 - **AC:** AC-INT-11 (POS), AC-INT-17 (crear Caja), AC-INT-19 (de otra organización), AC-INT-21 (crear Caja). **Zona
@@ -1074,10 +1076,8 @@ por worklog (Carril O). Las líneas son las del momento de la revisión.
   `clean_changes` valida el cuerpo antes de `ensure_writable` y del lock (400 aunque la organización esté suspendida;
   mismo orden que `update_branch`, no revela existencia). Falta una prueba de la secuencia renombrar una Caja inactiva
   con el nombre de una activa → reactivar → `400 taken`.
-- **De #218 (`T-ENG-32` de 03), antes de `T-INT-39`:** un vínculo `none` guarda `store_ref` vacía, y `design.md §4.6` pasa
-  `link.store_ref` directo a `list_pos` y a `EnsurePos`. El motor exige un `ProviderRef`, o `None` solo en `list_pos`. Falta
-  decidir qué responde `create` sobre un vínculo sin Store: abrir una `Q-xxx` y preguntar al dueño. También precisar si
-  `import` lista entonces todos los POS de la cuenta.
+- **De #218 (`T-ENG-32` de 03), cerrado en `T-INT-39`:** crear o importar una Caja sobre un vínculo con `store_ref` vacía se
+  rechaza sin llamar al proveedor (Q-442 a), design §4.6), así que `import` nunca lista los POS de toda la cuenta.
 - **De #241 (T-INT-20), antes de T-INT-24 y T-INT-30:** fijar en `design.md §6.2`/`§7` (próxima edición con
   Historial) si `""` en un campo opcional lo borra o lo deja igual, y cómo muestra `validation_error` los errores de
   sección (`name=None`: `too_large`, más de 32 campos). Un texto de solo espacios pasa como presente en un requerido
@@ -1315,6 +1315,24 @@ por worklog (Carril O). Las líneas son las del momento de la revisión.
   limpia el nombre que va a `ensure_store`; T-INT-39 la reusa en `ensure_pos`. **Q-441 a)** (decidida, design §4.6): SPEC-02 admite una `Branch`
   cuyo nombre es solo de esos caracteres (p. ej. U+200B) y limpio queda vacío: el modo `create` responde
   `400 validation_error` en `branch_id` (`invalid`) sin llamar al proveedor (en la Caja, `name`).
+- **De T-INT-39:** el alta vive en `services/create_cash_register.py` (en `services/cash_registers.py` habría pasado de
+  ~300 líneas) y lo común con el alta del vínculo salió a `services/provider_resources.py`, sin cambiar los tests de
+  T-INT-37. Para T-INT-40: `create_cash_register(ctx, *, branch_id, integration_id, name, mode, provider_ref)` devuelve la
+  fila sin la anotación que pide `is_usable`: releerla con `get_cash_register`; `BranchLinkRequired` ya está en
+  `errors.py`, falta su título en `problems.py::TITLES`; `provider-pos` puede usar `provider_refusals()`. Para T-INT-41/42:
+  log nuevo `integrations.cash_register_not_saved` (falta en §3.10) y `@audit_trigger` de `cash_register.created` en
+  `create_cash_register`. Q-437 a) y Q-438 a) aplicadas: `ensure_pos` recibe `provider_name(name)` (`pos_key` sale del
+  nombre de la Caja, sin limpiar) y `manual` con `POS_MANAGEMENT` → `mode`: `not_available`. **Q-441 a)** y
+  **Q-442 a)** aplicadas (design §4.6), sin llamar al proveedor ni guardar: un nombre que queda vacío al limpiarlo, en
+  modo `create` → `400 validation_error` en `name` (`invalid`); `create`/`import` sobre un vínculo sin Store → `400` en
+  `mode` (`not_available`), `_require_store` (cierra "De #218"). Reglas inferidas a fijar en §4.6/§6.2: orden `404` → modo, capacidad, referencia y nombre →
+  actividad → vínculo → Store → unicidad; `provider_ref` en `create` → `unknown_field`; referencia no listada →
+  `invalid`. El `409 conflict` de nombre y el de `provider_ref` se distinguen solo por el `detail`, como en el vínculo;
+  el segundo cubre el nombre viejo de una Caja renombrada o inactiva (#176).
+- **De #261 (T-INT-37), a resolver en T-INT-38, antes de publicar la ruta:** un dato de texto de `data` con U+0000 pasa
+  `validate_section` (`domain/field_validation.py:166`, sin regla de caracteres de control, ver "De #241"): en `create` se
+  crea el Store en el proveedor y el `INSERT` falla con `DataError` → `500`, y reintentar con el mismo dato nunca lo
+  guarda. Con un sustituto suelto (U+D800) el `500` sale antes de la llamada. Los dos tienen que ser `400` en el campo.
 - **De #260 (T-INT-53):** `selectors/credentials.py:48` (anterior a ese PR): sin juego, `read_stored` hace una segunda
   consulta. Si una reactivación confirma entre las dos, la sesión de un cobro nuevo da `inactive` en vez de
   `credentials_changed`. Falla cerrado, sin descifrar ni llamar al proveedor; a mirar en SPEC-06 si reintenta según el motivo.
@@ -1382,7 +1400,7 @@ por worklog (Carril O). Las líneas son las del momento de la revisión.
 | T-INT-36 | #256 | 7477731 | ✅ |
 | T-INT-37 | #261 | 0a2b071 | ✅ |
 | T-INT-38 | — | — | ☐ |
-| T-INT-39 | — | — | ☐ |
+| T-INT-39 | — | — | 🟡 |
 | T-INT-40 | — | — | ☐ |
 | T-INT-41 | — | — | ☐ |
 | T-INT-42 | — | — | ☐ |
@@ -1394,7 +1412,7 @@ por worklog (Carril O). Las líneas son las del momento de la revisión.
 | T-INT-48 | — | — | ☐ |
 | T-INT-49 | — | — | ☐ |
 | T-INT-50 | — | — | ☐ |
-| T-INT-51 | — | — | 🟡 |
+| T-INT-51 | #270 | 897c742 | ✅ |
 | T-INT-52 | — | — | ☐ |
 | T-INT-53 | #260 | fed2c9e | ✅ |
 <!-- check_spec_state:end -->

@@ -19,7 +19,7 @@ from django.db import connection, transaction
 from django.db.transaction import TransactionManagementError
 from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
-from rest_framework.exceptions import APIException
+from rest_framework.exceptions import APIException, NotFound, ValidationError
 from structlog.testing import capture_logs
 
 from apps.common.audit.port import get_sink
@@ -154,6 +154,39 @@ def test_AC_INT_46_both_inactive_names_the_integration() -> None:
     with pytest.raises(APIException) as error:
         create(ctx, branch, integration, "create")
     assert refused(error) == (409, "resource_inactive", "integration_inactive")
+
+
+@pytest.mark.parametrize("mode", ["create", "guessed"])
+@pytest.mark.parametrize("change", [None, deactivate_integration, deactivate_branch])
+@pytest.mark.parametrize("foreign", ["branch", "integration"])
+def test_RN_INT_13_other_org_is_not_found_before_its_body_or_activity(
+    foreign: str, change: Change | None, mode: str
+) -> None:
+    """``404`` whatever else is wrong: another answer would tell that it exists, and how it is."""
+    org, other = new_org("A"), new_org("B")
+    branch = new_branch(other if foreign == "branch" else org)
+    integration = new_integration(other if foreign == "integration" else org, NAME)
+    if change is not None:
+        change(integration, branch)
+    with pytest.raises(NotFound):
+        create(admin_of(org), branch, integration, mode, data={"floor": "2"})
+    assert (calls(), link_count()) == ([], 0)
+
+
+@pytest.mark.parametrize(("change", "_reason"), CHANGES)
+def test_RN_INT_23_invalid_body_is_answered_before_the_activity(
+    change: Change, _reason: str
+) -> None:
+    org = new_org("A")
+    branch, integration, ctx = new_branch(org), new_integration(org, NAME), admin_of(org)
+    change(integration, branch)
+    with pytest.raises(ValidationError) as error:
+        create(ctx, branch, integration, "guessed")
+    assert error.value.get_codes() == {"store_mode": ["invalid"]}
+    with pytest.raises(ValidationError) as error:
+        create(ctx, branch, integration, "create", data={})
+    assert error.value.get_codes() == {"data.location": ["required"]}
+    assert (calls(), link_count()) == ([], 0)
 
 
 def test_RN_INT_15_suspended_organization_rejected_without_calls() -> None:
