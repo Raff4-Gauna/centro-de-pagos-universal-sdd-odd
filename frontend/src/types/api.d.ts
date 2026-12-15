@@ -193,6 +193,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/branch-links/{id}/provider-pos/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Los POS del Store de un vínculo en el proveedor, para importar uno a una caja
+         * @description Solo owner y admin. Los lee del proveedor en el momento; no se guardan. La `ref` es la que se manda en `provider_ref` al crear una caja con `mode=import`. Un vínculo sin Store no tiene ninguno.
+         */
+        get: operations["branch_links_provider_pos_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/branch-links/{id}/reactivate/": {
         parameters: {
             query?: never;
@@ -293,7 +313,11 @@ export interface paths {
         /** Las cajas de la organización activa, con si admiten cobros nuevos */
         get: operations["cash_registers_list"];
         put?: never;
-        post?: never;
+        /**
+         * Crea una caja de una sucursal sobre una integración
+         * @description Exige un vínculo activo de la sucursal con la integración. Con mode create o import llama al proveedor antes de guardar; si el proveedor lo rechaza o no responde, no se guarda nada. Repetir un create que falló no duplica el punto de venta.
+         */
+        post: operations["cash_registers_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -902,6 +926,29 @@ export interface components {
             /** @description Acciones sobre la caja que el rol y su estado permiten ahora. */
             readonly allowed_actions: string[];
         };
+        CashRegisterCreateRequest: {
+            /**
+             * Format: uuid
+             * @description Una sucursal activa de la organización activa.
+             */
+            branch_id: string;
+            /**
+             * Format: uuid
+             * @description Una integración activa de la organización activa.
+             */
+            integration_id: string;
+            name: string;
+            /**
+             * @description De dónde sale el punto de venta. Si el proveedor los administra: create (se crea) o import (uno que ya existe en el Store del vínculo). Si no: manual (se escribe).
+             *
+             *     * `create` - create
+             *     * `import` - import
+             *     * `manual` - manual
+             */
+            mode: components["schemas"]["ModeEnum"];
+            /** @description Obligatoria con import y manual; con create no se acepta. */
+            provider_ref?: string | null;
+        };
         ConnectionTest: {
             readonly result: components["schemas"]["ResultEnum"];
             /** @description Motivo normalizado si no se pudo verificar la conexión; null si conectó. */
@@ -1210,6 +1257,13 @@ export interface components {
          * @enum {string}
          */
         MembershipStatusEnum: "active" | "revoked";
+        /**
+         * @description * `create` - create
+         *     * `import` - import
+         *     * `manual` - manual
+         * @enum {string}
+         */
+        ModeEnum: "create" | "import" | "manual";
         MyInvitation: {
             /** Format: uuid */
             readonly id: string;
@@ -1391,6 +1445,21 @@ export interface components {
              */
             previous?: string | null;
             results: components["schemas"]["OrganizationMember"][];
+        };
+        PaginatedProviderResourceList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * @description Ruta relativa con la query de la página, o null.
+             * @example /api/recurso/?page=4
+             */
+            next?: string | null;
+            /**
+             * @description Ruta relativa con la query de la página, o null.
+             * @example /api/recurso/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["ProviderResource"][];
         };
         PaginatedSessionList: {
             /** @example 123 */
@@ -2293,6 +2362,103 @@ export interface operations {
             };
         };
     };
+    branch_links_provider_pos_list: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Organización activa de la request (RN-TEN-03). */
+                "X-Organization-Id": string;
+            };
+            path: {
+                /** @description El vínculo. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedProviderResourceList"];
+                };
+            };
+            /** @description code: organization_required (falta X-Organization-Id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description code: forbidden (solo owner y admin leen los POS del proveedor) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description code: not_found (no existe o es de otra organización: el mismo cuerpo) · organization_not_found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description code: capability_not_supported (el proveedor no administra Stores ni POS) · integration_without_credentials (desconectada) · provider_rejected (con reason: auth_invalid, provider_validation, provider_rejected, provider_not_found o too_many_resources) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description code: throttled (demasiadas lecturas del proveedor en esta integración; con Retry-After) */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description code: provider_unavailable (el proveedor no respondió o su respuesta no es clara; con Retry-After) · organization_busy (con Retry-After) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error del cliente */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error del servidor */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     branch_links_reactivate: {
         parameters: {
             query?: never;
@@ -2871,6 +3037,95 @@ export interface operations {
             };
             /** @description code: not_found (la sucursal o la integración del filtro no existe o es de otra organización: el mismo cuerpo) · organization_not_found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error del cliente */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error del servidor */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    cash_registers_create: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Organización activa de la request (RN-TEN-03). */
+                "X-Organization-Id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CashRegisterCreateRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CashRegister"];
+                };
+            };
+            /** @description code: validation_error (unknown_field si el cuerpo trae otra clave; name vacío, de más de 120 caracteres o sin nada que mandar al proveedor; mode not_available si el proveedor no admite ese modo o el vínculo no tiene Store; provider_ref invalid si no está entre los POS del Store) · organization_required */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description code: forbidden (solo owner y admin crean una caja) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description code: not_found (la sucursal o la integración no existe o es de otra organización: el mismo cuerpo) · organization_not_found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description code: resource_inactive (con reason: integration_inactive o branch_inactive) · branch_link_required (con reason: missing o inactive) · conflict (otra caja activa de la misma sucursal e integración tiene ese nombre, o el POS ya está en otra caja, también inactiva) · capability_not_supported · provider_rejected (con reason: auth_invalid, provider_validation, provider_rejected, provider_not_found, too_many_resources o pos_store_mismatch) · organization_suspended (la organización está suspendida) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description code: provider_unavailable (el proveedor no respondió o su respuesta no es clara; con Retry-After) · organization_busy (con Retry-After) */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -17,6 +17,11 @@ organization it is built for: built for B with A active, it names B's integratio
 register by id: B's with A active is ``404`` (AC-INT-20); A's own answers ``200``; both are
 ``READ``, so a suspended A still reads them (AC-INT-17).
 
+``POST /api/cash-registers/`` (T-INT-40) names the ``Branch`` and the integration of that link,
+whose Store the fake has: with B's and A active nothing is created (``404``, AC-INT-19, also in
+``tests/integrations/api/test_cash_registers_create_api.py``); A's own answers ``201``; with A
+suspended it is ``409 organization_suspended`` (AC-INT-17).
+
 ``PATCH /api/cash-registers/{id}/`` (a new name), ``POST …/deactivate/`` (the active register) and
 ``POST …/reactivate/`` (the inactive one) (T-INT-19) name B's register by id with A active
 (``404``, AC-INT-20); A's own answers ``200``; with A suspended they are ``409
@@ -89,6 +94,20 @@ def _renamed(organization: Organization) -> dict[str, str]:
     return {"name": f"{organization.name}-renombrada"}
 
 
+def _all_registers(organization: Organization) -> str:
+    return f"/{REGISTERS}"
+
+
+def _new_register(organization: Organization) -> dict[str, str]:
+    register = _register(organization)
+    return {
+        "branch_id": str(register.branch_id),
+        "integration_id": str(register.integration_id),
+        "name": f"{organization.name}-caja-nueva",
+        "mode": "create",
+    }
+
+
 def _to_deactivate(organization: Organization) -> str:
     return f"/{REGISTERS}{_register(organization).pk}/deactivate/"
 
@@ -100,6 +119,7 @@ def _to_reactivate(organization: Organization) -> str:
 REGISTER = "api/cash-registers/<uuid:id>/"
 CASES: tuple[CrossTenantCase, ...] = (
     CrossTenantCase(REGISTERS, "GET", _registers),
+    CrossTenantCase(REGISTERS, "POST", _all_registers, body=_new_register),
     CrossTenantCase(REGISTER, "GET", _one_register),
     CrossTenantCase(REGISTER, "PATCH", _one_register, body=_renamed),
     CrossTenantCase("api/cash-registers/<uuid:id>/deactivate/", "POST", _to_deactivate),

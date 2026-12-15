@@ -1,6 +1,6 @@
 """What the lists of the provider answer (design.md §6.1, §6.2): ``[{ref, name}]`` and its problems.
 
-Shared by ``provider-stores`` and, with T-INT-40, ``provider-pos``.
+Shared by ``provider-stores`` and ``provider-pos``.
 """
 
 from __future__ import annotations

@@ -14,7 +14,7 @@ it: the test that runs on saving a set is limited by its own route (design.md §
 ``ProviderLookupThrottle`` (Q-444 a)) is the same limit with a counter of its own for the lists of
 the provider: ``settings.INTEGRATIONS_PROVIDER_LOOKUP_RATE`` (``30/min``), shared by every route
 that uses it. It counts in ``view.integration_id()``: that of the URL in ``provider-stores``; a
-route on a link (``provider-pos``, T-INT-40) answers there the integration of its link.
+route on a link (``provider-pos``) answers there the integration of its link.
 """
 
 from __future__ import annotations

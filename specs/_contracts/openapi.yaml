@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: Centro de Pagos Universal API
-  version: 0.34.0
+  version: 0.35.0
 paths:
   /api/auth/bff/login/complete/:
     post:
@@ -624,6 +624,94 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
+  /api/branch-links/{id}/provider-pos/:
+    get:
+      operationId: branch_links_provider_pos_list
+      description: Solo owner y admin. Los lee del proveedor en el momento; no se
+        guardan. La `ref` es la que se manda en `provider_ref` al crear una caja con
+        `mode=import`. Un vínculo sin Store no tiene ninguno.
+      summary: Los POS del Store de un vínculo en el proveedor, para importar uno
+        a una caja
+      parameters:
+      - in: header
+        name: X-Organization-Id
+        schema:
+          type: string
+          format: uuid
+        description: Organización activa de la request (RN-TEN-03).
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: El vínculo.
+        required: true
+      tags:
+      - integrations
+      security:
+      - HubBearer: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedProviderResourceList'
+          description: ''
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: 'code: organization_required (falta X-Organization-Id)'
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: 'code: forbidden (solo owner y admin leen los POS del proveedor)'
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: 'code: not_found (no existe o es de otra organización: el mismo
+            cuerpo) · organization_not_found'
+        '409':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: 'code: capability_not_supported (el proveedor no administra
+            Stores ni POS) · integration_without_credentials (desconectada) · provider_rejected
+            (con reason: auth_invalid, provider_validation, provider_rejected, provider_not_found
+            o too_many_resources)'
+        '429':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: 'code: throttled (demasiadas lecturas del proveedor en esta
+            integración; con Retry-After)'
+        '503':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: 'code: provider_unavailable (el proveedor no respondió o su
+            respuesta no es clara; con Retry-After) · organization_busy (con Retry-After)'
+        4XX:
+          description: Error del cliente
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        5XX:
+          description: Error del servidor
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
   /api/branch-links/{id}/reactivate/:
     post:
       operationId: branch_links_reactivate
@@ -1181,6 +1269,92 @@ paths:
                 $ref: '#/components/schemas/Problem'
           description: 'code: not_found (la sucursal o la integración del filtro no
             existe o es de otra organización: el mismo cuerpo) · organization_not_found'
+        4XX:
+          description: Error del cliente
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        5XX:
+          description: Error del servidor
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+    post:
+      operationId: cash_registers_create
+      description: Exige un vínculo activo de la sucursal con la integración. Con
+        mode create o import llama al proveedor antes de guardar; si el proveedor
+        lo rechaza o no responde, no se guarda nada. Repetir un create que falló no
+        duplica el punto de venta.
+      summary: Crea una caja de una sucursal sobre una integración
+      parameters:
+      - in: header
+        name: X-Organization-Id
+        schema:
+          type: string
+          format: uuid
+        description: Organización activa de la request (RN-TEN-03).
+        required: true
+      tags:
+      - integrations
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CashRegisterCreateRequest'
+        required: true
+      security:
+      - HubBearer: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CashRegister'
+          description: ''
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: 'code: validation_error (unknown_field si el cuerpo trae otra
+            clave; name vacío, de más de 120 caracteres o sin nada que mandar al proveedor;
+            mode not_available si el proveedor no admite ese modo o el vínculo no
+            tiene Store; provider_ref invalid si no está entre los POS del Store)
+            · organization_required'
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: 'code: forbidden (solo owner y admin crean una caja)'
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: 'code: not_found (la sucursal o la integración no existe o
+            es de otra organización: el mismo cuerpo) · organization_not_found'
+        '409':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: 'code: resource_inactive (con reason: integration_inactive
+            o branch_inactive) · branch_link_required (con reason: missing o inactive)
+            · conflict (otra caja activa de la misma sucursal e integración tiene
+            ese nombre, o el POS ya está en otra caja, también inactiva) · capability_not_supported
+            · provider_rejected (con reason: auth_invalid, provider_validation, provider_rejected,
+            provider_not_found, too_many_resources o pos_store_mismatch) · organization_suspended
+            (la organización está suspendida)'
+        '503':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: 'code: provider_unavailable (el proveedor no respondió o su
+            respuesta no es clara; con Retry-After) · organization_busy (con Retry-After)'
         4XX:
           description: Error del cliente
           content:
@@ -3693,6 +3867,40 @@ components:
       - name
       - origin
       - provider_ref
+    CashRegisterCreateRequest:
+      type: object
+      properties:
+        branch_id:
+          type: string
+          format: uuid
+          description: Una sucursal activa de la organización activa.
+        integration_id:
+          type: string
+          format: uuid
+          description: Una integración activa de la organización activa.
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        mode:
+          allOf:
+          - $ref: '#/components/schemas/ModeEnum'
+          description: |-
+            De dónde sale el punto de venta. Si el proveedor los administra: create (se crea) o import (uno que ya existe en el Store del vínculo). Si no: manual (se escribe).
+
+            * `create` - create
+            * `import` - import
+            * `manual` - manual
+        provider_ref:
+          type: string
+          nullable: true
+          description: Obligatoria con import y manual; con create no se acepta.
+          maxLength: 128
+      required:
+      - branch_id
+      - integration_id
+      - mode
+      - name
     ConnectionTest:
       type: object
       properties:
@@ -4485,6 +4693,16 @@ components:
       description: |-
         * `active` - active
         * `revoked` - revoked
+    ModeEnum:
+      enum:
+      - create
+      - import
+      - manual
+      type: string
+      description: |-
+        * `create` - create
+        * `import` - import
+        * `manual` - manual
     MyInvitation:
       type: object
       properties:
@@ -4852,6 +5070,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/OrganizationMember'
+    PaginatedProviderResourceList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          description: Ruta relativa con la query de la página, o null.
+          example: /api/recurso/?page=4
+        previous:
+          type: string
+          nullable: true
+          description: Ruta relativa con la query de la página, o null.
+          example: /api/recurso/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProviderResource'
     PaginatedSessionList:
       type: object
       required:

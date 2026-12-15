@@ -1,7 +1,7 @@
 ---
 spec: SPEC-04
 estado: Aprobado         # Draft | Aprobado — aprobado por el dueño el 2026-11-27
-actualizado: 2026-12-13
+actualizado: 2026-12-16
 ---
 # Diseño — Módulo de Gestión de Integraciones (integraciones, credenciales, vínculos y Cajas)
 
@@ -605,6 +605,12 @@ estrictas. Sin `DELETE` (`405`).
 | POST | `/api/cash-registers/` | `cash_register.create` | `{branch_id, integration_id, name, mode, provider_ref?}` | `201 CashRegister` | 400, 404, 409 `resource_inactive` / `branch_link_required` / `conflict` / `capability_not_supported` / `provider_rejected`, 503 |
 | GET · PATCH | `/api/cash-registers/{id}/` | `cash_register.read` · `.update` | `{name}` | `200 CashRegister` | 404, 409 `conflict` |
 | POST | `/api/cash-registers/{id}/deactivate/` · `/reactivate/` | `cash_register.deactivate` · `.reactivate` | — | `200 CashRegister` | 409 `invalid_transition`, 400 `taken` (reactivar con nombre ocupado) |
+
+**Listas del proveedor (`provider-stores`, `provider-pos`).** El orden es: `404` de la integración o del vínculo,
+`409 capability_not_supported`, `409 integration_without_credentials` y recién ahí el proveedor. El límite (§6.3) se
+cuenta antes que todo eso, salvo el `404` de un vínculo, que no gasta cuota. Son lecturas: también listan un vínculo inactivo y una integración inactiva que conserva sus credenciales. `provider-pos`
+sobre un vínculo con `store_ref` vacía responde `200 []` sin llamar al proveedor (Q-446 a)), antes de mirar si la
+integración está desconectada.
 
 Todas las `WRITE` documentan además `409 organization_suspended` y `503 organization_busy`; todas, `400
 organization_required` y `404 organization_not_found` (SPEC-02).

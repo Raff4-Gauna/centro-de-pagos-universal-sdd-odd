@@ -26,6 +26,13 @@ Each link is the representation of design.md §6.5 with its ``allowed_actions``
   the link as it stays, or ``409 invalid_transition`` when its state does not admit the action
   (``services/branch_links.py``). Neither calls the provider nor changes the registers.
 
+- ``GET /api/branch-links/{id}/provider-pos/`` (RN-INT-12; T-INT-40):
+  ``integration.provider_lookup``, owner and admin, ``READ`` (``403``, AC-INT-11; a suspended
+  organization keeps it). ``200 [{ref, name}]``, not paginated
+  (``services/provider_lookup.py``). ``ProviderLookupThrottle`` counts it in the integration of the
+  link, together with its ``provider-stores`` (Q-444 a)). It is not in ``allowed_actions``, which
+  only name what changes the link.
+
 Each action is mounted in ``urls.py`` with ``as_view({"post": ...})``, not with ``@action``: see
 ``api/integration_actions.py``.
 """
@@ -41,6 +48,7 @@ from rest_framework import status
 from rest_framework.exceptions import NotFound
 from rest_framework.request import Request
 from rest_framework.response import Response
+from rest_framework.throttling import BaseThrottle
 
 from apps.common.api.pagination import HubPageNumberPagination
 from apps.common.api.problems import PROBLEM_CONTENT_TYPE
@@ -59,7 +67,13 @@ from apps.integrations.api.serializers.branch_links import (
     BranchLinkSerializer,
     branch_link_view,
 )
-from apps.integrations.api.serializers.provider_lookup import PROVIDER_UNAVAILABLE
+from apps.integrations.api.serializers.provider_lookup import (
+    LOOKUP_CONFLICT,
+    LOOKUP_THROTTLED,
+    PROVIDER_UNAVAILABLE,
+    ProviderResourceSerializer,
+)
+from apps.integrations.api.throttling import ProviderLookupThrottle
 from apps.integrations.domain.permissions import INTEGRATIONS_ACTIONS, IntegrationsAction
 from apps.integrations.selectors.branch_links import (
     BRANCH_LINK_NOT_FOUND,
@@ -68,6 +82,7 @@ from apps.integrations.selectors.branch_links import (
 )
 from apps.integrations.services.branch_links import deactivate_link, reactivate_link
 from apps.integrations.services.create_branch_link import create_branch_link
+from apps.integrations.services.provider_lookup import list_provider_pos
 from apps.tenancy.api.base import ORGANIZATION_BUSY_RESPONSE, TenantViewSet
 
 BRANCH_LINK_ID = OpenApiParameter(
@@ -104,6 +119,8 @@ _CREATE_CONFLICT = problem(
     "capability_not_supported · provider_rejected (con reason: auth_invalid, provider_validation, "
     "provider_rejected, provider_not_found o too_many_resources) · organization_suspended"
 )
+_LOOKUP_FORBIDDEN = problem("code: forbidden (solo owner y admin leen los POS del proveedor)")
+PROVIDER_POS = "provider_pos"
 _READ = INTEGRATIONS_ACTIONS[IntegrationsAction.BRANCH_LINK_READ]
 _WRITE_RESPONSES = {
     200: BranchLinkSerializer,
@@ -123,6 +140,7 @@ class BranchLinkViewSet(TenantViewSet):
         "list": _READ,
         "retrieve": _READ,
         "create": INTEGRATIONS_ACTIONS[IntegrationsAction.BRANCH_LINK_CREATE],
+        PROVIDER_POS: INTEGRATIONS_ACTIONS[IntegrationsAction.INTEGRATION_PROVIDER_LOOKUP],
         "deactivate": INTEGRATIONS_ACTIONS[IntegrationsAction.BRANCH_LINK_DEACTIVATE],
         "reactivate": INTEGRATIONS_ACTIONS[IntegrationsAction.BRANCH_LINK_REACTIVATE],
     }
@@ -133,6 +151,16 @@ class BranchLinkViewSet(TenantViewSet):
         if not isinstance(value, uuid.UUID):  # a route mounted without the converter
             raise NotFound(BRANCH_LINK_NOT_FOUND)
         return value
+
+    def integration_id(self) -> uuid.UUID:
+        """What ``ProviderLookupThrottle`` counts in; another organization's link is ``404``."""
+        return get_link(self.tenant, self._link_id()).integration_id
+
+    def get_throttles(self) -> list[BaseThrottle]:
+        throttles = [*super().get_throttles()]
+        if self.action == PROVIDER_POS:
+            throttles.append(ProviderLookupThrottle())
+        return throttles
 
     @extend_schema(
         operation_id="branch_links_list",
@@ -238,3 +266,28 @@ class BranchLinkViewSet(TenantViewSet):
         ctx = self.tenant
         link = reactivate_link(ctx, self._link_id())
         return Response(self.get_serializer(branch_link_view(link, ctx)).data)
+
+    @extend_schema(
+        operation_id="branch_links_provider_pos_list",
+        summary="Los POS del Store de un vínculo en el proveedor, para importar uno a una caja",
+        description=(
+            "Solo owner y admin. Los lee del proveedor en el momento; no se guardan. La `ref` es "
+            "la que se manda en `provider_ref` al crear una caja con `mode=import`. Un vínculo "
+            "sin Store no tiene ninguno."
+        ),
+        tags=[INTEGRATIONS_TAG],
+        parameters=[BRANCH_LINK_ID],
+        responses={
+            200: ProviderResourceSerializer(many=True),
+            (400, PROBLEM_CONTENT_TYPE): ORGANIZATION_REQUIRED,
+            (403, PROBLEM_CONTENT_TYPE): _LOOKUP_FORBIDDEN,
+            (404, PROBLEM_CONTENT_TYPE): NOT_FOUND,
+            (409, PROBLEM_CONTENT_TYPE): LOOKUP_CONFLICT,
+            (429, PROBLEM_CONTENT_TYPE): LOOKUP_THROTTLED,
+            (503, PROBLEM_CONTENT_TYPE): PROVIDER_UNAVAILABLE,
+        },
+    )
+    def provider_pos(self, request: Request, **kwargs: Any) -> Response:
+        listed = list_provider_pos(self.tenant, self._link_id())
+        rows = [{"ref": pos.ref.value, "name": pos.name} for pos in listed]
+        return Response(ProviderResourceSerializer(rows, many=True).data)

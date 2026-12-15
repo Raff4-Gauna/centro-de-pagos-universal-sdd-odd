@@ -67,8 +67,9 @@ TITLES: Mapping[str, str] = {
     "account_mismatch": "Cuenta distinta",
     # SPEC-04 (design.md §6.2, RN-INT-24): disconnecting with pending charges.
     "pending_charges": "Cobros pendientes",
-    # SPEC-04 (design.md §6.2): links, and the lists of Stores of the provider.
+    # SPEC-04 (design.md §6.2): links, registers and the lists of the provider.
     "resource_inactive": "Recurso inactivo",
+    "branch_link_required": "Falta el vínculo con la integración",
     "integration_without_credentials": "Integración sin credenciales",
     "capability_not_supported": "Operación no admitida por el proveedor",
     "provider_rejected": "Rechazado por el proveedor",
