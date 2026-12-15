@@ -21,12 +21,26 @@ class RejectCode(StrEnum):
 
 
 class ConnectionTestFailedReason(StrEnum):
-    """The closed ``reason`` of ``connection_test_failed`` and of ``provider_rejected`` (§6.2)."""
+    """The closed ``reason`` of ``connection_test_failed`` (RN-INT-22, §6.2)."""
 
     AUTH_INVALID = "auth_invalid"
     PROVIDER_VALIDATION = "provider_validation"
     PROVIDER_REJECTED = "provider_rejected"
     PROVIDER_NOT_FOUND = "provider_not_found"
+
+
+class ProviderRejectedReason(StrEnum):
+    """The closed ``reason`` of ``provider_rejected``: the provider refused an operation of a link,
+    a register or a list of Stores or POS (§4.6, §6.2)."""
+
+    AUTH_INVALID = "auth_invalid"
+    PROVIDER_VALIDATION = "provider_validation"
+    PROVIDER_REJECTED = "provider_rejected"
+    PROVIDER_NOT_FOUND = "provider_not_found"
+    # list_stores or list_pos went over the adapter's limit.
+    TOO_MANY_RESOURCES = "too_many_resources"
+    # ensure_pos found the POS in another Store.
+    POS_STORE_MISMATCH = "pos_store_mismatch"
 
 
 class AccountReason(StrEnum):

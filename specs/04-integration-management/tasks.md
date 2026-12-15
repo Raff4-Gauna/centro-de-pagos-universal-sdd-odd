@@ -8,7 +8,7 @@ Reglas: rebanada vertical · ≤ ~300 líneas de diff · mergeable sola · cita 
 
 > Entradas: `spec.sdd.md` **Approved 1.0.0**, `design.md` **Aprobado** (2026-11-27), datos con los que se planificó;
 > alineada después a la spec **1.0.2** (`design.md §3.6` ajustado al diseño de SPEC-03, 2026-12-04) y a la **1.0.3** (Q-437 a Q-440, 2026-12-13: `T-INT-37`, `T-INT-39` y
-> `T-INT-53`). `clarifications.md` (Q-401…Q-440),
+> `T-INT-53`). `clarifications.md` (Q-401…Q-442),
 > ADR-0003 **Aceptado**, ADR-0001/ADR-0002 (base de SPEC-02), `context/08-control-de-versiones-ci-cd.md`.
 > **Dependencia con SPEC-03 (Q-433 a), resuelta 2026-12-04):** SPEC-03 está *Approved* 1.0.0 con su `tasks.md`
 > (`T-ENG-01..33`). Las tareas que consumen el motor (`apps/integrations/engine/`) dependen ahora de los `T-ENG-NN`
@@ -128,7 +128,7 @@ Donde el diseño y el código de `main`, o el orden real, difieren, manda esta t
 | T-INT-34 | Reactivar una desconectada con un juego nuevo | AC-INT-28 (reactivar), AC-INT-33 (reactivar), AC-INT-42, AC-INT-45 (reactivación) | Servicio/API | `services/integration_lifecycle.py`, `api/integration_actions.py` | T-INT-31, T-INT-33 | backend-dev | L | Sí | ✅ | #257 · 5591753 |
 | T-INT-35 | "Integración utilizable" y lock del cobro nuevo | AC-INT-18 (integración), AC-INT-36 (selector), AC-INT-45 (selector y lock) | Selector | `selectors/{usability,locks}.py`, `tests/architecture/allowlists.py` | T-INT-21, T-INT-31, T-ENG-16 | backend-dev | L | Sí | ✅ | #255 · 670d247 |
 | T-INT-36 | `provider_session` con `NewChargeLock` | AC-INT-45 (concurrencia) | Servicio | `services/provider_gateway.py` | T-INT-27, T-INT-35 | backend-dev | M | Sí | ✅ | #256 · 7477731 |
-| T-INT-37 | Servicio de alta de vínculo (crear, importar, manual, sin referencia) | AC-INT-34 (alta), AC-INT-39, AC-INT-43 (alta duplicada), AC-INT-46 (vínculo) | Servicio | `services/branch_links.py`, `domain/errors.py` | T-INT-17, T-INT-20, T-INT-27, T-ENG-21 | backend-dev | L | Sí | ☐ | — |
+| T-INT-37 | Servicio de alta de vínculo (crear, importar, manual, sin referencia) | AC-INT-34 (alta), AC-INT-39, AC-INT-43 (alta duplicada), AC-INT-46 (vínculo) | Servicio | `services/branch_links.py`, `domain/errors.py` | T-INT-17, T-INT-20, T-INT-27, T-ENG-21 | backend-dev | L | Sí | 🟡 | — |
 | T-INT-38 | `POST /api/branch-links/` y `GET …/provider-stores/` | AC-INT-10 (Stores), AC-INT-11 (Stores), AC-INT-17 (crear vínculo), AC-INT-21 (crear vínculo), AC-INT-34 (de otra organización) | API | `api/branch_links.py`, `services/provider_lookup.py`, `api/integration_actions.py`, `apps/common/api/problems.py` | T-INT-22, T-INT-37 | backend-dev | L | Sí | ☐ | — |
 | T-INT-39 | Servicio de alta de Caja (crear, importar, manual) | AC-INT-19, AC-INT-35, AC-INT-40 (sin Caja nueva), AC-INT-46 (Caja) | Servicio | `services/cash_registers.py` | T-INT-19, T-INT-37, T-ENG-21 | backend-dev | L | Sí | ☐ | — |
 | T-INT-40 | `POST /api/cash-registers/` y `GET /api/branch-links/{id}/provider-pos/` | AC-INT-11 (POS), AC-INT-17 (crear Caja), AC-INT-19 (de otra organización), AC-INT-21 (crear Caja) | API | `api/{cash_registers,branch_links}.py`, `services/provider_lookup.py`, `apps/common/api/problems.py` | T-INT-38, T-INT-39 | backend-dev | M | Sí | ☐ | — |
@@ -144,7 +144,7 @@ Donde el diseño y el código de `main`, o el orden real, difieren, manda esta t
 | T-INT-50 | Frontend: Cajas de la sucursal | — (RF-INT-09, spec §14 "Sucursales y cajas") | UI | `frontend/src/modules/integrations/{components/CashRegistersTable.tsx,components/CashRegisterDialog.tsx,hooks/useCashRegisters.ts}` | T-INT-19, T-INT-40, T-INT-49 | frontend-dev | L | No | ☐ | — |
 | T-INT-51 | Frontend: tarjetas de integraciones en Inicio | — (RF-INT-03, spec §14 "Inicio") | UI | `frontend/src/modules/integrations/components/IntegrationStatusCards.tsx`, `frontend/src/app/(dashboard)/inicio/page.tsx` | T-INT-22 | frontend-dev | S | No | ☐ | — |
 | T-INT-52 | Humo E2E por HTTP con `FakeAdapter` | AC-INT-01 (humo), AC-INT-33 (humo), AC-INT-35 (humo) | E2E | `scripts/e2e_integrations.py`, `scripts/tests/test_e2e_integrations.py` | T-INT-34, T-INT-40, T-INT-42 | backend-dev | M | Sí | ☐ | — |
-| T-INT-53 | Lock del cobro nuevo por `id` del juego y `credentials_invalid` no utilizable | AC-INT-18 (credenciales inválidas), AC-INT-45 (reactivación entre el lock y la llamada) | Selector/Servicio | `selectors/{usability,locks}.py`, `services/provider_gateway.py` | T-INT-34, T-INT-35, T-INT-36 | backend-dev | M | Sí | 🟡 | — |
+| T-INT-53 | Lock del cobro nuevo por `id` del juego y `credentials_invalid` no utilizable | AC-INT-18 (credenciales inválidas), AC-INT-45 (reactivación entre el lock y la llamada) | Selector/Servicio | `selectors/{usability,locks}.py`, `services/provider_gateway.py` | T-INT-34, T-INT-35, T-INT-36 | backend-dev | M | Sí | ✅ | #260 · fed2c9e |
 
 ## Cobertura AC → tareas
 | AC | Tareas |
@@ -1276,6 +1276,25 @@ por worklog (Carril O). Las líneas son las del momento de la revisión.
   `account_id` en el re-chequeo y las reglas inferidas de "De T-INT-34") y §6.1 (`409 conflict` en `reactivate/`). Un
   proveedor quitado del registro da `500` también en `reactivate/` (Q-422 a)), como en el reemplazo.
   `services/integration_lifecycle.py` está en 376 líneas: partirlo antes de sumarle otro caso de uso.
+- **De T-INT-37:** el alta vive en `services/create_branch_link.py` y no en `services/branch_links.py` (habría quedado en
+  359 líneas; regla de ~300 de esta lista), con un tercer archivo de tests (`test_create_branch_link_conflicts.py`).
+  Para T-INT-38: `errors.py` ya tiene `ResourceInactive`, `CapabilityMissing`, `OperationRejected`,
+  `OperationUnavailable` (`Retry-After: 2`, inferido) y `provider_refused(error)`, la única traducción de los errores
+  del motor (sirve también a `provider-stores`/`provider-pos` y a T-INT-39/40); faltan sus títulos en
+  `problems.py::TITLES` e `integration_without_credentials`. Los errores de datos salen como `data.<campo>`. Para
+  T-INT-39: un vínculo `manual` guarda solo referencias que `ProviderRef` acepta; uno `none` guarda `store_ref`
+  vacía, pero ahora solo existe sin `POS_MANAGEMENT` (Q-438 a)), donde la Caja no llama a `ensure_pos` ni `list_pos`:
+  "De #218" queda solo para un vínculo anterior a que su adaptador declare la capacidad. Para T-INT-41/42: log nuevo `integrations.branch_link_not_saved` (§11.1 lo pide, falta en
+  §3.10) y `@audit_trigger` de `branch_link.created` en `create_branch_link`. Reglas inferidas a fijar en §4.6/§6.2:
+  orden `404` → modo y capacidad → datos → actividad → unicidad; `store_ref` en `create`/`none` → `unknown_field`;
+  referencia no listada → `invalid`. **Q-438 a) aplicada:** con `POS_MANAGEMENT`, `manual` y `none` → `store_mode`:
+  `not_available`. **Q-437 a) aplicada:** `domain/names.py::provider_name` (la regla sale de `require_text` del motor)
+  limpia el nombre que va a `ensure_store`; T-INT-39 la reusa en `ensure_pos`. **Abierto (Q-441):** SPEC-02 admite una `Branch`
+  cuyo nombre es solo de esos caracteres (p. ej. U+200B) y limpio queda vacío: el modo `create` responde hoy
+  `400 validation_error` en `branch_id` (`invalid`) sin llamar al proveedor; confirmarlo en §4.6 (vale para la Caja).
+- **De #260 (T-INT-53):** `selectors/credentials.py:48` (anterior a ese PR): sin juego, `read_stored` hace una segunda
+  consulta. Si una reactivación confirma entre las dos, la sesión de un cobro nuevo da `inactive` en vez de
+  `credentials_changed`. Falla cerrado, sin descifrar ni llamar al proveedor; a mirar en SPEC-06 si reintenta según el motivo.
 
 ## Conciliación con git (generada, no editar a mano)
 
@@ -1321,7 +1340,7 @@ por worklog (Carril O). Las líneas son las del momento de la revisión.
 | T-INT-34 | #257 | 5591753 | ✅ |
 | T-INT-35 | #255 | 670d247 | ✅ |
 | T-INT-36 | #256 | 7477731 | ✅ |
-| T-INT-37 | — | — | ☐ |
+| T-INT-37 | — | — | 🟡 |
 | T-INT-38 | — | — | ☐ |
 | T-INT-39 | — | — | ☐ |
 | T-INT-40 | — | — | ☐ |
@@ -1337,5 +1356,5 @@ por worklog (Carril O). Las líneas son las del momento de la revisión.
 | T-INT-50 | — | — | ☐ |
 | T-INT-51 | — | — | ☐ |
 | T-INT-52 | — | — | ☐ |
-| T-INT-53 | — | — | 🟡 |
+| T-INT-53 | #260 | fed2c9e | ✅ |
 <!-- check_spec_state:end -->

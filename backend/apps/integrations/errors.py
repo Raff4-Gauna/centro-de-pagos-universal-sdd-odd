@@ -11,8 +11,14 @@ Saving a credential set (create, replace, reactivate; RN-INT-19, RN-INT-22) adds
 ``409 account_mismatch``, all with a constant body: never the organization, the integration nor
 the account that holds the account (Q-403). ``409 conflict`` is a name taken at create (§4.1). The
 same ``409 conflict`` answers a reactivation whose integration changed while its set was tested
-(§4.3). ``409 pending_charges`` is ``services/integration_lifecycle.py::PendingCharges``; the codes
-of §6.2 about links, registers and provider lookups arrive with their tasks.
+(§4.3). ``409 pending_charges`` is ``services/integration_lifecycle.py::PendingCharges``; the
+other codes of §6.2 arrive with their tasks.
+
+Operations of a link, a register or a list of the provider (§4.6, T-INT-37): ``409
+resource_inactive``, ``409 capability_not_supported``, ``409 provider_rejected`` with its closed
+``reason`` and ``503 provider_unavailable`` with ``Retry-After``. ``provider_refused`` is the one
+translation of the engine's errors into them: a ``reason`` of the engine outside §6.2 is never
+shown.
 """
 
 from __future__ import annotations
@@ -20,20 +26,43 @@ from __future__ import annotations
 from rest_framework import status
 from rest_framework.exceptions import APIException, ErrorDetail, NotFound, ValidationError
 
-from apps.integrations.domain.errors import ConnectionTestFailedReason, RejectCode
+from apps.integrations.domain.errors import (
+    ConnectionTestFailedReason,
+    ProviderRejectedReason,
+    RejectCode,
+    ResourceInactiveReason,
+)
+from apps.integrations.engine import (
+    CapabilityNotSupported,
+    ErrorReason,
+    IntegrationError,
+    ProviderAuthError,
+    ProviderNotFound,
+    ProviderRateLimited,
+    ProviderRejected,
+    ProviderUnavailable,
+    ProviderUnknown,
+    ProviderValidationError,
+)
 from apps.tenancy.errors import InvalidTransition
 
 __all__ = [
     "INTEGRATION_NOT_FOUND",
     "AccountAlreadyConnected",
     "AccountMismatch",
+    "BranchLinkConflict",
+    "CapabilityMissing",
     "ConnectionTestFailed",
     "IntegrationChangedMeanwhile",
     "IntegrationNameConflict",
     "InvalidTransition",
+    "OperationRejected",
+    "OperationUnavailable",
+    "ResourceInactive",
     "credentials_required",
     "integration_not_found",
     "name_taken",
+    "provider_refused",
     "save_rejected",
 ]
 
@@ -41,6 +70,7 @@ INTEGRATION_NOT_FOUND = "La integración no existe."
 NAME_TAKEN = "Ya hay una integración activa con ese nombre."
 CREDENTIALS_REQUIRED = "Para reactivar una integración desconectada hay que cargar credenciales."
 TAKEN, REQUIRED = "taken", "required"
+PROVIDER_RETRY_AFTER = 2  # seconds, as the platform's ``organization_busy``
 
 
 def integration_not_found() -> NotFound:
@@ -110,3 +140,76 @@ def save_rejected(code: RejectCode, reason: str | None) -> APIException:
     if rejected is RejectCode.ACCOUNT_ALREADY_CONNECTED:
         return AccountAlreadyConnected()
     return AccountMismatch()
+
+
+class ResourceInactive(APIException):
+    """``409 resource_inactive``: a link or a register on something inactive (Q-431 b))."""
+
+    status_code = status.HTTP_409_CONFLICT
+    default_code = "resource_inactive"
+    default_detail = "La integración y la sucursal tienen que estar activas."
+
+    def __init__(self, reason: ResourceInactiveReason) -> None:
+        super().__init__()
+        self.problem_reason = ResourceInactiveReason(reason).value
+
+
+class BranchLinkConflict(APIException):
+    """``409 conflict``: the two are already linked (Q-429) or the Store is taken (Q-432 a))."""
+
+    status_code = status.HTTP_409_CONFLICT
+    default_code = "conflict"
+    default_detail = "Esa sucursal ya tiene un vínculo con esa integración."
+
+
+class CapabilityMissing(APIException):
+    """``409 capability_not_supported``: the provider does not manage Stores nor POS (RN-INT-23)."""
+
+    status_code = status.HTTP_409_CONFLICT
+    default_code = "capability_not_supported"
+    default_detail = "El proveedor de esa integración no admite esta operación."
+
+
+class OperationRejected(APIException):
+    """``409 provider_rejected`` with its closed ``reason`` (design.md §4.6, §6.2)."""
+
+    status_code = status.HTTP_409_CONFLICT
+    default_code = "provider_rejected"
+    default_detail = "El proveedor rechazó la operación; no se guardó nada."
+
+    def __init__(self, reason: ProviderRejectedReason) -> None:
+        super().__init__()
+        self.problem_reason = ProviderRejectedReason(reason).value
+
+
+class OperationUnavailable(APIException):
+    """``503 provider_unavailable``: down, rate limited or an ambiguous answer; no ``reason``."""
+
+    status_code = status.HTTP_503_SERVICE_UNAVAILABLE
+    default_code = "provider_unavailable"
+    default_detail = "El proveedor no respondió; no se guardó nada."
+    wait = PROVIDER_RETRY_AFTER  # the platform's handler sends it as Retry-After
+
+
+_VALIDATION_REASONS = {
+    ErrorReason.TOO_MANY_RESOURCES: ProviderRejectedReason.TOO_MANY_RESOURCES,
+    ErrorReason.POS_STORE_MISMATCH: ProviderRejectedReason.POS_STORE_MISMATCH,
+}
+
+
+def provider_refused(error: IntegrationError) -> APIException:
+    """The API error of an engine error in an operation of a link, a register or a list (§4.6)."""
+    if isinstance(error, CapabilityNotSupported):
+        return CapabilityMissing()
+    if isinstance(error, (ProviderUnavailable, ProviderRateLimited, ProviderUnknown)):
+        return OperationUnavailable()
+    if isinstance(error, ProviderAuthError):
+        return OperationRejected(ProviderRejectedReason.AUTH_INVALID)
+    if isinstance(error, ProviderValidationError):
+        default = ProviderRejectedReason.PROVIDER_VALIDATION
+        return OperationRejected(_VALIDATION_REASONS.get(error.reason, default))
+    if isinstance(error, ProviderRejected):
+        return OperationRejected(ProviderRejectedReason.PROVIDER_REJECTED)
+    if isinstance(error, ProviderNotFound):
+        return OperationRejected(ProviderRejectedReason.PROVIDER_NOT_FOUND)
+    raise error  # a webhook error here is a bug
