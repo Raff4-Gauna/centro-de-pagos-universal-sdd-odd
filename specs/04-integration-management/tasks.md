@@ -135,14 +135,14 @@ Donde el diseño y el código de `main`, o el orden real, difieren, manda esta t
 | T-INT-41 | Suite de secretos (RNF-INT-01) | AC-INT-07, AC-INT-08 (otros caminos) | Seguridad | `backend/tests/integrations/security/test_no_secret_leaks.py` | T-INT-25, T-INT-29, T-INT-32, T-INT-33 | backend-dev | M | Sí | ☐ | — |
 | T-INT-42 | Completitud: cross-tenant, suspendida, auditoría y rutas | AC-INT-10, AC-INT-12, AC-INT-17, AC-INT-20, AC-INT-22, AC-INT-23, AC-INT-24 | Aislamiento | `backend/tests/cross_tenant/cases/*`, `backend/tests/integrations/test_audit_triggers.py` | T-INT-23, T-INT-30, T-INT-34, T-INT-36, T-INT-40, T-INT-41 | backend-dev | M | Sí | ☐ | — |
 | T-INT-43 | Frontend: lista de integraciones y entrada de Configuración | — (RF-INT-03, spec §14) | UI | `frontend/src/app/(dashboard)/configuracion/integraciones/page.tsx`, `frontend/src/modules/integrations/{components/IntegrationsScreen,components/IntegrationCard,hooks/useIntegrations}.tsx`, `frontend/src/modules/settings/settings-sections.ts` | T-INT-22, cambio de SPEC-02 por Q-434 (sin tarea todavía) | frontend-dev | M | No | ⛔ | Q-434 |
-| T-INT-44 | Frontend: `SchemaFields` y `schema-to-zod` | — (RF-INT-01, RN-INT-07) | UI | `frontend/src/modules/integrations/{lib/schema-to-zod.ts,components/SchemaFields.tsx}` | T-INT-21 | frontend-dev | M | Sí | 🟡 | — |
+| T-INT-44 | Frontend: `SchemaFields` y `schema-to-zod` | — (RF-INT-01, RN-INT-07) | UI | `frontend/src/modules/integrations/{lib/schema-to-zod.ts,components/SchemaFields.tsx}` | T-INT-21 | frontend-dev | M | Sí | ✅ | #262 · 8b27e3a |
 | T-INT-45 | Frontend: alta de integración | — (RF-INT-02, spec §14 "Alta") | UI | `frontend/src/modules/integrations/{components/CreateIntegrationDialog.tsx,hooks/useProviderCatalog.ts,hooks/useIntegrationMutations.ts}` | T-INT-25, T-INT-43, T-INT-44 | frontend-dev | L | Sí | ☐ | — |
 | T-INT-46 | Frontend: detalle y "Probar conexión" | — (RF-INT-03, RF-INT-05) | UI | `frontend/src/app/(dashboard)/configuracion/integraciones/[id]/page.tsx`, `frontend/src/modules/integrations/{components/IntegrationDetailScreen.tsx,components/ConnectionTestButton.tsx,lib/connection-messages.ts}` | T-INT-29, T-INT-43 | frontend-dev | L | Sí | ☐ | — |
 | T-INT-47 | Frontend: identificador de webhooks (Copiar, Regenerar) | — (RF-INT-14) | UI | `frontend/src/modules/integrations/components/WebhookKeyPanel.tsx` | T-INT-13, T-INT-46 | frontend-dev | S | Sí | ☐ | — |
 | T-INT-48 | Frontend: reemplazar credenciales y ciclo de vida | — (RF-INT-04, RF-INT-06) | UI | `frontend/src/modules/integrations/components/{CredentialsDialog,IntegrationLifecycleDialogs}.tsx` | T-INT-32, T-INT-34, T-INT-44, T-INT-46 | frontend-dev | L | Sí | ☐ | — |
 | T-INT-49 | Frontend: detalle de sucursal con sus vínculos | — (RF-INT-10, spec §14 "Sucursales y cajas") | UI | `frontend/src/app/(dashboard)/configuracion/sucursales/[id]/page.tsx`, `frontend/src/modules/integrations/components/{BranchDetailScreen,BranchLinksPanel,BranchLinkDialog}.tsx`, `frontend/src/modules/tenancy/components/{BranchesTable,BranchDetailLink}.tsx` | T-INT-17, T-INT-38, T-INT-44 | frontend-dev | L | No | ☐ | — |
 | T-INT-50 | Frontend: Cajas de la sucursal | — (RF-INT-09, spec §14 "Sucursales y cajas") | UI | `frontend/src/modules/integrations/{components/CashRegistersTable.tsx,components/CashRegisterDialog.tsx,hooks/useCashRegisters.ts}` | T-INT-19, T-INT-40, T-INT-49 | frontend-dev | L | No | ☐ | — |
-| T-INT-51 | Frontend: tarjetas de integraciones en Inicio | — (RF-INT-03, spec §14 "Inicio") | UI | `frontend/src/modules/integrations/components/IntegrationStatusCards.tsx`, `frontend/src/app/(dashboard)/inicio/page.tsx` | T-INT-22 | frontend-dev | S | No | ☐ | — |
+| T-INT-51 | Frontend: tarjetas de integraciones en Inicio | — (RF-INT-03, spec §14 "Inicio") | UI | `frontend/src/modules/integrations/components/IntegrationStatusCards.tsx`, `frontend/src/app/(dashboard)/inicio/page.tsx` | T-INT-22 | frontend-dev | S | No | 🟡 | — |
 | T-INT-52 | Humo E2E por HTTP con `FakeAdapter` | AC-INT-01 (humo), AC-INT-33 (humo), AC-INT-35 (humo) | E2E | `scripts/e2e_integrations.py`, `scripts/tests/test_e2e_integrations.py` | T-INT-34, T-INT-40, T-INT-42 | backend-dev | M | Sí | ☐ | — |
 | T-INT-53 | Lock del cobro nuevo por `id` del juego y `credentials_invalid` no utilizable | AC-INT-18 (credenciales inválidas), AC-INT-45 (reactivación entre el lock y la llamada) | Selector/Servicio | `selectors/{usability,locks}.py`, `services/provider_gateway.py` | T-INT-34, T-INT-35, T-INT-36 | backend-dev | M | Sí | ✅ | #260 · fed2c9e |
 
@@ -1256,6 +1256,21 @@ por worklog (Carril O). Las líneas son las del momento de la revisión.
   SPEC-06 debería registrar el `reason`). Cierra la lectura única y la versión desde el resolver de "De T-INT-27"
   (`read_stored`/`open_stored` en `resolve_context.py`); el guard de transacción sigue copiado. La comparación es
   por `id` del juego y versión desde `T-INT-53` (Q-439 a)).
+- **De T-INT-51:** Inicio muestra las integraciones activas e inactivas, no las desconectadas (Q-445 a), spec §14); si
+  todas están desconectadas, muestra el vacío. El filtro está en `IntegrationStatusCards.tsx`, sobre la lista completa:
+  `?status=` admite un solo valor y filtrar por página podría dejar una vacía. `useIntegrations` no filtra: T-INT-43 le suma el
+  `?status=` (clave `['org', orgId, 'integrations', 'list']`) y reusa los textos de `lib/integration-labels.ts`; el chip
+  de conexión está dentro de `IntegrationStatusCards.tsx`, para extraerlo como `ConnectionStatusChip`. De `context/07
+  §5.2` faltan el logo (el catálogo no lo trae), el último evento (SPEC-07), el acceso a "Cobrar" y el resumen del día
+  (SPEC-06). Cuando exista T-INT-45, el vacío puede ofrecer "Conectar" a quien tenga la acción. El componente `HomeEmpty`
+  (T-PLT-31) ya no se muestra, porque su texto ("Todavía no hay nada para mostrar") contradecía a las tarjetas: de su
+  archivo solo se usa `HOME_TITLE`. Falta borrarlo; `HomeEmpty.test.tsx` es la evidencia de AC-PLT-28 y `design.md
+  §3.3.2` de 00 lo nombra.
+- **De #270 (T-INT-51):** `useIntegrations.ts:43`: el corte por página vacía no tiene test (`useBranches.ts` usa el mismo
+  patrón). `IntegrationStatusCards.tsx:130`: si falla la lista de empresas, el esqueleto no termina y "Reintentar" aparece
+  solo en el selector, como en `BranchesTable`. `IntegrationStatusCards.tsx:135`: el `h2` de `EmptyState` queda dentro de una
+  sección que ya tiene un `h2`. Para el dueño, sin apuro: el vacío "Todavía no conectaste ningún proveedor" (spec §14) no es
+  exacto si todas están desconectadas.
 - **De #256 (T-INT-36):** `operation` la declara quien llama: una sesión abierta con otra operación (p. ej.
   `GET_CHARGE`) entrega el adaptador completo y nada impide llamar a `create_charge()` sin `NewChargeLock`. Viene de la
   interfaz de §3.7; SPEC-06 tiene que cerrarlo (un solo punto que cree el cobro, o un adaptador acotado a la operación).
@@ -1372,14 +1387,14 @@ por worklog (Carril O). Las líneas son las del momento de la revisión.
 | T-INT-41 | — | — | ☐ |
 | T-INT-42 | — | — | ☐ |
 | T-INT-43 | — | — | ⛔ |
-| T-INT-44 | — | — | 🟡 |
+| T-INT-44 | #262 | 8b27e3a | ✅ |
 | T-INT-45 | — | — | ☐ |
 | T-INT-46 | — | — | ☐ |
 | T-INT-47 | — | — | ☐ |
 | T-INT-48 | — | — | ☐ |
 | T-INT-49 | — | — | ☐ |
 | T-INT-50 | — | — | ☐ |
-| T-INT-51 | — | — | ☐ |
+| T-INT-51 | — | — | 🟡 |
 | T-INT-52 | — | — | ☐ |
 | T-INT-53 | #260 | fed2c9e | ✅ |
 <!-- check_spec_state:end -->

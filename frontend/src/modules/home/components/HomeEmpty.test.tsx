@@ -5,8 +5,18 @@ import { describe, expect, it, vi } from "vitest";
 import HomeError from "@/app/(dashboard)/inicio/error";
 import HomeLoading from "@/app/(dashboard)/inicio/loading";
 import HomePage from "@/app/(dashboard)/inicio/page";
+import { STATUS_CARDS_TEXTS } from "@/modules/integrations/components/IntegrationStatusCards";
+import { useIntegrations } from "@/modules/integrations/hooks/useIntegrations";
+import { activeOrganizationResult } from "@/modules/tenancy/components/tenancy.test-helpers";
 
-import { HOME_EMPTY_TEXT, HOME_EMPTY_TITLE, HOME_TITLE } from "./HomeEmpty";
+import { HOME_TITLE } from "./HomeEmpty";
+
+// The empty Inicio is the one of its integration cards (SPEC-04), here with no integrations; the
+// cards have their own tests (IntegrationStatusCards.test.tsx).
+vi.mock("@/modules/integrations/hooks/useIntegrations", () => ({ useIntegrations: vi.fn() }));
+vi.mock("@/modules/tenancy/context/ActiveOrgProvider", () => ({
+  useActiveOrganization: () => activeOrganizationResult(null),
+}));
 
 // The invitations notice of Inicio has its own tests (PendingInvitationsNotice.test.tsx).
 vi.mock("@/modules/tenancy/components/PendingInvitationsNotice", () => ({
@@ -15,10 +25,15 @@ vi.mock("@/modules/tenancy/components/PendingInvitationsNotice", () => ({
 
 describe("Inicio (AC-PLT-28, spec §14, 07 §2)", () => {
   it("test_AC_PLT_28_home_shows_empty_state_never_blank", () => {
+    vi.mocked(useIntegrations).mockReturnValue({
+      data: [],
+      isPending: false,
+      isError: false,
+    } as unknown as ReturnType<typeof useIntegrations>);
     render(<HomePage />);
     expect(screen.getByRole("heading", { level: 1, name: HOME_TITLE })).toBeInTheDocument();
-    const empty = screen.getByRole("region", { name: HOME_EMPTY_TITLE });
-    expect(empty).toHaveTextContent(HOME_EMPTY_TEXT);
+    const empty = screen.getByRole("region", { name: STATUS_CARDS_TEXTS.empty });
+    expect(empty).toHaveTextContent(STATUS_CARDS_TEXTS.emptyDescription);
   });
 
   it("test_AC_PLT_28_home_loading_shows_page_skeleton", () => {
