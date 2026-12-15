@@ -464,7 +464,12 @@ Respuesta `200 {connection_status, connection_reason, connection_checked_at, acc
   (`not_available`) en `store_mode` (Q-438 a)).
 - **Nombre que va al proveedor (Q-437 a)).** `ensure_store` y `ensure_pos` reciben el nombre sin los caracteres que el
   motor rechaza (categorías Unicode Cc, Cf, Zl y Zp) y sin espacios en los bordes; la `Branch` y la Caja no cambian. Las
-  claves estables no dependen de esa limpieza.
+  claves estables no dependen de esa limpieza. Si el nombre queda vacío, el modo `create` responde `400
+  validation_error` (`invalid`) en `branch_id` (vínculo) o `name` (Caja), sin llamar al proveedor (Q-441 a)); `import`
+  no manda el nombre y no lo mira.
+- **Vínculo sin Store (Q-442 a)).** Crear o importar una Caja sobre un vínculo con `store_ref` vacía responde `400
+  validation_error` (`not_available`) en `mode`, sin llamar al proveedor. Solo puede pasar con un vínculo anterior a que
+  su adaptador declare `POS_MANAGEMENT` (Q-438 a)).
 - **Integración y `Branch` activas (Q-431 b)).** Crear un vínculo o una Caja exige `integration.status='active'` y
   `branch.is_active`; si no, `409 resource_inactive` con `reason ∈ {integration_inactive, branch_inactive}` (se
   chequea primero la integración), sin crear nada y **sin llamar al proveedor**. Una integración inactiva con
@@ -590,7 +595,7 @@ estrictas. Sin `DELETE` (`405`).
 | POST | `/api/integrations/{id}/disconnect/` | `integration.disconnect` | — | `200 Integration` | 409 `pending_charges` / `invalid_transition` |
 | POST | `/api/integrations/{id}/webhook-key/regenerate/` | `integration.regenerate_webhook_key` | — | `200 {webhook_route_key}` | 403, 404, 409 suspendida |
 | GET | `/api/integrations/{id}/capabilities/` | `integration.capabilities` | — | `200 {capabilities[]}` | 404 |
-| GET | `/api/integrations/{id}/provider-stores/` | `integration.provider_lookup` | — | `200 [{ref, name}]` | 409 `capability_not_supported` / `integration_without_credentials` / `provider_rejected`, 503 `provider_unavailable` |
+| GET | `/api/integrations/{id}/provider-stores/` | `integration.provider_lookup` | — | `200 [{ref, name}]` | 409 `capability_not_supported` / `integration_without_credentials` / `provider_rejected`, 429 `throttled` (§6.3), 503 `provider_unavailable` |
 | GET | `/api/branch-links/` | `branch_link.read` | `?branch_id&integration_id&is_active` | `200 [BranchLink]` | 404 (filtro de otra org) |
 | POST | `/api/branch-links/` | `branch_link.create` | `{branch_id, integration_id, store_mode, store_ref?, data{}}` | `201 BranchLink` | 400, 404, 409 `resource_inactive` / `conflict` / `capability_not_supported` / `provider_rejected`, 503 `provider_unavailable` |
 | GET | `/api/branch-links/{id}/` | `branch_link.read` | — | `200 BranchLink` | 404 |
@@ -621,6 +626,9 @@ Reutilizados: `validation_error` (códigos por campo `unknown_field`, `read_only
 `not_available`, `invalid`, `too_large`),
 `conflict`, `invalid_transition`, `forbidden`, `not_found`, `throttled`, los de organización. Reemplazar
 credenciales, reactivar sin juego o con nombre ocupado son `validation_error` con el campo, no códigos nuevos.
+**Sin repetir lo recibido (Q-443 a), RN-INT-04):** en las rutas que reciben credenciales (alta, reemplazo, reactivar),
+`unknown_field` no nombra el campo desconocido: va en `non_field_errors`, o en el nombre de la sección si estaba dentro
+de ella. Un `?status=` inválido en la lista responde `invalid` sin citar el valor.
 
 ### 6.3 Tiempos y límite de la prueba (RNF-INT-08, Q-419 a))
 - Presupuesto de toda request que llama al proveedor: timeout total del adaptador (MP: 5 s conexión + 15 s lectura,
@@ -629,6 +637,9 @@ credenciales, reactivar sin juego o con nombre ocupado son `validation_error` co
 - Throttle `api/throttling.py::ConnectionTestThrottle` (`SimpleRateThrottle`, clave `organization_id:integration_id`,
   `settings.INTEGRATIONS_CONNECTION_TEST_RATE`, por defecto `6/min`, fail-open ante Redis caído como el de SPEC-00);
   `429 throttled` con `Retry-After`. Solo para la prueba a pedido.
+- Throttle `ProviderLookupThrottle` (Q-444 a)), para `provider-stores` y `provider-pos`: misma clase de límite y misma
+  clave por integración, con un contador propio que las dos rutas comparten (`provider-pos` cuenta en la integración de
+  su vínculo). `settings.INTEGRATIONS_PROVIDER_LOOKUP_RATE`, por defecto `30/min`; no gasta la cuota de la prueba.
 
 ### 6.4 Catálogo de auditoría (`IntegrationsAuditAction`, RNF-INT-03)
 `integration.created`, `integration.updated` (`changed_fields`: nombres, nunca valores),
@@ -706,7 +717,7 @@ Cobertura de los 46 AC: todos tienen al menos un nivel arriba; `verification.md`
 - **Orden**: diseño y tareas del motor (SPEC-03: registry, `FieldSpec`, `FakeAdapter`) → `integrations` 0001–0004 →
   servicios y API → frontend. 06 usa los selectors y el puerto después.
 - **Configuración nueva**: `INTEGRATIONS_CREDENTIAL_KEYS`, `INTEGRATIONS_CREDENTIAL_ACTIVE_KEY` (ADR-0003),
-  `INTEGRATIONS_CONNECTION_TEST_RATE`. `INTEGRATIONS_PENDING_CHARGES_PORT` es una ruta fija en `config/settings/base.py`
+  `INTEGRATIONS_CONNECTION_TEST_RATE`, `INTEGRATIONS_PROVIDER_LOOKUP_RATE` (Q-444 a)). `INTEGRATIONS_PENDING_CHARGES_PORT` es una ruta fija en `config/settings/base.py`
   (como los `IDENTITY_*_PORT`) y **no** se lee del entorno: un despliegue no puede volver a `NoChargesModule` y borrar
   credenciales con cobros `pending` (decisión del dueño del 2026-12-03, PR #185). `env.example` lleva los **nombres** con
   valor vacío y la instrucción `manage.py integrations_generate_key`; `config.settings.test` trae un llavero

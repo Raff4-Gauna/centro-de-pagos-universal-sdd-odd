@@ -8,7 +8,7 @@ Reglas: rebanada vertical · ≤ ~300 líneas de diff · mergeable sola · cita 
 
 > Entradas: `spec.sdd.md` **Approved 1.0.0**, `design.md` **Aprobado** (2026-11-27), datos con los que se planificó;
 > alineada después a la spec **1.0.2** (`design.md §3.6` ajustado al diseño de SPEC-03, 2026-12-04) y a la **1.0.3** (Q-437 a Q-440, 2026-12-13: `T-INT-37`, `T-INT-39` y
-> `T-INT-53`). `clarifications.md` (Q-401…Q-442),
+> `T-INT-53`) y la **1.0.4** (Q-441 a Q-445, 2026-12-15: `T-INT-38`, `T-INT-39`, `T-INT-40`, `T-INT-41` y `T-INT-51`). `clarifications.md` (Q-401…Q-445),
 > ADR-0003 **Aceptado**, ADR-0001/ADR-0002 (base de SPEC-02), `context/08-control-de-versiones-ci-cd.md`.
 > **Dependencia con SPEC-03 (Q-433 a), resuelta 2026-12-04):** SPEC-03 está *Approved* 1.0.0 con su `tasks.md`
 > (`T-ENG-01..33`). Las tareas que consumen el motor (`apps/integrations/engine/`) dependen ahora de los `T-ENG-NN`
@@ -128,7 +128,7 @@ Donde el diseño y el código de `main`, o el orden real, difieren, manda esta t
 | T-INT-34 | Reactivar una desconectada con un juego nuevo | AC-INT-28 (reactivar), AC-INT-33 (reactivar), AC-INT-42, AC-INT-45 (reactivación) | Servicio/API | `services/integration_lifecycle.py`, `api/integration_actions.py` | T-INT-31, T-INT-33 | backend-dev | L | Sí | ✅ | #257 · 5591753 |
 | T-INT-35 | "Integración utilizable" y lock del cobro nuevo | AC-INT-18 (integración), AC-INT-36 (selector), AC-INT-45 (selector y lock) | Selector | `selectors/{usability,locks}.py`, `tests/architecture/allowlists.py` | T-INT-21, T-INT-31, T-ENG-16 | backend-dev | L | Sí | ✅ | #255 · 670d247 |
 | T-INT-36 | `provider_session` con `NewChargeLock` | AC-INT-45 (concurrencia) | Servicio | `services/provider_gateway.py` | T-INT-27, T-INT-35 | backend-dev | M | Sí | ✅ | #256 · 7477731 |
-| T-INT-37 | Servicio de alta de vínculo (crear, importar, manual, sin referencia) | AC-INT-34 (alta), AC-INT-39, AC-INT-43 (alta duplicada), AC-INT-46 (vínculo) | Servicio | `services/branch_links.py`, `domain/errors.py` | T-INT-17, T-INT-20, T-INT-27, T-ENG-21 | backend-dev | L | Sí | 🟡 | — |
+| T-INT-37 | Servicio de alta de vínculo (crear, importar, manual, sin referencia) | AC-INT-34 (alta), AC-INT-39, AC-INT-43 (alta duplicada), AC-INT-46 (vínculo) | Servicio | `services/branch_links.py`, `domain/errors.py` | T-INT-17, T-INT-20, T-INT-27, T-ENG-21 | backend-dev | L | Sí | ✅ | #261 · 0a2b071 |
 | T-INT-38 | `POST /api/branch-links/` y `GET …/provider-stores/` | AC-INT-10 (Stores), AC-INT-11 (Stores), AC-INT-17 (crear vínculo), AC-INT-21 (crear vínculo), AC-INT-34 (de otra organización) | API | `api/branch_links.py`, `services/provider_lookup.py`, `api/integration_actions.py`, `apps/common/api/problems.py` | T-INT-22, T-INT-37 | backend-dev | L | Sí | ☐ | — |
 | T-INT-39 | Servicio de alta de Caja (crear, importar, manual) | AC-INT-19, AC-INT-35, AC-INT-40 (sin Caja nueva), AC-INT-46 (Caja) | Servicio | `services/cash_registers.py` | T-INT-19, T-INT-37, T-ENG-21 | backend-dev | L | Sí | ☐ | — |
 | T-INT-40 | `POST /api/cash-registers/` y `GET /api/branch-links/{id}/provider-pos/` | AC-INT-11 (POS), AC-INT-17 (crear Caja), AC-INT-19 (de otra organización), AC-INT-21 (crear Caja) | API | `api/{cash_registers,branch_links}.py`, `services/provider_lookup.py`, `apps/common/api/problems.py` | T-INT-38, T-INT-39 | backend-dev | M | Sí | ☐ | — |
@@ -809,6 +809,8 @@ suspendida, resultado de la prueba, cuenta ya conectada) → en cada tarea de UI
 - **Pruebas:** `test_AC_INT_34_branch_or_integration_of_other_org_404`, `test_AC_INT_21_operator_cannot_create_link`,
   `test_AC_INT_17_suspended_rejects_create_link`, `test_AC_INT_11_operator_cannot_list_stores`,
   `test_AC_INT_10_stores_of_other_org_404`, `test_RN_INT_23_stores_without_pos_management_409`.
+- **Q-444 a):** `api/throttling.py::ProviderLookupThrottle` y `INTEGRATIONS_PROVIDER_LOOKUP_RATE` (design §6.3), con test de
+  `429` y `Retry-After` y de que no comparte contador con la prueba de conexión.
 
 ### T-INT-39 — Servicio de alta de Caja (crear, importar, manual)
 - **AC:** AC-INT-19, AC-INT-35, AC-INT-40 (sin Caja nueva sobre un vínculo inactivo), AC-INT-46 (Caja). RN-INT-12;
@@ -835,6 +837,8 @@ suspendida, resultado de la prueba, cuenta ya conectada) → en cada tarea de UI
   branch_links}.py`, `backend/tests/integrations/api/test_cash_registers_create_api.py`, contrato.
 - **Pruebas:** `test_AC_INT_19_branch_or_integration_of_other_org_404`, `test_AC_INT_21_operator_cannot_create_cash_register`,
   `test_AC_INT_17_suspended_rejects_create_cash_register`, `test_AC_INT_11_operator_cannot_list_pos`.
+- **Q-444 a):** `provider-pos` usa `ProviderLookupThrottle` con la integración de su vínculo y comparte el contador con
+  `provider-stores`.
 
 ### T-INT-41 — Suite de secretos (RNF-INT-01)
 - **AC:** AC-INT-07, AC-INT-08 (otros caminos). RN-INT-04; RNF-INT-01. **Zona roja:** sí. **Depende:** T-INT-25,
@@ -844,6 +848,9 @@ suspendida, resultado de la prueba, cuenta ya conectada) → en cada tarea de UI
   busca en logs capturados (structlog), cuerpos de respuesta y de error, eventos del `RecordingSink`, `repr`/`str` de
   modelos, DTOs y excepciones; la fila de la BD no tiene el valor en claro.
 - **Pruebas:** `test_AC_INT_07_secret_never_leaks` (parametrizado por camino), `test_AC_INT_08_no_plaintext_after_replace`.
+- **Código que corrige (Q-443 a), design §6.2; lo encontró la suite):** `services/create_integration.py` (`_Body` muestra las
+  credenciales en su `repr`), y el nombre de un campo desconocido y el `?status=` inválido, que el `400` repite:
+  `api/{integrations,integration_actions}.py`, `domain/field_validation.py`.
 
 ### T-INT-42 — Completitud: cross-tenant, suspendida, auditoría y rutas
 - **AC:** AC-INT-10, AC-INT-12, AC-INT-17, AC-INT-20, AC-INT-22, AC-INT-23, AC-INT-24. RNF-INT-03, RNF-INT-05.
@@ -940,6 +947,7 @@ suspendida, resultado de la prueba, cuenta ya conectada) → en cada tarea de UI
 - **Archivos:** `frontend/src/modules/integrations/components/IntegrationStatusCards.tsx`,
   `frontend/src/app/(dashboard)/inicio/page.tsx`, test.
 - **Cambios:** resumen de RN-INT-20 (estado de conexión + capacidades) para todos los roles; "último evento" lo suma SPEC-07.
+  Las desconectadas no se muestran (Q-445 a)).
 - **Pruebas:** `IntegrationStatusCards.test.tsx`.
 
 ### T-INT-52 — Humo E2E por HTTP con `FakeAdapter`
@@ -1289,9 +1297,9 @@ por worklog (Carril O). Las líneas son las del momento de la revisión.
   orden `404` → modo y capacidad → datos → actividad → unicidad; `store_ref` en `create`/`none` → `unknown_field`;
   referencia no listada → `invalid`. **Q-438 a) aplicada:** con `POS_MANAGEMENT`, `manual` y `none` → `store_mode`:
   `not_available`. **Q-437 a) aplicada:** `domain/names.py::provider_name` (la regla sale de `require_text` del motor)
-  limpia el nombre que va a `ensure_store`; T-INT-39 la reusa en `ensure_pos`. **Abierto (Q-441):** SPEC-02 admite una `Branch`
-  cuyo nombre es solo de esos caracteres (p. ej. U+200B) y limpio queda vacío: el modo `create` responde hoy
-  `400 validation_error` en `branch_id` (`invalid`) sin llamar al proveedor; confirmarlo en §4.6 (vale para la Caja).
+  limpia el nombre que va a `ensure_store`; T-INT-39 la reusa en `ensure_pos`. **Q-441 a)** (decidida, design §4.6): SPEC-02 admite una `Branch`
+  cuyo nombre es solo de esos caracteres (p. ej. U+200B) y limpio queda vacío: el modo `create` responde
+  `400 validation_error` en `branch_id` (`invalid`) sin llamar al proveedor (en la Caja, `name`).
 - **De #260 (T-INT-53):** `selectors/credentials.py:48` (anterior a ese PR): sin juego, `read_stored` hace una segunda
   consulta. Si una reactivación confirma entre las dos, la sesión de un cobro nuevo da `inactive` en vez de
   `credentials_changed`. Falla cerrado, sin descifrar ni llamar al proveedor; a mirar en SPEC-06 si reintenta según el motivo.
@@ -1340,7 +1348,7 @@ por worklog (Carril O). Las líneas son las del momento de la revisión.
 | T-INT-34 | #257 | 5591753 | ✅ |
 | T-INT-35 | #255 | 670d247 | ✅ |
 | T-INT-36 | #256 | 7477731 | ✅ |
-| T-INT-37 | — | — | 🟡 |
+| T-INT-37 | #261 | 0a2b071 | ✅ |
 | T-INT-38 | — | — | ☐ |
 | T-INT-39 | — | — | ☐ |
 | T-INT-40 | — | — | ☐ |
