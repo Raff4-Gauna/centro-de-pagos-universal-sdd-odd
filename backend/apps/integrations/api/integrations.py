@@ -65,7 +65,7 @@ from apps.integrations.api.base import (
     IntegrationBaseViewSet,
     problem,
 )
-from apps.integrations.api.integration_actions import refuse_unstorable_keys
+from apps.integrations.api.integration_actions import refuse_unstorable_keys, strict_body
 from apps.integrations.api.representation import integration_views
 from apps.integrations.api.serializers.integrations import (
     IntegrationCreatedSerializer,
@@ -81,7 +81,6 @@ from apps.integrations.selectors.integrations import get_integration, list_integ
 from apps.integrations.services.create_integration import create_integration
 from apps.integrations.services.update_integration import update_integration
 from apps.tenancy.api.base import ORGANIZATION_BUSY_RESPONSE
-from apps.tenancy.services.fields import unknown_field_errors
 
 _READ = INTEGRATIONS_ACTIONS[IntegrationsAction.INTEGRATION_READ]
 _CAPABILITIES = INTEGRATIONS_ACTIONS[IntegrationsAction.INTEGRATION_CAPABILITIES]
@@ -125,15 +124,6 @@ def _object_body(request: Request) -> Mapping[str, object]:
     if not isinstance(body, Mapping):
         raise ValidationError({"non_field_errors": ["El cuerpo tiene que ser un objeto."]})
     refuse_unstorable_keys(body)
-    return body
-
-
-def _create_body(request: Request) -> Mapping[str, object]:
-    """The body as an object with only the keys of a create (AC-INT-02); never echoes a value."""
-    body = _object_body(request)
-    unknown = unknown_field_errors(body.keys(), _CREATE_FIELDS)
-    if unknown:
-        raise ValidationError(unknown)
     return body
 
 
@@ -203,7 +193,7 @@ class IntegrationViewSet(IntegrationBaseViewSet):
         },
     )
     def create(self, request: Request) -> Response:
-        payload = _create_body(request)
+        payload = strict_body(request, _CREATE_FIELDS, name_unknown=False)  # AC-INT-02
         ctx = self.tenant
         created = create_integration(
             ctx,

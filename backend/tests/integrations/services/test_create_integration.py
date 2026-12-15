@@ -281,7 +281,7 @@ def test_AC_INT_04_environment_the_adapter_does_not_declare_rejected() -> None:
         ({"configuration": {"amount_hint": 1.5}}, {"configuration.amount_hint": ["invalid"]}),
         (
             {"configuration": {"otro_campo": 1, "Mal Nombre": 2}},
-            {"configuration.otro_campo": ["unknown_field"], "configuration": ["unknown_field"]},
+            {"configuration": ["unknown_field"]},
         ),
         ({"credentials": None}, {"credentials": ["invalid"]}),
         (

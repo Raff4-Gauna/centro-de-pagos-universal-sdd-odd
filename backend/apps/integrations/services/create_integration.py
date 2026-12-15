@@ -28,7 +28,7 @@ of the seal and the stored row name the same integration. ``configuration`` is s
 from __future__ import annotations
 
 import uuid
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from django.db import IntegrityError, transaction
 from django.db.models import Value
@@ -83,8 +83,8 @@ class _Body:
     adapter_cls: type[BaseAdapter]
     name: str
     environment: ProviderEnvironment
-    credentials: dict[str, CleanValue]
-    configuration: dict[str, CleanValue]
+    credentials: dict[str, CleanValue] = field(repr=False)
+    configuration: dict[str, CleanValue] = field(repr=False)
 
 
 @audit_trigger(IntegrationsAuditAction.INTEGRATION_CREATED)
@@ -200,7 +200,7 @@ def _clean(
             (FieldSection.CONFIGURATION, configuration),
         ):
             values[section], section_errors = writes.check_section(
-                adapter_cls, section, raw, environment=clean_environment
+                adapter_cls, section, raw, environment=clean_environment, name_unknown=False
             )
             errors.update(section_errors)
     if errors or adapter_cls is None or clean_environment is None:

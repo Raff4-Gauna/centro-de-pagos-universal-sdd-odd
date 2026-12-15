@@ -150,7 +150,7 @@ class IntegrationLifecycleViewSet(IntegrationBaseViewSet):
         ),
     )
     def reactivate(self, request: Request, **kwargs: Any) -> Response:
-        body = strict_body(request, _REACTIVATE_FIELDS)
+        body = strict_body(request, _REACTIVATE_FIELDS, name_unknown=False)
         ctx, integration_id = self.tenant, self.integration_id()
         if CREDENTIALS not in body:
             integration = lifecycle.reactivate_integration(ctx, integration_id)

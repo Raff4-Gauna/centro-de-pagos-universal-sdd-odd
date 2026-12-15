@@ -132,7 +132,7 @@ Donde el diseño y el código de `main`, o el orden real, difieren, manda esta t
 | T-INT-38 | `POST /api/branch-links/` y `GET …/provider-stores/` | AC-INT-10 (Stores), AC-INT-11 (Stores), AC-INT-17 (crear vínculo), AC-INT-21 (crear vínculo), AC-INT-34 (de otra organización) | API | `api/branch_links.py`, `services/provider_lookup.py`, `api/integration_actions.py`, `apps/common/api/problems.py` | T-INT-22, T-INT-37 | backend-dev | L | Sí | ✅ | #271 · cf436f9 |
 | T-INT-39 | Servicio de alta de Caja (crear, importar, manual) | AC-INT-19, AC-INT-35, AC-INT-40 (sin Caja nueva), AC-INT-46 (Caja) | Servicio | `services/cash_registers.py` | T-INT-19, T-INT-37, T-ENG-21 | backend-dev | L | Sí | ✅ | #269 · 7a64c07 |
 | T-INT-40 | `POST /api/cash-registers/` y `GET /api/branch-links/{id}/provider-pos/` | AC-INT-11 (POS), AC-INT-17 (crear Caja), AC-INT-19 (de otra organización), AC-INT-21 (crear Caja) | API | `api/{cash_registers,branch_links}.py`, `services/provider_lookup.py`, `apps/common/api/problems.py` | T-INT-38, T-INT-39 | backend-dev | M | Sí | ✅ | #272 · 57265e3 |
-| T-INT-41 | Suite de secretos (RNF-INT-01) | AC-INT-07, AC-INT-08 (otros caminos) | Seguridad | `backend/tests/integrations/security/test_no_secret_leaks.py` | T-INT-25, T-INT-29, T-INT-32, T-INT-33 | backend-dev | M | Sí | ☐ | — |
+| T-INT-41 | Suite de secretos (RNF-INT-01) | AC-INT-07, AC-INT-08 (otros caminos) | Seguridad | `backend/tests/integrations/security/test_no_secret_leaks.py` | T-INT-25, T-INT-29, T-INT-32, T-INT-33 | backend-dev | M | Sí | 🟡 | — |
 | T-INT-42 | Completitud: cross-tenant, suspendida, auditoría y rutas | AC-INT-10, AC-INT-12, AC-INT-17, AC-INT-20, AC-INT-22, AC-INT-23, AC-INT-24 | Aislamiento | `backend/tests/cross_tenant/cases/*`, `backend/tests/integrations/test_audit_triggers.py` | T-INT-23, T-INT-30, T-INT-34, T-INT-36, T-INT-40, T-INT-41 | backend-dev | M | Sí | ☐ | — |
 | T-INT-43 | Frontend: lista de integraciones y entrada de Configuración | — (RF-INT-03, spec §14) | UI | `frontend/src/app/(dashboard)/configuracion/integraciones/page.tsx`, `frontend/src/modules/integrations/{components/IntegrationsScreen,components/IntegrationCard,hooks/useIntegrations}.tsx`, `frontend/src/modules/settings/settings-sections.ts` | T-INT-22, T-TEN-41 | frontend-dev | M | No | ⛔ | Q-434 |
 | T-INT-44 | Frontend: `SchemaFields` y `schema-to-zod` | — (RF-INT-01, RN-INT-07) | UI | `frontend/src/modules/integrations/{lib/schema-to-zod.ts,components/SchemaFields.tsx}` | T-INT-21 | frontend-dev | M | Sí | ✅ | #262 · 8b27e3a |
@@ -854,14 +854,18 @@ suspendida, resultado de la prueba, cuenta ya conectada) → en cada tarea de UI
 ### T-INT-41 — Suite de secretos (RNF-INT-01)
 - **AC:** AC-INT-07, AC-INT-08 (otros caminos). RN-INT-04; RNF-INT-01. **Zona roja:** sí. **Depende:** T-INT-25,
   T-INT-29, T-INT-32, T-INT-33.
-- **Archivos:** `backend/tests/integrations/security/{test_no_secret_leaks,test_no_secret_in_repr}.py`.
+- **Archivos:** `backend/tests/integrations/security/{test_no_secret_leaks,test_no_secret_in_links,test_no_secret_in_repr,test_no_secret_echo}.py` y
+  sus apoyos (`conftest.py`, `leaks.py`, `scene.py`). Tests que exigían el nombre del campo:
+  `backend/tests/integrations/api/{test_create_integration_api,test_replace_credentials_api,test_reactivate_disconnected_api}.py`
+  y `backend/tests/integrations/services/test_create_integration.py`.
 - **Cambios:** valor sintético conocido en crear, reemplazar, probar con `AUTH_INVALID`, resolver y desconectar; se
   busca en logs capturados (structlog), cuerpos de respuesta y de error, eventos del `RecordingSink`, `repr`/`str` de
   modelos, DTOs y excepciones; la fila de la BD no tiene el valor en claro.
 - **Pruebas:** `test_AC_INT_07_secret_never_leaks` (parametrizado por camino), `test_AC_INT_08_no_plaintext_after_replace`.
 - **Código que corrige (Q-443 a), design §6.2; lo encontró la suite):** `services/create_integration.py` (`_Body` muestra las
   credenciales en su `repr`), y el nombre de un campo desconocido y el `?status=` inválido, que el `400` repite:
-  `api/{integrations,integration_actions}.py`, `domain/field_validation.py`.
+  `api/{integrations,integration_actions,integration_lifecycle}.py`, `api/serializers/integrations.py`, `services/writes.py`
+  (`domain/field_validation.py` no cambia: lo comparten la edición y los vínculos).
 
 ### T-INT-42 — Completitud: cross-tenant, suspendida, auditoría y rutas
 - **AC:** AC-INT-10, AC-INT-12, AC-INT-17, AC-INT-20, AC-INT-22, AC-INT-23, AC-INT-24. RNF-INT-03, RNF-INT-05.
@@ -1121,7 +1125,7 @@ por worklog (Carril O). Las líneas son las del momento de la revisión.
   `public_fields` y lee los decimales de `configuration` (guardados como texto, `writes.storable`) como `Decimal`.
   `services/writes.py` quedó en 214 líneas contra ~90 estimadas (incluye `check_section` y la prueba de conexión con
   su log): desvío de tamaño a registrar. Una excepción fuera de taxonomía que llegue a la API la registra el handler
-  de la plataforma (T-PLT-13) con tipo y frames: cubrirlo en la suite de secretos de 04 (T-INT-41).
+  de la plataforma (T-PLT-13) con tipo y frames: **cubierto en `T-INT-41`** (`test_AC_INT_07_adapter_error_that_quotes_the_secret`).
 - **De T-INT-25:** `connection_test{result, reason}` del `201` es el `connection_status` y el `connection_reason`
   que la prueba dejó guardados (`result` solo `connected` o `connection_error`: un rechazo no guarda y es `400
   connection_test_failed`); confirmarlo en la próxima edición de `design.md §6.1`/`§6.5` (sirve también para el
@@ -1386,6 +1390,16 @@ por worklog (Carril O). Las líneas son las del momento de la revisión.
   opcional con un valor guardado que ya no se ofrece se ve vacía y "Sin especificar" no la borra: resolver antes de la
   primera pantalla que precargue configuración o datos del vínculo. `SchemaFields.tsx:52`: si alguien precarga un secreto, se
   borra lo tipeado cuando coincide con él. `schema-to-zod.ts:44`: escribir los espacios Unicode como `\u….`.
+- **De T-INT-41:** `name_unknown=False` (en `strict_body` y en `check_section`) es lo que calla el nombre de una clave
+  desconocida: lo pasan solo el alta, el reemplazo y `reactivate/` (Q-443 a)), y lo tiene que pasar toda ruta nueva que
+  reciba credenciales. `deactivate/`, `disconnect/`, el `PATCH`, los vínculos y las Cajas la siguen nombrando. El alta usa
+  ahora `strict_body` y `_create_body` desapareció (cierra esa parte de "De #257"; moverlo a `api/base.py` sigue
+  pendiente). La suite cubre también el alta de vínculo y `provider-stores` (incluido el log `branch_link_not_saved`) y los
+  textos que la base no puede guardar. **Límites de la suite:** no cubre Celery, el comando de re-cifrado, el log HTTP de un
+  adaptador real ni el alta de Caja y `provider-pos` (T-INT-39, T-INT-40: sumarlos en T-INT-42); no detecta un hash del secreto (la
+  cuenta del `FakeAdapter` es uno); un secreto cargado en `name` o en un campo no secreto se guarda y se muestra; y
+  `provider_error_code` acepta un token con forma de código (queda en el atributo del error, hoy no llega a logs ni a
+  respuestas): a mirar en SPEC-05.
 
 ## Conciliación con git (generada, no editar a mano)
 
@@ -1435,7 +1449,7 @@ por worklog (Carril O). Las líneas son las del momento de la revisión.
 | T-INT-38 | #271 | cf436f9 | ✅ |
 | T-INT-39 | #269 | 7a64c07 | ✅ |
 | T-INT-40 | #272 | 57265e3 | ✅ |
-| T-INT-41 | — | — | ☐ |
+| T-INT-41 | — | — | 🟡 |
 | T-INT-42 | — | — | ☐ |
 | T-INT-43 | — | — | ⛔ |
 | T-INT-44 | #262 | 8b27e3a | ✅ |
