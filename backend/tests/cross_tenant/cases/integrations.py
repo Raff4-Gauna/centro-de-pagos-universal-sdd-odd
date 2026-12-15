@@ -36,6 +36,9 @@ integrations only, and B's (id, name, webhook route key) must not show up in it.
 ``GET /api/integrations/{id}/capabilities/`` (T-INT-23) is the same: B's with A active is ``404``,
 A's own ``200`` (every role), also with A suspended.
 
+``GET /api/integrations/{id}/provider-stores/`` (T-INT-38) too: B's is ``404`` and the provider is
+not called; A's own answers ``200`` with the fake's Stores, also with A suspended (``READ``).
+
 ``PATCH /api/integrations/{id}/`` (T-INT-30, a new name) names the integration by id: B's with A
 active is ``404`` (AC-INT-10); A's own answers ``200``; with A suspended it is ``409
 organization_suspended`` and nothing changes (AC-INT-17).
@@ -147,6 +150,10 @@ def _capabilities(organization: Organization) -> str:
     return _integration_url(organization, "capabilities/")
 
 
+def _stores(organization: Organization) -> str:
+    return _integration_url(organization, "provider-stores/")
+
+
 def _to_regenerate(organization: Organization) -> str:
     return _integration_url(organization, "webhook-key/regenerate/")
 
@@ -205,6 +212,7 @@ CASES: tuple[CrossTenantCase, ...] = (
     CrossTenantCase("api/integrations/<uuid:id>/", "GET", _one_integration),
     CrossTenantCase("api/integrations/<uuid:id>/", "PATCH", _one_integration, body=_renamed),
     CrossTenantCase("api/integrations/<uuid:id>/capabilities/", "GET", _capabilities),
+    CrossTenantCase("api/integrations/<uuid:id>/provider-stores/", "GET", _stores),
     CrossTenantCase(PROVIDERS, "GET", _catalog),
     CrossTenantCase("api/integrations/<uuid:id>/webhook-key/regenerate/", "POST", _to_regenerate),
     CrossTenantCase("api/integrations/<uuid:id>/test-connection/", "POST", _to_test),

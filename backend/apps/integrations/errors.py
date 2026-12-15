@@ -17,7 +17,8 @@ other codes of §6.2 arrive with their tasks.
 Operations of a link, a register or a list of the provider (§4.6, T-INT-37): ``409
 resource_inactive``, ``409 branch_link_required`` (a register only, T-INT-39), ``409
 capability_not_supported``, ``409 provider_rejected`` with its closed ``reason`` and ``503
-provider_unavailable`` with ``Retry-After``. ``provider_refused`` is the one translation of the
+provider_unavailable`` with ``Retry-After``. A list alone adds ``409
+integration_without_credentials`` (T-INT-38). ``provider_refused`` is the one translation of the
 engine's errors into them: a ``reason`` of the engine outside §6.2 is never shown.
 """
 
@@ -55,6 +56,7 @@ __all__ = [
     "BranchLinkRequired",
     "CapabilityMissing",
     "ConnectionTestFailed",
+    "CredentialsMissing",
     "IntegrationChangedMeanwhile",
     "IntegrationNameConflict",
     "InvalidTransition",
@@ -182,6 +184,14 @@ class CapabilityMissing(APIException):
     status_code = status.HTTP_409_CONFLICT
     default_code = "capability_not_supported"
     default_detail = "El proveedor de esa integración no admite esta operación."
+
+
+class CredentialsMissing(APIException):
+    """``409 integration_without_credentials``: a list of the provider on a disconnected one."""
+
+    status_code = status.HTTP_409_CONFLICT
+    default_code = "integration_without_credentials"
+    default_detail = "La integración está desconectada: hay que reactivarla con credenciales."
 
 
 class OperationRejected(APIException):

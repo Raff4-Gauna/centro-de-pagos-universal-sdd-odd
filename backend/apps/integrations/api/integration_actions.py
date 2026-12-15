@@ -26,6 +26,11 @@ its manager reads it plus ``connection_test{result, reason}``, the status and re
 saved, as the create answers. No credential value comes back nor reaches an error (RN-INT-04). The
 throttle is the platform's only: ``ConnectionTestThrottle`` is for the on-demand test (§6.3).
 
+``GET …/provider-stores/`` (RN-INT-23, Q-428; T-INT-38): ``integration.provider_lookup``, owner and
+admin, ``READ`` (``403``, AC-INT-11; a suspended organization keeps it). ``200 [{ref, name}]``, not
+paginated, from ``services/provider_lookup.py``; its refusals reach the handler as they are.
+``ProviderLookupThrottle`` limits it per organization and integration (Q-444 a)).
+
 ``deactivate/``, ``reactivate/`` and ``disconnect/`` are ``api/integration_lifecycle.py``, which
 shares ``strict_body``.
 
@@ -60,10 +65,18 @@ from apps.integrations.api.base import (
 )
 from apps.integrations.api.representation import integration_views
 from apps.integrations.api.serializers.integrations import IntegrationCreatedSerializer
-from apps.integrations.api.throttling import ConnectionTestThrottle
+from apps.integrations.api.serializers.provider_lookup import (
+    LOOKUP_CONFLICT,
+    LOOKUP_THROTTLED,
+    PROVIDER_UNAVAILABLE,
+    ProviderResourceSerializer,
+)
+from apps.integrations.api.throttling import ConnectionTestThrottle, ProviderLookupThrottle
 from apps.integrations.domain.connection import IntegrationConnectionStatus
+from apps.integrations.domain.field_validation import FIELD_MESSAGES, FieldErrorCode, is_storable
 from apps.integrations.domain.permissions import INTEGRATIONS_ACTIONS, IntegrationsAction
 from apps.integrations.selectors.integrations import get_integration
+from apps.integrations.services.provider_lookup import list_provider_stores
 from apps.integrations.services.replace_credentials import replace_credentials
 from apps.integrations.services.test_connection import run_manual_connection_test
 from apps.integrations.services.webhook_key import regenerate_webhook_key
@@ -108,6 +121,7 @@ TEST_CONFLICT = problem(
 )
 THROTTLED = problem("code: throttled (demasiadas pruebas de esta integración; con Retry-After)")
 TEST_CONNECTION = "test_connection"
+PROVIDER_STORES = "provider_stores"
 _REPLACE_FIELDS = frozenset({"credentials"})
 _REPLACE_BAD_REQUEST = problem(
     "code: validation_error (unknown_field si el cuerpo trae otra clave que credentials; un campo "
@@ -137,11 +151,19 @@ class IntegrationCredentialsReplaceSerializer(serializers.Serializer[dict[str, A
         ref_name = "IntegrationCredentialsReplace"
 
 
+def refuse_unstorable_keys(body: Mapping[object, object]) -> None:
+    """Such a key is not echoed as the others: the answer would not be valid UTF-8 either."""
+    if not all(is_storable(str(key)) for key in body):
+        code = FieldErrorCode.UNKNOWN_FIELD
+        raise ValidationError({"non_field_errors": [FIELD_MESSAGES[code]]}, code=code.value)
+
+
 def strict_body(request: Request, allowed: Collection[str]) -> Mapping[str, object]:
     """The body as an object with the ``allowed`` keys only; never echoes a value."""
     body: Any = request.data
     if not isinstance(body, Mapping):
         raise ValidationError({"non_field_errors": ["El cuerpo tiene que ser un objeto."]})
+    refuse_unstorable_keys(body)
     unknown = unknown_field_errors(body.keys(), allowed)
     if unknown:
         raise ValidationError(unknown)
@@ -157,12 +179,15 @@ class IntegrationActionsViewSet(IntegrationBaseViewSet):
         "replace_credentials": INTEGRATIONS_ACTIONS[
             IntegrationsAction.INTEGRATION_REPLACE_CREDENTIALS
         ],
+        PROVIDER_STORES: INTEGRATIONS_ACTIONS[IntegrationsAction.INTEGRATION_PROVIDER_LOOKUP],
     }
 
     def get_throttles(self) -> list[BaseThrottle]:
         throttles = list(super().get_throttles())
         if self.action == TEST_CONNECTION:
             throttles.append(ConnectionTestThrottle())
+        elif self.action == PROVIDER_STORES:
+            throttles.append(ProviderLookupThrottle())
         return throttles
 
     @extend_schema(
@@ -251,3 +276,27 @@ class IntegrationActionsViewSet(IntegrationBaseViewSet):
             "reason": replaced.integration.connection_reason,
         }
         return Response(IntegrationCreatedSerializer(view).data)
+
+    @extend_schema(
+        operation_id="integrations_provider_stores_list",
+        summary="Los Stores de la cuenta en el proveedor, para importar uno a un vínculo",
+        description=(
+            "Solo owner y admin. Los lee del proveedor en el momento; no se guardan. La `ref` es "
+            "la que se manda en `store_ref` al crear un vínculo con `store_mode=import`."
+        ),
+        tags=[INTEGRATIONS_TAG],
+        parameters=[INTEGRATION_ID],
+        responses={
+            200: ProviderResourceSerializer(many=True),
+            (400, PROBLEM_CONTENT_TYPE): ORGANIZATION_REQUIRED,
+            (403, PROBLEM_CONTENT_TYPE): FORBIDDEN,
+            (404, PROBLEM_CONTENT_TYPE): NOT_FOUND,
+            (409, PROBLEM_CONTENT_TYPE): LOOKUP_CONFLICT,
+            (429, PROBLEM_CONTENT_TYPE): LOOKUP_THROTTLED,
+            (503, PROBLEM_CONTENT_TYPE): PROVIDER_UNAVAILABLE,
+        },
+    )
+    def provider_stores(self, request: Request, **kwargs: Any) -> Response:
+        stores = list_provider_stores(self.tenant, self.integration_id())
+        rows = [{"ref": store.ref.value, "name": store.name} for store in stores]
+        return Response(ProviderResourceSerializer(rows, many=True).data)

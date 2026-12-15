@@ -13,7 +13,12 @@ checks the membership and reads the role on every request. ``list`` and ``retrie
   ``uuid`` converter (design.md §7), so an id that is not a UUID never reaches the view.
 
 Each link is the representation of design.md §6.5 with its ``allowed_actions``
-(``api/serializers/branch_links.py``). Creating arrives with its task (T-INT-37).
+(``api/serializers/branch_links.py``).
+
+- ``POST /api/branch-links/`` (T-INT-38, design.md §4.6): ``branch_link.create``, owner and admin,
+  ``WRITE`` (``403``, AC-INT-21; ``409 organization_suspended``, AC-INT-17). The body is strict and
+  only its two ids are read here; the rest, and the call to the provider that ``create`` and
+  ``import`` need, is ``services/create_branch_link.py``. ``201 BranchLink``.
 
 - ``POST /api/branch-links/{id}/deactivate/`` and ``/reactivate/`` (T-INT-17, design.md §4.6):
   ``branch_link.deactivate``/``reactivate``, owner and admin, ``WRITE`` (``403`` for operator and
@@ -32,6 +37,7 @@ from typing import Any
 
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import OpenApiParameter, extend_schema
+from rest_framework import status
 from rest_framework.exceptions import NotFound
 from rest_framework.request import Request
 from rest_framework.response import Response
@@ -45,11 +51,15 @@ from apps.integrations.api.base import (
     ORGANIZATION_REQUIRED,
     problem,
 )
+from apps.integrations.api.integration_actions import strict_body
 from apps.integrations.api.serializers.branch_links import (
+    BranchLinkCreateSerializer,
+    BranchLinkIdsSerializer,
     BranchLinkListQuerySerializer,
     BranchLinkSerializer,
     branch_link_view,
 )
+from apps.integrations.api.serializers.provider_lookup import PROVIDER_UNAVAILABLE
 from apps.integrations.domain.permissions import INTEGRATIONS_ACTIONS, IntegrationsAction
 from apps.integrations.selectors.branch_links import (
     BRANCH_LINK_NOT_FOUND,
@@ -57,6 +67,7 @@ from apps.integrations.selectors.branch_links import (
     list_links,
 )
 from apps.integrations.services.branch_links import deactivate_link, reactivate_link
+from apps.integrations.services.create_branch_link import create_branch_link
 from apps.tenancy.api.base import ORGANIZATION_BUSY_RESPONSE, TenantViewSet
 
 BRANCH_LINK_ID = OpenApiParameter(
@@ -76,6 +87,23 @@ _CONFLICT = problem(
     "code: invalid_transition (desactivar uno inactivo o reactivar uno activo) · "
     "organization_suspended (la organización está suspendida)"
 )
+_CREATE_FIELDS = frozenset({"branch_id", "integration_id", "store_mode", "store_ref", "data"})
+_CREATE_BAD_REQUEST = problem(
+    "code: validation_error (unknown_field si el cuerpo trae otra clave; store_mode not_available "
+    "si el proveedor no admite ese modo; store_ref invalid si no está entre los Stores de la "
+    "cuenta; un dato inválido, nombrado como data.<campo>, nunca su valor) · organization_required"
+)
+_CREATE_FORBIDDEN = problem("code: forbidden (solo owner y admin crean un vínculo)")
+_CREATE_NOT_FOUND = problem(
+    "code: not_found (la sucursal o la integración no existe o es de otra organización: el mismo "
+    "cuerpo) · organization_not_found"
+)
+_CREATE_CONFLICT = problem(
+    "code: resource_inactive (con reason: integration_inactive o branch_inactive) · conflict (ya "
+    "hay un vínculo de las dos, también inactivo, o el Store está en otro vínculo) · "
+    "capability_not_supported · provider_rejected (con reason: auth_invalid, provider_validation, "
+    "provider_rejected, provider_not_found o too_many_resources) · organization_suspended"
+)
 _READ = INTEGRATIONS_ACTIONS[IntegrationsAction.BRANCH_LINK_READ]
 _WRITE_RESPONSES = {
     200: BranchLinkSerializer,
@@ -94,6 +122,7 @@ class BranchLinkViewSet(TenantViewSet):
     action_specs = {  # noqa: RUF012 - read once by TenantViewSet.__init_subclass__
         "list": _READ,
         "retrieve": _READ,
+        "create": INTEGRATIONS_ACTIONS[IntegrationsAction.BRANCH_LINK_CREATE],
         "deactivate": INTEGRATIONS_ACTIONS[IntegrationsAction.BRANCH_LINK_DEACTIVATE],
         "reactivate": INTEGRATIONS_ACTIONS[IntegrationsAction.BRANCH_LINK_REACTIVATE],
     }
@@ -123,6 +152,41 @@ class BranchLinkViewSet(TenantViewSet):
         page = self.paginate_queryset(list_links(ctx, **query.filters()))
         views = [branch_link_view(link, ctx) for link in page or []]
         return self.get_paginated_response(self.get_serializer(views, many=True).data)
+
+    @extend_schema(
+        operation_id="branch_links_create",
+        summary="Crea el vínculo de una sucursal con una integración",
+        description=(
+            "Con store_mode create o import llama al proveedor antes de guardar; si el proveedor "
+            "lo rechaza o no responde, no se guarda nada. Repetir un create que falló no duplica "
+            "el Store."
+        ),
+        tags=[INTEGRATIONS_TAG],
+        request=BranchLinkCreateSerializer,
+        responses={
+            201: BranchLinkSerializer,
+            (400, PROBLEM_CONTENT_TYPE): _CREATE_BAD_REQUEST,
+            (403, PROBLEM_CONTENT_TYPE): _CREATE_FORBIDDEN,
+            (404, PROBLEM_CONTENT_TYPE): _CREATE_NOT_FOUND,
+            (409, PROBLEM_CONTENT_TYPE): _CREATE_CONFLICT,
+            (503, PROBLEM_CONTENT_TYPE): PROVIDER_UNAVAILABLE,
+        },
+    )
+    def create(self, request: Request) -> Response:
+        payload = strict_body(request, _CREATE_FIELDS)
+        ids = BranchLinkIdsSerializer(data=payload)
+        ids.is_valid(raise_exception=True)
+        ctx = self.tenant
+        link = create_branch_link(
+            ctx,
+            branch_id=ids.validated_data["branch_id"],
+            integration_id=ids.validated_data["integration_id"],
+            store_mode=payload.get("store_mode"),
+            store_ref=payload.get("store_ref"),
+            data=payload.get("data"),
+        )
+        data = self.get_serializer(branch_link_view(link, ctx)).data
+        return Response(data, status=status.HTTP_201_CREATED)
 
     @extend_schema(
         operation_id="branch_links_retrieve",

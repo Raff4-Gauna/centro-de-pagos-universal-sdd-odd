@@ -65,6 +65,7 @@ from apps.integrations.api.base import (
     IntegrationBaseViewSet,
     problem,
 )
+from apps.integrations.api.integration_actions import refuse_unstorable_keys
 from apps.integrations.api.representation import integration_views
 from apps.integrations.api.serializers.integrations import (
     IntegrationCreatedSerializer,
@@ -123,6 +124,7 @@ def _object_body(request: Request) -> Mapping[str, object]:
     body: Any = request.data
     if not isinstance(body, Mapping):
         raise ValidationError({"non_field_errors": ["El cuerpo tiene que ser un objeto."]})
+    refuse_unstorable_keys(body)
     return body
 
 

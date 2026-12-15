@@ -43,6 +43,7 @@ from rest_framework.exceptions import ErrorDetail, ValidationError
 from apps.common.tenancy.context import TenantContext
 from apps.common.tenancy.locks import ensure_writable
 from apps.integrations.domain.audit_events import IntegrationsAuditAction
+from apps.integrations.domain.field_validation import is_storable
 from apps.integrations.domain.names import normalize_name
 from apps.integrations.engine import FieldSection, ProviderEnvironment, get_registry
 from apps.integrations.errors import IntegrationNameConflict
@@ -76,7 +77,7 @@ def clean_name(changes: Mapping[str, object]) -> dict[str, str]:
     cleaned: dict[str, str] = {}
     if "name" in changes:
         value = changes["name"]
-        if not isinstance(value, str):
+        if not isinstance(value, str) or not is_storable(value):
             errors["name"] = _error("invalid")
         elif not (name := normalize_name(value)):
             errors["name"] = _error("blank")

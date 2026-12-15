@@ -67,6 +67,8 @@ INTEGRATIONS_PENDING_CHARGES_PORT = "apps.integrations.services.ports.NoChargesM
 # Connection tests on demand per organization and integration (apps.integrations.api.throttling,
 # design.md §6.3 of SPEC-04, RNF-INT-08); past it, 429 throttled. Read on every request.
 INTEGRATIONS_CONNECTION_TEST_RATE = "6/min"
+# The same for the lists of Stores and POS read from the provider, which share one counter (Q-444).
+INTEGRATIONS_PROVIDER_LOOKUP_RATE = "30/min"
 
 # Refreshes per client IP and minute (apps.identity.api.throttles, T-IDA-14): a ceiling for made-up
 # session ids, generous so that many tabs or a NAT never meet it. Read on every request.
