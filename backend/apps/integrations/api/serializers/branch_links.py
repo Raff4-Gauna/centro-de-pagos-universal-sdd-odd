@@ -101,7 +101,8 @@ class BranchLinkSerializer(serializers.Serializer[BranchLinkView]):
         ref_name = "BranchLink"
 
 
-# The ids of POST /api/branch-links/; one of another organization is 404, not an error of the field.
+# The ids of POST /api/branch-links/ and POST /api/cash-registers/; one of another organization is
+# 404, not an error of the field.
 class BranchLinkIdsSerializer(serializers.Serializer[dict[str, Any]]):
     branch_id = serializers.UUIDField(help_text="Una sucursal activa de la organización activa.")
     integration_id = serializers.UUIDField(

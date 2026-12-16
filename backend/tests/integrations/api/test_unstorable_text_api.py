@@ -99,10 +99,12 @@ def test_RN_INT_07_key_that_is_not_utf8_is_an_unnamed_unknown_field(
 ) -> None:
     settings.FEATURE_FLAGS = {**settings.FEATURE_FLAGS, provider_flag("fake"): True}
     org = new_org("A")
-    integration, headers = new_integration(org, NAME), as_member(member(org, Role.OWNER), org.id)
+    integration, register = new_integration(org, NAME), register_of(org)
+    headers = as_member(member(org, Role.OWNER), org.id)
     for send, path, body in (
         (client.post, "/api/integrations/", CREATE),
         (client.patch, f"/api/integrations/{integration.pk}/", {"name": "Otra"}),
+        (client.patch, f"/api/cash-registers/{register.pk}/", {"name": "Otra"}),
     ):
         payload = {**body, "a\ud800": "x"}
         response = send(path, data=payload, content_type="application/json", headers=headers)
@@ -110,4 +112,4 @@ def test_RN_INT_07_key_that_is_not_utf8_is_an_unnamed_unknown_field(
         [error] = response.json()["errors"]
         assert (error["field"], error["code"]) == ("non_field_errors", "unknown_field")
     assert world.operations == []
-    assert Integration.objects.unscoped(PLATFORM).get().name == NAME
+    assert Integration.objects.unscoped(PLATFORM).get(pk=integration.pk).name == NAME

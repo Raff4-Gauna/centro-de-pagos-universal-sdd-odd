@@ -1,11 +1,14 @@
-"""What the provider has, read on demand to import it (RN-INT-23, Q-428, design.md §6.1; T-INT-38).
+"""What the provider has, read on demand to import it (RN-INT-23, Q-428, design.md §6.1).
 
 ``list_provider_stores(ctx, integration_id)``: the Stores of the account, as the adapter lists them.
+``list_provider_pos(ctx, link_id)``: the POS of the Store of a link (RN-INT-12), active or not. A
+link without a Store has none: the answer is empty and the provider, which would list every POS of
+the account, is not called (Q-446 a)).
 Who may ask (owner or admin, ``integration.provider_lookup``, ``READ``) is the route's
 ``ActionPermission``; the organization is always ``ctx``'s. ``_listed`` is the part every list of
-the provider shares (the POS of a link's Store come with T-INT-40). In this order:
+the provider shares. In this order:
 
-1. The integration belongs to the organization (``404 not_found``, RN-INT-09).
+1. The integration, or the link, belongs to the organization (``404 not_found``, RN-INT-09).
 2. Its adapter has the operation (``409 capability_not_supported``), before anything is decrypted.
 3. ``provider_session`` finds its credential set (``409 integration_without_credentials``: only a
    disconnected one has none; an inactive one may be read, Q-431 b) is only for creating).
@@ -25,11 +28,14 @@ from apps.integrations.engine import (
     BaseAdapter,
     Capability,
     Operation,
+    ProviderPos,
+    ProviderRef,
     ProviderStore,
     get_registry,
 )
 from apps.integrations.errors import CapabilityMissing, CredentialsMissing
 from apps.integrations.models import Integration
+from apps.integrations.selectors.branch_links import get_link
 from apps.integrations.selectors.integrations import get_integration
 from apps.integrations.services.provider_gateway import provider_session
 from apps.integrations.services.provider_resources import provider_refusals
@@ -40,7 +46,24 @@ def list_provider_stores(
     ctx: TenantContext, integration_id: uuid.UUID
 ) -> tuple[ProviderStore, ...]:
     integration = get_integration(ctx, integration_id)
+    _require_pos_management(integration)
     return _listed(ctx, integration, Operation.LIST_STORES, lambda adapter: adapter.list_stores())
+
+
+def list_provider_pos(ctx: TenantContext, link_id: uuid.UUID) -> tuple[ProviderPos, ...]:
+    link = get_link(ctx, link_id)
+    integration = get_integration(ctx, link.integration_id)
+    _require_pos_management(integration)
+    if not link.store_ref:
+        return ()
+    store_ref = ProviderRef(link.store_ref)
+    return _listed(ctx, integration, Operation.LIST_POS, lambda each: each.list_pos(store_ref))
+
+
+def _require_pos_management(integration: Integration) -> None:
+    adapter_cls = get_registry().get(integration.provider_code)
+    if Capability.POS_MANAGEMENT not in adapter_cls.capabilities:
+        raise CapabilityMissing()
 
 
 def _listed[Item](
@@ -49,9 +72,6 @@ def _listed[Item](
     operation: Operation,
     read: Callable[[BaseAdapter], tuple[Item, ...]],
 ) -> tuple[Item, ...]:
-    adapter_cls = get_registry().get(integration.provider_code)
-    if Capability.POS_MANAGEMENT not in adapter_cls.capabilities:
-        raise CapabilityMissing()
     with provider_refusals():
         try:
             with provider_session(ctx, integration.pk, operation=operation) as adapter:

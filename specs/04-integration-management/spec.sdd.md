@@ -3,9 +3,9 @@ id: SPEC-04
 modulo: integration-management
 estado: Approved
 track: S
-version: 1.0.4
+version: 1.0.5
 depende_de: [SPEC-02, SPEC-03]
-actualizado: 2026-12-15
+actualizado: 2026-12-16
 ---
 
 # Módulo de Gestión de Integraciones
@@ -797,7 +797,7 @@ Ver `specs/04-integration-management/clarifications.md`. **Decididas el 2026-11-
 Q-421 y Q-423 a Q-429, y las cuatro interpretaciones del clarifier (desconectar desde activa o inactiva, editar
 configuración sin prueba, datos del vínculo en RF-ENG-06, identificador de cuenta de MP estable a confirmar en
 S-001); durante la revisión del PR #158, Q-430 a), Q-431 b) (reconfirmada tras corregir la descripción de las opciones)
-y Q-432 a); el 2026-12-13, durante la implementación, Q-437 a), Q-438 a), Q-439 a) y Q-440 a); el 2026-12-15, Q-441 a) a Q-445 a). **Ninguna bloquea *Clarified* ni
+y Q-432 a); el 2026-12-13, durante la implementación, Q-437 a), Q-438 a), Q-439 a) y Q-440 a); el 2026-12-15, Q-441 a) a Q-445 a); el 2026-12-16, Q-446 a). **Ninguna bloquea *Clarified* ni
 *Designed*.** Abiertas, tomadas como supuesto en `design.md §11.2`: Q-413, Q-414, Q-416, Q-417, Q-419 y Q-422.
 Q-420 bloquea SPEC-11. Decididas que aplican: Q-001, Q-006, Q-010, Q-014, Q-215, Q-220 (b). Q-015 queda resuelta
 por Q-415 en lo que toca a este módulo (la ruta es de SPEC-07).
@@ -818,10 +818,11 @@ Se completa al generar `tasks.md`.
 | 1.0.2 | 2026-12-04 | Solo `design.md`: §3.6 alineada pieza por pieza con SPEC-03 `design.md §3.12` (filas Δ 2, 3, 4, 5, 6, 7, 10, 11, 13, 14, 16, 18 y 19: registry por instancia con `get_registry()` y `ProviderNotRegistered`; capacidades en minúscula sin `card_payment`/`settlements`; invariantes de `FieldSchema`; `FieldSpec` con tipo `decimal`, `min_value`/`max_value` y `decimal_places`; `validate_fields`; `display_name` y `environments`; `IntegrationContext.account_id`; `Credentials` no serializable ni `Mapping`; `list_stores`/`list_pos` devuelven `tuple` con tope y `too_many_resources`; `list_pos(store_ref)`; `pos_store_mismatch`; `reason` nuevos; la falta del flag la detecta el loader del motor); §3.2 lista los archivos de `engine/` y `providers/fake/`; §3.9 `schema-to-zod` con `decimal` y `min`/`max`; §4.6 pasa la `store_ref` del vínculo a `list_pos` en vez de filtrar; §4.8 arma `Credentials` con los secretos descifrados y `public_fields`; §6.2 suma `too_many_resources` y `pos_store_mismatch` al `reason` cerrado de `409 provider_rejected` y deja `existence_ambiguous`, `connection_failed`, `response_unreadable` e `invalid_provider_response` en `503 provider_unavailable`; §11.1, §11.3 y pie al día. Sin cambios en RN/RF/RNF/AC (27 RN, 15 RF, 10 RNF, 46 AC) ni en el comportamiento de `T-INT-01..19` | Diseño de SPEC-03, Q-433 a) |
 | 1.0.3 | 2026-12-13 | Q-437 a): el nombre que se manda al proveedor va sin los caracteres que el motor no admite (RN-INT-12, RN-INT-23; AC-INT-35, AC-INT-39). Q-438 a): con `POS_MANAGEMENT` se rechazan la referencia manual y la omitida (RN-INT-12, RN-INT-23; AC-INT-35, AC-INT-39). Q-439 a): `NewChargeLock` lleva también el `id` del juego (AC-INT-45). Q-440 a): `credenciales inválidas` no es utilizable para un cobro nuevo (RN-INT-26; AC-INT-18). `design.md`: §2, §3.7, §4.3 a §4.7, §11.3; de paso se ponen al día §4.3, §4.4, §4.7 y §6.1 con lo que ya hace el código de `T-INT-31`, `T-INT-34` y #258 (el `id` del juego en el re-chequeo, `disconnected_at` y `account_id`, `409 conflict` en `reactivate/`). Sin RN, RF, RNF ni AC nuevos (27 RN, 15 RF, 10 RNF, 46 AC) | Decisiones del dueño del 2026-12-13 sobre preguntas surgidas en `/implement` y en la revisión de #255 y #257 |
 | 1.0.4 | 2026-12-15 | Q-441 a): un nombre que queda vacío al limpiarlo para el proveedor se rechaza (RN-INT-23). Q-442 a): crear o importar una Caja sobre un vínculo sin Store se rechaza (RN-INT-12). Q-443 a): el error de una ruta que recibe credenciales, o de un filtro de la lista, no repite lo que se mandó en el lugar equivocado (RN-INT-04). Q-444 a): límite propio para `provider-stores` y `provider-pos` (solo `design.md`). Q-445 a): Inicio no muestra las desconectadas (§14). De paso, el 1.0.3 aplicó Q-438 a) a la Caja por lectura de RN-INT-12: la pregunta al dueño nombraba solo el vínculo. `design.md`: §4.6, §6.1, §6.2, §6.3, §10. Sin RN, RF, RNF ni AC nuevos (27 RN, 15 RF, 10 RNF, 46 AC) | Decisiones del dueño del 2026-12-15 sobre preguntas surgidas en `/implement` y en la revisión de #259 |
+| 1.0.5 | 2026-12-16 | Solo `design.md §6.1`. Q-446 a): `provider-pos` sobre un vínculo sin Store responde una lista vacía, sin llamar al proveedor. De paso se escribe lo que ya hace el código de `T-INT-38` y `T-INT-40` en las dos listas: el orden de los errores y que un vínculo inactivo, o una integración inactiva con credenciales, también lista. Sin cambios en RN, RF, RNF ni AC (27 RN, 15 RF, 10 RNF, 46 AC) | Decisión del dueño del 2026-12-16 sobre una pregunta surgida en `/implement T-INT-40`; orden de errores pedido en la revisión de T-INT-38 |
 
 ---
 **Hecho:** *Approved* 1.0.0 (2026-11-27, por el dueño): `design.md` y ADR-0003 (*Aceptado*); SPEC-03 0.3.0 con
 Q-421 y Q-428. 1.0.1 (2026-12-03): solo `design.md §10` (puerto de cobros como ruta fija). 1.0.2 (2026-12-04): solo `design.md`,
-alineado con el diseño de SPEC-03 (Q-433 a)). 1.0.3 (2026-12-13): Q-437 a Q-440. 1.0.4 (2026-12-15): Q-441 a Q-445. `tasks.md` listo (#166).
+alineado con el diseño de SPEC-03 (Q-433 a)). 1.0.3 (2026-12-13): Q-437 a Q-440. 1.0.4 (2026-12-15): Q-441 a Q-445. 1.0.5 (2026-12-16): Q-446. `tasks.md` listo (#166).
 **Pendiente:** Q-420 con SPEC-11; supuestos abiertos de §16; SPEC-03 *Approved* para `T-INT-20..52` (Q-433).
 **Siguiente rol:** backend-dev en `T-INT-12..19` (no usan el motor).

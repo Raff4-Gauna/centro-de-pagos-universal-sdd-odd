@@ -30,10 +30,16 @@ from rest_framework import serializers
 
 from apps.common.authz.checks import allowed_actions
 from apps.common.tenancy.context import TenantContext
+from apps.integrations.api.serializers.branch_links import BranchLinkIdsSerializer
 from apps.integrations.domain.permissions import INTEGRATIONS_ACTIONS, IntegrationsAction
 from apps.integrations.models import CashRegister
-from apps.integrations.models.cash_register import CashRegisterOrigin
+from apps.integrations.models.cash_register import (
+    NAME_MAX_LENGTH,
+    PROVIDER_REF_MAX_LENGTH,
+    CashRegisterOrigin,
+)
 from apps.integrations.selectors.usability import is_usable
+from apps.integrations.services.create_cash_register import RegisterMode
 from apps.tenancy.api.serializers.branches import IS_ACTIVE_CHOICES
 
 _A = IntegrationsAction
@@ -106,6 +112,28 @@ class CashRegisterSerializer(serializers.Serializer[CashRegisterView]):
 
     class Meta:
         ref_name = "CashRegister"
+
+
+# The body of POST /api/cash-registers/, for the contract: the service validates all but the ids.
+class CashRegisterCreateSerializer(BranchLinkIdsSerializer):
+    name = serializers.CharField(max_length=NAME_MAX_LENGTH)
+    mode = serializers.ChoiceField(
+        choices=[mode.value for mode in RegisterMode],
+        help_text=(
+            "De dónde sale el punto de venta. Si el proveedor los administra: create (se crea) o "
+            "import (uno que ya existe en el Store del vínculo). Si no: manual (se escribe)."
+        ),
+    )
+    provider_ref = serializers.CharField(
+        required=False,
+        allow_null=True,
+        allow_blank=True,
+        max_length=PROVIDER_REF_MAX_LENGTH,
+        help_text="Obligatoria con import y manual; con create no se acepta.",
+    )
+
+    class Meta:
+        ref_name = "CashRegisterCreate"
 
 
 # The filters of GET /api/cash-registers/; a Branch or an integration of another org is 404.

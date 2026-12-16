@@ -8,7 +8,7 @@ Reglas: rebanada vertical · ≤ ~300 líneas de diff · mergeable sola · cita 
 
 > Entradas: `spec.sdd.md` **Approved 1.0.0**, `design.md` **Aprobado** (2026-11-27), datos con los que se planificó;
 > alineada después a la spec **1.0.2** (`design.md §3.6` ajustado al diseño de SPEC-03, 2026-12-04) y a la **1.0.3** (Q-437 a Q-440, 2026-12-13: `T-INT-37`, `T-INT-39` y
-> `T-INT-53`) y la **1.0.4** (Q-441 a Q-445, 2026-12-15: `T-INT-38`, `T-INT-39`, `T-INT-40`, `T-INT-41` y `T-INT-51`). `clarifications.md` (Q-401…Q-445),
+> `T-INT-53`) y la **1.0.4** (Q-441 a Q-445, 2026-12-15: `T-INT-38`, `T-INT-39`, `T-INT-40`, `T-INT-41` y `T-INT-51`) y la **1.0.5** (Q-446, 2026-12-16: `T-INT-40`). `clarifications.md` (Q-401…Q-446),
 > ADR-0003 **Aceptado**, ADR-0001/ADR-0002 (base de SPEC-02), `context/08-control-de-versiones-ci-cd.md`.
 > **Dependencia con SPEC-03 (Q-433 a), resuelta 2026-12-04):** SPEC-03 está *Approved* 1.0.0 con su `tasks.md`
 > (`T-ENG-01..33`). Las tareas que consumen el motor (`apps/integrations/engine/`) dependen ahora de los `T-ENG-NN`
@@ -129,9 +129,9 @@ Donde el diseño y el código de `main`, o el orden real, difieren, manda esta t
 | T-INT-35 | "Integración utilizable" y lock del cobro nuevo | AC-INT-18 (integración), AC-INT-36 (selector), AC-INT-45 (selector y lock) | Selector | `selectors/{usability,locks}.py`, `tests/architecture/allowlists.py` | T-INT-21, T-INT-31, T-ENG-16 | backend-dev | L | Sí | ✅ | #255 · 670d247 |
 | T-INT-36 | `provider_session` con `NewChargeLock` | AC-INT-45 (concurrencia) | Servicio | `services/provider_gateway.py` | T-INT-27, T-INT-35 | backend-dev | M | Sí | ✅ | #256 · 7477731 |
 | T-INT-37 | Servicio de alta de vínculo (crear, importar, manual, sin referencia) | AC-INT-34 (alta), AC-INT-39, AC-INT-43 (alta duplicada), AC-INT-46 (vínculo) | Servicio | `services/branch_links.py`, `domain/errors.py` | T-INT-17, T-INT-20, T-INT-27, T-ENG-21 | backend-dev | L | Sí | ✅ | #261 · 0a2b071 |
-| T-INT-38 | `POST /api/branch-links/` y `GET …/provider-stores/` | AC-INT-10 (Stores), AC-INT-11 (Stores), AC-INT-17 (crear vínculo), AC-INT-21 (crear vínculo), AC-INT-34 (de otra organización) | API | `api/branch_links.py`, `services/provider_lookup.py`, `api/integration_actions.py`, `apps/common/api/problems.py` | T-INT-22, T-INT-37 | backend-dev | L | Sí | 🟡 | — |
+| T-INT-38 | `POST /api/branch-links/` y `GET …/provider-stores/` | AC-INT-10 (Stores), AC-INT-11 (Stores), AC-INT-17 (crear vínculo), AC-INT-21 (crear vínculo), AC-INT-34 (de otra organización) | API | `api/branch_links.py`, `services/provider_lookup.py`, `api/integration_actions.py`, `apps/common/api/problems.py` | T-INT-22, T-INT-37 | backend-dev | L | Sí | ✅ | #271 · cf436f9 |
 | T-INT-39 | Servicio de alta de Caja (crear, importar, manual) | AC-INT-19, AC-INT-35, AC-INT-40 (sin Caja nueva), AC-INT-46 (Caja) | Servicio | `services/cash_registers.py` | T-INT-19, T-INT-37, T-ENG-21 | backend-dev | L | Sí | ✅ | #269 · 7a64c07 |
-| T-INT-40 | `POST /api/cash-registers/` y `GET /api/branch-links/{id}/provider-pos/` | AC-INT-11 (POS), AC-INT-17 (crear Caja), AC-INT-19 (de otra organización), AC-INT-21 (crear Caja) | API | `api/{cash_registers,branch_links}.py`, `services/provider_lookup.py`, `apps/common/api/problems.py` | T-INT-38, T-INT-39 | backend-dev | M | Sí | ☐ | — |
+| T-INT-40 | `POST /api/cash-registers/` y `GET /api/branch-links/{id}/provider-pos/` | AC-INT-11 (POS), AC-INT-17 (crear Caja), AC-INT-19 (de otra organización), AC-INT-21 (crear Caja) | API | `api/{cash_registers,branch_links}.py`, `services/provider_lookup.py`, `apps/common/api/problems.py` | T-INT-38, T-INT-39 | backend-dev | M | Sí | 🟡 | — |
 | T-INT-41 | Suite de secretos (RNF-INT-01) | AC-INT-07, AC-INT-08 (otros caminos) | Seguridad | `backend/tests/integrations/security/test_no_secret_leaks.py` | T-INT-25, T-INT-29, T-INT-32, T-INT-33 | backend-dev | M | Sí | ☐ | — |
 | T-INT-42 | Completitud: cross-tenant, suspendida, auditoría y rutas | AC-INT-10, AC-INT-12, AC-INT-17, AC-INT-20, AC-INT-22, AC-INT-23, AC-INT-24 | Aislamiento | `backend/tests/cross_tenant/cases/*`, `backend/tests/integrations/test_audit_triggers.py` | T-INT-23, T-INT-30, T-INT-34, T-INT-36, T-INT-40, T-INT-41 | backend-dev | M | Sí | ☐ | — |
 | T-INT-43 | Frontend: lista de integraciones y entrada de Configuración | — (RF-INT-03, spec §14) | UI | `frontend/src/app/(dashboard)/configuracion/integraciones/page.tsx`, `frontend/src/modules/integrations/{components/IntegrationsScreen,components/IntegrationCard,hooks/useIntegrations}.tsx`, `frontend/src/modules/settings/settings-sections.ts` | T-INT-22, cambio de SPEC-02 por Q-434 (sin tarea todavía) | frontend-dev | M | No | ⛔ | Q-434 |
@@ -839,11 +839,17 @@ suspendida, resultado de la prueba, cuenta ya conectada) → en cada tarea de UI
 - **Archivos:** `api/cash_registers.py`, `api/branch_links.py` (`provider-pos`), `services/provider_lookup.py`,
   `apps/common/api/problems.py` (`branch_link_required`; `provider_rejected` con `too_many_resources` y
   `pos_store_mismatch`, y `503` ampliado como en T-INT-38 (alineado al diseño de SPEC-03, 2026-12-04)), `backend/tests/cross_tenant/cases/{cash_registers,
-  branch_links}.py`, `backend/tests/integrations/api/test_cash_registers_create_api.py`, contrato.
+  branch_links}.py`, `backend/tests/integrations/api/test_cash_registers_create_api.py`, contrato. Sumados al
+  implementar: `api/urls.py`, `api/throttling.py` (docstring), `api/serializers/{branch_links,cash_registers,
+  provider_lookup}.py`, `apps/common/api/schema.py` (versión y `CashRegisterModeEnum`),
+  `backend/tests/cross_tenant/cases/integrations.py` y `backend/tests/integrations/api/{test_provider_pos_api,
+  test_cash_registers_read,test_unstorable_text_api}.py`.
 - **Pruebas:** `test_AC_INT_19_branch_or_integration_of_other_org_404`, `test_AC_INT_21_operator_cannot_create_cash_register`,
   `test_AC_INT_17_suspended_rejects_create_cash_register`, `test_AC_INT_11_operator_cannot_list_pos`.
 - **Q-444 a):** `provider-pos` usa `ProviderLookupThrottle` con la integración de su vínculo y comparte el contador con
   `provider-stores`.
+- **Q-446 a):** `provider-pos` sobre un vínculo sin Store responde `200 []` sin llamar al proveedor
+  (`test_Q_446_link_without_a_store_on_a_disconnected_integration_is_empty`, `test_Q_446_the_empty_answer_spends_quota`).
 
 ### T-INT-41 — Suite de secretos (RNF-INT-01)
 - **AC:** AC-INT-07, AC-INT-08 (otros caminos). RN-INT-04; RNF-INT-01. **Zona roja:** sí. **Depende:** T-INT-25,
@@ -1348,6 +1354,13 @@ por worklog (Carril O). Las líneas son las del momento de la revisión.
   **De su revisión:** `POST`/`PATCH /api/branches/` de SPEC-02 da `500` con U+0000 o un sustituto suelto en `name`
   (`tenancy/services/branches.py:93`): arreglarlo en 02. El detalle "no se guardó nada" de `OperationRejected` y
   `OperationUnavailable` (`errors.py`) también sale en las listas, donde no se iba a guardar nada.
+- **De T-INT-40:** el `500` de una clave con un sustituto suelto queda cerrado también en el `PATCH` de una Caja; siguen los
+  cuerpos de SPEC-02. Las rutas de `provider-stores` y `provider-pos` comparten contador (Q-444 a)). `allowed_actions` del vínculo
+  y de la integración **no** suman `integration.provider_lookup`: solo nombran lo que cambia el recurso (ningún `READ`), y
+  quien puede crear una Caja o un vínculo puede leer las listas; confirmarlo en §6.5. **Q-446 a)** (decidida):
+  `provider-pos` sobre un vínculo sin Store responde `200 []` sin llamar al proveedor. Las reglas de las listas
+  (orden de errores, qué pasa con un vínculo o una integración inactivos) quedaron en design §6.1. La suite
+  cross-tenant crea en el fake el Store del vínculo sembrado y le da credenciales a su integración.
 - **De #260 (T-INT-53):** `selectors/credentials.py:48` (anterior a ese PR): sin juego, `read_stored` hace una segunda
   consulta. Si una reactivación confirma entre las dos, la sesión de un cobro nuevo da `inactive` en vez de
   `credentials_changed`. Falla cerrado, sin descifrar ni llamar al proveedor; a mirar en SPEC-06 si reintenta según el motivo.
@@ -1414,9 +1427,9 @@ por worklog (Carril O). Las líneas son las del momento de la revisión.
 | T-INT-35 | #255 | 670d247 | ✅ |
 | T-INT-36 | #256 | 7477731 | ✅ |
 | T-INT-37 | #261 | 0a2b071 | ✅ |
-| T-INT-38 | — | — | 🟡 |
+| T-INT-38 | #271 | cf436f9 | ✅ |
 | T-INT-39 | #269 | 7a64c07 | ✅ |
-| T-INT-40 | — | — | ☐ |
+| T-INT-40 | — | — | 🟡 |
 | T-INT-41 | — | — | ☐ |
 | T-INT-42 | — | — | ☐ |
 | T-INT-43 | — | — | ⛔ |

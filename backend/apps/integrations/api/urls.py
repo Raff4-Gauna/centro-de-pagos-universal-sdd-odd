@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from django.urls import URLPattern, URLResolver, path
 
-from apps.integrations.api.branch_links import BranchLinkViewSet
+from apps.integrations.api.branch_links import BranchLinkPosViewSet, BranchLinkViewSet
 from apps.integrations.api.cash_registers import CashRegisterViewSet
 from apps.integrations.api.integration_actions import IntegrationActionsViewSet
 from apps.integrations.api.integration_lifecycle import IntegrationLifecycleViewSet
@@ -97,6 +97,12 @@ urlpatterns: list[URLPattern | URLResolver] = [
         BranchLinkViewSet.as_view({"get": "retrieve"}),
         name="branch-link-detail",
     ),
+    # RN-INT-12: the POS of the link's Store at the provider, to import one; owner and admin.
+    path(
+        "branch-links/<uuid:id>/provider-pos/",
+        BranchLinkPosViewSet.as_view({"get": "provider_pos"}),
+        name="branch-link-provider-pos",
+    ),
     # RN-INT-14, RN-INT-18, Q-429: the same link, inactive or back to active; owner and admin.
     path(
         "branch-links/<uuid:id>/deactivate/",
@@ -109,9 +115,10 @@ urlpatterns: list[URLPattern | URLResolver] = [
         name="branch-link-reactivate",
     ),
     # RF-INT-09, RN-INT-25, RN-INT-26: the registers, each with is_usable; every role reads them.
+    # RN-INT-12: owner and admin create one; creating or importing a POS calls the provider.
     path(
         "cash-registers/",
-        CashRegisterViewSet.as_view({"get": "list"}),
+        CashRegisterViewSet.as_view({"get": "list", "post": "create"}),
         name="cash-register-list",
     ),
     # RN-INT-25, Q-413 a): renaming keeps the provider's point of sale; owner and admin.

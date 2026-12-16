@@ -72,6 +72,7 @@
 | Q-443 | **(nueva, `/implement T-INT-41`)** Si un cliente manda un secreto en el lugar equivocado (como nombre de un campo del JSON o en `?status=`), el `400` lo repite a quien lo mandó. ¿RN-INT-04 cubre ese eco? | No llega a logs ni a otros usuarios, pero la regla dice que un secreto nunca aparece en un mensaje de error. | a) No repetirlo nunca en las rutas que reciben credenciales ni en ese filtro; b) aceptar el eco y escribir la excepción en la spec | **a)**: es lo que dice RN-INT-04 | Sí, para mergear `T-INT-41` | ✅ DECIDIDO por el dueño (2026-12-15): **a)**. Spec 1.0.4. | RN-INT-04, AC-INT-07, design §6.2 |
 | Q-444 | **(nueva, `/implement T-INT-38`)** `provider-stores` y `provider-pos` llaman al proveedor en cada `GET`. ¿Llevan límite? | Hoy solo la prueba a pedido tiene uno (6/min por integración). | a) Propio, 30/min por integración, compartido por las dos rutas; b) el mismo 6/min de la prueba; c) sin límite | **a)** | Sí, para mergear `T-INT-38` | ✅ DECIDIDO por el dueño (2026-12-15): **a)**. Spec 1.0.4. | RF-INT-10, design §6.3 |
 | Q-445 | **(nueva, `/implement T-INT-51`)** ¿Qué integraciones muestra Inicio? Las desconectadas no se borran nunca y se acumularían. | La spec no lo dice; `context/07 §5.2` habla de "una por proveedor conectado". | a) Activas e inactivas, sin las desconectadas; b) todas; c) solo las activas | **a)** | Sí, para mergear `T-INT-51` | ✅ DECIDIDO por el dueño (2026-12-15): **a)**. Spec 1.0.4. | RN-INT-20, spec §14 |
+| Q-446 | **(nueva, `/implement T-INT-40`)** ¿Qué responde `provider-pos` sobre un vínculo sin Store? Q-442 a) decide solo crear e importar. | Sin Store, el proveedor listaría los POS de toda la cuenta. | a) `200` con lista vacía, sin llamar al proveedor; b) un `409` que diga por qué no hay POS | **a)**: sin Store no hay POS que listar | Sí, para mergear `T-INT-40` | ✅ DECIDIDO por el dueño (2026-12-16): **a)**. Spec 1.0.5. | RN-INT-12, design §6.1 |
 
 ## 2. Matriz de permisos
 Confirmada por Q-010, Q-404, Q-408 y Q-412 (2026-11-27). Lo único abierto es la columna del ERP (Q-420, bloquea
@@ -160,5 +161,6 @@ de un solo byte repetido). No cambian la spec.
 `spec.sdd.md` 1.0.3 y `design.md`.
 **Surgidas en `/implement` y decididas por el dueño (2026-12-15):** Q-441 a) a Q-445 a), aplicadas en `spec.sdd.md` 1.0.4 y
 `design.md`.
+**Surgida en `/implement` y decidida por el dueño (2026-12-16):** Q-446 a), aplicada en `design.md` (spec 1.0.5).
 **Recomendaciones aceptadas:** las de Q-401 a Q-412, Q-415, Q-418, Q-421, Q-423 a Q-430 y Q-432 (con la opción de
 cada una arriba). **No aceptada:** Q-431, recomendada a) y decidida **b)** por el dueño.

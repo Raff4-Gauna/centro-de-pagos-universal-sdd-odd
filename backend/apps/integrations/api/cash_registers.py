@@ -15,8 +15,11 @@ AC-INT-21).
   ``uuid`` converter (design.md §7), so an id that is not a UUID never reaches the view.
 
 Each register is the representation of design.md §6.5, with the ``is_usable`` the backend computes
-(RN-INT-26) and its ``allowed_actions`` (``api/serializers/cash_registers.py``). Creating arrives
-with its own task.
+(RN-INT-26) and its ``allowed_actions`` (``api/serializers/cash_registers.py``).
+
+- ``POST /api/cash-registers/`` (T-INT-40, design.md §4.6): ``cash_register.create``. The body is
+  strict and only its two ids are read here; the rest, and the call to the provider that ``create``
+  and ``import`` need, is ``services/create_cash_register.py``. ``201 CashRegister``.
 
 - ``PATCH /api/cash-registers/{id}/`` (T-INT-19): ``{name}``, ``cash_register.update``. Renaming
   never changes the provider's point of sale (design.md §4.6). ``409 conflict`` if the name is used
@@ -26,8 +29,8 @@ with its own task.
   does not admit the action; reactivating onto a taken name is ``400 validation_error`` with
   ``name``: ``taken``. Neither calls the provider (``services/cash_registers.py``).
 
-The three are owner and admin, ``WRITE`` (``403`` for operator and viewer, AC-INT-21; ``409
-organization_suspended``, AC-INT-17), and answer ``200 CashRegister`` read again after the change,
+They are owner and admin, ``WRITE`` (``403`` for operator and viewer, AC-INT-21; ``409
+organization_suspended``, AC-INT-17), and answer the ``CashRegister`` read again after the change,
 with its ``is_usable``. The body of ``PATCH`` is validated by the service, strictly (an unknown key
 is ``unknown_field``); ``CashRegisterUpdateSerializer`` documents it for the contract only. Each
 action is mounted in ``urls.py`` with ``as_view``, not with ``@action``: see
@@ -42,7 +45,7 @@ from typing import Any
 
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import OpenApiParameter, extend_schema
-from rest_framework import serializers
+from rest_framework import serializers, status
 from rest_framework.exceptions import NotFound, ValidationError
 from rest_framework.request import Request
 from rest_framework.response import Response
@@ -56,11 +59,15 @@ from apps.integrations.api.base import (
     ORGANIZATION_REQUIRED,
     problem,
 )
+from apps.integrations.api.integration_actions import refuse_unstorable_keys, strict_body
+from apps.integrations.api.serializers.branch_links import BranchLinkIdsSerializer
 from apps.integrations.api.serializers.cash_registers import (
+    CashRegisterCreateSerializer,
     CashRegisterListQuerySerializer,
     CashRegisterSerializer,
     cash_register_view,
 )
+from apps.integrations.api.serializers.provider_lookup import PROVIDER_UNAVAILABLE
 from apps.integrations.domain.permissions import INTEGRATIONS_ACTIONS, IntegrationsAction
 from apps.integrations.models.cash_register import NAME_MAX_LENGTH
 from apps.integrations.selectors.cash_registers import (
@@ -69,6 +76,7 @@ from apps.integrations.selectors.cash_registers import (
     list_cash_registers,
 )
 from apps.integrations.services import cash_registers as services
+from apps.integrations.services.create_cash_register import create_cash_register
 from apps.tenancy.api.base import ORGANIZATION_BUSY_RESPONSE, TenantViewSet
 
 CASH_REGISTER_ID = OpenApiParameter(
@@ -100,6 +108,26 @@ _ACTION_BAD_REQUEST = problem(
 _TRANSITION = problem(
     f"code: invalid_transition (desactivar una inactiva o reactivar una activa) · {_SUSPENDED}"
 )
+_CREATE_FIELDS = frozenset({"branch_id", "integration_id", "name", "mode", "provider_ref"})
+_CREATE_BAD_REQUEST = problem(
+    "code: validation_error (unknown_field si el cuerpo trae otra clave; name vacío, de más de 120 "
+    "caracteres o sin nada que mandar al proveedor; mode not_available si el proveedor no admite "
+    "ese modo o el vínculo no tiene Store; provider_ref invalid si no está entre los POS del "
+    "Store) · organization_required"
+)
+_CREATE_FORBIDDEN = problem("code: forbidden (solo owner y admin crean una caja)")
+_CREATE_NOT_FOUND = problem(
+    "code: not_found (la sucursal o la integración no existe o es de otra organización: el mismo "
+    "cuerpo) · organization_not_found"
+)
+_CREATE_CONFLICT = problem(
+    "code: resource_inactive (con reason: integration_inactive o branch_inactive) · "
+    "branch_link_required (con reason: missing o inactive) · conflict (otra caja activa de la "
+    "misma sucursal e integración tiene ese nombre, o el POS ya está en otra caja, también "
+    "inactiva) · capability_not_supported · provider_rejected (con reason: auth_invalid, "
+    "provider_validation, provider_rejected, provider_not_found, too_many_resources o "
+    f"pos_store_mismatch) · {_SUSPENDED}"
+)
 _READ = INTEGRATIONS_ACTIONS[IntegrationsAction.CASH_REGISTER_READ]
 
 
@@ -118,6 +146,7 @@ def _body(request: Request) -> Mapping[str, object]:
     body: Any = request.data
     if not isinstance(body, Mapping):
         raise ValidationError({"non_field_errors": ["El cuerpo tiene que ser un objeto."]})
+    refuse_unstorable_keys(body)
     return body
 
 
@@ -140,6 +169,7 @@ class CashRegisterViewSet(TenantViewSet):
     action_specs = {  # noqa: RUF012 - read once by TenantViewSet.__init_subclass__
         "list": _READ,
         "retrieve": _READ,
+        "create": INTEGRATIONS_ACTIONS[IntegrationsAction.CASH_REGISTER_CREATE],
         "partial_update": INTEGRATIONS_ACTIONS[IntegrationsAction.CASH_REGISTER_UPDATE],
         "deactivate": INTEGRATIONS_ACTIONS[IntegrationsAction.CASH_REGISTER_DEACTIVATE],
         "reactivate": INTEGRATIONS_ACTIONS[IntegrationsAction.CASH_REGISTER_REACTIVATE],
@@ -152,11 +182,12 @@ class CashRegisterViewSet(TenantViewSet):
             raise NotFound(CASH_REGISTER_NOT_FOUND)
         return value
 
-    def _respond(self, cash_register_id: uuid.UUID) -> Response:
+    def _respond(self, cash_register_id: uuid.UUID, code: int = status.HTTP_200_OK) -> Response:
         """The register as it stays, read again with what ``is_usable`` needs."""
         ctx = self.tenant
         register = get_cash_register(ctx, cash_register_id)
-        return Response(self.get_serializer(cash_register_view(register, ctx)).data)
+        data = self.get_serializer(cash_register_view(register, ctx)).data
+        return Response(data, status=code)
 
     @extend_schema(
         operation_id="cash_registers_list",
@@ -176,6 +207,39 @@ class CashRegisterViewSet(TenantViewSet):
         page = self.paginate_queryset(list_cash_registers(ctx, **query.filters()))
         views = [cash_register_view(register, ctx) for register in page or []]
         return self.get_paginated_response(self.get_serializer(views, many=True).data)
+
+    @extend_schema(
+        operation_id="cash_registers_create",
+        summary="Crea una caja de una sucursal sobre una integración",
+        description=(
+            "Exige un vínculo activo de la sucursal con la integración. Con mode create o import "
+            "llama al proveedor antes de guardar; si el proveedor lo rechaza o no responde, no se "
+            "guarda nada. Repetir un create que falló no duplica el punto de venta."
+        ),
+        tags=[INTEGRATIONS_TAG],
+        request=CashRegisterCreateSerializer,
+        responses={
+            201: CashRegisterSerializer,
+            (400, PROBLEM_CONTENT_TYPE): _CREATE_BAD_REQUEST,
+            (403, PROBLEM_CONTENT_TYPE): _CREATE_FORBIDDEN,
+            (404, PROBLEM_CONTENT_TYPE): _CREATE_NOT_FOUND,
+            (409, PROBLEM_CONTENT_TYPE): _CREATE_CONFLICT,
+            (503, PROBLEM_CONTENT_TYPE): PROVIDER_UNAVAILABLE,
+        },
+    )
+    def create(self, request: Request) -> Response:
+        payload = strict_body(request, _CREATE_FIELDS)
+        ids = BranchLinkIdsSerializer(data=payload)
+        ids.is_valid(raise_exception=True)
+        register = create_cash_register(
+            self.tenant,
+            branch_id=ids.validated_data["branch_id"],
+            integration_id=ids.validated_data["integration_id"],
+            name=payload.get("name"),
+            mode=payload.get("mode"),
+            provider_ref=payload.get("provider_ref"),
+        )
+        return self._respond(register.pk, status.HTTP_201_CREATED)
 
     @extend_schema(
         operation_id="cash_registers_retrieve",

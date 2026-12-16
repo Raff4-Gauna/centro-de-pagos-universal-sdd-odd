@@ -92,22 +92,22 @@ def _name_of(organization: Organization) -> str:
     return f"{organization.name}-cuenta"
 
 
-def _token_of(organization: Organization) -> str:
+def token_of(organization: Organization) -> str:
     """The seed's synthetic token; the replacement case sends it again (same account)."""
     return f"fake-token-{organization.name}"
 
 
 def _create_integration(organization: Organization) -> None:
     """The active integration with its set and the disconnected one, which has none."""
-    _with_set(organization, insert(organization, _name_of(organization)))
+    with_set(organization, insert(organization, _name_of(organization)))
     now = timezone.now()
     disconnected = {"status": "disconnected", "deactivated_at": now, "disconnected_at": now}
     insert(organization, f"{_name_of(organization)}-baja", **disconnected)
 
 
-def _with_set(organization: Organization, integration: Integration) -> None:
+def with_set(organization: Organization, integration: Integration) -> None:
     """Its credential set: a connection test needs one to reach the provider."""
-    secrets = {"api_token": _token_of(organization)}
+    secrets = {"api_token": token_of(organization)}
     sealed = seal(get_keyring(), organization.id, integration.pk, secrets)
     ctx = system_ctx(organization.id)
     with tenant_scope(ctx), transaction.atomic():
@@ -167,7 +167,7 @@ def _to_replace(organization: Organization) -> str:
 
 
 def _same_credentials(organization: Organization) -> Mapping[str, Any]:
-    return {"credentials": {"api_token": _token_of(organization)}}
+    return {"credentials": {"api_token": token_of(organization)}}
 
 
 def _to_deactivate(organization: Organization) -> str:
@@ -180,7 +180,7 @@ def _to_reactivate(organization: Organization) -> str:
 
 def _new_credentials(organization: Organization) -> Mapping[str, Any]:
     """Of an account of its own: the active integration of the seed may hold the seed's."""
-    return {"credentials": {"api_token": f"{_token_of(organization)}-baja"}}
+    return {"credentials": {"api_token": f"{token_of(organization)}-baja"}}
 
 
 def _to_disconnect(organization: Organization) -> str:
