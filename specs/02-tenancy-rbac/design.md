@@ -1,11 +1,11 @@
 ---
 spec: SPEC-02
 estado: Aprobado         # Draft | Aprobado — aprobado por el dueño el 2026-11-06
-actualizado: 2026-11-07
+actualizado: 2026-12-16
 ---
 # Diseño — Módulo de Organizaciones, Sucursales y Roles (tenancy + RBAC)
 
-> Parte de `spec.sdd.md` 1.0.4 (*Approved*) y de `clarifications.md` (Q-201…Q-228). No cambia reglas de negocio:
+> Parte de `spec.sdd.md` 1.0.5 (*Approved*) y de `clarifications.md` (Q-201…Q-228). No cambia reglas de negocio:
 > donde la spec delega un detalle técnico ("lo decide `design.md`") se decide acá. Decisiones no obvias: **ADR-0001**
 > (multi-tenancy) y **ADR-0002** (modelos propios), ambos *Aceptados*. Donde el código real de SPEC-00 obliga a nombrar
 > distinto, manda `tasks.md` ("Ajustes al diseño").
@@ -106,6 +106,7 @@ actualizado: 2026-11-07
 | `apps/common/audit/sinks.py` | Stubs: `RecordingSink` (tests), `StructlogAuditSink` (dev/staging: canal `audit` separado, `on_commit`). El sink transaccional real lo aporta SPEC-10. | 70 |
 
 Settings nuevos: `TENANT_MODEL = "tenancy.Organization"`, `TENANT_HEADER = "X-Organization-Id"`, `AUDIT_SINK`,
+`TENANCY_ORGANIZATION_ACTIONS` (rutas fijas a tuplas de `ActionSpec` de otros módulos, §3.8, Q-434, Q-447),
 `PLATFORM_OPERATOR_EMAILS` (lista, de entorno), `FRONTEND_BASE_URL`, flag `TENANCY_INVITATION_EMAIL_ENABLED`
 (default `False`, en el mecanismo de flags de SPEC-00).
 
@@ -245,6 +246,14 @@ Ningún archivo pasa de ~250 líneas estimadas; los más grandes son `role_rules
   - `invitations_to_auto_revoke(new_role_or_none, pending_by_inviter)` (Q-223).
 - Las otras apps declaran **sus** acciones en su `domain/permissions.py` con el mismo `ActionSpec` (06 define
   `charge.create`, etc.). La UI recibe `allowed_actions` calculadas por el backend (no duplica la matriz).
+- **Acciones de otros módulos en la organización activa (Q-434 a) y Q-447 a), spec 1.0.5):** las que ningún recurso
+  puede traer en su `allowed_actions` porque todavía no existe: mostrar una sección de la UI y dar de alta. El módulo
+  las expone en `ORGANIZATION_ACTIONS` (tupla con sus propias `ActionSpec`) de su `domain/permissions.py` y pone esa
+  ruta en `settings.TENANCY_ORGANIZATION_ACTIONS`; `tenancy` no importa ningún módulo de negocio. El detalle de la
+  organización activa las devuelve después de las de 02, en el orden del setting, con el mismo filtro de rol y
+  suspensión. Hoy, de 04 y en el orden de su matriz: `integration_provider.list` (`READ`), `integration.create`,
+  `branch_link.create` y `cash_register.create` (`WRITE`: con la organización `suspended` no vienen). El contrato las
+  nombra en `OrganizationActionEnum`; memberships e invitaciones siguen con `TenancyActionEnum`.
 - **Cómo se testea**: `apps/tenancy/tests/domain/test_permission_matrix.py` contiene `SPEC_MATRIX`, transcripción
   literal de la tabla de `spec.sdd.md §4/§4.1` (versión citada en el archivo); se parametriza sobre
   `Role × TenancyAction × {active, suspended}` y compara con `require()`; además `set(TenancyAction) ==
@@ -272,7 +281,8 @@ sucursal a "Todas", avisa al BFF el nuevo default. La sucursal viaja como query 
 filtran (no es header). Errores globales: `404 organization_not_found` → refrescar organizaciones y pasar a otra
 (Snackbar "Ya no tenés acceso a esa empresa") o a `/sin-organizacion`; `409 organization_suspended` → `Alert` de solo
 lectura; `403` → estado "sin permiso". Esquemas de carga y vacío según `context/07 §2`. La UI nunca decide permisos:
-solo oculta lo que `allowed_actions` no trae; el backend vuelve a validar todo.
+solo oculta lo que `allowed_actions` no trae (también las secciones y los botones de alta de otros módulos,
+§3.8); el backend vuelve a validar todo.
 
 ### 3.10 Cambios a aplicar en `context/07-frontend-ui-guidelines.md` (no editado acá)
 - **§5.1, viñeta "Cambiar de empresa…"**: reemplazar "es una nueva query con el `organization_id` elegido" por "cada
@@ -442,7 +452,7 @@ Serializers de entrada **estrictos**: campo desconocido o de solo lectura (`orga
 | Método | Ruta | Permisos (`ActionSpec`) | Request | Response | Errores |
 |---|---|---|---|---|---|
 | GET | `/api/organizations/` | autenticado; **sin** header (exenta) | — | `200 [{id, name, status, role}]` (memberships `active`, orden por nombre) | 401 |
-| GET | `/api/organizations/current/` | `org.read` | — | `200 {id, name, legal_name, tax_id, timezone, status, my_role, my_membership_id, allowed_actions[], invitable_roles[]}` | 400 `organization_required`, 404 `organization_not_found` |
+| GET | `/api/organizations/current/` | `org.read` | — | `200 {id, name, legal_name, tax_id, timezone, status, my_role, my_membership_id, allowed_actions[], invitable_roles[]}`; `allowed_actions` = las de 02 y después las que suman otros módulos (§3.8, Q-434, Q-447) | 400 `organization_required`, 404 `organization_not_found` |
 | PATCH | `/api/organizations/current/` | `org.update` (WRITE) | `{name?, legal_name?, tax_id?, timezone?}` | `200` igual a GET | 403, 409 `organization_suspended`, 400 `validation_error` |
 | POST/PUT/DELETE | `/api/organizations/…` | — | — | `405` (no hay alta ni cambio de estado por API, AC-TEN-21/29) | — |
 | GET | `/api/memberships/` | `member.list` | `?status=active` (default) `\|revoked` | `200 [{id, user:{id, email, name}, role, status, ended_reason, created_at, allowed_actions[], assignable_roles[]}]` | 403 (operator/viewer, AC-TEN-34) |

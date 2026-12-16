@@ -996,7 +996,7 @@ export interface components {
             readonly my_role: components["schemas"]["RoleEnum"];
             /** Format: uuid */
             readonly my_membership_id: string;
-            readonly allowed_actions: components["schemas"]["TenancyActionEnum"][];
+            readonly allowed_actions: components["schemas"]["OrganizationActionEnum"][];
             readonly invitable_roles: components["schemas"]["RoleEnum"][];
         };
         /**
@@ -1281,6 +1281,29 @@ export interface components {
         };
         /** @enum {unknown} */
         NullEnum: null;
+        /**
+         * @description * `org.read` - org.read
+         *     * `org.update` - org.update
+         *     * `member.list` - member.list
+         *     * `member.change_role` - member.change_role
+         *     * `member.revoke` - member.revoke
+         *     * `member.leave` - member.leave
+         *     * `invitation.list` - invitation.list
+         *     * `invitation.create` - invitation.create
+         *     * `invitation.resend` - invitation.resend
+         *     * `invitation.revoke` - invitation.revoke
+         *     * `branch.read` - branch.read
+         *     * `branch.create` - branch.create
+         *     * `branch.update` - branch.update
+         *     * `branch.deactivate` - branch.deactivate
+         *     * `branch.reactivate` - branch.reactivate
+         *     * `integration_provider.list` - integration_provider.list
+         *     * `integration.create` - integration.create
+         *     * `branch_link.create` - branch_link.create
+         *     * `cash_register.create` - cash_register.create
+         * @enum {string}
+         */
+        OrganizationActionEnum: "org.read" | "org.update" | "member.list" | "member.change_role" | "member.revoke" | "member.leave" | "invitation.list" | "invitation.create" | "invitation.resend" | "invitation.revoke" | "branch.read" | "branch.create" | "branch.update" | "branch.deactivate" | "branch.reactivate" | "integration_provider.list" | "integration.create" | "branch_link.create" | "cash_register.create";
         OrganizationInvitation: {
             /** Format: uuid */
             readonly id: string;

@@ -1,4 +1,4 @@
-import type { TenancyAction } from "@/modules/tenancy/hooks/useCurrentOrganizationDetails";
+import type { OrganizationAction } from "@/modules/tenancy/hooks/useCurrentOrganizationDetails";
 
 // Sections of Configuración (07 §5.3, design.md §3.3.2). A section without `href` does not work
 // yet: it is listed disabled with the module that implements it, so the screen is never blank and
@@ -13,7 +13,7 @@ export type SettingsSection = Readonly<{
   // Module numbers (specs/NN-*) that implement the section, in order.
   modules: readonly string[];
   href?: string;
-  requires?: TenancyAction;
+  requires?: OrganizationAction;
 }>;
 
 export const SETTINGS_SECTIONS: readonly SettingsSection[] = [

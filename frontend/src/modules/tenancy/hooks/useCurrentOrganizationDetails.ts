@@ -7,12 +7,14 @@ import { apiErrorFromResponse, type ApiError } from "@/lib/problem";
 import type { components } from "@/types/api";
 
 // The active company as `GET /api/organizations/current/` shows it (RF-TEN-03, design.md §6):
-// its data, the person's role and the `allowed_actions` of SPEC-02 the backend lets through now
-// (role and suspension). A screen shows an action only if it is in that list; the backend checks
-// every request again (design.md §3.9). The key is the company's own `['org', orgId, 'current']`,
-// so the request names the company its answer is cached under.
+// its data, the person's role and the `allowed_actions` the backend lets through now (role and
+// suspension): SPEC-02's and the ones of other modules that no resource can bring, as showing a
+// section (Q-434) or creating (Q-447). A screen shows an action only if it is in that list; the
+// backend checks every request again (design.md §3.9). The key is the company's own
+// `['org', orgId, 'current']`, so the request names the company its answer is cached under.
 export type CurrentOrganizationDetails = components["schemas"]["CurrentOrganization"];
 export type TenancyAction = components["schemas"]["TenancyActionEnum"];
+export type OrganizationAction = components["schemas"]["OrganizationActionEnum"];
 
 export function currentOrganizationQueryKey(organizationId: string) {
   return orgQueryKey(organizationId, "current");
@@ -61,6 +63,6 @@ export function useCurrentOrganizationDetails(organizationId: string | null) {
 // closed: a list that did not load, or is still loading, allows nothing).
 export function allowedActionsOf(
   details: CurrentOrganizationDetails | undefined,
-): ReadonlySet<TenancyAction> {
+): ReadonlySet<OrganizationAction> {
   return new Set(details?.allowed_actions ?? []);
 }

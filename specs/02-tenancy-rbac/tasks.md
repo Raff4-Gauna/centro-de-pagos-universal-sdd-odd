@@ -1,12 +1,12 @@
 ---
 spec: SPEC-02
-actualizado: 2026-11-26
+actualizado: 2026-12-16
 ---
 # Tareas — Módulo de Organizaciones, Sucursales y Roles (tenancy + RBAC)
 
 Reglas: rebanada vertical · ≤ ~300 líneas de diff · mergeable sola · cita AC · lista archivos esperados · incluye su plan de pruebas.
 
-> Entradas: `spec.sdd.md` **Approved 1.0.4**, `design.md` **Aprobado** (con los ajustes que indica su cabecera),
+> Entradas: `spec.sdd.md` **Approved 1.0.5**, `design.md` **Aprobado** (con los ajustes que indica su cabecera),
 > `clarifications.md` (incluida "Confirmación (2026-11-06)"), ADR-0001 y ADR-0002 **Aceptados**, `context/08-control-de-versiones-ci-cd.md`.
 > **Se cierra junto con SPEC-01 (Q-108):** ninguno de los dos pasa a `Verified` sin el otro. `Invitation` vive acá, y
 > acá se implementan los dos puertos que define SPEC-01: `T-TEN-12` (memberships) y `T-TEN-17` (invitaciones). Esta
@@ -73,7 +73,9 @@ Donde el diseño y el código de SPEC-00, o el orden real, difieren, manda esta 
 
 ## Resumen
 
-> Las 40 tareas están mergeadas (✅, con el PR y el SHA del squash en `main`), conciliadas con git el 2026-11-27.
+> 41 tareas: `T-TEN-01` a `T-TEN-40` mergeadas (✅, con el PR y el SHA del squash en `main`), conciliadas con git el
+> 2026-11-27; `T-TEN-41` se sumó el 2026-12-15 por Q-434 a) de SPEC-04 y se amplió el 2026-12-16 por
+> Q-447 a) (spec 1.0.5).
 > Ninguna está 🧪: falta la verificación conjunta con SPEC-01 (Q-108). La columna **Evidencia** es obligatoria para
 > `✅` y la verifica `scripts/check_spec_state.py`.
 
@@ -119,6 +121,7 @@ Donde el diseño y el código de SPEC-00, o el orden real, difieren, manda esta 
 | T-TEN-38 | Registrar en el log de seguridad un --operator rechazado (Q-241) | — (RF-TEN-07, Q-241) | Comandos | `management/commands/_platform.py` | T-TEN-37 | backend-dev | S | Sí | ✅ | #146 · 52ccc7e |
 | T-TEN-39 | Aceptar con el token de una invitación ya aceptada por la misma persona responde 200 idempotente (Q-243) | AC-TEN-17 (Q-243) | Servicio/API | `domain/invitations.py`, `services/invitation_accept.py`, `api/invitations.py` | T-TEN-15, T-TEN-36 | backend-dev | S | Sí | ✅ | #151 · 6fd9ed6 |
 | T-TEN-40 | Test de AC-TEN-17: la misma persona repite el token después del vencimiento (Q-243) | AC-TEN-17 (Q-243) | Tests | `backend/tests/tenancy/test_Q_243_idempotent_accept.py`, `backend/tests/tenancy/api/test_invitation_accept_api.py` | T-TEN-39 | backend-dev | S | Sí | ✅ | #155 · 984a532 |
+| T-TEN-41 | La organización activa suma a `allowed_actions` las acciones de sección y de alta de otros módulos (Q-434, Q-447) | — (RF-TEN-03, RN-TEN-09, Q-434, Q-447) | API | `apps/tenancy/api/serializers/organizations.py`, `apps/integrations/domain/permissions.py`, `config/settings/base.py`, `apps/common/api/schema.py` | T-TEN-13, T-INT-07 | backend-dev | S | Sí | 🟡 | — |
 
 ## Cobertura AC → tareas
 | AC | Tareas |
@@ -164,7 +167,7 @@ Donde el diseño y el código de SPEC-00, o el orden real, difieren, manda esta 
 | AC-TEN-39 | T-TEN-16, T-TEN-30, T-TEN-36 |
 | AC-TEN-40 | T-TEN-18 |
 
-**RF → tareas:** RF-TEN-01 → T-TEN-01, T-TEN-08 · RF-TEN-02 → T-TEN-12, T-TEN-29 · RF-TEN-03 → T-TEN-13, T-TEN-32 ·
+**RF → tareas:** RF-TEN-01 → T-TEN-01, T-TEN-08 · RF-TEN-02 → T-TEN-12, T-TEN-29 · RF-TEN-03 → T-TEN-13, T-TEN-32, T-TEN-41 ·
 RF-TEN-04 → T-TEN-22, T-TEN-23, T-TEN-34 · RF-TEN-05 → T-TEN-14, T-TEN-15, T-TEN-16, T-TEN-20, T-TEN-21, T-TEN-26,
 T-TEN-35 · RF-TEN-06 → T-TEN-24, T-TEN-25, T-TEN-33 · RF-TEN-07 → T-TEN-18, T-TEN-19, T-TEN-28, T-TEN-37, T-TEN-38 · RF-TEN-08 → T-TEN-01,
 T-TEN-02, T-TEN-03, T-TEN-06, T-TEN-08, T-TEN-11 · RF-TEN-09 → T-TEN-10, T-TEN-27.
@@ -191,6 +194,7 @@ T-TEN-30 · suspendida → T-TEN-29.
 | 4 | T-TEN-18 → {T-TEN-19, T-TEN-28} → T-TEN-37 → T-TEN-38 · T-TEN-20 → T-TEN-21 · T-TEN-22 → T-TEN-23 · T-TEN-24 → T-TEN-25 · T-TEN-26 | Con T-TEN-18 existe la primera organización real |
 | 5 | T-TEN-27 · T-TEN-29 → {T-TEN-30, T-TEN-31, T-TEN-32, T-TEN-33, T-TEN-34} → T-TEN-35 | T-TEN-29 espera a T-IDA-27 |
 | 6 | T-TEN-36 → T-TEN-39 → T-TEN-40 | Cierre conjunto (Q-108): después se verifican 01 y 02 en la misma pasada. T-TEN-39 corrige lo que encontró el E2E (Q-243); T-TEN-40 suma los tests que pidió la verificación conjunta |
+| 7 | T-TEN-41 | Posterior a la verificación conjunta: la pide SPEC-04 (Q-434 a), Q-447 a)) y destraba T-INT-43, T-INT-45, T-INT-49 y T-INT-50 |
 
 ---
 
@@ -1275,6 +1279,28 @@ T-TEN-30 · suspendida → T-TEN-29.
   SPEC-01 acepta en el primer login y después el token responde `200`);
   `test_Q_243_another_account_through_the_route_is_used` (`400 used` por HTTP para otra cuenta con el mismo email).
 
+### T-TEN-41 — La organización activa suma a `allowed_actions` las acciones de sección y de alta de otros módulos (Q-434, Q-447)
+- **AC:** — (RF-TEN-03, RN-TEN-09, RN-TEN-18; Q-434 a) y Q-447 a) de SPEC-04, decididas por el dueño el 2026-11-27 y el
+  2026-12-16; spec 1.0.5). AC-TEN-28 (la suspendida se sigue leyendo). **Zona roja:** sí (permisos, contrato público).
+  **Destraba:** T-INT-43, T-INT-45, T-INT-49 y T-INT-50.
+- **Archivos:** `backend/apps/tenancy/api/serializers/organizations.py`, `backend/apps/integrations/domain/permissions.py`
+  (`ORGANIZATION_ACTIONS`), `backend/config/settings/base.py` (`TENANCY_ORGANIZATION_ACTIONS`),
+  `backend/apps/common/api/schema.py` (`API_VERSION` 0.36.0, `OrganizationActionEnum`), `specs/_contracts/openapi.yaml` y
+  `frontend/src/types/api.d.ts` (generados), `frontend/src/modules/tenancy/hooks/useCurrentOrganizationDetails.ts` y
+  `frontend/src/modules/settings/settings-sections.ts` (solo tipos), `backend/tests/tenancy/api/{test_current_organization,
+  test_Q_434_organization_actions}.py`, `backend/tests/architecture/test_tenancy_boundary.py`; spec y `design.md` de 02,
+  `clarifications.md` y `tasks.md` de 04.
+- **Cambios:** `design.md §3.8`: `GET` y `PATCH /api/organizations/current/` traen al final de `allowed_actions`, para
+  `owner` y `admin`, `integration_provider.list`, `integration.create`, `branch_link.create` y `cash_register.create`; con
+  la organización `suspended`, solo la primera (es `READ`). El permiso es la `ActionSpec` de 04, no una copia; `tenancy`
+  la recibe por settings y no importa `integrations`. Ninguna matriz cambia. Un módulo nuevo suma su tupla, su ruta en el
+  setting y sus valores en `OrganizationActionEnum`. Sin pantallas: la sección es de T-INT-43 y los botones, de T-INT-45,
+  T-INT-49 y T-INT-50.
+- **Pruebas:** `test_Q_434_*` y `test_Q_447_*`: owner y admin las reciben últimas y en orden; suspendida conserva la de
+  lectura y pierde las de alta; operator y viewer, ninguna; la lista de 02, literal, no cambia; son los mismos objetos de
+  la matriz de 04 y no entra ninguna otra; el contrato nombra `OrganizationActionEnum` solo en la organización; `tenancy`
+  no importa otros módulos de negocio.
+
 ## Seguimientos técnicos (de las revisiones, sin tarea)
 
 No bloqueantes que dejaron los veredictos. No son tareas: el planner decide si alguno la necesita (Carril S) o va
@@ -1412,14 +1438,14 @@ un PR posterior cerró alguno.
 | T-TEN-38 | #146 | 52ccc7e | ✅ |
 | T-TEN-39 | #151 | 6fd9ed6 | ✅ |
 | T-TEN-40 | #155 | 984a532 | ✅ |
+| T-TEN-41 | — | — | 🟡 |
 <!-- check_spec_state:end -->
 
 ---
-**Hecho:** 40 tareas, 40 AC y 9 RF cubiertos, olas y división de archivos. Al 2026-11-26, 39 están mergeadas
-(PR #82 a #151) y `T-TEN-40` está en revisión.
+**Hecho:** 41 tareas, 40 AC y 9 RF cubiertos, olas y división de archivos. Al 2026-12-15, 40 están mergeadas
+(PR #82 a #155) y `T-TEN-41` está en revisión.
 **Pendiente / dudas:** Q-220 (SPEC-04/05) y Q-229 (unicidades con el manager que falla cerrado), abiertas y sin
 bloquear 02. La verificación conjunta con SPEC-01 está hecha (PR #153); el 2026-11-26 el dueño pasó la cláusula s2s
-de AC-TEN-28 a SPEC-06 (Q-244, spec 1.0.4). Falta el test de AC-TEN-17 con la invitación vencida (`T-TEN-40`, en un PR
-aparte) y la validación manual de la UI.
-**Siguiente rol sugerido:** implementer en `T-TEN-40`; después el dueño hace la validación manual y decide `Verified`
+de AC-TEN-28 a SPEC-06 (Q-244, spec 1.0.4). Falta la validación manual de la UI.
+**Siguiente rol sugerido:** reviewer en `T-TEN-41`; el dueño hace la validación manual y decide `Verified`
 de 01 y 02 juntos.
