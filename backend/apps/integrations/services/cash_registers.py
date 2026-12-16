@@ -3,8 +3,8 @@
 ``update_cash_register(ctx, cash_register_id, changes)``, ``deactivate(ctx, cash_register_id)`` and
 ``reactivate(ctx, cash_register_id)``. Who may call them (owner or admin,
 ``cash_register.update``/``deactivate``/``reactivate``) is the route's ``ActionPermission``
-(RN-INT-25, AC-INT-21), as in the link's services. Creating a register calls the provider and
-arrives with its own task.
+(RN-INT-25, AC-INT-21), as in the link's services. Creating a register may call the provider and is
+``services/create_cash_register.py``, which takes the rule of the name (``clean_name``) from here.
 
 Every write runs in one transaction (design.md §3.3): ``ensure_writable``
 (``organization_suspended`` if the organization is suspended, RN-INT-15), the register locked
@@ -79,20 +79,25 @@ def _error(message: str, code: str) -> list[ErrorDetail]:
     return [ErrorDetail(message, code=code)]
 
 
+def clean_name(value: object, errors: dict[str, list[ErrorDetail]]) -> str:
+    """The name as it is stored; empty, with its error in ``errors``, if it is not valid."""
+    if not isinstance(value, str):
+        errors["name"] = _error("Tiene que ser un texto.", "invalid")
+    elif not (name := normalize_name(value)):
+        errors["name"] = _error("El nombre es obligatorio.", "blank")
+    elif len(name) > NAME_MAX_LENGTH:
+        errors["name"] = _error(f"Como máximo {NAME_MAX_LENGTH} caracteres.", "max_length")
+    else:
+        return name
+    return ""
+
+
 def clean_changes(changes: Mapping[str, object]) -> dict[str, str]:
     """The normalized values of an edit; ``ValidationError`` with every wrong field."""
     errors = unknown_field_errors(changes, UPDATE_FIELDS)
     cleaned: dict[str, str] = {}
     if "name" in changes:
-        value = changes["name"]
-        if not isinstance(value, str):
-            errors["name"] = _error("Tiene que ser un texto.", "invalid")
-        elif not (name := normalize_name(value)):
-            errors["name"] = _error("El nombre es obligatorio.", "blank")
-        elif len(name) > NAME_MAX_LENGTH:
-            errors["name"] = _error(f"Como máximo {NAME_MAX_LENGTH} caracteres.", "max_length")
-        else:
-            cleaned["name"] = name
+        cleaned["name"] = clean_name(changes["name"], errors)
     if errors:
         raise ValidationError(errors)
     return cleaned

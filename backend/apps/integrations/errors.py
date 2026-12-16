@@ -15,10 +15,10 @@ same ``409 conflict`` answers a reactivation whose integration changed while its
 other codes of §6.2 arrive with their tasks.
 
 Operations of a link, a register or a list of the provider (§4.6, T-INT-37): ``409
-resource_inactive``, ``409 capability_not_supported``, ``409 provider_rejected`` with its closed
-``reason`` and ``503 provider_unavailable`` with ``Retry-After``. ``provider_refused`` is the one
-translation of the engine's errors into them: a ``reason`` of the engine outside §6.2 is never
-shown.
+resource_inactive``, ``409 branch_link_required`` (a register only, T-INT-39), ``409
+capability_not_supported``, ``409 provider_rejected`` with its closed ``reason`` and ``503
+provider_unavailable`` with ``Retry-After``. ``provider_refused`` is the one translation of the
+engine's errors into them: a ``reason`` of the engine outside §6.2 is never shown.
 """
 
 from __future__ import annotations
@@ -27,6 +27,7 @@ from rest_framework import status
 from rest_framework.exceptions import APIException, ErrorDetail, NotFound, ValidationError
 
 from apps.integrations.domain.errors import (
+    BranchLinkRequiredReason,
     ConnectionTestFailedReason,
     ProviderRejectedReason,
     RejectCode,
@@ -51,6 +52,7 @@ __all__ = [
     "AccountAlreadyConnected",
     "AccountMismatch",
     "BranchLinkConflict",
+    "BranchLinkRequired",
     "CapabilityMissing",
     "ConnectionTestFailed",
     "IntegrationChangedMeanwhile",
@@ -160,6 +162,18 @@ class BranchLinkConflict(APIException):
     status_code = status.HTTP_409_CONFLICT
     default_code = "conflict"
     default_detail = "Esa sucursal ya tiene un vínculo con esa integración."
+
+
+class BranchLinkRequired(APIException):
+    """``409 branch_link_required``: a register without an active link (RN-INT-12, Q-424)."""
+
+    status_code = status.HTTP_409_CONFLICT
+    default_code = "branch_link_required"
+    default_detail = "La sucursal tiene que tener un vínculo activo con esa integración."
+
+    def __init__(self, reason: BranchLinkRequiredReason) -> None:
+        super().__init__()
+        self.problem_reason = BranchLinkRequiredReason(reason).value
 
 
 class CapabilityMissing(APIException):
