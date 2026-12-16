@@ -13,7 +13,7 @@ import {
 import { ACME, activeOrganizationResult } from "@/modules/tenancy/components/tenancy.test-helpers";
 import { useActiveOrganization } from "@/modules/tenancy/context/ActiveOrgProvider";
 import {
-  type TenancyAction,
+  type OrganizationAction,
   useCurrentOrganizationDetails,
 } from "@/modules/tenancy/hooks/useCurrentOrganizationDetails";
 
@@ -36,7 +36,7 @@ vi.mock("@/modules/tenancy/hooks/useCurrentOrganizationDetails", async (importOr
 
 // The active company's `allowed_actions`, as `GET /api/organizations/current/` would bring them;
 // `undefined`: still loading (or failed).
-function companyAllows(allowed: TenancyAction[] | undefined) {
+function companyAllows(allowed: OrganizationAction[] | undefined) {
   vi.mocked(useCurrentOrganizationDetails).mockReturnValue({
     data: allowed === undefined ? undefined : currentOrganization(allowed),
   } as unknown as ReturnType<typeof useCurrentOrganizationDetails>);
@@ -44,7 +44,7 @@ function companyAllows(allowed: TenancyAction[] | undefined) {
 
 beforeEach(() => {
   vi.mocked(useActiveOrganization).mockReturnValue(activeOrganizationResult(ACME.id));
-  companyAllows([...MANAGE_ACTIONS, "member.list"]);
+  companyAllows([...MANAGE_ACTIONS, "member.list", "integration_provider.list"]);
 });
 
 // 07 §5.3: each section of the Hub with the chip of the module that implements it.
@@ -67,6 +67,7 @@ const ENABLED = new Set<string>([
   "Colaboradores",
   "Datos de la empresa",
   "Sucursales y cajas",
+  "Integraciones",
 ]);
 
 describe("Configuración (AC-PLT-28, spec §14, 07 §5.3)", () => {
@@ -144,7 +145,7 @@ describe("Configuración (AC-PLT-28, spec §14, 07 §5.3)", () => {
   });
 
   it("test_AC_TEN_34_settings_members_section_hidden_without_member_list", () => {
-    companyAllows(READ_ACTIONS);
+    companyAllows([...READ_ACTIONS, "integration_provider.list"]);
     render(<SettingsPage />);
     const list = screen.getByRole("list", { name: SETTINGS_LIST_LABEL });
     expect(within(list).getAllByRole("listitem")).toHaveLength(8);
@@ -156,7 +157,25 @@ describe("Configuración (AC-PLT-28, spec §14, 07 §5.3)", () => {
     render(<SettingsPage />);
     const list = screen.getByRole("list", { name: SETTINGS_LIST_LABEL });
     expect(within(list).queryByText("Colaboradores")).toBeNull();
+    expect(within(list).queryByText("Integraciones")).toBeNull();
     // The other sections do not wait for the company.
+    expect(within(list).getAllByRole("listitem")).toHaveLength(7);
+  });
+
+  it("test_Q_434_settings_integrations_section_links_to_integraciones", () => {
+    companyAllows([...READ_ACTIONS, "integration_provider.list"]);
+    render(<SettingsPage />);
+    const list = screen.getByRole("list", { name: SETTINGS_LIST_LABEL });
+    const link = within(list).getByRole("link", { name: /Integraciones/ });
+    expect(link).toHaveAttribute("href", "/configuracion/integraciones");
+    expect(link.closest("li")).not.toHaveTextContent(SECTION_UNAVAILABLE_TEXT);
+  });
+
+  it("test_Q_434_settings_integrations_section_hidden_without_its_action", () => {
+    companyAllows([...MANAGE_ACTIONS, "member.list"]);
+    render(<SettingsPage />);
+    const list = screen.getByRole("list", { name: SETTINGS_LIST_LABEL });
+    expect(within(list).queryByText("Integraciones")).toBeNull();
     expect(within(list).getAllByRole("listitem")).toHaveLength(8);
   });
 

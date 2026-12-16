@@ -14,8 +14,8 @@ Reglas: rebanada vertical · ≤ ~300 líneas de diff · mergeable sola · cita 
 > (`T-ENG-01..33`). Las tareas que consumen el motor (`apps/integrations/engine/`) dependen ahora de los `T-ENG-NN`
 > reales (mapeo en `specs/03-integrations-engine/tasks.md` "Qué desbloquea en 04") y pasaron de ⛔ a ☐; el contrato
 > que consumen es el de `design.md §3.6` (1.0.2), confirmado por 03 `design.md §3.12`.
-> **Q-434 decidida (2026-11-27), opción a):** `T-INT-43` depende además de `T-TEN-41` (SPEC-02, en revisión; ver
-> su ficha).
+> **Q-434 decidida (2026-11-27), opción a):** `T-INT-43` depende además de `T-TEN-41` (SPEC-02) y se mergea después de
+> ella.
 > **Migraciones en serie:** `T-INT-01 → T-INT-02 → T-INT-03 → T-INT-04` (0001 → 0002 → 0003 → 0004). Ninguna otra
 > tarea crea migraciones; si alguna lo necesitara, cuelga de la última mergeada y nunca corre en paralelo con otra
 > que cree una (dos hojas en `integrations` hacen fallar `makemigrations --check`).
@@ -87,7 +87,7 @@ Donde el diseño y el código de `main`, o el orden real, difieren, manda esta t
 ## Resumen
 
 > 53 tareas (`T-INT-53` se sumó el 2026-12-13 por Q-439 y Q-440): `T-INT-01` a `T-INT-19` no usan el motor (mergeadas); `T-INT-20..42` y `T-INT-44..52` dependen de los
-> `T-ENG-NN` de SPEC-03 (☐ desde 2026-12-04, Q-433 a)); `T-INT-43` sigue ⛔ por `T-TEN-41` (Q-434 a)). La columna **Evidencia** es obligatoria para `✅` y para `⛔` y la verifica
+> `T-ENG-NN` de SPEC-03 (☐ desde 2026-12-04, Q-433 a)); `T-INT-43` depende además de `T-TEN-41` de SPEC-02 (Q-434 a)). La columna **Evidencia** es obligatoria para `✅` y para `⛔` y la verifica
 > `scripts/check_spec_state.py`.
 
 | ID | Título | AC | Capa | Archivos esperados (ver detalle) | Depende de | Agente | Tamaño | Zona roja | Estado | Evidencia |
@@ -133,8 +133,8 @@ Donde el diseño y el código de `main`, o el orden real, difieren, manda esta t
 | T-INT-39 | Servicio de alta de Caja (crear, importar, manual) | AC-INT-19, AC-INT-35, AC-INT-40 (sin Caja nueva), AC-INT-46 (Caja) | Servicio | `services/cash_registers.py` | T-INT-19, T-INT-37, T-ENG-21 | backend-dev | L | Sí | ✅ | #269 · 7a64c07 |
 | T-INT-40 | `POST /api/cash-registers/` y `GET /api/branch-links/{id}/provider-pos/` | AC-INT-11 (POS), AC-INT-17 (crear Caja), AC-INT-19 (de otra organización), AC-INT-21 (crear Caja) | API | `api/{cash_registers,branch_links}.py`, `services/provider_lookup.py`, `apps/common/api/problems.py` | T-INT-38, T-INT-39 | backend-dev | M | Sí | ✅ | #272 · 57265e3 |
 | T-INT-41 | Suite de secretos (RNF-INT-01) | AC-INT-07, AC-INT-08 (otros caminos) | Seguridad | `backend/tests/integrations/security/test_no_secret_leaks.py` | T-INT-25, T-INT-29, T-INT-32, T-INT-33 | backend-dev | M | Sí | ✅ | #274 · 635ae28 |
-| T-INT-42 | Completitud: cross-tenant, suspendida, auditoría y rutas | AC-INT-10, AC-INT-12, AC-INT-17, AC-INT-20, AC-INT-22, AC-INT-23, AC-INT-24 | Aislamiento | `backend/tests/cross_tenant/cases/*`, `backend/tests/integrations/test_audit_triggers.py` | T-INT-23, T-INT-30, T-INT-34, T-INT-36, T-INT-40, T-INT-41 | backend-dev | M | Sí | 🟡 | — |
-| T-INT-43 | Frontend: lista de integraciones y entrada de Configuración | — (RF-INT-03, spec §14) | UI | `frontend/src/app/(dashboard)/configuracion/integraciones/page.tsx`, `frontend/src/modules/integrations/{components/IntegrationsScreen,components/IntegrationCard,hooks/useIntegrations}.tsx`, `frontend/src/modules/settings/settings-sections.ts` | T-INT-22, T-TEN-41 | frontend-dev | M | No | ⛔ | Q-434 |
+| T-INT-42 | Completitud: cross-tenant, suspendida, auditoría y rutas | AC-INT-10, AC-INT-12, AC-INT-17, AC-INT-20, AC-INT-22, AC-INT-23, AC-INT-24 | Aislamiento | `backend/tests/cross_tenant/cases/*`, `backend/tests/integrations/test_audit_triggers.py` | T-INT-23, T-INT-30, T-INT-34, T-INT-36, T-INT-40, T-INT-41 | backend-dev | M | Sí | ✅ | #276 · bda0422 |
+| T-INT-43 | Frontend: lista de integraciones y entrada de Configuración | — (RF-INT-03, spec §14) | UI | `frontend/src/app/(dashboard)/configuracion/integraciones/page.tsx`, `frontend/src/modules/integrations/{components/IntegrationsScreen,components/IntegrationCard,hooks/useIntegrations}.tsx`, `frontend/src/modules/settings/settings-sections.ts` | T-INT-22, T-TEN-41 | frontend-dev | M | No | 🟡 | — |
 | T-INT-44 | Frontend: `SchemaFields` y `schema-to-zod` | — (RF-INT-01, RN-INT-07) | UI | `frontend/src/modules/integrations/{lib/schema-to-zod.ts,components/SchemaFields.tsx}` | T-INT-21 | frontend-dev | M | Sí | ✅ | #262 · 8b27e3a |
 | T-INT-45 | Frontend: alta de integración | — (RF-INT-02, spec §14 "Alta") | UI | `frontend/src/modules/integrations/{components/CreateIntegrationDialog.tsx,hooks/useProviderCatalog.ts,hooks/useIntegrationMutations.ts}` | T-INT-25, T-INT-43, T-INT-44, T-TEN-41 | frontend-dev | L | Sí | ☐ | — |
 | T-INT-46 | Frontend: detalle y "Probar conexión" | — (RF-INT-03, RF-INT-05) | UI | `frontend/src/app/(dashboard)/configuracion/integraciones/[id]/page.tsx`, `frontend/src/modules/integrations/{components/IntegrationDetailScreen.tsx,components/ConnectionTestButton.tsx,lib/connection-messages.ts}` | T-INT-29, T-INT-43 | frontend-dev | L | Sí | ☐ | — |
@@ -231,7 +231,7 @@ suspendida, resultado de la prueba, cuenta ya conectada) → en cada tarea de UI
 | 1 | T-INT-06 · T-INT-10 → T-INT-11 · T-INT-13 → T-INT-16 → {T-INT-17, T-INT-18 → T-INT-19} · T-INT-14 → T-INT-15 | Arrancan ya. Con T-INT-13 existe la primera ruta del módulo |
 | 2 (tras los `T-ENG-NN`) | T-INT-20 → T-INT-21 → T-INT-22 → T-INT-23 · T-INT-24 → {T-INT-25, T-INT-26 → {T-INT-27, T-INT-28 → T-INT-29}} · T-INT-30 | Desde acá hace falta el motor de SPEC-03 (cada fila del resumen dice qué `T-ENG-NN`) |
 | 3 (tras los `T-ENG-NN`) | T-INT-31 → {T-INT-32, T-INT-35 → T-INT-36} · T-INT-33 → T-INT-34 · {T-INT-34, T-INT-36} → T-INT-53 · T-INT-37 → {T-INT-38, T-INT-39 → T-INT-40} | Con T-INT-35/36/53, SPEC-06 tiene los contratos de §3.7 |
-| 4 (tras los `T-ENG-NN`) | T-INT-41 → T-INT-42 · T-INT-43 → {T-INT-45, T-INT-46 → {T-INT-47, T-INT-48}} · T-INT-44 · T-INT-49 → T-INT-50 · T-INT-51 → T-INT-52 | T-INT-43 espera además a T-TEN-41 (Q-434). Después de T-INT-52: verificación (paso 6) y validación manual de §14 |
+| 4 (tras los `T-ENG-NN`) | T-INT-41 → T-INT-42 · T-INT-43 → {T-INT-45, T-INT-46 → {T-INT-47, T-INT-48}} · T-INT-44 · T-INT-49 → T-INT-50 · T-INT-51 → T-INT-52 | T-INT-43 va después de T-TEN-41 (Q-434). Después de T-INT-52: verificación (paso 6) y validación manual de §14 |
 
 ---
 
@@ -884,15 +884,15 @@ suspendida, resultado de la prueba, cuenta ya conectada) → en cada tarea de UI
   no muestran las credenciales, ni en el camino feliz ni con un error del adaptador que las cita, y tampoco el log
   `integrations.cash_register_not_saved`; un valor en un campo equivocado del alta de Caja no se repite.
 
-### T-INT-43 — Frontend: lista de integraciones y entrada de Configuración ⛔ Q-434
+### T-INT-43 — Frontend: lista de integraciones y entrada de Configuración
 - **AC:** — (RF-INT-03, spec §14). **Zona roja:** no. **Depende:** T-INT-22 y `T-TEN-41` (SPEC-02), por **Q-434
   a)** (decidida por el dueño el 2026-11-27): el detalle de la organización activa suma `integration_provider.list` a
-  `allowed_actions`. Mientras `T-TEN-41` no esté mergeada, esta fila sigue ⛔ con Q-434 en Evidencia.
+  `allowed_actions`. Se mergea después de `T-TEN-41`.
 - **Archivos:** `frontend/src/app/(dashboard)/configuracion/integraciones/page.tsx`,
   `frontend/src/modules/integrations/components/{IntegrationsScreen,IntegrationCard,ConnectionStatusChip}.tsx`,
   `frontend/src/modules/integrations/hooks/useIntegrations.ts`, `frontend/src/modules/settings/settings-sections.ts`
   (`href` y `requires: "integration_provider.list"` de "Integraciones"; el tipo de `requires` ya la admite, `T-TEN-41`),
-  tests `*.test.tsx`.
+  tests `*.test.tsx`. Desvíos: ver "De T-INT-43" en "Seguimientos técnicos".
 - **Cambios:** design §3.9: tarjetas, filtro activas/inactivas/desconectadas, vacío "Todavía no conectaste ningún
   proveedor", `PageSkeleton`, error con "Reintentar", "sin permiso", suspendida; query keys `['org', orgId, 'integrations', …]`.
 - **Pruebas:** `IntegrationsScreen.test.tsx` (vacío, error, lista, sin permiso), `settings-sections.test.ts` (sección
@@ -1284,9 +1284,8 @@ por worklog (Carril O). Las líneas son las del momento de la revisión.
   por `id` del juego y versión desde `T-INT-53` (Q-439 a)).
 - **De T-INT-51:** Inicio muestra las integraciones activas e inactivas, no las desconectadas (Q-445 a), spec §14); si
   todas están desconectadas, muestra el vacío. El filtro está en `IntegrationStatusCards.tsx`, sobre la lista completa:
-  `?status=` admite un solo valor y filtrar por página podría dejar una vacía. `useIntegrations` no filtra: T-INT-43 le suma el
-  `?status=` (clave `['org', orgId, 'integrations', 'list']`) y reusa los textos de `lib/integration-labels.ts`; el chip
-  de conexión está dentro de `IntegrationStatusCards.tsx`, para extraerlo como `ConnectionStatusChip`. De `context/07
+  `?status=` admite un solo valor y filtrar por página podría dejar una vacía. `useIntegrations` no filtraba; T-INT-43 le sumó el
+  `?status=` y sacó de acá la tarjeta y `ConnectionStatusChip` (ver "De T-INT-43"). De `context/07
   §5.2` faltan el logo (el catálogo no lo trae), el último evento (SPEC-07), el acceso a "Cobrar" y el resumen del día
   (SPEC-06). Cuando exista T-INT-45, el vacío puede ofrecer "Conectar" a quien tenga la acción. El componente `HomeEmpty`
   (T-PLT-31) ya no se muestra, porque su texto ("Todavía no hay nada para mostrar") contradecía a las tarjetas: de su
@@ -1297,6 +1296,24 @@ por worklog (Carril O). Las líneas son las del momento de la revisión.
   solo en el selector, como en `BranchesTable`. `IntegrationStatusCards.tsx:135`: el `h2` de `EmptyState` queda dentro de una
   sección que ya tiene un `h2`. Para el dueño, sin apuro: el vacío "Todavía no conectaste ningún proveedor" (spec §14) no es
   exacto si todas están desconectadas.
+- **De T-INT-43:** la tarjeta (`IntegrationCard`, `CardField`, la grilla y el esqueleto) y `ConnectionStatusChip` salieron de
+  `IntegrationStatusCards.tsx` y las usan Inicio y Configuración; los tests de Inicio solo suman el nombre accesible de la tarjeta. `useIntegrations(orgId,
+  filter = "all")` pide `?status=` y su clave es `['org', orgId, 'integrations', 'list', filter]`: para invalidar todas las
+  listas tras una mutación (T-INT-45, T-INT-46, T-INT-48), usar el prefijo `['org', orgId, 'integrations']`. La pantalla
+  pide la lista recién cuando `allowed_actions` de la empresa trae `integration_provider.list`, porque `GET
+  /api/integrations/` responde `200` con el resumen a todos los roles; si esas acciones no cargan, muestra el error con
+  "Reintentar", no "sin permiso". Dónde se engancha lo que falta (también en el comentario de `IntegrationsScreen.tsx`):
+  "Conectar proveedor" (T-INT-45), junto al filtro y como `action` del vacío de "Todas", solo si `allowed_actions` de la
+  empresa trae `integration.create` (no con `integration_provider.list`, que es de lectura y también llega con la empresa
+  suspendida): el dueño decidió Q-447 a) (2026-12-16) y `allowed_actions` de la empresa va a traer `integration.create`,
+  `branch_link.create` y `cash_register.create` (T-TEN-41); el enlace al detalle (T-INT-46), en `ConfiguredCard`. Reglas de UI inferidas, a fijar en la próxima
+  edición de `design.md §3.9`: el filtro suma "Todas" y arranca ahí (el vacío de spec §14 solo se muestra con ese filtro;
+  los otros dicen "No hay integraciones activas/inactivas/desconectadas"); sin ninguna prueba, la fecha dice "Sin
+  verificaciones"; la fecha va en hora de Buenos Aires (`formatDateTime`), no en la zona horaria de la empresa; la carga son
+  tarjetas fantasma con el título visible, y `PageSkeleton` queda en el `loading.tsx` de Configuración. Archivos fuera de la
+  ficha: `IntegrationStatusCards.tsx`, `integrations.test-helpers.ts`, `SettingsSectionList.tsx` y su test,
+  `branches.test-helpers.ts` (tipo `OrganizationAction`) y, porque el smoke exige nombrar cada página nueva,
+  `scripts/smoke_pages.py` con `test_smoke_pages.py` y `smoke_stack_fakes.py`. Falta verla en un navegador real.
 - **De #256 (T-INT-36):** `operation` la declara quien llama: una sesión abierta con otra operación (p. ej.
   `GET_CHARGE`) entrega el adaptador completo y nada impide llamar a `create_charge()` sin `NewChargeLock`. Viene de la
   interfaz de §3.7; SPEC-06 tiene que cerrarlo (un solo punto que cree el cobro, o un adaptador acotado a la operación).
@@ -1404,6 +1421,10 @@ por worklog (Carril O). Las líneas son las del momento de la revisión.
   **Límites:** `OTHER_SOURCES` (los otros servicios que emiten una acción ya cubierta) es una lista a mano; que un emisor nuevo
   figure ahí lo mira la revisión. Los rechazos por ruta corren con el `owner`; los de los demás roles siguen en los tests de
   cada ruta (AC-INT-11, AC-INT-21).
+- **De #276 (T-INT-42), revisión:** `regenerate_webhook_key` (`services/webhook_key.py:41`) no tiene test de servicio para la
+  empresa suspendida: sacar `ensure_writable` sobrevive a `tests/integrations` y `tests/cross_tenant`. Por la API no hay hueco
+  (la vista rechaza antes); viene de T-INT-13. `check_operator` (`tests/cross_tenant/harness.py:271-285`) mira solo la foto
+  de A, sin eventos ni la foto de B; hoy esa ruta corta antes con 404.
 - **De T-INT-41:** el nombre de una clave desconocida se calla solo en el alta, el reemplazo y `reactivate/` (Q-443 a)).
   `strict_body` no tiene valor por defecto: cada ruta elige `name_unknown`, y la que recibe credenciales pasa `False`.
   `check_section` calla por defecto y la sección `credentials` nunca nombra; pasan `True` el `PATCH` y los vínculos.
@@ -1466,8 +1487,8 @@ por worklog (Carril O). Las líneas son las del momento de la revisión.
 | T-INT-39 | #269 | 7a64c07 | ✅ |
 | T-INT-40 | #272 | 57265e3 | ✅ |
 | T-INT-41 | #274 | 635ae28 | ✅ |
-| T-INT-42 | — | — | 🟡 |
-| T-INT-43 | — | — | ⛔ |
+| T-INT-42 | #276 | bda0422 | ✅ |
+| T-INT-43 | — | — | 🟡 |
 | T-INT-44 | #262 | 8b27e3a | ✅ |
 | T-INT-45 | — | — | ☐ |
 | T-INT-46 | — | — | ☐ |

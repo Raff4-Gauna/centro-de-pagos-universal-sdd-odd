@@ -14,7 +14,7 @@ import {
   useCurrentOrganizationDetails,
 } from "@/modules/tenancy/hooks/useCurrentOrganizationDetails";
 
-import { moduleChipLabel, SETTINGS_SECTIONS, type SettingsSection } from "../settings-sections";
+import { moduleChipLabel, type SettingsSection, visibleSections } from "../settings-sections";
 
 // Configuración (spec §14, design.md §3.3.2): the sections of 07 §5.3 with a chip of the module
 // that implements them. A section whose module shipped links to its page; the rest are disabled,
@@ -72,10 +72,7 @@ function SettingsSectionItem({ section }: Readonly<{ section: SettingsSection }>
 function useVisibleSections(): readonly SettingsSection[] {
   const { organizationId } = useActiveOrganization();
   const details = useCurrentOrganizationDetails(organizationId);
-  const allowed = allowedActionsOf(details.data);
-  return SETTINGS_SECTIONS.filter(
-    ({ requires }) => requires === undefined || allowed.has(requires),
-  );
+  return visibleSections(allowedActionsOf(details.data));
 }
 
 export function SettingsSectionList() {

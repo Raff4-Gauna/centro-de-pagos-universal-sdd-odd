@@ -107,6 +107,7 @@ describe("IntegrationStatusCards (RF-INT-03, RN-INT-20, spec §14 Inicio)", () =
     render(cards());
 
     const card = await cardOf("Mostrador");
+    expect(screen.getByRole("listitem", { name: "Mostrador" })).toBe(card);
     expect(card).toHaveTextContent("Proveedor de prueba · Producción");
     expect(fieldOf(card, STATUS_CARDS_TEXTS.status)).toHaveTextContent(/^Activa$/);
     expect(fieldOf(card, STATUS_CARDS_TEXTS.connection)).toHaveTextContent(/^Conectada$/);

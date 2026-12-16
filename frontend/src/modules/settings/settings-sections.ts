@@ -4,8 +4,8 @@ import type { OrganizationAction } from "@/modules/tenancy/hooks/useCurrentOrgan
 // yet: it is listed disabled with the module that implements it, so the screen is never blank and
 // nothing is invented. A module enables its own section, with the route of its page, when it ships.
 // A section with `requires` is listed only when the active company's `allowed_actions` bring that
-// action (design.md §3.9: "Colaboradores" is hidden from operator and viewer); a direct visit still
-// gets the page's "sin permiso" state, because the backend decides.
+// action (design.md §3.9: "Colaboradores" and "Integraciones" are hidden from operator and
+// viewer); a direct visit still gets the page's "sin permiso" state, because the backend decides.
 export type SettingsSection = Readonly<{
   id: string;
   title: string;
@@ -58,6 +58,8 @@ export const SETTINGS_SECTIONS: readonly SettingsSection[] = [
     title: "Integraciones",
     description: "Alta y baja de integraciones por proveedor, credenciales y prueba de conexión.",
     modules: ["04"],
+    href: "/configuracion/integraciones",
+    requires: "integration_provider.list",
   },
   {
     id: "fees",
@@ -78,6 +80,16 @@ export const SETTINGS_SECTIONS: readonly SettingsSection[] = [
     modules: ["11"],
   },
 ];
+
+// The sections to list with the actions the active company allows now; none known, none listed of
+// those that need one (fail closed).
+export function visibleSections(
+  allowed: ReadonlySet<OrganizationAction>,
+): readonly SettingsSection[] {
+  return SETTINGS_SECTIONS.filter(
+    ({ requires }) => requires === undefined || allowed.has(requires),
+  );
+}
 
 // Text of the module chip: "Módulo 01", "Módulos 02 y 05", "Módulos 01, 02 y 05".
 export function moduleChipLabel(modules: readonly string[]): string {
