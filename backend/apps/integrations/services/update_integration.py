@@ -123,7 +123,7 @@ def _configuration(integration: Integration, values: object) -> dict[str, Any]:
     adapter_cls = get_registry().get(integration.provider_code)
     environment = ProviderEnvironment(integration.environment)
     clean, errors = writes.check_section(
-        adapter_cls, FieldSection.CONFIGURATION, values, environment=environment
+        adapter_cls, FieldSection.CONFIGURATION, values, environment=environment, name_unknown=True
     )
     if errors:
         raise ValidationError(errors)

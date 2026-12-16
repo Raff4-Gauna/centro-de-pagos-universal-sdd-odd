@@ -1,8 +1,9 @@
 """A rejected request never echoes the secret sent where it does not belong (T-INT-41; AC-INT-07).
 
-The answer names the field, never its value (RN-INT-04, RN-INT-07): the secret comes as another
-field, as the name of one, in a body that is not JSON, in the path, in the query or in a text that
-PostgreSQL cannot keep (U+0000 or a lone surrogate).
+The answer names the field, never its value (RN-INT-04, RN-INT-07), and in the routes that take
+credentials not even the name of an unknown field, which may be the secret (Q-443 a)). The secret
+comes as another field, as the name of one, in a body that is not JSON, in the path, in the query or
+in a text that PostgreSQL cannot keep (U+0000 or a lone surrogate).
 """
 
 from __future__ import annotations

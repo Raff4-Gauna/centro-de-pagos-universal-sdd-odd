@@ -335,7 +335,7 @@ sequenceDiagram
   API->>S: (ctx, payload)
   S->>S: provider habilitado? · validate_section (RN-INT-07) · normalize_name
   alt inválido
-    S-->>FE: 400 validation_error (nombra el campo, nunca el valor) — sin llamar al adaptador
+    S-->>FE: 400 validation_error (nombra el campo, nunca el valor, y sin nombrar un campo desconocido, §6.2) — sin llamar al adaptador
   end
   S->>DB: pre-chequeo: nombre libre entre activas (lectura for_tenant)
   alt ocupado
@@ -682,7 +682,8 @@ de ella. Un `?status=` inválido en la lista responde `invalid` sin citar el val
   cada ruta (AC-INT-10/12/20/24); única lectura global por igualdad de una fila (`webhook_routing.py`).
 - **Secretos** (`C-06`): cifrado ADR-0003; la API nunca devuelve un valor secreto ni parte de él; los mensajes de
   validación son fijos y nombran el campo, nunca el valor (también para campos no secretos, para no tener dos
-  reglas); `CredentialSet`, `Keyring`, `Sealed` e `IntegrationContext` sin `repr` con datos; excepciones del módulo
+  reglas), salvo el campo desconocido en las rutas que reciben credenciales, que tampoco se nombra
+  (§6.2, Q-443 a)); `CredentialSet`, `Keyring`, `Sealed` e `IntegrationContext` sin `repr` con datos; excepciones del módulo
   sin el valor; los serializers declaran `credentials` `write_only`; el `FakeAdapter` y los fixtures usan valores
   sintéticos (`fake-secret-…`), nunca los de `context/09` ni `context/10`. Al cerrar una sesión de proveedor no
   queda ninguna referencia al contexto.

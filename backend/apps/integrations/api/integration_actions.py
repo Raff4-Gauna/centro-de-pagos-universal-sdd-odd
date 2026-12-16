@@ -159,12 +159,12 @@ def refuse_unstorable_keys(body: Mapping[object, object]) -> None:
 
 
 def strict_body(
-    request: Request, allowed: Collection[str], *, name_unknown: bool = True
+    request: Request, allowed: Collection[str], *, name_unknown: bool
 ) -> Mapping[str, object]:
     """The body as an object with the ``allowed`` keys only; never echoes a value.
 
-    A route that takes credentials passes ``name_unknown=False``: the name of another key may be a
-    misplaced secret (RN-INT-04, Q-443 a)).
+    No default: a route that takes credentials passes ``name_unknown=False``, because the name of
+    another key may be a misplaced secret (RN-INT-04, Q-443 a)).
     """
     body: Any = request.data
     if not isinstance(body, Mapping):

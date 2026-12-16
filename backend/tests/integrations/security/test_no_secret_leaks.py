@@ -18,6 +18,7 @@ from typing import Any
 from urllib.parse import quote
 
 import pytest
+from django.core.cache import cache
 from django.db import connection
 from rest_framework.exceptions import NotFound
 
@@ -318,3 +319,25 @@ def test_RNF_INT_01_search_finds_a_secret_in_any_form() -> None:
     for form in forms:
         assert leaks(f"antes {form} después", secret) == [secret]
     assert leaks(f"{uuid.uuid4()} {new_core()} fake-acct-0123", secret) == []
+
+
+@pytest.mark.parametrize("size", [4, 5, 7])
+def test_RNF_INT_01_search_finds_a_mask_but_not_a_chance_match(size: int) -> None:
+    secret = new_set()["api_token"]
+    core = core_of(secret)
+    first, last = core[:size], core[-size:]
+    masks = [f"****{last}", f"fake-{first}...", f"{first}…{last}", last, f"xxxx{last}"]
+    masks += [json.dumps(f"••••{last}"), repr(f"\x04{last}")]
+    for mask in masks:
+        assert leaks(f"antes {mask} después", secret) == [secret], mask
+    # The same letters inside a longer word, as in a random token, are not a piece of the secret.
+    for word in (f"aB3{last}", f"{first}9f", f"aB3{first}9f"):
+        assert leaks(f"antes {word} después", secret) == []
+
+
+def test_RNF_INT_01_search_looks_at_the_cache(scene: Scene) -> None:
+    scene.created()
+    cache.set("hint", {"last": scene.old["api_token"][-4:]})
+
+    with pytest.raises(AssertionError, match=r"leaked in: cache$"):
+        scene.assert_no_leak()

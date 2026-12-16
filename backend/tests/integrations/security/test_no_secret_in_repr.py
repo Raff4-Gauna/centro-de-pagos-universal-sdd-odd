@@ -34,7 +34,7 @@ from apps.integrations.services import writes
 from apps.integrations.services.create_integration import create_integration
 from apps.integrations.services.integration_lifecycle import reactivate_with_credentials
 from apps.integrations.services.replace_credentials import replace_credentials
-from tests.integrations.security.leaks import SpyAdapter, assert_clean
+from tests.integrations.security.leaks import SpyAdapter, assert_clean, new_core
 from tests.integrations.security.scene import CONNECTION, Scene
 from tests.integrations.services.test_resolve_context import task_ctx
 from tests.tenancy.api.probe import PLATFORM
@@ -128,6 +128,25 @@ def test_AC_INT_07_no_object_in_flight_shows_the_secret(
     assert {"repr(SpyAdapter)", holder} <= places.keys()
     assert ("repr(Sealed)" in places) is (action not in {"test", "link"})
     assert_clean(places, *scene.old.values(), *scene.new.values())
+
+
+def test_RNF_INT_01_create_body_does_not_show_the_configuration(
+    scene: Scene, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A secret typed in a field of ``configuration`` is stored; a traceback must not add to it."""
+    bodies: list[Any] = []
+    misplaced = new_core()[:20]
+
+    def remember(self: SpyAdapter) -> None:
+        bodies.extend(value for value in in_flight() if type(value).__name__ == "_Body")
+
+    monkeypatch.setattr(SpyAdapter, "remember", remember)
+    configuration = {"statement_label": misplaced}
+    assert scene.create(credentials=scene.old, configuration=configuration).status_code == 201
+
+    [body] = bodies
+    assert body.configuration["statement_label"] == misplaced
+    assert all(misplaced not in text for text in texts_of(body).values())
 
 
 def test_AC_INT_07_resolved_objects_do_not_show_the_secret(scene: Scene) -> None:

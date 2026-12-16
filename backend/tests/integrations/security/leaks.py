@@ -2,7 +2,7 @@
 
 A secret has a random ``core`` whose letters appear in no identifier, word or hash of the Hub. The
 search looks for any piece of that core, also upper or lower case, in base64 or in hex: a prefix, a
-suffix or an encoded copy is a leak too (RN-INT-04).
+suffix, an encoded copy or a mask that keeps the first or the last 4 is a leak too (RN-INT-04).
 """
 
 from __future__ import annotations
@@ -10,6 +10,7 @@ from __future__ import annotations
 import base64
 import json
 import logging
+import re
 import secrets
 import sys
 import traceback
@@ -17,6 +18,8 @@ from dataclasses import asdict
 from typing import Any
 
 import pytest
+from django.core.cache import caches
+from django.core.cache.backends.locmem import LocMemCache
 from django.db import connection
 
 from apps.common.audit.sinks import RecordingSink
@@ -25,6 +28,7 @@ from apps.integrations.providers.fake.adapter import FakeAdapter
 
 _LETTERS = "qwxzkvjQWXZKVJ"  # no hexadecimal digit: a UUID or a hash never matches
 _PLAIN_PIECE, _ENCODED_PIECE = 8, 16
+_MASK_PIECES = range(4, _PLAIN_PIECE)
 
 
 def new_core() -> str:
@@ -57,10 +61,26 @@ def needles(core: str) -> set[str]:
     return found
 
 
+def _masked(core: str) -> re.Pattern[str]:
+    """The first or last characters of ``core`` alone, as a mask (``****WXYZ``) leaves them.
+
+    So few letters may come up by chance inside a token or a ciphertext: they count only with their
+    exact case and as a whole word. An escape (of JSON or ``repr``) or an ``xx`` may precede it.
+    """
+    ends = "|".join(end for size in _MASK_PIECES for end in (core[:size], core[-size:]))
+    before = r"(?:(?<![A-Za-z0-9])|(?<=\\u[0-9a-f]{4})|(?<=\\x[0-9a-f]{2})|(?<=[xX]{2}))"
+    return re.compile(rf"{before}(?:{ends})(?![A-Za-z0-9])")
+
+
 def leaks(text: str, *values: str) -> list[str]:
     """The secrets of ``values`` found, whole or in part, in ``text``."""
     folded = text.lower()
-    return [value for value in values if any(piece in folded for piece in needles(core_of(value)))]
+    return [
+        value
+        for value in values
+        if any(piece in folded for piece in needles(core_of(value)))
+        or _masked(core_of(value)).search(text)
+    ]
 
 
 def assert_clean(places: dict[str, str], *values: str) -> None:
@@ -113,7 +133,7 @@ class LogWatch(logging.Handler):
 
 
 class Watch:
-    """Logs, audit events, answers and tables of one path, read at the end."""
+    """Logs, audit events, answers, tables and cache of one path, read at the end."""
 
     def __init__(
         self, capsys: pytest.CaptureFixture[str], handler: LogWatch, sink: RecordingSink
@@ -147,7 +167,16 @@ class Watch:
             "answers": repr(self.answers),
             "audit events": repr([asdict(event) for event in self.sink.events]),
             "database": database_text(),
+            "cache": cache_text(),
         }
+
+
+def cache_text() -> str:
+    """Every key and pickled value of the cache, which in the tests is the memory of the process."""
+    cache = caches["default"]
+    assert isinstance(cache, LocMemCache)
+    entries: dict[str, bytes] = vars(cache)["_cache"]
+    return repr([f"{key} {value.decode('latin-1')}" for key, value in entries.items()])
 
 
 def database_text() -> str:

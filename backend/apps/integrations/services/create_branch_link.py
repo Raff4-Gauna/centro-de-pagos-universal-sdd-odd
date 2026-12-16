@@ -146,7 +146,9 @@ def _clean(
                 resources.fail(errors, "branch_id", FieldErrorCode.INVALID)
     section = FieldSection.BRANCH_LINK
     environment = ProviderEnvironment(integration.environment)
-    values, found = writes.check_section(adapter_cls, section, data, environment=environment)
+    values, found = writes.check_section(
+        adapter_cls, section, data, environment=environment, name_unknown=True
+    )
     # The body calls the section ``data`` (design.md §6.1).
     errors.update({key.replace(section.value, "data", 1): each for key, each in found.items()})
     if errors or known_mode is None:

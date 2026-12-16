@@ -121,7 +121,7 @@ Donde el diseño y el código de SPEC-00, o el orden real, difieren, manda esta 
 | T-TEN-38 | Registrar en el log de seguridad un --operator rechazado (Q-241) | — (RF-TEN-07, Q-241) | Comandos | `management/commands/_platform.py` | T-TEN-37 | backend-dev | S | Sí | ✅ | #146 · 52ccc7e |
 | T-TEN-39 | Aceptar con el token de una invitación ya aceptada por la misma persona responde 200 idempotente (Q-243) | AC-TEN-17 (Q-243) | Servicio/API | `domain/invitations.py`, `services/invitation_accept.py`, `api/invitations.py` | T-TEN-15, T-TEN-36 | backend-dev | S | Sí | ✅ | #151 · 6fd9ed6 |
 | T-TEN-40 | Test de AC-TEN-17: la misma persona repite el token después del vencimiento (Q-243) | AC-TEN-17 (Q-243) | Tests | `backend/tests/tenancy/test_Q_243_idempotent_accept.py`, `backend/tests/tenancy/api/test_invitation_accept_api.py` | T-TEN-39 | backend-dev | S | Sí | ✅ | #155 · 984a532 |
-| T-TEN-41 | La organización activa suma a `allowed_actions` las acciones de sección y de alta de otros módulos (Q-434, Q-447) | — (RF-TEN-03, RN-TEN-09, Q-434, Q-447) | API | `apps/tenancy/api/serializers/organizations.py`, `apps/integrations/domain/permissions.py`, `config/settings/base.py`, `apps/common/api/schema.py` | T-TEN-13, T-INT-07 | backend-dev | S | Sí | 🟡 | — |
+| T-TEN-41 | La organización activa suma a `allowed_actions` las acciones de sección y de alta de otros módulos (Q-434, Q-447) | — (RF-TEN-03, RN-TEN-09, Q-434, Q-447) | API | `apps/tenancy/api/serializers/organizations.py`, `apps/integrations/domain/permissions.py`, `config/settings/base.py`, `apps/common/api/schema.py` | T-TEN-13, T-INT-07 | backend-dev | S | Sí | ✅ | #273 · 5112720 |
 
 ## Cobertura AC → tareas
 | AC | Tareas |
@@ -1438,14 +1438,14 @@ un PR posterior cerró alguno.
 | T-TEN-38 | #146 | 52ccc7e | ✅ |
 | T-TEN-39 | #151 | 6fd9ed6 | ✅ |
 | T-TEN-40 | #155 | 984a532 | ✅ |
-| T-TEN-41 | — | — | 🟡 |
+| T-TEN-41 | #273 | 5112720 | ✅ |
 <!-- check_spec_state:end -->
 
 ---
-**Hecho:** 41 tareas, 40 AC y 9 RF cubiertos, olas y división de archivos. Al 2026-12-15, 40 están mergeadas
-(PR #82 a #155) y `T-TEN-41` está en revisión.
+**Hecho:** 41 tareas, 40 AC y 9 RF cubiertos, olas y división de archivos. Al 2026-12-16 están todas mergeadas
+(PR #82 a #155, y `T-TEN-41` en #273).
 **Pendiente / dudas:** Q-220 (SPEC-04/05) y Q-229 (unicidades con el manager que falla cerrado), abiertas y sin
 bloquear 02. La verificación conjunta con SPEC-01 está hecha (PR #153); el 2026-11-26 el dueño pasó la cláusula s2s
 de AC-TEN-28 a SPEC-06 (Q-244, spec 1.0.4). Falta la validación manual de la UI.
-**Siguiente rol sugerido:** reviewer en `T-TEN-41`; el dueño hace la validación manual y decide `Verified`
+**Siguiente rol sugerido:** el dueño hace la validación manual y decide `Verified`
 de 01 y 02 juntos.

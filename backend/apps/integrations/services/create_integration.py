@@ -200,7 +200,7 @@ def _clean(
             (FieldSection.CONFIGURATION, configuration),
         ):
             values[section], section_errors = writes.check_section(
-                adapter_cls, section, raw, environment=clean_environment, name_unknown=False
+                adapter_cls, section, raw, environment=clean_environment
             )
             errors.update(section_errors)
     if errors or adapter_cls is None or clean_environment is None:

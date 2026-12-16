@@ -865,16 +865,22 @@ suspendida, resultado de la prueba, cuenta ya conectada) → en cada tarea de UI
 - **Código que corrige (Q-443 a), design §6.2; lo encontró la suite):** `services/create_integration.py` (`_Body` muestra las
   credenciales en su `repr`), y el nombre de un campo desconocido y el `?status=` inválido, que el `400` repite:
   `api/{integrations,integration_actions,integration_lifecycle}.py`, `api/serializers/integrations.py`, `services/writes.py`
-  (`domain/field_validation.py` no cambia: lo comparten la edición y los vínculos).
+  (`domain/field_validation.py` no cambia: lo comparten la edición y los vínculos). `api/{branch_links,cash_registers}.py` y
+  `services/{create_branch_link,update_integration}.py` solo pasan `name_unknown=True`: por defecto el nombre se calla.
 
 ### T-INT-42 — Completitud: cross-tenant, suspendida, auditoría y rutas
 - **AC:** AC-INT-10, AC-INT-12, AC-INT-17, AC-INT-20, AC-INT-22, AC-INT-23, AC-INT-24. RNF-INT-03, RNF-INT-05.
   **Zona roja:** sí. **Depende:** T-INT-23, T-INT-30, T-INT-34, T-INT-36, T-INT-40, T-INT-41.
 - **Archivos:** `backend/tests/cross_tenant/cases/{integrations,branch_links,cash_registers}.py` (huecos),
-  `backend/tests/integrations/test_audit_triggers.py` (`AUDIT_TRIGGERS` parametrizado sobre `IntegrationsAuditAction`).
+  `backend/tests/integrations/test_audit_triggers.py` (`AUDIT_TRIGGERS` parametrizado sobre `IntegrationsAuditAction`),
+  `backend/tests/integrations/security/{test_no_secret_in_registers,test_no_secret_in_repr,scene}.py` (suite de secretos de
+  T-INT-41, la parte de las Cajas; el primero es nuevo).
 - **Pruebas:** `test_AC_INT_24_every_route_has_case`, `test_AC_INT_23_every_action_has_trigger_without_secrets`,
   `test_AC_INT_17_every_write_rejected_when_suspended`, `test_AC_INT_12_every_route_404_without_membership`,
-  `test_AC_INT_22_no_oauth_routes` (vuelve a correr sobre todas las rutas).
+  `test_AC_INT_22_no_oauth_routes` (vuelve a correr sobre todas las rutas). Suite de secretos (AC-INT-07, RNF-INT-01), con
+  el nombre `test_AC_INT_07_…`: el alta de Caja (`POST /api/cash-registers/`) y `GET /api/branch-links/{id}/provider-pos/`
+  no muestran las credenciales, ni en el camino feliz ni con un error del adaptador que las cita, y tampoco el log
+  `integrations.cash_register_not_saved`; un valor en un campo equivocado del alta de Caja no se repite.
 
 ### T-INT-43 — Frontend: lista de integraciones y entrada de Configuración ⛔ Q-434
 - **AC:** — (RF-INT-03, spec §14). **Zona roja:** no. **Depende:** T-INT-22 y `T-TEN-41` (SPEC-02), por **Q-434
@@ -1390,16 +1396,18 @@ por worklog (Carril O). Las líneas son las del momento de la revisión.
   opcional con un valor guardado que ya no se ofrece se ve vacía y "Sin especificar" no la borra: resolver antes de la
   primera pantalla que precargue configuración o datos del vínculo. `SchemaFields.tsx:52`: si alguien precarga un secreto, se
   borra lo tipeado cuando coincide con él. `schema-to-zod.ts:44`: escribir los espacios Unicode como `\u….`.
-- **De T-INT-41:** `name_unknown=False` (en `strict_body` y en `check_section`) es lo que calla el nombre de una clave
-  desconocida: lo pasan solo el alta, el reemplazo y `reactivate/` (Q-443 a)), y lo tiene que pasar toda ruta nueva que
-  reciba credenciales. `deactivate/`, `disconnect/`, el `PATCH`, los vínculos y las Cajas la siguen nombrando. El alta usa
-  ahora `strict_body` y `_create_body` desapareció (cierra esa parte de "De #257"; moverlo a `api/base.py` sigue
-  pendiente). La suite cubre también el alta de vínculo y `provider-stores` (incluido el log `branch_link_not_saved`) y los
-  textos que la base no puede guardar. **Límites de la suite:** no cubre Celery, el comando de re-cifrado, el log HTTP de un
-  adaptador real ni el alta de Caja y `provider-pos` (T-INT-39, T-INT-40: sumarlos en T-INT-42); no detecta un hash del secreto (la
-  cuenta del `FakeAdapter` es uno); un secreto cargado en `name` o en un campo no secreto se guarda y se muestra; y
-  `provider_error_code` acepta un token con forma de código (queda en el atributo del error, hoy no llega a logs ni a
-  respuestas): a mirar en SPEC-05.
+- **De T-INT-41:** el nombre de una clave desconocida se calla solo en el alta, el reemplazo y `reactivate/` (Q-443 a)).
+  `strict_body` no tiene valor por defecto: cada ruta elige `name_unknown`, y la que recibe credenciales pasa `False`.
+  `check_section` calla por defecto y la sección `credentials` nunca nombra; pasan `True` el `PATCH` y los vínculos.
+  `deactivate/`, `disconnect/`, el `PATCH`, los vínculos y las Cajas la siguen nombrando. El alta usa ahora `strict_body` y
+  `_create_body` desapareció (cierra esa parte de "De #257"; moverlo a `api/base.py` sigue pendiente). La suite cubre
+  también el alta de vínculo y `provider-stores` (incluido el log `branch_link_not_saved`), los textos que la base no
+  puede guardar, la cache y las máscaras que dejan ver los primeros o últimos 4 o más caracteres. **Límites de la suite:** no
+  cubre Celery, el comando de re-cifrado, el log HTTP de un adaptador real ni el alta de Caja y `provider-pos` (van en
+  T-INT-42); un resto de 4 a 7 caracteres se busca solo como palabra suelta, al principio o al final y con sus mayúsculas;
+  no detecta un hash del secreto (la cuenta del `FakeAdapter` es uno); un secreto cargado en `name` o en un campo no
+  secreto se guarda y se muestra; y `provider_error_code` acepta un token con forma de código (queda en el atributo del
+  error, hoy no llega a logs ni a respuestas): a mirar en SPEC-05.
 
 ## Conciliación con git (generada, no editar a mano)
 
