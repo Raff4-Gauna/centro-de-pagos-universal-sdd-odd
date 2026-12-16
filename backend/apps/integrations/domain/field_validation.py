@@ -9,6 +9,8 @@ field check every create and edit runs before ``validate_fields`` of the adapter
 - a key the schema does not declare is ``unknown_field``; a key that cannot be a field name
   (``^[a-z][a-z0-9_]{0,63}$``) is not echoed: it is one ``unknown_field`` on the section;
 - a required field that is absent, ``None`` or ``""`` is ``required``; an optional one is left out;
+- a text PostgreSQL's ``jsonb`` cannot keep is ``invalid`` (``is_storable``: U+0000 or a lone
+  surrogate, which is not valid UTF-8). Any other character is accepted;
 - the type, ``max_length`` (never more than 2048), ``pattern`` (``fullmatch``, after the length cut,
   so the adapter's expression never runs on a long text), ``choices``, ``min_value``/``max_value``
   and ``decimal_places`` give ``invalid``.
@@ -98,7 +100,17 @@ def payload_size(values: Mapping[object, object]) -> int:
         separators=(",", ":"),
         default=str,
     )
-    return len(text.encode("utf-8"))
+    # A lone surrogate is counted, not raised: its field is refused later as ``invalid``.
+    return len(text.encode("utf-8", "surrogatepass"))
+
+
+def is_storable(text: str) -> bool:
+    """Whether PostgreSQL can keep ``text``: valid UTF-8 without U+0000."""
+    try:
+        text.encode("utf-8")
+    except UnicodeEncodeError:
+        return False
+    return "\x00" not in text
 
 
 def sections_too_large(*sections: Mapping[object, object]) -> bool:
@@ -168,6 +180,8 @@ def _clean_string(spec: FieldSpec, raw: object) -> str | None:
         return None
     # The length is cut first: the adapter's pattern only runs on a bounded text.
     if len(raw) > min(spec.max_length or MAX_TEXT_LENGTH, MAX_TEXT_LENGTH):
+        return None
+    if not is_storable(raw):
         return None
     if spec.pattern is not None and re.fullmatch(spec.pattern, raw) is None:
         return None

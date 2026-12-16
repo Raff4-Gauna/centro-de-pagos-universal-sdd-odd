@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: Centro de Pagos Universal API
-  version: 0.33.0
+  version: 0.34.0
 paths:
   /api/auth/bff/login/complete/:
     post:
@@ -396,6 +396,88 @@ paths:
                 $ref: '#/components/schemas/Problem'
           description: 'code: not_found (la sucursal o la integración del filtro no
             existe o es de otra organización: el mismo cuerpo) · organization_not_found'
+        4XX:
+          description: Error del cliente
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        5XX:
+          description: Error del servidor
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+    post:
+      operationId: branch_links_create
+      description: Con store_mode create o import llama al proveedor antes de guardar;
+        si el proveedor lo rechaza o no responde, no se guarda nada. Repetir un create
+        que falló no duplica el Store.
+      summary: Crea el vínculo de una sucursal con una integración
+      parameters:
+      - in: header
+        name: X-Organization-Id
+        schema:
+          type: string
+          format: uuid
+        description: Organización activa de la request (RN-TEN-03).
+        required: true
+      tags:
+      - integrations
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BranchLinkCreateRequest'
+        required: true
+      security:
+      - HubBearer: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BranchLink'
+          description: ''
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: 'code: validation_error (unknown_field si el cuerpo trae otra
+            clave; store_mode not_available si el proveedor no admite ese modo; store_ref
+            invalid si no está entre los Stores de la cuenta; un dato inválido, nombrado
+            como data.<campo>, nunca su valor) · organization_required'
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: 'code: forbidden (solo owner y admin crean un vínculo)'
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: 'code: not_found (la sucursal o la integración no existe o
+            es de otra organización: el mismo cuerpo) · organization_not_found'
+        '409':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: 'code: resource_inactive (con reason: integration_inactive
+            o branch_inactive) · conflict (ya hay un vínculo de las dos, también inactivo,
+            o el Store está en otro vínculo) · capability_not_supported · provider_rejected
+            (con reason: auth_invalid, provider_validation, provider_rejected, provider_not_found
+            o too_many_resources) · organization_suspended'
+        '503':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: 'code: provider_unavailable (el proveedor no respondió o su
+            respuesta no es clara; con Retry-After) · organization_busy (con Retry-After)'
         4XX:
           description: Error del cliente
           content:
@@ -2080,6 +2162,95 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
+  /api/integrations/{id}/provider-stores/:
+    get:
+      operationId: integrations_provider_stores_list
+      description: Solo owner y admin. Los lee del proveedor en el momento; no se
+        guardan. La `ref` es la que se manda en `store_ref` al crear un vínculo con
+        `store_mode=import`.
+      summary: Los Stores de la cuenta en el proveedor, para importar uno a un vínculo
+      parameters:
+      - in: header
+        name: X-Organization-Id
+        schema:
+          type: string
+          format: uuid
+        description: Organización activa de la request (RN-TEN-03).
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: La integración.
+        required: true
+      tags:
+      - integrations
+      security:
+      - HubBearer: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ProviderResource'
+          description: ''
+        '400':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: 'code: organization_required (falta X-Organization-Id)'
+        '403':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: 'code: forbidden (solo owner y admin gestionan integraciones)'
+        '404':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: 'code: not_found (no existe o es de otra organización: el mismo
+            cuerpo) · organization_not_found'
+        '409':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: 'code: capability_not_supported (el proveedor no administra
+            Stores ni POS) · integration_without_credentials (desconectada) · provider_rejected
+            (con reason: auth_invalid, provider_validation, provider_rejected, provider_not_found
+            o too_many_resources)'
+        '429':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: 'code: throttled (demasiadas lecturas del proveedor en esta
+            integración; con Retry-After)'
+        '503':
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: 'code: provider_unavailable (el proveedor no respondió o su
+            respuesta no es clara; con Retry-After) · organization_busy (con Retry-After)'
+        4XX:
+          description: Error del cliente
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        5XX:
+          description: Error del servidor
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
   /api/integrations/{id}/reactivate/:
     post:
       operationId: integrations_reactivate
@@ -3408,6 +3579,40 @@ components:
       - is_active
       - store_origin
       - store_ref
+    BranchLinkCreateRequest:
+      type: object
+      properties:
+        branch_id:
+          type: string
+          format: uuid
+          description: Una sucursal activa de la organización activa.
+        integration_id:
+          type: string
+          format: uuid
+          description: Una integración activa de la organización activa.
+        store_mode:
+          allOf:
+          - $ref: '#/components/schemas/StoreModeEnum'
+          description: |-
+            De dónde sale la referencia al Store. Si el proveedor administra Stores: create (se crea) o import (uno que ya existe). Si no: manual (se escribe) o none (sin ella).
+
+            * `create` - create
+            * `import` - import
+            * `manual` - manual
+            * `none` - none
+        store_ref:
+          type: string
+          nullable: true
+          description: Obligatoria con import y manual; con create y none no se acepta.
+          maxLength: 128
+        data:
+          type: object
+          additionalProperties: {}
+          description: Datos del vínculo que declara el esquema del proveedor.
+      required:
+      - branch_id
+      - integration_id
+      - store_mode
     CapabilityEnum:
       enum:
       - qr_payment
@@ -4906,6 +5111,20 @@ components:
       - branch_link
       - configuration
       - credentials
+    ProviderResource:
+      type: object
+      properties:
+        ref:
+          type: string
+          readOnly: true
+          description: Referencia en el proveedor.
+        name:
+          type: string
+          readOnly: true
+          description: Nombre en el proveedor.
+      required:
+      - name
+      - ref
     RefreshRequest:
       type: object
       properties:
@@ -4988,6 +5207,18 @@ components:
       - is_current
       - last_used_at
       - os
+    StoreModeEnum:
+      enum:
+      - create
+      - import
+      - manual
+      - none
+      type: string
+      description: |-
+        * `create` - create
+        * `import` - import
+        * `manual` - manual
+        * `none` - none
     StoreOriginEnum:
       enum:
       - created

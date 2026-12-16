@@ -129,8 +129,8 @@ Donde el diseño y el código de `main`, o el orden real, difieren, manda esta t
 | T-INT-35 | "Integración utilizable" y lock del cobro nuevo | AC-INT-18 (integración), AC-INT-36 (selector), AC-INT-45 (selector y lock) | Selector | `selectors/{usability,locks}.py`, `tests/architecture/allowlists.py` | T-INT-21, T-INT-31, T-ENG-16 | backend-dev | L | Sí | ✅ | #255 · 670d247 |
 | T-INT-36 | `provider_session` con `NewChargeLock` | AC-INT-45 (concurrencia) | Servicio | `services/provider_gateway.py` | T-INT-27, T-INT-35 | backend-dev | M | Sí | ✅ | #256 · 7477731 |
 | T-INT-37 | Servicio de alta de vínculo (crear, importar, manual, sin referencia) | AC-INT-34 (alta), AC-INT-39, AC-INT-43 (alta duplicada), AC-INT-46 (vínculo) | Servicio | `services/branch_links.py`, `domain/errors.py` | T-INT-17, T-INT-20, T-INT-27, T-ENG-21 | backend-dev | L | Sí | ✅ | #261 · 0a2b071 |
-| T-INT-38 | `POST /api/branch-links/` y `GET …/provider-stores/` | AC-INT-10 (Stores), AC-INT-11 (Stores), AC-INT-17 (crear vínculo), AC-INT-21 (crear vínculo), AC-INT-34 (de otra organización) | API | `api/branch_links.py`, `services/provider_lookup.py`, `api/integration_actions.py`, `apps/common/api/problems.py` | T-INT-22, T-INT-37 | backend-dev | L | Sí | ☐ | — |
-| T-INT-39 | Servicio de alta de Caja (crear, importar, manual) | AC-INT-19, AC-INT-35, AC-INT-40 (sin Caja nueva), AC-INT-46 (Caja) | Servicio | `services/cash_registers.py` | T-INT-19, T-INT-37, T-ENG-21 | backend-dev | L | Sí | 🟡 | — |
+| T-INT-38 | `POST /api/branch-links/` y `GET …/provider-stores/` | AC-INT-10 (Stores), AC-INT-11 (Stores), AC-INT-17 (crear vínculo), AC-INT-21 (crear vínculo), AC-INT-34 (de otra organización) | API | `api/branch_links.py`, `services/provider_lookup.py`, `api/integration_actions.py`, `apps/common/api/problems.py` | T-INT-22, T-INT-37 | backend-dev | L | Sí | 🟡 | — |
+| T-INT-39 | Servicio de alta de Caja (crear, importar, manual) | AC-INT-19, AC-INT-35, AC-INT-40 (sin Caja nueva), AC-INT-46 (Caja) | Servicio | `services/cash_registers.py` | T-INT-19, T-INT-37, T-ENG-21 | backend-dev | L | Sí | ✅ | #269 · 7a64c07 |
 | T-INT-40 | `POST /api/cash-registers/` y `GET /api/branch-links/{id}/provider-pos/` | AC-INT-11 (POS), AC-INT-17 (crear Caja), AC-INT-19 (de otra organización), AC-INT-21 (crear Caja) | API | `api/{cash_registers,branch_links}.py`, `services/provider_lookup.py`, `apps/common/api/problems.py` | T-INT-38, T-INT-39 | backend-dev | M | Sí | ☐ | — |
 | T-INT-41 | Suite de secretos (RNF-INT-01) | AC-INT-07, AC-INT-08 (otros caminos) | Seguridad | `backend/tests/integrations/security/test_no_secret_leaks.py` | T-INT-25, T-INT-29, T-INT-32, T-INT-33 | backend-dev | M | Sí | ☐ | — |
 | T-INT-42 | Completitud: cross-tenant, suspendida, auditoría y rutas | AC-INT-10, AC-INT-12, AC-INT-17, AC-INT-20, AC-INT-22, AC-INT-23, AC-INT-24 | Aislamiento | `backend/tests/cross_tenant/cases/*`, `backend/tests/integrations/test_audit_triggers.py` | T-INT-23, T-INT-30, T-INT-34, T-INT-36, T-INT-40, T-INT-41 | backend-dev | M | Sí | ☐ | — |
@@ -809,6 +809,9 @@ suspendida, resultado de la prueba, cuenta ya conectada) → en cada tarea de UI
 - **Pruebas:** `test_AC_INT_34_branch_or_integration_of_other_org_404`, `test_AC_INT_21_operator_cannot_create_link`,
   `test_AC_INT_17_suspended_rejects_create_link`, `test_AC_INT_11_operator_cannot_list_stores`,
   `test_AC_INT_10_stores_of_other_org_404`, `test_RN_INT_23_stores_without_pos_management_409`.
+- **Archivos sumados** (textos que la base no puede guardar, hallazgo de #261): `domain/field_validation.py`, `errors.py`,
+  `services/{cash_registers,create_integration,update_integration}.py`, `api/integrations.py` y sus tests
+  (`test_unstorable_text_api.py`, `test_field_validation.py`).
 - **Q-444 a):** `api/throttling.py::ProviderLookupThrottle` y `INTEGRATIONS_PROVIDER_LOOKUP_RATE` (design §6.3), con test de
   `429` y `Retry-After` y de que no comparte contador con la prueba de conexión.
 
@@ -1329,10 +1332,22 @@ por worklog (Carril O). Las líneas son las del momento de la revisión.
   actividad → vínculo → Store → unicidad; `provider_ref` en `create` → `unknown_field`; referencia no listada →
   `invalid`. El `409 conflict` de nombre y el de `provider_ref` se distinguen solo por el `detail`, como en el vínculo;
   el segundo cubre el nombre viejo de una Caja renombrada o inactiva (#176).
-- **De #261 (T-INT-37), a resolver en T-INT-38, antes de publicar la ruta:** un dato de texto de `data` con U+0000 pasa
-  `validate_section` (`domain/field_validation.py:166`, sin regla de caracteres de control, ver "De #241"): en `create` se
-  crea el Store en el proveedor y el `INSERT` falla con `DataError` → `500`, y reintentar con el mismo dato nunca lo
-  guarda. Con un sustituto suelto (U+D800) el `500` sale antes de la llamada. Los dos tienen que ser `400` en el campo.
+- **De T-INT-38:** **cierra el hallazgo de #261** sobre los textos que la base no puede guardar (daban `500`): `is_storable` (`domain/field_validation.py`) rechaza como `invalid` un texto con
+  U+0000 o que no es UTF-8 válido en credenciales, configuración y datos del vínculo, y ningún otro carácter; `store_ref` ya
+  lo rechazaba `ProviderRef`. Una clave así en el cuerpo es un `unknown_field` sin nombre en `strict_body`. Lo mismo el
+  `name` de una integración (`POST`/`PATCH`) y de una Caja (`clean_name`, que valida también el alta): `invalid`; y una
+  clave así en `POST`/`PATCH` de una integración. Queda con `500` una clave con un sustituto suelto en los cuerpos que pasan
+  directo por `unknown_field_errors` (el `PATCH` de una Caja y los de SPEC-02). Para T-INT-40:
+  `services/provider_lookup.py::_listed` y `api/serializers/provider_lookup.py` sirven a `provider-pos`; falta el título de
+  `branch_link_required`. `allowed_actions` del vínculo no suma `integration.provider_lookup` todavía: decidirlo con
+  `provider-pos`. Reglas inferidas a fijar en §4.6/§6.1: en las listas, `404` → `capability_not_supported` →
+  `integration_without_credentials` → proveedor; una integración inactiva con credenciales sí lista; las ids mal formadas
+  se responden antes que el resto del cuerpo. **Q-444 a) aplicada:** `ProviderLookupThrottle` cuenta en
+  `view.integration_id()`; la vista de `provider-pos` tiene que devolver ahí la integración de su vínculo. Para SPEC-05:
+  `require_text` del motor admite un sustituto suelto en el nombre de un Store, y la lista respondería `500`.
+  **De su revisión:** `POST`/`PATCH /api/branches/` de SPEC-02 da `500` con U+0000 o un sustituto suelto en `name`
+  (`tenancy/services/branches.py:93`): arreglarlo en 02. El detalle "no se guardó nada" de `OperationRejected` y
+  `OperationUnavailable` (`errors.py`) también sale en las listas, donde no se iba a guardar nada.
 - **De #260 (T-INT-53):** `selectors/credentials.py:48` (anterior a ese PR): sin juego, `read_stored` hace una segunda
   consulta. Si una reactivación confirma entre las dos, la sesión de un cobro nuevo da `inactive` en vez de
   `credentials_changed`. Falla cerrado, sin descifrar ni llamar al proveedor; a mirar en SPEC-06 si reintenta según el motivo.
@@ -1399,8 +1414,8 @@ por worklog (Carril O). Las líneas son las del momento de la revisión.
 | T-INT-35 | #255 | 670d247 | ✅ |
 | T-INT-36 | #256 | 7477731 | ✅ |
 | T-INT-37 | #261 | 0a2b071 | ✅ |
-| T-INT-38 | — | — | ☐ |
-| T-INT-39 | — | — | 🟡 |
+| T-INT-38 | — | — | 🟡 |
+| T-INT-39 | #269 | 7a64c07 | ✅ |
 | T-INT-40 | — | — | ☐ |
 | T-INT-41 | — | — | ☐ |
 | T-INT-42 | — | — | ☐ |

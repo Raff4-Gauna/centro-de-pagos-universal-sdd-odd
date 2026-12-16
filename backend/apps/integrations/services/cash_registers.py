@@ -51,6 +51,7 @@ from apps.common.tenancy.context import TenantContext
 from apps.common.tenancy.locks import bounded_lock_wait, ensure_writable
 from apps.integrations.domain import lifecycle
 from apps.integrations.domain.audit_events import IntegrationsAuditAction
+from apps.integrations.domain.field_validation import is_storable
 from apps.integrations.domain.lifecycle import ActivityEvent, Entity, decide_cash_register_event
 from apps.integrations.domain.names import normalize_name
 from apps.integrations.errors import InvalidTransition
@@ -81,7 +82,7 @@ def _error(message: str, code: str) -> list[ErrorDetail]:
 
 def clean_name(value: object, errors: dict[str, list[ErrorDetail]]) -> str:
     """The name as it is stored; empty, with its error in ``errors``, if it is not valid."""
-    if not isinstance(value, str):
+    if not isinstance(value, str) or not is_storable(value):
         errors["name"] = _error("Tiene que ser un texto.", "invalid")
     elif not (name := normalize_name(value)):
         errors["name"] = _error("El nombre es obligatorio.", "blank")

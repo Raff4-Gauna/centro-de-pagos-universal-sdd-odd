@@ -281,3 +281,35 @@ def test_RN_INT_07_key_that_cannot_be_a_field_name_is_not_echoed(key: object) ->
         ("other_key", FieldErrorCode.UNKNOWN_FIELD),
         (None, FieldErrorCode.UNKNOWN_FIELD),
     ]
+
+
+# --- What PostgreSQL's jsonb cannot keep: U+0000 and a text that is not valid UTF-8 ---
+
+
+@pytest.mark.parametrize("bad", ["\x00", "\ud800"], ids=["nul", "surrogate"])
+def test_RN_INT_07_text_that_cannot_be_stored_is_invalid(bad: str) -> None:
+    required = FieldSpec(name="code", type=FieldType.STRING, label="Código", pattern=r"[^x]*")
+    for text in (bad, f"a{bad}", f"{bad}b"):
+        result = validate_section((FREE, required), {"note": text, "code": text})
+        assert codes(result.errors) == [
+            ("note", FieldErrorCode.INVALID),
+            ("code", FieldErrorCode.INVALID),
+        ]
+        assert result.values == {}
+
+
+def test_RN_INT_07_unstorable_keys_and_nested_values_are_refused_not_raised() -> None:
+    result = validate_section((FREE,), {"\ud800": "x", "\x00": "y", "note": ["\ud800"]})
+
+    assert codes(result.errors) == [
+        ("note", FieldErrorCode.INVALID),
+        (None, FieldErrorCode.UNKNOWN_FIELD),
+    ]
+
+
+@pytest.mark.parametrize(
+    "text", ["\x01", "\x1f\x7f", "a\tb\nc", "\u200b", "\u2028", "\U0001f468\u200d\U0001f373", " "]
+)
+def test_RN_INT_07_other_characters_are_still_accepted(text: str) -> None:
+    """Only what cannot be stored is refused: no rule about control characters (De #241)."""
+    assert validate_section((FREE,), {"note": text}).values == {"note": text}

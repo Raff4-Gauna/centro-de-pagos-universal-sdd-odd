@@ -57,6 +57,12 @@ urlpatterns: list[URLPattern | URLResolver] = [
         IntegrationActionsViewSet.as_view({"put": "replace_credentials"}),
         name="integration-credentials",
     ),
+    # RN-INT-23, Q-428: the Stores of the account at the provider, to import one; owner and admin.
+    path(
+        "integrations/<uuid:id>/provider-stores/",
+        IntegrationActionsViewSet.as_view({"get": "provider_stores"}),
+        name="integration-provider-stores",
+    ),
     # RN-INT-27, RF-INT-14: a new webhook route key; the previous one stops routing.
     path(
         "integrations/<uuid:id>/webhook-key/regenerate/",
@@ -80,7 +86,12 @@ urlpatterns: list[URLPattern | URLResolver] = [
         name="integration-disconnect",
     ),
     # RF-INT-10, RN-INT-25: the links Branch <-> integration; every role reads them.
-    path("branch-links/", BranchLinkViewSet.as_view({"get": "list"}), name="branch-link-list"),
+    # RN-INT-23: owner and admin create one; creating or importing a Store calls the provider.
+    path(
+        "branch-links/",
+        BranchLinkViewSet.as_view({"get": "list", "post": "create"}),
+        name="branch-link-list",
+    ),
     path(
         "branch-links/<uuid:id>/",
         BranchLinkViewSet.as_view({"get": "retrieve"}),

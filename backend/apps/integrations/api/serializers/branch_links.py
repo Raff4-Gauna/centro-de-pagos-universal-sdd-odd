@@ -8,6 +8,9 @@ role and suspension, RN-INT-25) *and* that its state allows: ``branch_link.deact
 one, ``branch_link.reactivate`` on an inactive one. An ``operator`` or a ``viewer`` gets none. The
 UI never decides permissions (design.md §3.9).
 
+``BranchLinkIdsSerializer`` reads the two ids of a create; the rest of that body is checked by
+``services/create_branch_link.py`` and ``BranchLinkCreateSerializer`` is its contract.
+
 ``BranchLinkListQuerySerializer`` reads ``?branch_id``, ``?integration_id`` and
 ``?is_active=true|false``; a value that is not a UUID is ``400 validation_error`` on its parameter.
 
@@ -28,7 +31,8 @@ from apps.common.authz.checks import allowed_actions
 from apps.common.tenancy.context import TenantContext
 from apps.integrations.domain.permissions import INTEGRATIONS_ACTIONS, IntegrationsAction
 from apps.integrations.models import BranchLink
-from apps.integrations.models.branch_link import StoreOrigin
+from apps.integrations.models.branch_link import STORE_REF_MAX_LENGTH, StoreOrigin
+from apps.integrations.services.create_branch_link import StoreMode
 from apps.tenancy.api.serializers.branches import IS_ACTIVE_CHOICES
 
 _DEACTIVATE, _REACTIVATE = (
@@ -95,6 +99,38 @@ class BranchLinkSerializer(serializers.Serializer[BranchLinkView]):
 
     class Meta:
         ref_name = "BranchLink"
+
+
+# The ids of POST /api/branch-links/; one of another organization is 404, not an error of the field.
+class BranchLinkIdsSerializer(serializers.Serializer[dict[str, Any]]):
+    branch_id = serializers.UUIDField(help_text="Una sucursal activa de la organización activa.")
+    integration_id = serializers.UUIDField(
+        help_text="Una integración activa de la organización activa."
+    )
+
+
+# The body of POST /api/branch-links/, for the contract: the service validates the rest.
+class BranchLinkCreateSerializer(BranchLinkIdsSerializer):
+    store_mode = serializers.ChoiceField(
+        choices=[mode.value for mode in StoreMode],
+        help_text=(
+            "De dónde sale la referencia al Store. Si el proveedor administra Stores: create (se "
+            "crea) o import (uno que ya existe). Si no: manual (se escribe) o none (sin ella)."
+        ),
+    )
+    store_ref = serializers.CharField(
+        required=False,
+        allow_null=True,
+        allow_blank=True,
+        max_length=STORE_REF_MAX_LENGTH,
+        help_text="Obligatoria con import y manual; con create y none no se acepta.",
+    )
+    data = serializers.DictField(  # type: ignore[assignment]
+        required=False, help_text="Datos del vínculo que declara el esquema del proveedor."
+    )
+
+    class Meta:
+        ref_name = "BranchLinkCreate"
 
 
 # The filters of GET /api/branch-links/; a Branch or an integration of another organization is 404.

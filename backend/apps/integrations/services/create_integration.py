@@ -41,7 +41,7 @@ from apps.common.tenancy.errors import OrganizationSuspended
 from apps.common.tenancy.locks import ensure_writable
 from apps.integrations.domain.audit_events import IntegrationsAuditAction
 from apps.integrations.domain.connection import Outcome, Reject, decide_save
-from apps.integrations.domain.field_validation import CleanValue
+from apps.integrations.domain.field_validation import CleanValue, is_storable
 from apps.integrations.domain.lifecycle import IntegrationStatus
 from apps.integrations.domain.names import normalize_name
 from apps.integrations.engine import (
@@ -232,7 +232,7 @@ def _name(name: object, errors: dict[str, list[ErrorDetail]]) -> str:
     if name is None:
         _fail(errors, "name", "required")
         return ""
-    if not isinstance(name, str):
+    if not isinstance(name, str) or not is_storable(name):
         _fail(errors, "name", "invalid")
         return ""
     clean = normalize_name(name)

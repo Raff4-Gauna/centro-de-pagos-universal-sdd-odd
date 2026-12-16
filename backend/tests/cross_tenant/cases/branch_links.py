@@ -17,6 +17,12 @@ built for A it lists A's link. ``GET /api/branch-links/{id}/`` names the link by
 active is ``404`` (AC-INT-20); A's own answers ``200``; both are ``READ``, so a suspended A still
 reads them.
 
+``POST /api/branch-links/`` (T-INT-38) names a ``Branch`` without a link (``-por-vincular``) and the
+integration of ``cases/integrations.py`` (``-cuenta``, the one with a credential set: the fake makes
+a Store). With B's ids and A active nothing is created (``404``, AC-INT-34, also in
+``tests/integrations/api/test_branch_links_create_api.py``); A's own answers ``201``; with A
+suspended it is ``409 organization_suspended`` (AC-INT-17).
+
 ``POST /api/branch-links/{id}/deactivate/`` and ``/reactivate/`` (T-INT-17) name B's active and
 inactive link by id with A active (``404``, AC-INT-20); A's own answers ``200``; with A suspended
 they are ``409 organization_suspended`` (AC-INT-17).
@@ -24,13 +30,14 @@ they are ``409 organization_suspended`` (AC-INT-17).
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from typing import Any
 
 from django.utils import timezone
 
 from apps.common.tenancy.current import tenant_scope
-from apps.integrations.models import BranchLink
-from apps.tenancy.models import Organization
+from apps.integrations.models import BranchLink, Integration
+from apps.tenancy.models import Branch, Organization
 from tests.cross_tenant.registry import CrossTenantCase, Seed
 from tests.integrations.test_branch_link_constraints import insert, new_branch, new_integration
 from tests.tenancy.api.probe import platform_ctx
@@ -45,6 +52,7 @@ def _create_link(organization: Organization) -> None:
     insert(branch, integration, store_ref=f"{organization.name}-store", store_origin="manual")
     unlinked = new_branch(organization, f"{organization.name}-desvinculada")
     insert(unlinked, integration, is_active=False, deactivated_at=timezone.now())
+    new_branch(organization, f"{organization.name}-por-vincular")
 
 
 def _link(organization: Organization, *, active: bool = True) -> BranchLink:
@@ -70,6 +78,24 @@ def _one_link(organization: Organization) -> str:
     return f"/{LINKS}{_link(organization).pk}/"
 
 
+def _all_links(organization: Organization) -> str:
+    return f"/{LINKS}"
+
+
+def _new_link(organization: Organization) -> Mapping[str, Any]:
+    ctx = platform_ctx(organization)
+    name = organization.name
+    with tenant_scope(ctx):
+        branch = Branch.objects.for_tenant(ctx).get(name=f"{name}-por-vincular")
+        integration = Integration.objects.for_tenant(ctx).get(name=f"{name}-cuenta")
+    return {
+        "branch_id": str(branch.pk),
+        "integration_id": str(integration.pk),
+        "store_mode": "create",
+        "data": {"location": "Av. Siempreviva 742"},
+    }
+
+
 def _to_deactivate(organization: Organization) -> str:
     return f"/{LINKS}{_link(organization).pk}/deactivate/"
 
@@ -80,6 +106,7 @@ def _to_reactivate(organization: Organization) -> str:
 
 CASES: tuple[CrossTenantCase, ...] = (
     CrossTenantCase(LINKS, "GET", _links),
+    CrossTenantCase(LINKS, "POST", _all_links, body=_new_link),
     CrossTenantCase("api/branch-links/<uuid:id>/", "GET", _one_link),
     CrossTenantCase("api/branch-links/<uuid:id>/deactivate/", "POST", _to_deactivate),
     CrossTenantCase("api/branch-links/<uuid:id>/reactivate/", "POST", _to_reactivate),

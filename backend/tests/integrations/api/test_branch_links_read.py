@@ -235,11 +235,14 @@ def test_AC_INT_21_suspended_organization_still_reads_without_actions(
     assert seen.json()["allowed_actions"] == []
 
 
-@pytest.mark.parametrize("method", ["post", "put", "patch", "delete"])
-def test_RN_INT_25_no_write_route_yet(client: Client, org_a: Organization, method: str) -> None:
-    """Creating, deactivating and reactivating arrive with T-INT-17 and T-INT-37."""
+@pytest.mark.parametrize("method", ["put", "patch", "delete"])
+def test_RN_INT_25_link_is_neither_edited_nor_deleted(
+    client: Client, org_a: Organization, method: str
+) -> None:
+    """It is created (T-INT-38) and deactivated or reactivated (T-INT-17), nothing else."""
     _, active, _ = seed(org_a)
     headers = as_member(member(org_a, Role.OWNER), org_a.id)
 
     for path in (LINKS, f"{LINKS}{active.pk}/"):
         assert getattr(client, method)(path, headers=headers).status_code == 405
+    assert client.post(f"{LINKS}{active.pk}/", headers=headers).status_code == 405

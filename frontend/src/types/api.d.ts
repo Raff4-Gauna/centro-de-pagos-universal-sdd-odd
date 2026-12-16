@@ -145,7 +145,11 @@ export interface paths {
         /** Los vínculos de sucursales con integraciones de la organización activa */
         get: operations["branch_links_list"];
         put?: never;
-        post?: never;
+        /**
+         * Crea el vínculo de una sucursal con una integración
+         * @description Con store_mode create o import llama al proveedor antes de guardar; si el proveedor lo rechaza o no responde, no se guarda nada. Repetir un create que falló no duplica el Store.
+         */
+        post: operations["branch_links_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -505,6 +509,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/integrations/{id}/provider-stores/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Los Stores de la cuenta en el proveedor, para importar uno a un vínculo
+         * @description Solo owner y admin. Los lee del proveedor en el momento; no se guardan. La `ref` es la que se manda en `store_ref` al crear un vínculo con `store_mode=import`.
+         */
+        get: operations["integrations_provider_stores_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/integrations/{id}/reactivate/": {
         parameters: {
             query?: never;
@@ -818,6 +842,33 @@ export interface components {
             readonly created_at: string;
             /** @description Acciones sobre el vínculo que el rol y su estado permiten ahora. */
             readonly allowed_actions: string[];
+        };
+        BranchLinkCreateRequest: {
+            /**
+             * Format: uuid
+             * @description Una sucursal activa de la organización activa.
+             */
+            branch_id: string;
+            /**
+             * Format: uuid
+             * @description Una integración activa de la organización activa.
+             */
+            integration_id: string;
+            /**
+             * @description De dónde sale la referencia al Store. Si el proveedor administra Stores: create (se crea) o import (uno que ya existe). Si no: manual (se escribe) o none (sin ella).
+             *
+             *     * `create` - create
+             *     * `import` - import
+             *     * `manual` - manual
+             *     * `none` - none
+             */
+            store_mode: components["schemas"]["StoreModeEnum"];
+            /** @description Obligatoria con import y manual; con create y none no se acepta. */
+            store_ref?: string | null;
+            /** @description Datos del vínculo que declara el esquema del proveedor. */
+            data?: {
+                [key: string]: unknown;
+            };
         };
         /**
          * @description * `qr_payment` - qr_payment
@@ -1443,6 +1494,12 @@ export interface components {
             readonly configuration: components["schemas"]["ProviderFieldSpec"][];
             readonly branch_link: components["schemas"]["ProviderFieldSpec"][];
         };
+        ProviderResource: {
+            /** @description Referencia en el proveedor. */
+            readonly ref: string;
+            /** @description Nombre en el proveedor. */
+            readonly name: string;
+        };
         RefreshRequest: {
             refresh_token: string;
         };
@@ -1477,6 +1534,14 @@ export interface components {
             readonly last_used_at: string;
             readonly is_current: boolean;
         };
+        /**
+         * @description * `create` - create
+         *     * `import` - import
+         *     * `manual` - manual
+         *     * `none` - none
+         * @enum {string}
+         */
+        StoreModeEnum: "create" | "import" | "manual" | "none";
         /**
          * @description * `created` - created
          *     * `imported` - imported
@@ -1963,6 +2028,95 @@ export interface operations {
             };
             /** @description code: not_found (la sucursal o la integración del filtro no existe o es de otra organización: el mismo cuerpo) · organization_not_found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error del cliente */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error del servidor */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    branch_links_create: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Organización activa de la request (RN-TEN-03). */
+                "X-Organization-Id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BranchLinkCreateRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BranchLink"];
+                };
+            };
+            /** @description code: validation_error (unknown_field si el cuerpo trae otra clave; store_mode not_available si el proveedor no admite ese modo; store_ref invalid si no está entre los Stores de la cuenta; un dato inválido, nombrado como data.<campo>, nunca su valor) · organization_required */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description code: forbidden (solo owner y admin crean un vínculo) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description code: not_found (la sucursal o la integración no existe o es de otra organización: el mismo cuerpo) · organization_not_found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description code: resource_inactive (con reason: integration_inactive o branch_inactive) · conflict (ya hay un vínculo de las dos, también inactivo, o el Store está en otro vínculo) · capability_not_supported · provider_rejected (con reason: auth_invalid, provider_validation, provider_rejected, provider_not_found o too_many_resources) · organization_suspended */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description code: provider_unavailable (el proveedor no respondió o su respuesta no es clara; con Retry-After) · organization_busy (con Retry-After) */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -3754,6 +3908,103 @@ export interface operations {
                 };
             };
             /** @description code: organization_busy (otra operación tiene tomada la organización; no se escribió nada: se puede reenviar la misma request después de Retry-After: 2 s) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error del cliente */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error del servidor */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    integrations_provider_stores_list: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Organización activa de la request (RN-TEN-03). */
+                "X-Organization-Id": string;
+            };
+            path: {
+                /** @description La integración. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProviderResource"][];
+                };
+            };
+            /** @description code: organization_required (falta X-Organization-Id) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description code: forbidden (solo owner y admin gestionan integraciones) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description code: not_found (no existe o es de otra organización: el mismo cuerpo) · organization_not_found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description code: capability_not_supported (el proveedor no administra Stores ni POS) · integration_without_credentials (desconectada) · provider_rejected (con reason: auth_invalid, provider_validation, provider_rejected, provider_not_found o too_many_resources) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description code: throttled (demasiadas lecturas del proveedor en esta integración; con Retry-After) */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description code: provider_unavailable (el proveedor no respondió o su respuesta no es clara; con Retry-After) · organization_busy (con Retry-After) */
             503: {
                 headers: {
                     [name: string]: unknown;
