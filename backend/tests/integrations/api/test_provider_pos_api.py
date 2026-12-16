@@ -5,7 +5,8 @@ The POS of the link's Store at the provider, as ``[{ref, name}]``, to import one
 not exist (AC-INT-20); ``operator`` and ``viewer`` get ``403`` (AC-INT-11). An adapter without
 ``POS_MANAGEMENT``, a disconnected integration and a link without a Store never reach the
 provider; its refusals are ``503`` with ``Retry-After`` or ``409 provider_rejected``. Q-444 a):
-its limit is the one of ``provider-stores``, counted together per integration. Values are synthetic.
+its limit is the one of ``provider-stores``, counted together per integration. The contract says
+what both answer: a plain list, not a page. Values are synthetic.
 """
 
 from __future__ import annotations
@@ -14,6 +15,7 @@ import uuid
 from typing import Any
 
 import pytest
+import yaml
 from django.test import Client
 from pytest_django.fixtures import Settings as SettingsWrapper
 from structlog.testing import capture_logs
@@ -34,6 +36,7 @@ from apps.integrations.engine import (
 from apps.integrations.models import BranchLink
 from apps.integrations.providers.fake.world import world
 from apps.tenancy.models import Organization
+from tests.contract.test_AC_PLT_23_openapi_up_to_date import CONTRACT
 from tests.fakes.engine import registry_override
 from tests.integrations.api.test_webhook_key_regenerate import member, no_cached_loggers, recorded
 from tests.integrations.services.test_create_branch_link import (
@@ -46,6 +49,7 @@ from tests.integrations.services.test_create_cash_register import link_to_store,
 from tests.integrations.services.test_resolve_context import new_integration, secrets_of
 from tests.integrations.test_branch_link_constraints import INACTIVE, insert, new_branch
 from tests.integrations.test_integration_constraints import DISCONNECTED
+from tests.integrations.test_integration_constraints import INACTIVE as INACTIVE_INTEGRATION
 from tests.tenancy.api.probe import PLATFORM, as_member, constant_part, new_org
 from tests.tenancy.locking import set_status
 
@@ -130,6 +134,23 @@ def test_RN_INT_12_inactive_link_still_lists(client: Client, org_a: Organization
     )  # fmt: skip
     response = pos(client, member(org_a, Role.OWNER), org_a.id, link.pk)
     assert (response.status_code, calls()) == (200, [LIST])
+
+
+def test_RN_INT_12_inactive_integration_still_lists(client: Client, org_a: Organization) -> None:
+    """It keeps its credential set (design.md §6.1)."""
+    integration = new_integration(org_a, NAME, **INACTIVE_INTEGRATION)
+    link = insert(new_branch(org_a), integration, store_ref="STORE-1", store_origin="imported")
+    response = pos(client, member(org_a, Role.OWNER), org_a.id, link.pk)
+    assert (response.status_code, calls()) == (200, [LIST])
+
+
+def test_Q_446_link_without_a_store_on_a_disconnected_integration_is_empty(
+    client: Client, org_a: Organization
+) -> None:
+    """Answered before looking for the credentials: ``200 []``, not ``409``."""
+    link = insert(new_branch(org_a), new_integration(org_a, NAME, **DISCONNECTED))
+    response = pos(client, member(org_a, Role.OWNER), org_a.id, link.pk)
+    assert (response.status_code, response.json(), calls()) == (200, [], [])
 
 
 def test_RN_INT_12_pos_without_pos_management_409(client: Client, org_a: Organization) -> None:
@@ -217,3 +238,40 @@ def test_Q_444_pos_and_stores_share_the_quota_of_the_integration(
     )  # fmt: skip
     assert pos(client, owner, org_a.id, other.pk).status_code == 200
     assert client.get(f"/api/branch-links/{link.pk}/", headers=headers).status_code == 200
+
+
+def test_Q_444_a_foreign_link_and_a_refused_role_spend_no_quota(
+    client: Client, org_a: Organization, settings: SettingsWrapper
+) -> None:
+    settings.INTEGRATIONS_PROVIDER_LOOKUP_RATE = "1/min"
+    link, of_b = link_to_store(org_a), link_to_store(new_org("B"))
+    owner, viewer = member(org_a, Role.OWNER), member(org_a, Role.VIEWER)
+
+    foreign = [pos(client, owner, org_a.id, of_b.pk).status_code for _ in range(3)]
+    refused = [pos(client, viewer, org_a.id, link.pk).status_code for _ in range(3)]
+
+    assert (foreign, refused) == ([404] * 3, [403] * 3)
+    assert pos(client, owner, org_a.id, link.pk).status_code == 200
+
+
+def test_Q_446_the_empty_answer_spends_quota(
+    client: Client, org_a: Organization, settings: SettingsWrapper
+) -> None:
+    settings.INTEGRATIONS_PROVIDER_LOOKUP_RATE = "1/min"
+    link, owner = insert(new_branch(org_a), new_integration(org_a, NAME)), member(org_a, Role.OWNER)
+    answers = [pos(client, owner, org_a.id, link.pk).status_code for _ in range(2)]
+    assert answers == [200, 429]
+
+
+# --- The contract ---
+
+
+@pytest.mark.parametrize(
+    "path", ["/api/integrations/{id}/provider-stores/", "/api/branch-links/{id}/provider-pos/"]
+)
+def test_RN_INT_23_contract_of_the_lists_is_a_plain_array(path: str) -> None:
+    contract = yaml.safe_load(CONTRACT.read_bytes())
+    operation = contract["paths"][path]["get"]
+    schema = operation["responses"]["200"]["content"]["application/json"]["schema"]
+    assert schema == {"type": "array", "items": {"$ref": "#/components/schemas/ProviderResource"}}
+    assert not [each for each in operation["parameters"] if each["in"] == "query"]

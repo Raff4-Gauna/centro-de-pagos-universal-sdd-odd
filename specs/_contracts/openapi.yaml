@@ -656,7 +656,9 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/PaginatedProviderResourceList'
+                type: array
+                items:
+                  $ref: '#/components/schemas/ProviderResource'
           description: ''
         '400':
           content:
@@ -3884,7 +3886,7 @@ components:
           maxLength: 120
         mode:
           allOf:
-          - $ref: '#/components/schemas/ModeEnum'
+          - $ref: '#/components/schemas/CashRegisterModeEnum'
           description: |-
             De dónde sale el punto de venta. Si el proveedor los administra: create (se crea) o import (uno que ya existe en el Store del vínculo). Si no: manual (se escribe).
 
@@ -3901,6 +3903,16 @@ components:
       - integration_id
       - mode
       - name
+    CashRegisterModeEnum:
+      enum:
+      - create
+      - import
+      - manual
+      type: string
+      description: |-
+        * `create` - create
+        * `import` - import
+        * `manual` - manual
     ConnectionTest:
       type: object
       properties:
@@ -4693,16 +4705,6 @@ components:
       description: |-
         * `active` - active
         * `revoked` - revoked
-    ModeEnum:
-      enum:
-      - create
-      - import
-      - manual
-      type: string
-      description: |-
-        * `create` - create
-        * `import` - import
-        * `manual` - manual
     MyInvitation:
       type: object
       properties:
@@ -5070,29 +5072,6 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/OrganizationMember'
-    PaginatedProviderResourceList:
-      type: object
-      required:
-      - count
-      - results
-      properties:
-        count:
-          type: integer
-          example: 123
-        next:
-          type: string
-          nullable: true
-          description: Ruta relativa con la query de la página, o null.
-          example: /api/recurso/?page=4
-        previous:
-          type: string
-          nullable: true
-          description: Ruta relativa con la query de la página, o null.
-          example: /api/recurso/?page=2
-        results:
-          type: array
-          items:
-            $ref: '#/components/schemas/ProviderResource'
     PaginatedSessionList:
       type: object
       required:

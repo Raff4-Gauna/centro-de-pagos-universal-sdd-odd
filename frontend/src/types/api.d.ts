@@ -945,10 +945,17 @@ export interface components {
              *     * `import` - import
              *     * `manual` - manual
              */
-            mode: components["schemas"]["ModeEnum"];
+            mode: components["schemas"]["CashRegisterModeEnum"];
             /** @description Obligatoria con import y manual; con create no se acepta. */
             provider_ref?: string | null;
         };
+        /**
+         * @description * `create` - create
+         *     * `import` - import
+         *     * `manual` - manual
+         * @enum {string}
+         */
+        CashRegisterModeEnum: "create" | "import" | "manual";
         ConnectionTest: {
             readonly result: components["schemas"]["ResultEnum"];
             /** @description Motivo normalizado si no se pudo verificar la conexión; null si conectó. */
@@ -1257,13 +1264,6 @@ export interface components {
          * @enum {string}
          */
         MembershipStatusEnum: "active" | "revoked";
-        /**
-         * @description * `create` - create
-         *     * `import` - import
-         *     * `manual` - manual
-         * @enum {string}
-         */
-        ModeEnum: "create" | "import" | "manual";
         MyInvitation: {
             /** Format: uuid */
             readonly id: string;
@@ -1445,21 +1445,6 @@ export interface components {
              */
             previous?: string | null;
             results: components["schemas"]["OrganizationMember"][];
-        };
-        PaginatedProviderResourceList: {
-            /** @example 123 */
-            count: number;
-            /**
-             * @description Ruta relativa con la query de la página, o null.
-             * @example /api/recurso/?page=4
-             */
-            next?: string | null;
-            /**
-             * @description Ruta relativa con la query de la página, o null.
-             * @example /api/recurso/?page=2
-             */
-            previous?: string | null;
-            results: components["schemas"]["ProviderResource"][];
         };
         PaginatedSessionList: {
             /** @example 123 */
@@ -2382,7 +2367,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PaginatedProviderResourceList"];
+                    "application/json": components["schemas"]["ProviderResource"][];
                 };
             };
             /** @description code: organization_required (falta X-Organization-Id) */

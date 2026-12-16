@@ -839,11 +839,17 @@ suspendida, resultado de la prueba, cuenta ya conectada) → en cada tarea de UI
 - **Archivos:** `api/cash_registers.py`, `api/branch_links.py` (`provider-pos`), `services/provider_lookup.py`,
   `apps/common/api/problems.py` (`branch_link_required`; `provider_rejected` con `too_many_resources` y
   `pos_store_mismatch`, y `503` ampliado como en T-INT-38 (alineado al diseño de SPEC-03, 2026-12-04)), `backend/tests/cross_tenant/cases/{cash_registers,
-  branch_links}.py`, `backend/tests/integrations/api/test_cash_registers_create_api.py`, contrato.
+  branch_links}.py`, `backend/tests/integrations/api/test_cash_registers_create_api.py`, contrato. Sumados al
+  implementar: `api/urls.py`, `api/throttling.py` (docstring), `api/serializers/{branch_links,cash_registers,
+  provider_lookup}.py`, `apps/common/api/schema.py` (versión y `CashRegisterModeEnum`),
+  `backend/tests/cross_tenant/cases/integrations.py` y `backend/tests/integrations/api/{test_provider_pos_api,
+  test_cash_registers_read,test_unstorable_text_api}.py`.
 - **Pruebas:** `test_AC_INT_19_branch_or_integration_of_other_org_404`, `test_AC_INT_21_operator_cannot_create_cash_register`,
   `test_AC_INT_17_suspended_rejects_create_cash_register`, `test_AC_INT_11_operator_cannot_list_pos`.
 - **Q-444 a):** `provider-pos` usa `ProviderLookupThrottle` con la integración de su vínculo y comparte el contador con
   `provider-stores`.
+- **Q-446 a):** `provider-pos` sobre un vínculo sin Store responde `200 []` sin llamar al proveedor
+  (`test_Q_446_link_without_a_store_on_a_disconnected_integration_is_empty`, `test_Q_446_the_empty_answer_spends_quota`).
 
 ### T-INT-41 — Suite de secretos (RNF-INT-01)
 - **AC:** AC-INT-07, AC-INT-08 (otros caminos). RN-INT-04; RNF-INT-01. **Zona roja:** sí. **Depende:** T-INT-25,

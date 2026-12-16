@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from django.urls import URLPattern, URLResolver, path
 
-from apps.integrations.api.branch_links import BranchLinkViewSet
+from apps.integrations.api.branch_links import BranchLinkPosViewSet, BranchLinkViewSet
 from apps.integrations.api.cash_registers import CashRegisterViewSet
 from apps.integrations.api.integration_actions import IntegrationActionsViewSet
 from apps.integrations.api.integration_lifecycle import IntegrationLifecycleViewSet
@@ -100,7 +100,7 @@ urlpatterns: list[URLPattern | URLResolver] = [
     # RN-INT-12: the POS of the link's Store at the provider, to import one; owner and admin.
     path(
         "branch-links/<uuid:id>/provider-pos/",
-        BranchLinkViewSet.as_view({"get": "provider_pos"}),
+        BranchLinkPosViewSet.as_view({"get": "provider_pos"}),
         name="branch-link-provider-pos",
     ),
     # RN-INT-14, RN-INT-18, Q-429: the same link, inactive or back to active; owner and admin.

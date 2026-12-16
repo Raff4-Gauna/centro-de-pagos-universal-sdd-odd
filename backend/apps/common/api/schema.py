@@ -123,6 +123,7 @@ def spectacular_settings() -> dict[str, Any]:
         # environments and field types come back in the integration's representation.
         # The integration's own (T-INT-22): its activity status apart from the organization's and
         # the membership's, and its connection status (the domain test checks both).
+        # A register's "mode" (T-INT-40), which would otherwise be a bare "ModeEnum".
         "ENUM_NAME_OVERRIDES": {
             "LogoutReasonEnum": ["logout", "superseded"],
             "RoleEnum": ["owner", "admin", "operator", "viewer"],
@@ -165,6 +166,7 @@ def spectacular_settings() -> dict[str, Any]:
                 "connection_error",
                 "credentials_invalid",
             ],
+            "CashRegisterModeEnum": ["create", "import", "manual"],
         },
         "APPEND_COMPONENTS": {
             "schemas": {PROBLEM: _problem_schema(), FIELD_ERROR: _field_error_schema()},

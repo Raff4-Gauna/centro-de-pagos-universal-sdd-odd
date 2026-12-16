@@ -26,7 +26,7 @@ Each link is the representation of design.md §6.5 with its ``allowed_actions``
   the link as it stays, or ``409 invalid_transition`` when its state does not admit the action
   (``services/branch_links.py``). Neither calls the provider nor changes the registers.
 
-- ``GET /api/branch-links/{id}/provider-pos/`` (RN-INT-12; T-INT-40):
+- ``GET /api/branch-links/{id}/provider-pos/`` (``BranchLinkPosViewSet``, RN-INT-12; T-INT-40):
   ``integration.provider_lookup``, owner and admin, ``READ`` (``403``, AC-INT-11; a suspended
   organization keeps it). ``200 [{ref, name}]``, not paginated
   (``services/provider_lookup.py``). ``ProviderLookupThrottle`` counts it in the integration of the
@@ -120,7 +120,6 @@ _CREATE_CONFLICT = problem(
     "provider_rejected, provider_not_found o too_many_resources) · organization_suspended"
 )
 _LOOKUP_FORBIDDEN = problem("code: forbidden (solo owner y admin leen los POS del proveedor)")
-PROVIDER_POS = "provider_pos"
 _READ = INTEGRATIONS_ACTIONS[IntegrationsAction.BRANCH_LINK_READ]
 _WRITE_RESPONSES = {
     200: BranchLinkSerializer,
@@ -132,6 +131,14 @@ _WRITE_RESPONSES = {
 }
 
 
+def _link_id(view: TenantViewSet) -> uuid.UUID:
+    """The id of the URL; the ``uuid`` converter already parsed it."""
+    value = view.kwargs.get(LOOKUP)
+    if not isinstance(value, uuid.UUID):  # a route mounted without the converter
+        raise NotFound(BRANCH_LINK_NOT_FOUND)
+    return value
+
+
 class BranchLinkViewSet(TenantViewSet):
     serializer_class = BranchLinkSerializer
     pagination_class = HubPageNumberPagination
@@ -140,27 +147,9 @@ class BranchLinkViewSet(TenantViewSet):
         "list": _READ,
         "retrieve": _READ,
         "create": INTEGRATIONS_ACTIONS[IntegrationsAction.BRANCH_LINK_CREATE],
-        PROVIDER_POS: INTEGRATIONS_ACTIONS[IntegrationsAction.INTEGRATION_PROVIDER_LOOKUP],
         "deactivate": INTEGRATIONS_ACTIONS[IntegrationsAction.BRANCH_LINK_DEACTIVATE],
         "reactivate": INTEGRATIONS_ACTIONS[IntegrationsAction.BRANCH_LINK_REACTIVATE],
     }
-
-    def _link_id(self) -> uuid.UUID:
-        """The id of the URL; the ``uuid`` converter already parsed it."""
-        value = self.kwargs.get(LOOKUP)
-        if not isinstance(value, uuid.UUID):  # a route mounted without the converter
-            raise NotFound(BRANCH_LINK_NOT_FOUND)
-        return value
-
-    def integration_id(self) -> uuid.UUID:
-        """What ``ProviderLookupThrottle`` counts in; another organization's link is ``404``."""
-        return get_link(self.tenant, self._link_id()).integration_id
-
-    def get_throttles(self) -> list[BaseThrottle]:
-        throttles = [*super().get_throttles()]
-        if self.action == PROVIDER_POS:
-            throttles.append(ProviderLookupThrottle())
-        return throttles
 
     @extend_schema(
         operation_id="branch_links_list",
@@ -229,7 +218,7 @@ class BranchLinkViewSet(TenantViewSet):
     )
     def retrieve(self, request: Request, **kwargs: Any) -> Response:
         ctx = self.tenant
-        link = get_link(ctx, self._link_id())
+        link = get_link(ctx, _link_id(self))
         return Response(self.get_serializer(branch_link_view(link, ctx)).data)
 
     @extend_schema(
@@ -246,7 +235,7 @@ class BranchLinkViewSet(TenantViewSet):
     )
     def deactivate(self, request: Request, **kwargs: Any) -> Response:
         ctx = self.tenant
-        link = deactivate_link(ctx, self._link_id())
+        link = deactivate_link(ctx, _link_id(self))
         return Response(self.get_serializer(branch_link_view(link, ctx)).data)
 
     @extend_schema(
@@ -264,8 +253,26 @@ class BranchLinkViewSet(TenantViewSet):
     )
     def reactivate(self, request: Request, **kwargs: Any) -> Response:
         ctx = self.tenant
-        link = reactivate_link(ctx, self._link_id())
+        link = reactivate_link(ctx, _link_id(self))
         return Response(self.get_serializer(branch_link_view(link, ctx)).data)
+
+
+class BranchLinkPosViewSet(TenantViewSet):
+    """Apart from ``BranchLinkViewSet``: its pagination would publish this plain list as a page."""
+
+    serializer_class = ProviderResourceSerializer
+    pagination_class = None
+    lookup_url_kwarg = LOOKUP
+    action_specs = {  # noqa: RUF012 - read once by TenantViewSet.__init_subclass__
+        "provider_pos": INTEGRATIONS_ACTIONS[IntegrationsAction.INTEGRATION_PROVIDER_LOOKUP],
+    }
+
+    def integration_id(self) -> uuid.UUID:
+        """What ``ProviderLookupThrottle`` counts in; another organization's link is ``404``."""
+        return get_link(self.tenant, _link_id(self)).integration_id
+
+    def get_throttles(self) -> list[BaseThrottle]:
+        return [*super().get_throttles(), ProviderLookupThrottle()]
 
     @extend_schema(
         operation_id="branch_links_provider_pos_list",
@@ -288,6 +295,6 @@ class BranchLinkViewSet(TenantViewSet):
         },
     )
     def provider_pos(self, request: Request, **kwargs: Any) -> Response:
-        listed = list_provider_pos(self.tenant, self._link_id())
+        listed = list_provider_pos(self.tenant, _link_id(self))
         rows = [{"ref": pos.ref.value, "name": pos.name} for pos in listed]
-        return Response(ProviderResourceSerializer(rows, many=True).data)
+        return Response(self.get_serializer(rows, many=True).data)
