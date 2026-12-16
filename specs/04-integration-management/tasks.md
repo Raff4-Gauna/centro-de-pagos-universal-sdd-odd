@@ -8,14 +8,14 @@ Reglas: rebanada vertical · ≤ ~300 líneas de diff · mergeable sola · cita 
 
 > Entradas: `spec.sdd.md` **Approved 1.0.0**, `design.md` **Aprobado** (2026-11-27), datos con los que se planificó;
 > alineada después a la spec **1.0.2** (`design.md §3.6` ajustado al diseño de SPEC-03, 2026-12-04) y a la **1.0.3** (Q-437 a Q-440, 2026-12-13: `T-INT-37`, `T-INT-39` y
-> `T-INT-53`) y la **1.0.4** (Q-441 a Q-445, 2026-12-15: `T-INT-38`, `T-INT-39`, `T-INT-40`, `T-INT-41` y `T-INT-51`) y la **1.0.5** (Q-446, 2026-12-16: `T-INT-40`). `clarifications.md` (Q-401…Q-446),
+> `T-INT-53`) y la **1.0.4** (Q-441 a Q-445, 2026-12-15: `T-INT-38`, `T-INT-39`, `T-INT-40`, `T-INT-41` y `T-INT-51`) y la **1.0.5** (Q-446, 2026-12-16: `T-INT-40`). `clarifications.md` (Q-401…Q-447),
 > ADR-0003 **Aceptado**, ADR-0001/ADR-0002 (base de SPEC-02), `context/08-control-de-versiones-ci-cd.md`.
 > **Dependencia con SPEC-03 (Q-433 a), resuelta 2026-12-04):** SPEC-03 está *Approved* 1.0.0 con su `tasks.md`
 > (`T-ENG-01..33`). Las tareas que consumen el motor (`apps/integrations/engine/`) dependen ahora de los `T-ENG-NN`
 > reales (mapeo en `specs/03-integrations-engine/tasks.md` "Qué desbloquea en 04") y pasaron de ⛔ a ☐; el contrato
 > que consumen es el de `design.md §3.6` (1.0.2), confirmado por 03 `design.md §3.12`.
-> **Q-434 decidida (2026-11-27), opción a):** `T-INT-43` depende además de un cambio de SPEC-02 que todavía no tiene
-> tarea (ver su ficha).
+> **Q-434 decidida (2026-11-27), opción a):** `T-INT-43` depende además de `T-TEN-41` (SPEC-02, en revisión; ver
+> su ficha).
 > **Migraciones en serie:** `T-INT-01 → T-INT-02 → T-INT-03 → T-INT-04` (0001 → 0002 → 0003 → 0004). Ninguna otra
 > tarea crea migraciones; si alguna lo necesitara, cuelga de la última mergeada y nunca corre en paralelo con otra
 > que cree una (dos hojas en `integrations` hacen fallar `makemigrations --check`).
@@ -87,7 +87,7 @@ Donde el diseño y el código de `main`, o el orden real, difieren, manda esta t
 ## Resumen
 
 > 53 tareas (`T-INT-53` se sumó el 2026-12-13 por Q-439 y Q-440): `T-INT-01` a `T-INT-19` no usan el motor (mergeadas); `T-INT-20..42` y `T-INT-44..52` dependen de los
-> `T-ENG-NN` de SPEC-03 (☐ desde 2026-12-04, Q-433 a)); `T-INT-43` sigue ⛔ por el cambio de SPEC-02 de Q-434 a). La columna **Evidencia** es obligatoria para `✅` y para `⛔` y la verifica
+> `T-ENG-NN` de SPEC-03 (☐ desde 2026-12-04, Q-433 a)); `T-INT-43` sigue ⛔ por `T-TEN-41` (Q-434 a)). La columna **Evidencia** es obligatoria para `✅` y para `⛔` y la verifica
 > `scripts/check_spec_state.py`.
 
 | ID | Título | AC | Capa | Archivos esperados (ver detalle) | Depende de | Agente | Tamaño | Zona roja | Estado | Evidencia |
@@ -131,17 +131,17 @@ Donde el diseño y el código de `main`, o el orden real, difieren, manda esta t
 | T-INT-37 | Servicio de alta de vínculo (crear, importar, manual, sin referencia) | AC-INT-34 (alta), AC-INT-39, AC-INT-43 (alta duplicada), AC-INT-46 (vínculo) | Servicio | `services/branch_links.py`, `domain/errors.py` | T-INT-17, T-INT-20, T-INT-27, T-ENG-21 | backend-dev | L | Sí | ✅ | #261 · 0a2b071 |
 | T-INT-38 | `POST /api/branch-links/` y `GET …/provider-stores/` | AC-INT-10 (Stores), AC-INT-11 (Stores), AC-INT-17 (crear vínculo), AC-INT-21 (crear vínculo), AC-INT-34 (de otra organización) | API | `api/branch_links.py`, `services/provider_lookup.py`, `api/integration_actions.py`, `apps/common/api/problems.py` | T-INT-22, T-INT-37 | backend-dev | L | Sí | ✅ | #271 · cf436f9 |
 | T-INT-39 | Servicio de alta de Caja (crear, importar, manual) | AC-INT-19, AC-INT-35, AC-INT-40 (sin Caja nueva), AC-INT-46 (Caja) | Servicio | `services/cash_registers.py` | T-INT-19, T-INT-37, T-ENG-21 | backend-dev | L | Sí | ✅ | #269 · 7a64c07 |
-| T-INT-40 | `POST /api/cash-registers/` y `GET /api/branch-links/{id}/provider-pos/` | AC-INT-11 (POS), AC-INT-17 (crear Caja), AC-INT-19 (de otra organización), AC-INT-21 (crear Caja) | API | `api/{cash_registers,branch_links}.py`, `services/provider_lookup.py`, `apps/common/api/problems.py` | T-INT-38, T-INT-39 | backend-dev | M | Sí | 🟡 | — |
+| T-INT-40 | `POST /api/cash-registers/` y `GET /api/branch-links/{id}/provider-pos/` | AC-INT-11 (POS), AC-INT-17 (crear Caja), AC-INT-19 (de otra organización), AC-INT-21 (crear Caja) | API | `api/{cash_registers,branch_links}.py`, `services/provider_lookup.py`, `apps/common/api/problems.py` | T-INT-38, T-INT-39 | backend-dev | M | Sí | ✅ | #272 · 57265e3 |
 | T-INT-41 | Suite de secretos (RNF-INT-01) | AC-INT-07, AC-INT-08 (otros caminos) | Seguridad | `backend/tests/integrations/security/test_no_secret_leaks.py` | T-INT-25, T-INT-29, T-INT-32, T-INT-33 | backend-dev | M | Sí | ☐ | — |
 | T-INT-42 | Completitud: cross-tenant, suspendida, auditoría y rutas | AC-INT-10, AC-INT-12, AC-INT-17, AC-INT-20, AC-INT-22, AC-INT-23, AC-INT-24 | Aislamiento | `backend/tests/cross_tenant/cases/*`, `backend/tests/integrations/test_audit_triggers.py` | T-INT-23, T-INT-30, T-INT-34, T-INT-36, T-INT-40, T-INT-41 | backend-dev | M | Sí | ☐ | — |
-| T-INT-43 | Frontend: lista de integraciones y entrada de Configuración | — (RF-INT-03, spec §14) | UI | `frontend/src/app/(dashboard)/configuracion/integraciones/page.tsx`, `frontend/src/modules/integrations/{components/IntegrationsScreen,components/IntegrationCard,hooks/useIntegrations}.tsx`, `frontend/src/modules/settings/settings-sections.ts` | T-INT-22, cambio de SPEC-02 por Q-434 (sin tarea todavía) | frontend-dev | M | No | ⛔ | Q-434 |
+| T-INT-43 | Frontend: lista de integraciones y entrada de Configuración | — (RF-INT-03, spec §14) | UI | `frontend/src/app/(dashboard)/configuracion/integraciones/page.tsx`, `frontend/src/modules/integrations/{components/IntegrationsScreen,components/IntegrationCard,hooks/useIntegrations}.tsx`, `frontend/src/modules/settings/settings-sections.ts` | T-INT-22, T-TEN-41 | frontend-dev | M | No | ⛔ | Q-434 |
 | T-INT-44 | Frontend: `SchemaFields` y `schema-to-zod` | — (RF-INT-01, RN-INT-07) | UI | `frontend/src/modules/integrations/{lib/schema-to-zod.ts,components/SchemaFields.tsx}` | T-INT-21 | frontend-dev | M | Sí | ✅ | #262 · 8b27e3a |
-| T-INT-45 | Frontend: alta de integración | — (RF-INT-02, spec §14 "Alta") | UI | `frontend/src/modules/integrations/{components/CreateIntegrationDialog.tsx,hooks/useProviderCatalog.ts,hooks/useIntegrationMutations.ts}` | T-INT-25, T-INT-43, T-INT-44 | frontend-dev | L | Sí | ☐ | — |
+| T-INT-45 | Frontend: alta de integración | — (RF-INT-02, spec §14 "Alta") | UI | `frontend/src/modules/integrations/{components/CreateIntegrationDialog.tsx,hooks/useProviderCatalog.ts,hooks/useIntegrationMutations.ts}` | T-INT-25, T-INT-43, T-INT-44, T-TEN-41 | frontend-dev | L | Sí | ☐ | — |
 | T-INT-46 | Frontend: detalle y "Probar conexión" | — (RF-INT-03, RF-INT-05) | UI | `frontend/src/app/(dashboard)/configuracion/integraciones/[id]/page.tsx`, `frontend/src/modules/integrations/{components/IntegrationDetailScreen.tsx,components/ConnectionTestButton.tsx,lib/connection-messages.ts}` | T-INT-29, T-INT-43 | frontend-dev | L | Sí | ☐ | — |
 | T-INT-47 | Frontend: identificador de webhooks (Copiar, Regenerar) | — (RF-INT-14) | UI | `frontend/src/modules/integrations/components/WebhookKeyPanel.tsx` | T-INT-13, T-INT-46 | frontend-dev | S | Sí | ☐ | — |
 | T-INT-48 | Frontend: reemplazar credenciales y ciclo de vida | — (RF-INT-04, RF-INT-06) | UI | `frontend/src/modules/integrations/components/{CredentialsDialog,IntegrationLifecycleDialogs}.tsx` | T-INT-32, T-INT-34, T-INT-44, T-INT-46 | frontend-dev | L | Sí | ☐ | — |
-| T-INT-49 | Frontend: detalle de sucursal con sus vínculos | — (RF-INT-10, spec §14 "Sucursales y cajas") | UI | `frontend/src/app/(dashboard)/configuracion/sucursales/[id]/page.tsx`, `frontend/src/modules/integrations/components/{BranchDetailScreen,BranchLinksPanel,BranchLinkDialog}.tsx`, `frontend/src/modules/tenancy/components/{BranchesTable,BranchDetailLink}.tsx` | T-INT-17, T-INT-38, T-INT-44 | frontend-dev | L | No | ☐ | — |
-| T-INT-50 | Frontend: Cajas de la sucursal | — (RF-INT-09, spec §14 "Sucursales y cajas") | UI | `frontend/src/modules/integrations/{components/CashRegistersTable.tsx,components/CashRegisterDialog.tsx,hooks/useCashRegisters.ts}` | T-INT-19, T-INT-40, T-INT-49 | frontend-dev | L | No | ☐ | — |
+| T-INT-49 | Frontend: detalle de sucursal con sus vínculos | — (RF-INT-10, spec §14 "Sucursales y cajas") | UI | `frontend/src/app/(dashboard)/configuracion/sucursales/[id]/page.tsx`, `frontend/src/modules/integrations/components/{BranchDetailScreen,BranchLinksPanel,BranchLinkDialog}.tsx`, `frontend/src/modules/tenancy/components/{BranchesTable,BranchDetailLink}.tsx` | T-INT-17, T-INT-38, T-INT-44, T-TEN-41 | frontend-dev | L | No | ☐ | — |
+| T-INT-50 | Frontend: Cajas de la sucursal | — (RF-INT-09, spec §14 "Sucursales y cajas") | UI | `frontend/src/modules/integrations/{components/CashRegistersTable.tsx,components/CashRegisterDialog.tsx,hooks/useCashRegisters.ts}` | T-INT-19, T-INT-40, T-INT-49, T-TEN-41 | frontend-dev | L | No | ☐ | — |
 | T-INT-51 | Frontend: tarjetas de integraciones en Inicio | — (RF-INT-03, spec §14 "Inicio") | UI | `frontend/src/modules/integrations/components/IntegrationStatusCards.tsx`, `frontend/src/app/(dashboard)/inicio/page.tsx` | T-INT-22 | frontend-dev | S | No | ✅ | #270 · 897c742 |
 | T-INT-52 | Humo E2E por HTTP con `FakeAdapter` | AC-INT-01 (humo), AC-INT-33 (humo), AC-INT-35 (humo) | E2E | `scripts/e2e_integrations.py`, `scripts/tests/test_e2e_integrations.py` | T-INT-34, T-INT-40, T-INT-42 | backend-dev | M | Sí | ☐ | — |
 | T-INT-53 | Lock del cobro nuevo por `id` del juego y `credentials_invalid` no utilizable | AC-INT-18 (credenciales inválidas), AC-INT-45 (reactivación entre el lock y la llamada) | Selector/Servicio | `selectors/{usability,locks}.py`, `services/provider_gateway.py` | T-INT-34, T-INT-35, T-INT-36 | backend-dev | M | Sí | ✅ | #260 · fed2c9e |
@@ -231,7 +231,7 @@ suspendida, resultado de la prueba, cuenta ya conectada) → en cada tarea de UI
 | 1 | T-INT-06 · T-INT-10 → T-INT-11 · T-INT-13 → T-INT-16 → {T-INT-17, T-INT-18 → T-INT-19} · T-INT-14 → T-INT-15 | Arrancan ya. Con T-INT-13 existe la primera ruta del módulo |
 | 2 (tras los `T-ENG-NN`) | T-INT-20 → T-INT-21 → T-INT-22 → T-INT-23 · T-INT-24 → {T-INT-25, T-INT-26 → {T-INT-27, T-INT-28 → T-INT-29}} · T-INT-30 | Desde acá hace falta el motor de SPEC-03 (cada fila del resumen dice qué `T-ENG-NN`) |
 | 3 (tras los `T-ENG-NN`) | T-INT-31 → {T-INT-32, T-INT-35 → T-INT-36} · T-INT-33 → T-INT-34 · {T-INT-34, T-INT-36} → T-INT-53 · T-INT-37 → {T-INT-38, T-INT-39 → T-INT-40} | Con T-INT-35/36/53, SPEC-06 tiene los contratos de §3.7 |
-| 4 (tras los `T-ENG-NN`) | T-INT-41 → T-INT-42 · T-INT-43 → {T-INT-45, T-INT-46 → {T-INT-47, T-INT-48}} · T-INT-44 · T-INT-49 → T-INT-50 · T-INT-51 → T-INT-52 | T-INT-43 espera además el cambio de SPEC-02 de Q-434. Después de T-INT-52: verificación (paso 6) y validación manual de §14 |
+| 4 (tras los `T-ENG-NN`) | T-INT-41 → T-INT-42 · T-INT-43 → {T-INT-45, T-INT-46 → {T-INT-47, T-INT-48}} · T-INT-44 · T-INT-49 → T-INT-50 · T-INT-51 → T-INT-52 | T-INT-43 espera además a T-TEN-41 (Q-434). Después de T-INT-52: verificación (paso 6) y validación manual de §14 |
 
 ---
 
@@ -873,15 +873,13 @@ suspendida, resultado de la prueba, cuenta ya conectada) → en cada tarea de UI
   `test_AC_INT_22_no_oauth_routes` (vuelve a correr sobre todas las rutas).
 
 ### T-INT-43 — Frontend: lista de integraciones y entrada de Configuración ⛔ Q-434
-- **AC:** — (RF-INT-03, spec §14). **Zona roja:** no. **Depende:** T-INT-22 y el cambio de SPEC-02 que pide **Q-434
+- **AC:** — (RF-INT-03, spec §14). **Zona roja:** no. **Depende:** T-INT-22 y `T-TEN-41` (SPEC-02), por **Q-434
   a)** (decidida por el dueño el 2026-11-27): el detalle de la organización activa suma `integration_provider.list` a
-  `allowed_actions`. Ese cambio no tiene tarea todavía: es de SPEC-02 (contrato compatible, con entrada en el Historial
-  de 02 y su propio PR) y no se crea desde esta lista. Mientras no exista y esté mergeado, esta fila sigue con Q-434 en
-  Evidencia; cuando tenga ID (`T-TEN-NN`), se reemplaza acá "cambio de SPEC-02 por Q-434" por ese ID.
+  `allowed_actions`. Mientras `T-TEN-41` no esté mergeada, esta fila sigue ⛔ con Q-434 en Evidencia.
 - **Archivos:** `frontend/src/app/(dashboard)/configuracion/integraciones/page.tsx`,
   `frontend/src/modules/integrations/components/{IntegrationsScreen,IntegrationCard,ConnectionStatusChip}.tsx`,
   `frontend/src/modules/integrations/hooks/useIntegrations.ts`, `frontend/src/modules/settings/settings-sections.ts`
-  (`href` y `requires: "integration_provider.list"` de "Integraciones"; el tipo de `requires` se amplía si hace falta),
+  (`href` y `requires: "integration_provider.list"` de "Integraciones"; el tipo de `requires` ya la admite, `T-TEN-41`),
   tests `*.test.tsx`.
 - **Cambios:** design §3.9: tarjetas, filtro activas/inactivas/desconectadas, vacío "Todavía no conectaste ningún
   proveedor", `PageSkeleton`, error con "Reintentar", "sin permiso", suspendida; query keys `['org', orgId, 'integrations', …]`.
@@ -898,13 +896,15 @@ suspendida, resultado de la prueba, cuenta ya conectada) → en cada tarea de UI
 
 ### T-INT-45 — Frontend: alta de integración
 - **AC:** — (RF-INT-02, spec §14 "Alta"). **Zona roja:** sí (credenciales en el navegador). **Depende:** T-INT-25,
-  T-INT-43, T-INT-44.
+  T-INT-43, T-INT-44, T-TEN-41 (Q-447 a)).
 - **Archivos:** `frontend/src/modules/integrations/components/CreateIntegrationDialog.tsx`,
   `frontend/src/modules/integrations/hooks/{useProviderCatalog,useIntegrationMutations}.ts`, tests.
 - **Cambios:** pasos proveedor → nombre + ambiente → `SchemaFields`; resultado de la prueba con texto accionable;
   `account_already_connected` sin decir dónde; mutación con `gcTime: 0` y `reset()` en `onSettled`; `reset()` del
-  formulario al cerrar.
-- **Pruebas:** `CreateIntegrationDialog.test.tsx` (cada resultado; el secreto no queda en el `MutationCache`).
+  formulario al cerrar. El botón de alta se muestra solo con `integration.create` en el `allowed_actions`
+  de la organización activa (`T-TEN-41`, Q-447 a)), nunca por rol ni por un permiso de lectura: suspendida no lo trae.
+- **Pruebas:** `CreateIntegrationDialog.test.tsx` (cada resultado; el secreto no queda en el `MutationCache`; sin
+  `integration.create` no hay botón).
 
 ### T-INT-46 — Frontend: detalle y "Probar conexión"
 - **AC:** — (RF-INT-03, RF-INT-05). **Zona roja:** sí (muestra `account_id`, configuración y los secretos como
@@ -935,23 +935,28 @@ suspendida, resultado de la prueba, cuenta ya conectada) → en cada tarea de UI
 - **Pruebas:** `CredentialsDialog.test.tsx` (sin precarga, `reset()`), `IntegrationLifecycleDialogs.test.tsx`.
 
 ### T-INT-49 — Frontend: detalle de sucursal con sus vínculos
-- **AC:** — (RF-INT-10, spec §14 "Sucursales y cajas"). **Zona roja:** no. **Depende:** T-INT-17, T-INT-38, T-INT-44;
-  prerrequisito de documentos (Q-220 alineada en 02 y `context/07`).
+- **AC:** — (RF-INT-10, spec §14 "Sucursales y cajas"). **Zona roja:** no. **Depende:** T-INT-17, T-INT-38, T-INT-44, T-TEN-41
+  (Q-447 a)); prerrequisito de documentos (Q-220 alineada en 02 y `context/07`).
 - **Archivos:** `frontend/src/app/(dashboard)/configuracion/sucursales/[id]/page.tsx`,
   `frontend/src/modules/integrations/components/{BranchDetailScreen,BranchLinksPanel,BranchLinkDialog}.tsx`,
   `frontend/src/modules/integrations/hooks/{useBranchLinks,useProviderLookups}.ts`,
   `frontend/src/modules/tenancy/components/BranchDetailLink.tsx` (nuevo) y `BranchesTable.tsx` (solo lo importa; ver
   C-14), `frontend/src/modules/settings/settings-sections.ts` ("Sucursales y cajas" → módulos `02` y `04`), tests.
+- **Cambios:** el botón para crear el vínculo se muestra solo con `branch_link.create` en el `allowed_actions`
+  de la organización activa (`T-TEN-41`, Q-447 a)), nunca por rol; las acciones de cada vínculo salen del suyo.
 - **Pruebas:** `BranchLinkDialog.test.tsx` (modos según capacidades; `SchemaFields` de `branch_link`),
-  `BranchLinksPanel.test.tsx` (lectura para operator/viewer).
+  `BranchLinksPanel.test.tsx` (lectura para operator/viewer; sin `branch_link.create` no hay botón).
 
 ### T-INT-50 — Frontend: Cajas de la sucursal
-- **AC:** — (RF-INT-09, spec §14 "Sucursales y cajas"). **Zona roja:** no. **Depende:** T-INT-19, T-INT-40, T-INT-49.
+- **AC:** — (RF-INT-09, spec §14 "Sucursales y cajas"). **Zona roja:** no. **Depende:** T-INT-19, T-INT-40, T-INT-49,
+  T-TEN-41 (Q-447 a)).
 - **Archivos:** `frontend/src/modules/integrations/components/{CashRegistersTable,CashRegisterDialog}.tsx`,
   `frontend/src/modules/integrations/hooks/useCashRegisters.ts`, tests.
 - **Cambios:** por vínculo activo; "crear en el proveedor" / "importar existente" (lista de `provider-pos`) / "ligar a
-  mano"; `is_usable` del backend; el texto de `409 conflict` en `provider_ref` explica el caso del renombre.
-- **Pruebas:** `CashRegisterDialog.test.tsx`, `CashRegistersTable.test.tsx`.
+  mano"; `is_usable` del backend; el texto de `409 conflict` en `provider_ref` explica el caso del renombre. El botón para
+  crear la Caja se muestra solo con `cash_register.create` en el `allowed_actions`
+  de la organización activa (`T-TEN-41`, Q-447 a)), nunca por rol; las acciones de cada Caja salen del suyo.
+- **Pruebas:** `CashRegisterDialog.test.tsx`, `CashRegistersTable.test.tsx` (sin `cash_register.create` no hay botón).
 
 ### T-INT-51 — Frontend: tarjetas de integraciones en Inicio
 - **AC:** — (RF-INT-03, spec §14 "Inicio"). **Zona roja:** no. **Depende:** T-INT-22.
@@ -1429,7 +1434,7 @@ por worklog (Carril O). Las líneas son las del momento de la revisión.
 | T-INT-37 | #261 | 0a2b071 | ✅ |
 | T-INT-38 | #271 | cf436f9 | ✅ |
 | T-INT-39 | #269 | 7a64c07 | ✅ |
-| T-INT-40 | — | — | 🟡 |
+| T-INT-40 | #272 | 57265e3 | ✅ |
 | T-INT-41 | — | — | ☐ |
 | T-INT-42 | — | — | ☐ |
 | T-INT-43 | — | — | ⛔ |

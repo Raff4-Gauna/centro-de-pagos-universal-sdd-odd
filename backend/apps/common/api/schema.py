@@ -16,7 +16,7 @@ from typing import Any
 
 from apps.common.api.problems import PROBLEM_CONTENT_TYPE
 
-API_VERSION = "0.35.0"
+API_VERSION = "0.36.0"
 PUBLIC_URLCONF = "config.urls"
 
 PROBLEM = "Problem"
@@ -29,6 +29,24 @@ _PLAIN_TEXT = (
     "como HTML."
 )
 _OPERATIONS = frozenset({"get", "put", "post", "delete", "options", "head", "patch", "trace"})
+# TenancyAction, in its order (see ENUM_NAME_OVERRIDES).
+_TENANCY_ACTIONS = [
+    "org.read",
+    "org.update",
+    "member.list",
+    "member.change_role",
+    "member.revoke",
+    "member.leave",
+    "invitation.list",
+    "invitation.create",
+    "invitation.resend",
+    "invitation.revoke",
+    "branch.read",
+    "branch.create",
+    "branch.update",
+    "branch.deactivate",
+    "branch.reactivate",
+]
 _DEFAULT_RESPONSES = (("4XX", "Error del cliente"), ("5XX", "Error del servidor"))
 
 
@@ -119,6 +137,7 @@ def spectacular_settings() -> dict[str, Any]:
         # invitation's.
         # So does "allowed_actions": SPEC-02's actions (TenancyAction, in its order; the settings
         # import no app, and the contract test fails if this list and the enum part ways).
+        # The active organization's one adds those of TENANCY_ORGANIZATION_ACTIONS (Q-434, Q-447).
         # The provider catalog (SPEC-04, T-INT-21) names the engine's values once: capabilities,
         # environments and field types come back in the integration's representation.
         # The integration's own (T-INT-22): its activity status apart from the organization's and
@@ -131,22 +150,13 @@ def spectacular_settings() -> dict[str, Any]:
             "MembershipStatusEnum": ["active", "revoked"],
             "InvitationStatusEnum": ["pending", "accepted", "revoked", "expired"],
             "InvitationPurposeEnum": ["standard", "first_owner", "support", "owner_recovery"],
-            "TenancyActionEnum": [
-                "org.read",
-                "org.update",
-                "member.list",
-                "member.change_role",
-                "member.revoke",
-                "member.leave",
-                "invitation.list",
-                "invitation.create",
-                "invitation.resend",
-                "invitation.revoke",
-                "branch.read",
-                "branch.create",
-                "branch.update",
-                "branch.deactivate",
-                "branch.reactivate",
+            "TenancyActionEnum": _TENANCY_ACTIONS,
+            "OrganizationActionEnum": [
+                *_TENANCY_ACTIONS,
+                "integration_provider.list",
+                "integration.create",
+                "branch_link.create",
+                "cash_register.create",
             ],
             "CapabilityEnum": [
                 "qr_payment",

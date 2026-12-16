@@ -3,9 +3,9 @@ id: SPEC-02
 modulo: tenancy-rbac
 estado: Approved
 track: S
-version: 1.0.4
+version: 1.0.5
 depende_de: [SPEC-00, SPEC-01]
-actualizado: 2026-11-26
+actualizado: 2026-12-16
 ---
 
 # Módulo de Organizaciones, Sucursales y Roles (tenancy + RBAC)
@@ -475,9 +475,10 @@ La tabla AC → tareas está en `tasks.md` ("Cobertura AC → tareas"); la matri
 | 1.0.2 | 2026-11-07 | Q-228 decidida: sin admin de Django en el MVP. RN-TEN-10 deja de nombrarlo; no cambia ningún RF ni AC | Decisión del dueño del 2026-11-07 |
 | 1.0.3 | 2026-11-26 | RNF-TEN-04 suma `organization.create_repeated` (Q-235) y `operator_command.rejected` (Q-237). AC-TEN-17: el segundo uso del token da `invitation_invalid` solo para otra cuenta; si lo repite quien ya la aceptó y su membership sigue activa, responde como una aceptación exitosa, sin escribir ni auditar, aun vencida (Q-243). `design.md §4.4` se ajusta por la fila de "Ajustes al diseño" de `tasks.md` | Decisiones del dueño del 2026-11-20 (Q-235), 2026-11-21 (Q-237) y 2026-11-26 (Q-243 y su confirmación: sin evento de auditoría y respuesta exitosa aun vencida). Entrada redactada por Claude con el OK del dueño del 2026-11-26 |
 | 1.0.4 | 2026-11-26 | AC-TEN-28: la cláusula "un evento servidor-a-servidor sobre un cobro `pending` de A se sigue procesando" pasa a SPEC-06 como referencia cruzada (Q-244); AC-TEN-28 conserva lo que controla 02: la organización suspendida (lectura sí, escrituras con `organization_suspended`) y que una tarea de sistema sobre A se sigue ejecutando. RN-TEN-18 no cambia | Decisión del dueño del 2026-11-26 (Q-244), tras la verificación conjunta con SPEC-01 (PR #153): 02 no tiene cobros y la cláusula no se podía verificar acá. Entrada redactada por Claude con el OK del dueño del 2026-11-26 |
+| 1.0.5 | 2026-12-16 | El detalle de la organización activa (`GET /api/organizations/current/`, RF-TEN-03) suma a `allowed_actions`, después de las de este módulo, acciones de otros módulos que ningún recurso puede traer porque todavía no existe: la que muestra una sección de la UI y las de alta. Hoy son cuatro, todas de SPEC-04: `integration_provider.list` (Q-434 a)), `integration.create`, `branch_link.create` y `cash_register.create` (Q-447 a)). Cada una sale de la matriz de su módulo, con el mismo filtro de rol y suspensión: con la organización `suspended` queda solo la de lectura. La matriz §4/§4.1 no cambia, ni ningún RN, RF ni AC. Cambio compatible del contrato (`T-TEN-41`) | Decisiones del dueño del 2026-11-27 (Q-434 a) de SPEC-04) y del 2026-12-16 (Q-447 a) de SPEC-04). Entrada redactada por Claude |
 
 ---
-**Hecho:** spec Approved 1.0.4: 21 RN, 9 RF, 7 RNF y 40 AC; `design.md` aprobado; ADR-0001 y ADR-0002 aceptados;
+**Hecho:** spec Approved 1.0.5: 21 RN, 9 RF, 7 RNF y 40 AC; `design.md` aprobado; ADR-0001 y ADR-0002 aceptados;
 `tasks.md` creado.
 **Pendiente:** Q-220 para SPEC-04/05; ajustar `context/07 §5.1` según `design.md §3.10`
 (lo hace `T-TEN-29`).

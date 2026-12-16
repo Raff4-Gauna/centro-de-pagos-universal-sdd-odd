@@ -73,6 +73,7 @@
 | Q-444 | **(nueva, `/implement T-INT-38`)** `provider-stores` y `provider-pos` llaman al proveedor en cada `GET`. ¿Llevan límite? | Hoy solo la prueba a pedido tiene uno (6/min por integración). | a) Propio, 30/min por integración, compartido por las dos rutas; b) el mismo 6/min de la prueba; c) sin límite | **a)** | Sí, para mergear `T-INT-38` | ✅ DECIDIDO por el dueño (2026-12-15): **a)**. Spec 1.0.4. | RF-INT-10, design §6.3 |
 | Q-445 | **(nueva, `/implement T-INT-51`)** ¿Qué integraciones muestra Inicio? Las desconectadas no se borran nunca y se acumularían. | La spec no lo dice; `context/07 §5.2` habla de "una por proveedor conectado". | a) Activas e inactivas, sin las desconectadas; b) todas; c) solo las activas | **a)** | Sí, para mergear `T-INT-51` | ✅ DECIDIDO por el dueño (2026-12-15): **a)**. Spec 1.0.4. | RN-INT-20, spec §14 |
 | Q-446 | **(nueva, `/implement T-INT-40`)** ¿Qué responde `provider-pos` sobre un vínculo sin Store? Q-442 a) decide solo crear e importar. | Sin Store, el proveedor listaría los POS de toda la cuenta. | a) `200` con lista vacía, sin llamar al proveedor; b) un `409` que diga por qué no hay POS | **a)**: sin Store no hay POS que listar | Sí, para mergear `T-INT-40` | ✅ DECIDIDO por el dueño (2026-12-16): **a)**. Spec 1.0.5. | RN-INT-12, design §6.1 |
+| Q-447 | **(nueva, `/implement T-INT-43`)** ¿Cómo sabe la UI si muestra los botones de alta (integración, vínculo, Caja)? Las `allowed_actions` de cada recurso traen solo acciones sobre algo que ya existe, y las de la organización activa solo suman `integration_provider.list` (Q-434 a)). | Sin ese dato, la UI decide por rol (lo prohíbe `context/07 §4`) o usa un permiso de lectura, que una organización suspendida conserva aunque no pueda dar de alta. | a) La organización activa suma a `allowed_actions` `integration.create`, `branch_link.create` y `cash_register.create`, con el filtro de rol y suspensión de la matriz; b) mostrar los botones con el permiso de lectura y dejar que el backend rechace | **a)** | Sí, para `T-INT-45`, `T-INT-49` y `T-INT-50` | ✅ DECIDIDO por el dueño (2026-12-16): **a)**. La matriz no cambia; lo aplica `T-TEN-41` (SPEC-02 1.0.5). | RN-INT-08, RN-INT-15, RF-INT-02, RF-INT-09, RF-INT-10, design §3.9, SPEC-02 RF-TEN-03 |
 
 ## 2. Matriz de permisos
 Confirmada por Q-010, Q-404, Q-408 y Q-412 (2026-11-27). Lo único abierto es la columna del ERP (Q-420, bloquea
@@ -162,5 +163,7 @@ de un solo byte repetido). No cambian la spec.
 **Surgidas en `/implement` y decididas por el dueño (2026-12-15):** Q-441 a) a Q-445 a), aplicadas en `spec.sdd.md` 1.0.4 y
 `design.md`.
 **Surgida en `/implement` y decidida por el dueño (2026-12-16):** Q-446 a), aplicada en `design.md` (spec 1.0.5).
+**Surgida en `/implement T-INT-43` y decidida por el dueño (2026-12-16):** Q-447 a), aplicada en SPEC-02 (`T-TEN-41`, spec
+1.0.5). No cambia la spec de 04.
 **Recomendaciones aceptadas:** las de Q-401 a Q-412, Q-415, Q-418, Q-421, Q-423 a Q-430 y Q-432 (con la opción de
 cada una arriba). **No aceptada:** Q-431, recomendada a) y decidida **b)** por el dueño.

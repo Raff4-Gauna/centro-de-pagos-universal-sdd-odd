@@ -7,8 +7,9 @@ and validates the values again (``services/organizations.py``): this only checks
 
 ``current_organization(organization, ctx)`` adds what the UI needs to decide what to show
 (design.md §3.9, ``/configuracion/empresa``): the actor's role and membership, the actions of
-SPEC-02 it may run now (``authz.checks.allowed_actions``: role and suspension) and the roles it may
-invite with (none if it may not invite).
+SPEC-02 it may run now (``authz.checks.allowed_actions``: role and suspension), then the ones of
+other modules that no resource can bring (Q-434, Q-447), and the roles it may invite with (none if
+it may not invite).
 """
 
 from __future__ import annotations
@@ -18,9 +19,12 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Any
 
+from django.conf import settings
+from django.utils.module_loading import import_string
 from rest_framework import serializers
 from rest_framework.exceptions import ValidationError
 
+from apps.common.authz.actions import ActionSpec
 from apps.common.authz.checks import allowed_actions
 from apps.common.authz.roles import Role
 from apps.common.tenancy.context import OrgStatus, TenantContext, UserActor
@@ -32,6 +36,13 @@ from apps.tenancy.services.fields import unknown_field_errors
 from apps.tenancy.services.organizations import (
     LEGAL_NAME_MAX_LENGTH,
     NAME_MAX_LENGTH,
+)
+
+# SPEC-02's actions in their order, then the ones each module adds, in the order of the setting:
+# tenancy imports none of those modules (Q-434, ADR-0011). Both the answer and the contract read it.
+ORGANIZATION_ACTIONS: tuple[ActionSpec, ...] = (
+    *TENANCY_ACTIONS.values(),
+    *(spec for path in settings.TENANCY_ORGANIZATION_ACTIONS for spec in import_string(path)),
 )
 
 
@@ -53,7 +64,7 @@ def current_organization(organization: Organization, ctx: TenantContext) -> Curr
     actor = ctx.actor
     if not isinstance(actor, UserActor):  # org.read has no API key scope: only a person gets here
         raise Forbidden
-    allowed = allowed_actions(ctx, TENANCY_ACTIONS.values())
+    allowed = allowed_actions(ctx, ORGANIZATION_ACTIONS)
     may_invite = TenancyAction.INVITATION_CREATE.value in allowed
     return CurrentOrganization(
         id=organization.pk,
@@ -85,7 +96,8 @@ class CurrentOrganizationSerializer(serializers.Serializer[CurrentOrganization])
     my_role = serializers.ChoiceField(choices=[r.value for r in Role], read_only=True)
     my_membership_id = serializers.UUIDField(read_only=True)
     allowed_actions = serializers.ListField(
-        child=serializers.ChoiceField(choices=[a.value for a in TenancyAction]), read_only=True
+        child=serializers.ChoiceField(choices=[s.name for s in ORGANIZATION_ACTIONS]),
+        read_only=True,
     )
     invitable_roles = serializers.ListField(
         child=serializers.ChoiceField(choices=[r.value for r in Role]), read_only=True

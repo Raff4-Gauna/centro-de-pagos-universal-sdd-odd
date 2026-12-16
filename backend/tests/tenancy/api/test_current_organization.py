@@ -33,7 +33,14 @@ pytestmark = pytest.mark.django_db
 CURRENT = "/api/organizations/current/"
 CUIT = "20123456786"
 EVERY_ACTION = [action.value for action in TenancyAction]
-MANAGER_ACTIONS = EVERY_ACTION
+# After SPEC-02's, the ones of SPEC-04 (Q-434, Q-447).
+MANAGER_ACTIONS = [
+    *EVERY_ACTION,
+    "integration_provider.list",
+    "integration.create",
+    "branch_link.create",
+    "cash_register.create",
+]
 READER_ACTIONS = ["org.read", "member.leave", "branch.read"]
 SUSPENDED_MANAGER_ACTIONS = [
     "org.read",
@@ -43,6 +50,7 @@ SUSPENDED_MANAGER_ACTIONS = [
     "invitation.list",
     "invitation.revoke",
     "branch.read",
+    "integration_provider.list",
 ]
 
 
@@ -341,6 +349,6 @@ def test_RF_TEN_03_contract_reads_and_patches_the_active_organization() -> None:
         "invitable_roles",
     }
     [actions] = current["properties"]["allowed_actions"]["items"].values()
-    assert actions == "#/components/schemas/TenancyActionEnum"
-    assert schemas["TenancyActionEnum"]["enum"] == EVERY_ACTION
+    assert actions == "#/components/schemas/OrganizationActionEnum"
+    assert schemas["OrganizationActionEnum"]["enum"] == MANAGER_ACTIONS
     assert contract["info"]["version"] == API_VERSION

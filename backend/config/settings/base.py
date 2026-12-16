@@ -40,6 +40,12 @@ IDENTITY_INVITATION_PORT = "apps.tenancy.services.invitation_port.TenancyInvitat
 IDENTITY_MEMBERSHIP_SELECTOR = "apps.tenancy.services.membership_selector.TenancyMembershipSelector"
 IDENTITY_AUDIT_PORT = "apps.identity.ports.stubs.LogAuditPort"
 
+# Actions of other modules that no resource can bring (showing a section, creating; Q-434, Q-447):
+# each path names a tuple of ActionSpec, added in this order to the allowed_actions of the active
+# organization, whose app imports none of those modules. A new action also goes to
+# OrganizationActionEnum (apps/common/api/schema.py).
+TENANCY_ORGANIZATION_ACTIONS = ("apps.integrations.domain.permissions.ORGANIZATION_ACTIONS",)
+
 # Sink of apps.common.audit (SPEC-02 design.md §3.1): a stub until SPEC-10 brings the transactional
 # one, which is the production gate of design.md §10. A fixed dotted path, not from the environment.
 AUDIT_SINK = "apps.common.audit.sinks.StructlogAuditSink"

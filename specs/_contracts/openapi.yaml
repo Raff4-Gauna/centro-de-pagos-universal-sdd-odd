@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: Centro de Pagos Universal API
-  version: 0.35.0
+  version: 0.36.0
 paths:
   /api/auth/bff/login/complete/:
     post:
@@ -4046,7 +4046,7 @@ components:
         allowed_actions:
           type: array
           items:
-            $ref: '#/components/schemas/TenancyActionEnum'
+            $ref: '#/components/schemas/OrganizationActionEnum'
           readOnly: true
         invitable_roles:
           type: array
@@ -4755,6 +4755,48 @@ components:
     NullEnum:
       enum:
       - null
+    OrganizationActionEnum:
+      enum:
+      - org.read
+      - org.update
+      - member.list
+      - member.change_role
+      - member.revoke
+      - member.leave
+      - invitation.list
+      - invitation.create
+      - invitation.resend
+      - invitation.revoke
+      - branch.read
+      - branch.create
+      - branch.update
+      - branch.deactivate
+      - branch.reactivate
+      - integration_provider.list
+      - integration.create
+      - branch_link.create
+      - cash_register.create
+      type: string
+      description: |-
+        * `org.read` - org.read
+        * `org.update` - org.update
+        * `member.list` - member.list
+        * `member.change_role` - member.change_role
+        * `member.revoke` - member.revoke
+        * `member.leave` - member.leave
+        * `invitation.list` - invitation.list
+        * `invitation.create` - invitation.create
+        * `invitation.resend` - invitation.resend
+        * `invitation.revoke` - invitation.revoke
+        * `branch.read` - branch.read
+        * `branch.create` - branch.create
+        * `branch.update` - branch.update
+        * `branch.deactivate` - branch.deactivate
+        * `branch.reactivate` - branch.reactivate
+        * `integration_provider.list` - integration_provider.list
+        * `integration.create` - integration.create
+        * `branch_link.create` - branch_link.create
+        * `cash_register.create` - cash_register.create
     OrganizationInvitation:
       type: object
       properties:

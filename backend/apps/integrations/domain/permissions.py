@@ -90,3 +90,16 @@ INTEGRATIONS_ACTIONS: Mapping[IntegrationsAction, ActionSpec] = MappingProxyType
         for action, (roles, kind) in _MATRIX.items()
     }
 )
+
+# The ones no representation of this module can bring, because there is no resource yet: showing the
+# section (Q-434 a)) and creating (Q-447 a)). The active organization's detail brings them in its
+# ``allowed_actions`` (``settings.TENANCY_ORGANIZATION_ACTIONS``), in the order of the matrix.
+ORGANIZATION_ACTIONS: tuple[ActionSpec, ...] = tuple(
+    INTEGRATIONS_ACTIONS[action]
+    for action in (
+        _A.PROVIDER_LIST,
+        _A.INTEGRATION_CREATE,
+        _A.BRANCH_LINK_CREATE,
+        _A.CASH_REGISTER_CREATE,
+    )
+)
