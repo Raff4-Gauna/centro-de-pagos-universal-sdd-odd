@@ -187,9 +187,20 @@ describe("IntegrationsScreen (RF-INT-03, spec §14, design.md §3.9)", () => {
     const empty = await screen.findByRole("region", {
       name: "Todavía no conectaste ningún proveedor",
     });
-    // "Conectar" comes with its dialog (T-INT-45): no dead button meanwhile.
+    // Without `integration.create` (a suspended company, Q-447 a) there is nothing to press.
     expect(within(empty).queryByRole("button")).toBeNull();
+    expect(screen.queryByRole("button", { name: /Conectar/ })).toBeNull();
     expect(screen.queryByRole("list")).toBeNull();
+  });
+
+  it("test_Q_447_connect_only_with_the_create_action_of_the_company", async () => {
+    network.respond = backend([], [...MANAGER, "integration.create"]);
+    render(page());
+
+    const empty = await screen.findByRole("region", { name: INTEGRATIONS_TEXTS.empty.all });
+    expect(screen.getByRole("button", { name: "Conectar proveedor" })).toBeVisible();
+    await userEvent.click(within(empty).getByRole("button", { name: "Conectar" }));
+    expect(await screen.findByRole("dialog", { name: "Conectar proveedor" })).toBeVisible();
   });
 
   it.each([

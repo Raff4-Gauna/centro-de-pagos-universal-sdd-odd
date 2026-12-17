@@ -1,9 +1,10 @@
 "use client";
 
+import Button from "@mui/material/Button";
 import ToggleButton from "@mui/material/ToggleButton";
 import ToggleButtonGroup from "@mui/material/ToggleButtonGroup";
 import Typography from "@mui/material/Typography";
-import { useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 
 import { EmptyState } from "@/components/EmptyState";
 import { ErrorNotice } from "@/components/ErrorNotice";
@@ -20,6 +21,7 @@ import {
   type IntegrationFilter,
   useIntegrations,
 } from "../hooks/useIntegrations";
+import { CreateIntegrationDialog } from "./CreateIntegrationDialog";
 import {
   CardField,
   IntegrationCard,
@@ -34,10 +36,11 @@ import {
 // `allowed_actions` bring `integration_provider.list` (Q-434 a), and a `403` says the same.
 // States: loading (skeleton cards), error ("Reintentar"), no permission (without the filter),
 // empty (per filter); a suspended company reads the list under the shell's banner. Of
-// `management` a card shows only the date of the last check. Two places wait for their task, so
-// there is no dead button or link: "Conectar" (T-INT-45, with `integration.create`, Q-447 a) goes
-// next to the filter and as the `action` of the "all" empty state; the link to the detail
-// (T-INT-46), in `ConfiguredCard`.
+// `management` a card shows only the date of the last check. "Conectar proveedor" (T-INT-45), next
+// to the filter and as the action of the "all" empty state, exists only with `integration.create`
+// in the company's `allowed_actions` (Q-447 a): never by role nor by a read permission, so a
+// suspended company has no button. The link to the detail waits for T-INT-46, in `ConfiguredCard`:
+// no dead link meanwhile.
 export const INTEGRATIONS_TEXTS = {
   title: "Integraciones",
   filterLabel: "Filtrar integraciones por estado",
@@ -47,6 +50,8 @@ export const INTEGRATIONS_TEXTS = {
     inactive: "Inactivas",
     disconnected: "Desconectadas",
   },
+  connect: "Conectar proveedor",
+  connectFirst: "Conectar",
   checkedAt: "Última verificación",
   neverChecked: "Sin verificaciones",
   loading: "Cargando integraciones",
@@ -62,6 +67,7 @@ export const INTEGRATIONS_TEXTS = {
 export const INTEGRATIONS_SKELETONS = 6;
 
 const SECTION_ACTION = "integration_provider.list";
+const CREATE_ACTION = "integration.create";
 
 function ConfiguredCard({ integration }: Readonly<{ integration: Integration }>) {
   const { management } = integration;
@@ -113,7 +119,13 @@ function IntegrationsFilter({
 function IntegrationsList({
   integrations,
   filter,
-}: Readonly<{ integrations: ReturnType<typeof useIntegrations>; filter: IntegrationFilter }>) {
+  connect,
+}: Readonly<{
+  integrations: ReturnType<typeof useIntegrations>;
+  filter: IntegrationFilter;
+  // The action of the "all" empty state; null: the person cannot connect.
+  connect: ReactNode;
+}>) {
   if (integrations.isPending) {
     return <LoadingCards />;
   }
@@ -127,7 +139,12 @@ function IntegrationsList({
     );
   }
   if (integrations.data.length === 0) {
-    return <EmptyState title={INTEGRATIONS_TEXTS.empty[filter]} />;
+    return (
+      <EmptyState
+        title={INTEGRATIONS_TEXTS.empty[filter]}
+        action={filter === "all" ? connect : null}
+      />
+    );
   }
   return (
     <IntegrationCardGrid>
@@ -139,16 +156,54 @@ function IntegrationsList({
 }
 
 // Mounted only for who may open the section: it is what asks for the list.
-function FilteredIntegrations({ organizationId }: Readonly<{ organizationId: string | null }>) {
+function FilteredIntegrations({
+  organizationId,
+  canConnect,
+}: Readonly<{ organizationId: string; canConnect: boolean }>) {
   const [filter, setFilter] = useState<IntegrationFilter>("all");
+  const [connecting, setConnecting] = useState(false);
+  const connectRef = useRef<HTMLButtonElement>(null);
+  const wasOpen = useRef(false);
   const integrations = useIntegrations(organizationId, filter);
+  // Closing gives the focus back to the button that opened the dialog. The one of the empty state
+  // is gone if the list now has something: the focus goes to the other one, never to the page.
+  useEffect(() => {
+    if (!connecting && wasOpen.current && document.activeElement === document.body) {
+      connectRef.current?.focus();
+    }
+    wasOpen.current = connecting;
+  }, [connecting]);
   if (integrations.error?.status === 403) {
     return <EmptyState title={INTEGRATIONS_TEXTS.forbidden} />;
   }
   return (
     <>
-      <IntegrationsFilter filter={filter} onChange={setFilter} />
-      <IntegrationsList integrations={integrations} filter={filter} />
+      <div className="tw-flex tw-flex-wrap tw-items-center tw-justify-between tw-gap-2">
+        <IntegrationsFilter filter={filter} onChange={setFilter} />
+        {canConnect ? (
+          <Button ref={connectRef} variant="contained" onClick={() => setConnecting(true)}>
+            {INTEGRATIONS_TEXTS.connect}
+          </Button>
+        ) : null}
+      </div>
+      <IntegrationsList
+        integrations={integrations}
+        filter={filter}
+        connect={
+          canConnect ? (
+            <Button variant="outlined" onClick={() => setConnecting(true)}>
+              {INTEGRATIONS_TEXTS.connectFirst}
+            </Button>
+          ) : null
+        }
+      />
+      {/* Open until the person closes it: a refusal that takes the action away is read there. */}
+      {connecting ? (
+        <CreateIntegrationDialog
+          organizationId={organizationId}
+          onClose={() => setConnecting(false)}
+        />
+      ) : null}
     </>
   );
 }
@@ -168,8 +223,9 @@ function IntegrationsBody({ organizationId }: Readonly<{ organizationId: string 
       />
     );
   }
-  return allowedActionsOf(details.data).has(SECTION_ACTION) ? (
-    <FilteredIntegrations organizationId={organizationId} />
+  const allowed = allowedActionsOf(details.data);
+  return organizationId !== null && allowed.has(SECTION_ACTION) ? (
+    <FilteredIntegrations organizationId={organizationId} canConnect={allowed.has(CREATE_ACTION)} />
   ) : (
     <EmptyState title={INTEGRATIONS_TEXTS.forbidden} />
   );
