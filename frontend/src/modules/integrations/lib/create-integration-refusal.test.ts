@@ -1,0 +1,103 @@
+import { describe, expect, it } from "vitest";
+
+import { ApiError } from "@/lib/problem";
+
+import type { Provider } from "../hooks/useProviderCatalog";
+import { CONNECTION_FORM_ERRORS } from "./create-integration-form";
+import { REFUSAL_TEXTS, refusalOf } from "./create-integration-refusal";
+import { fieldSpec } from "./schema.test-helpers";
+import { SCHEMA_FIELD_ERRORS } from "./schema-to-zod";
+
+const PROVIDER: Provider = {
+  provider_code: "alfa",
+  display_name: "Proveedor Alfa",
+  environments: ["test"],
+  capabilities: [],
+  fields: {
+    credentials: [fieldSpec({ name: "api_token", label: "Token", secret: true })],
+    configuration: [fieldSpec({ name: "legend", label: "Leyenda" })],
+    branch_link: [fieldSpec({ name: "area", label: "Zona" })],
+  },
+};
+
+function apiError(status: number, code: string, fields: readonly [string, string][] = []) {
+  return new ApiError({
+    status,
+    code,
+    title: "Título fijo",
+    detail: "raw-detail",
+    requestId: null,
+    fieldErrors: fields.map(([field, errorCode]) => ({
+      field,
+      code: errorCode,
+      message: "raw-message",
+    })),
+  });
+}
+const invalid = (...fields: [string, string][]) =>
+  refusalOf(apiError(400, "validation_error", fields), PROVIDER);
+
+describe("refusalOf (design.md §6.2)", () => {
+  it.each([
+    ["name", "blank", CONNECTION_FORM_ERRORS.nameRequired],
+    ["name", "required", CONNECTION_FORM_ERRORS.nameRequired],
+    ["name", "max_length", CONNECTION_FORM_ERRORS.nameTooLong],
+    ["name", "invalid", CONNECTION_FORM_ERRORS.nameInvalid],
+    ["environment", "invalid", CONNECTION_FORM_ERRORS.environment],
+  ])("test_RF_INT_02_%s_%s_goes_to_the_second_step", (name, code, message) => {
+    const refusal = invalid([name, code]);
+    expect(refusal).toEqual({
+      step: "details",
+      fields: [{ name, message }],
+      message: null,
+      final: false,
+    });
+  });
+
+  it.each([
+    ["credentials.api_token", "required", SCHEMA_FIELD_ERRORS.required("Token")],
+    ["configuration.legend", "invalid", SCHEMA_FIELD_ERRORS.invalid("Leyenda")],
+  ])("test_RN_INT_07_%s_%s_goes_to_its_field", (name, code, message) => {
+    const refusal = invalid([name, code], [name, "invalid"]);
+    expect(refusal).toEqual({
+      step: "fields",
+      fields: [{ name, message }],
+      message: null,
+      final: false,
+    });
+  });
+
+  it.each([
+    ["non_field_errors", "too_large", REFUSAL_TEXTS.tooLarge],
+    ["credentials", "too_large", REFUSAL_TEXTS.tooLarge],
+    ["configuration", "unknown_field", REFUSAL_TEXTS.schemaChanged],
+    ["credentials.other", "unknown_field", REFUSAL_TEXTS.schemaChanged],
+    ["branch_link.area", "invalid", REFUSAL_TEXTS.invalid],
+    ["credentials", "invalid", REFUSAL_TEXTS.invalid],
+  ])("test_Q_443_%s_%s_has_no_field_and_is_not_named", (field, code, message) => {
+    expect(invalid([field, code])).toEqual({ step: "fields", fields: [], message, final: false });
+  });
+
+  it("test_RF_INT_02_an_error_without_fields_still_says_something", () => {
+    expect(invalid().message).toBe(REFUSAL_TEXTS.invalid);
+  });
+
+  it("test_RF_INT_02_errors_of_two_steps_show_the_earlier_one_first", () => {
+    const refusal = invalid(["credentials.api_token", "invalid"], ["name", "blank"]);
+    expect(refusal.step).toBe("details");
+    expect(refusal.fields.map(({ name }) => name)).toEqual(["name", "credentials.api_token"]);
+  });
+
+  it.each([
+    [409, "organization_suspended", REFUSAL_TEXTS.organization_suspended, true],
+    [403, "forbidden", REFUSAL_TEXTS.forbidden, true],
+    [404, "organization_not_found", "Título fijo", true],
+    [401, "not_authenticated", "Título fijo", true],
+    [429, "throttled", "Título fijo", false],
+    [503, "organization_busy", "Título fijo", false],
+    [500, "internal_error", REFUSAL_TEXTS.uncertain, false],
+  ])("test_RF_INT_02_%s_%s_final_or_not", (status, code, message, final) => {
+    const refusal = refusalOf(apiError(status, code), PROVIDER);
+    expect(refusal).toEqual({ step: "fields", fields: [], message, final });
+  });
+});

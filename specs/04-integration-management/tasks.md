@@ -136,7 +136,7 @@ Donde el diseño y el código de `main`, o el orden real, difieren, manda esta t
 | T-INT-42 | Completitud: cross-tenant, suspendida, auditoría y rutas | AC-INT-10, AC-INT-12, AC-INT-17, AC-INT-20, AC-INT-22, AC-INT-23, AC-INT-24 | Aislamiento | `backend/tests/cross_tenant/cases/*`, `backend/tests/integrations/test_audit_triggers.py` | T-INT-23, T-INT-30, T-INT-34, T-INT-36, T-INT-40, T-INT-41 | backend-dev | M | Sí | ✅ | #276 · bda0422 |
 | T-INT-43 | Frontend: lista de integraciones y entrada de Configuración | — (RF-INT-03, spec §14) | UI | `frontend/src/app/(dashboard)/configuracion/integraciones/page.tsx`, `frontend/src/modules/integrations/{components/IntegrationsScreen,components/IntegrationCard,hooks/useIntegrations}.tsx`, `frontend/src/modules/settings/settings-sections.ts` | T-INT-22, T-TEN-41 | frontend-dev | M | No | 🟡 | — |
 | T-INT-44 | Frontend: `SchemaFields` y `schema-to-zod` | — (RF-INT-01, RN-INT-07) | UI | `frontend/src/modules/integrations/{lib/schema-to-zod.ts,components/SchemaFields.tsx}` | T-INT-21 | frontend-dev | M | Sí | ✅ | #262 · 8b27e3a |
-| T-INT-45 | Frontend: alta de integración | — (RF-INT-02, spec §14 "Alta") | UI | `frontend/src/modules/integrations/{components/CreateIntegrationDialog.tsx,hooks/useProviderCatalog.ts,hooks/useIntegrationMutations.ts}` | T-INT-25, T-INT-43, T-INT-44, T-TEN-41 | frontend-dev | L | Sí | ☐ | — |
+| T-INT-45 | Frontend: alta de integración | — (RF-INT-02, spec §14 "Alta") | UI | `frontend/src/modules/integrations/{components/CreateIntegrationDialog.tsx,hooks/useProviderCatalog.ts,hooks/useIntegrationMutations.ts}` | T-INT-25, T-INT-43, T-INT-44, T-TEN-41 | frontend-dev | L | Sí | 🟡 | — |
 | T-INT-46 | Frontend: detalle y "Probar conexión" | — (RF-INT-03, RF-INT-05) | UI | `frontend/src/app/(dashboard)/configuracion/integraciones/[id]/page.tsx`, `frontend/src/modules/integrations/{components/IntegrationDetailScreen.tsx,components/ConnectionTestButton.tsx,lib/connection-messages.ts}` | T-INT-29, T-INT-43 | frontend-dev | L | Sí | ☐ | — |
 | T-INT-47 | Frontend: identificador de webhooks (Copiar, Regenerar) | — (RF-INT-14) | UI | `frontend/src/modules/integrations/components/WebhookKeyPanel.tsx` | T-INT-13, T-INT-46 | frontend-dev | S | Sí | ☐ | — |
 | T-INT-48 | Frontend: reemplazar credenciales y ciclo de vida | — (RF-INT-04, RF-INT-06) | UI | `frontend/src/modules/integrations/components/{CredentialsDialog,IntegrationLifecycleDialogs}.tsx` | T-INT-32, T-INT-34, T-INT-44, T-INT-46 | frontend-dev | L | Sí | ☐ | — |
@@ -910,7 +910,8 @@ suspendida, resultado de la prueba, cuenta ya conectada) → en cada tarea de UI
 - **AC:** — (RF-INT-02, spec §14 "Alta"). **Zona roja:** sí (credenciales en el navegador). **Depende:** T-INT-25,
   T-INT-43, T-INT-44, T-TEN-41 (Q-447 a)).
 - **Archivos:** `frontend/src/modules/integrations/components/CreateIntegrationDialog.tsx`,
-  `frontend/src/modules/integrations/hooks/{useProviderCatalog,useIntegrationMutations}.ts`, tests.
+  `frontend/src/modules/integrations/hooks/{useProviderCatalog,useIntegrationMutations}.ts`, tests. Desvíos: ver "De
+  T-INT-45" en "Seguimientos técnicos".
 - **Cambios:** pasos proveedor → nombre + ambiente → `SchemaFields`; resultado de la prueba con texto accionable;
   `account_already_connected` sin decir dónde; mutación con `gcTime: 0` y `reset()` en `onSettled`; `reset()` del
   formulario al cerrar. El botón de alta se muestra solo con `integration.create` en el `allowed_actions`
@@ -1314,6 +1315,22 @@ por worklog (Carril O). Las líneas son las del momento de la revisión.
   ficha: `IntegrationStatusCards.tsx`, `integrations.test-helpers.ts`, `SettingsSectionList.tsx` y su test,
   `branches.test-helpers.ts` (tipo `OrganizationAction`) y, porque el smoke exige nombrar cada página nueva,
   `scripts/smoke_pages.py` con `test_smoke_pages.py` y `smoke_stack_fakes.py`. Falta verla en un navegador real.
+- **De T-INT-45:** para T-INT-46 y T-INT-48. Archivos fuera de la ficha: `components/CreateIntegrationSteps.tsx` (los tres
+  pasos), `lib/create-integration-form.ts` (valores y esquema), `lib/create-integration-refusal.ts` (qué paso, campo y texto
+  toca cada error), `lib/connection-messages.ts` (la ficha de T-INT-46 la lista como nueva: ya existe, con los `reason` del
+  alta; le faltan `account_mismatch`, `account_already_connected` y `provider_auth_error` de la prueba a pedido),
+  `lib/form-resolver.ts` (`zodResolver`, que respeta la ruta completa del error), `IntegrationsScreen.tsx` (los botones) y sus
+  tests. El diff pasa de las ~300 líneas. `useCreateIntegration` devuelve el resultado solo por `mutateAsync`: el `reset()` de
+  `onSettled` borra `data` y `error`; suma `networkMode: "always"`, porque el modo por defecto deja la mutación en pausa sin
+  red, con las credenciales en memoria, y la manda sola al volver. T-INT-48 tiene que repetir las dos cosas. Reglas de UI
+  inferidas, a fijar en la próxima edición de `design.md §3.9`: ante un error que se puede corregir (datos, nombre, cuenta ya
+  conectada, credenciales rechazadas, sin respuesta) los secretos **quedan** en el formulario abierto, solo en memoria; se
+  vacían al conectar, al cerrar, al salir de la pantalla, al cambiar de proveedor y ante un error sin reintento posible
+  (`403`, suspendida, sin membership, sesión vencida). Ningún texto del backend se muestra salvo el `title` de un código sin
+  texto propio. Sin red, con un `5xx` (salvo `organization_busy`) o con una respuesta fuera del contrato no se dice que
+  falló, porque pudo guardarse: se pide mirar la lista. Un solo ambiente viene elegido. El aviso de "guardada sin poder
+  probar" dice que se pruebe más tarde, pero "Probar conexión" recién llega con T-INT-46. Un `reason` nuevo del motor se lee
+  como "una respuesta que no pudimos interpretar". Falta verla en un navegador real y con un lector de pantalla.
 - **De #256 (T-INT-36):** `operation` la declara quien llama: una sesión abierta con otra operación (p. ej.
   `GET_CHARGE`) entrega el adaptador completo y nada impide llamar a `create_charge()` sin `NewChargeLock`. Viene de la
   interfaz de §3.7; SPEC-06 tiene que cerrarlo (un solo punto que cree el cobro, o un adaptador acotado a la operación).
@@ -1490,7 +1507,7 @@ por worklog (Carril O). Las líneas son las del momento de la revisión.
 | T-INT-42 | #276 | bda0422 | ✅ |
 | T-INT-43 | — | — | 🟡 |
 | T-INT-44 | #262 | 8b27e3a | ✅ |
-| T-INT-45 | — | — | ☐ |
+| T-INT-45 | — | — | 🟡 |
 | T-INT-46 | — | — | ☐ |
 | T-INT-47 | — | — | ☐ |
 | T-INT-48 | — | — | ☐ |
