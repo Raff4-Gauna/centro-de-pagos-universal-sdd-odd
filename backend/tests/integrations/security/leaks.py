@@ -32,7 +32,11 @@ _MASK_PIECES = range(4, _PLAIN_PIECE)
 
 
 def new_core() -> str:
-    return "".join(secrets.choice(_LETTERS) for _ in range(32))
+    """Random letters without an ``xx``, which the search reads as the start of a mask."""
+    while True:
+        core = "".join(secrets.choice(_LETTERS) for _ in range(32))
+        if "xx" not in core.lower():
+            return core
 
 
 def new_set() -> dict[str, str]:

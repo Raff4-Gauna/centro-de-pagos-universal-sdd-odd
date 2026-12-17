@@ -43,6 +43,7 @@ from tests.integrations.security.leaks import (
     core_of,
     database_text,
     leaks,
+    needles,
     new_core,
     new_set,
 )
@@ -318,7 +319,9 @@ def test_RNF_INT_01_search_finds_a_secret_in_any_form() -> None:
     forms += [base64.urlsafe_b64encode(secret.encode()).decode()]
     for form in forms:
         assert leaks(f"antes {form} después", secret) == [secret]
-    assert leaks(f"{uuid.uuid4()} {new_core()} fake-acct-0123", secret) == []
+    # Two random cores share 8 letters once in some 9000 times: the other one must not.
+    other = next(text for text in iter(new_core, "") if not needles(text) & needles(core))
+    assert leaks(f"{uuid.uuid4()} {other} fake-acct-0123", secret) == []
 
 
 @pytest.mark.parametrize("size", [4, 5, 7])
