@@ -243,6 +243,36 @@ describe("CreateIntegrationDialog (RF-INT-02, spec §14, design.md §3.9)", () =
     expect((await posts()[1]!.json()).name).toBe("Mostrador 2");
   });
 
+  it.each([
+    ["the same name", "", REFUSAL_TEXTS.probablySaved],
+    ["another name", " 2", CONNECTION_FORM_ERRORS.nameTaken],
+  ])(
+    "test_RN_INT_01_a_taken_name_after_an_unknown_outcome_with_%s",
+    async (_case, suffix, message) => {
+      const answers = [
+        () => Promise.reject(new TypeError("raw-network")),
+        () => problem(409, "conflict", "Conflicto"),
+      ];
+      const create = () => answers.shift()!();
+      const dialog = await openDialog(connectBackend({ create }));
+      await connect();
+      expect(within(dialog).getByRole("alert").textContent).toBe(REFUSAL_TEXTS.uncertain);
+
+      if (suffix !== "") {
+        await click(TEXTS.back);
+        await userEvent.type(await nameInput(), suffix);
+        await click(TEXTS.next);
+      }
+      await click(TEXTS.connect);
+      expect(await within(dialog).findByText(message)).toBeVisible();
+      if (suffix === "") {
+        expect(within(dialog).queryByText(CONNECTION_FORM_ERRORS.nameTaken)).toBeNull();
+        expect(button(TEXTS.cancel)).toBeEnabled();
+      }
+      expect(posts()).toHaveLength(2);
+    },
+  );
+
   it("test_Q_443_backend_errors_sit_in_their_field_and_section_errors_in_the_dialog", async () => {
     const create = () =>
       problem(400, "validation_error", "raw-title", {
@@ -316,7 +346,11 @@ describe("CreateIntegrationDialog (RF-INT-02, spec §14, design.md §3.9)", () =
     expect(await screen.findByText(TEXTS.testing)).toBeVisible();
     for (const name of [TEXTS.cancel, TEXTS.back]) expect(button(name)).toBeDisabled();
     expect(await secretInput()).toBeDisabled();
+    // Escape from inside the dialog and a click on its backdrop do not close it.
+    screen.getByRole("heading", { name: STEP_TEXTS.fields("Proveedor Alfa") }).focus();
     await userEvent.keyboard("{Escape}");
+    await userEvent.click(document.querySelector<HTMLElement>(".MuiDialog-container")!);
+    expect(screen.getByRole("dialog")).toBeVisible();
     answer(createdAnswer({ result: "connected", reason: null }));
     expect(await screen.findByText(TEXTS.connected)).toBeVisible();
     expect(posts()).toHaveLength(1);

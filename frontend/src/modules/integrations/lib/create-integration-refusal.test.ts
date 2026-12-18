@@ -4,7 +4,7 @@ import { ApiError } from "@/lib/problem";
 
 import type { Provider } from "../hooks/useProviderCatalog";
 import { CONNECTION_FORM_ERRORS } from "./create-integration-form";
-import { REFUSAL_TEXTS, refusalOf } from "./create-integration-refusal";
+import { isUncertain, REFUSAL_TEXTS, refusalOf } from "./create-integration-refusal";
 import { fieldSpec } from "./schema.test-helpers";
 import { SCHEMA_FIELD_ERRORS } from "./schema-to-zod";
 
@@ -86,6 +86,41 @@ describe("refusalOf (design.md §6.2)", () => {
     const refusal = invalid(["credentials.api_token", "invalid"], ["name", "blank"]);
     expect(refusal.step).toBe("details");
     expect(refusal.fields.map(({ name }) => name)).toEqual(["name", "credentials.api_token"]);
+  });
+
+  it("test_RN_INT_01_a_taken_name_goes_to_its_field", () => {
+    expect(refusalOf(apiError(409, "conflict"), PROVIDER)).toEqual({
+      step: "details",
+      fields: [{ name: "name", message: CONNECTION_FORM_ERRORS.nameTaken }],
+      message: null,
+      final: false,
+    });
+  });
+
+  it("test_RN_INT_01_a_taken_name_after_an_unknown_outcome_is_probably_the_first_one", () => {
+    expect(refusalOf(apiError(409, "conflict"), PROVIDER, true)).toEqual({
+      step: "fields",
+      fields: [],
+      message: REFUSAL_TEXTS.probablySaved,
+      final: false,
+    });
+    // Only `conflict` reads the previous outcome.
+    expect(refusalOf(apiError(403, "forbidden"), PROVIDER, true).message).toBe(
+      REFUSAL_TEXTS.forbidden,
+    );
+  });
+
+  it.each([
+    ["no network", new TypeError("x"), true],
+    ["500", apiError(500, "internal_error"), true],
+    ["504 of the BFF", apiError(504, "bff.upstream_timeout"), true],
+    ["201 not of the contract", apiError(201, "unexpected_response"), true],
+    ["503 busy", apiError(503, "organization_busy"), false],
+    ["409 conflict", apiError(409, "conflict"), false],
+    ["400", apiError(400, "validation_error"), false],
+  ])("test_RF_INT_02_is_uncertain_%s", (_case, error, uncertain) => {
+    expect(isUncertain(error)).toBe(uncertain);
+    expect(refusalOf(error, PROVIDER).message === REFUSAL_TEXTS.uncertain).toBe(uncertain);
   });
 
   it.each([

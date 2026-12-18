@@ -1,7 +1,7 @@
 import type { Resolver } from "react-hook-form";
 import { z } from "zod";
 
-import { flatZodResolver } from "@/lib/form-resolver";
+import { zodResolver } from "@/lib/form-resolver";
 import type { ProblemFieldError } from "@/lib/problem";
 
 import type { CurrentOrganizationDetails } from "../hooks/useCurrentOrganizationDetails";
@@ -56,7 +56,7 @@ export function companySchema(currentTimezone: string) {
 // The schema as react-hook-form's resolver: the trimmed values when they pass, the first message
 // of each field when they do not.
 export function companyResolver(currentTimezone: string): Resolver<CompanyValues> {
-  return flatZodResolver(companySchema(currentTimezone));
+  return zodResolver(companySchema(currentTimezone));
 }
 
 export function companyValuesOf(details: CurrentOrganizationDetails): CompanyValues {
