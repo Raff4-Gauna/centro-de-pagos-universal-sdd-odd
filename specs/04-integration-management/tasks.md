@@ -1331,6 +1331,20 @@ por worklog (Carril O). Las líneas son las del momento de la revisión.
   falló, porque pudo guardarse: se pide mirar la lista. Un solo ambiente viene elegido. El aviso de "guardada sin poder
   probar" dice que se pruebe más tarde, pero "Probar conexión" recién llega con T-INT-46. Un `reason` nuevo del motor se lee
   como "una respuesta que no pudimos interpretar". Falta verla en un navegador real y con un lector de pantalla.
+  Correcciones de la revisión, con más archivos fuera de la ficha: `components/SchemaFields.tsx` (de T-INT-44): el input
+  de un campo `secret` deja de ser controlado, porque React copia el `value` de un input controlado (también
+  `type="password"`) a su atributo y el secreto quedaba en el `outerHTML`; el formulario lo sigue guardando y el
+  componente solo lo escribe en la propiedad `value` (vuelve al redibujar el paso y se vacía con un `reset`), con la
+  etiqueta encogida a mano. `lib/form-resolver.ts`: `flatZodResolver` se unifica en `zodResolver`, porque sus usos
+  (`modules/tenancy/lib/company-form.ts`, `invite-form.ts` y `SchemaFields.test.tsx`, que también cambian) tienen
+  esquemas planos, con rutas de un segmento, y no dependían de truncarla; la mención de `flatZodResolver` en "De T-INT-44"
+  queda como historia. `CreateIntegrationDialog.tsx` pierde el `key={step}` del botón de envío: ningún test ni
+  comportamiento lo necesitaba (el título de cada paso toma el foco y el botón es `submit` en los dos pasos). Reglas de UI
+  para la misma edición de `design.md §3.9`: (1) un campo secreto nunca es un input controlado ni lleva su valor en un
+  atributo del DOM; (2) si un envío de este diálogo con el mismo nombre tuvo resultado incierto, un `409 conflict`
+  posterior no pide otro nombre: dice que probablemente sea la del intento anterior y que se revise la lista antes de
+  volver a conectarla (no afirma que se guardó); (3) el texto del resultado incierto aclara que cerrar la ventana no
+  cambia lo que se haya guardado, pero descarta los datos cargados.
 - **De #256 (T-INT-36):** `operation` la declara quien llama: una sesión abierta con otra operación (p. ej.
   `GET_CHARGE`) entrega el adaptador completo y nada impide llamar a `create_charge()` sin `NewChargeLock`. Viene de la
   interfaz de §3.7; SPEC-06 tiene que cerrarlo (un solo punto que cree el cobro, o un adaptador acotado a la operación).

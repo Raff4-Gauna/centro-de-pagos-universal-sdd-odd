@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { problem } from "@/modules/tenancy/components/branches.test-helpers";
 import { ACME } from "@/modules/tenancy/components/tenancy.test-helpers";
 
+import { refusedConnectionText } from "../lib/connection-messages";
 import { REFUSAL_TEXTS } from "../lib/create-integration-refusal";
 import {
   click,
@@ -76,6 +77,14 @@ function open(respond: Respond) {
     </QueryClientProvider>,
   );
   return { client, onClose, ...view };
+}
+
+// The markup and every attribute of the page (selectors, session recorders, "save page"); the
+// property `value` of the input is where the browser keeps what is typed, and is not in them.
+function pageHolds(text: string): boolean {
+  const root = document.documentElement;
+  const attributes = [...root.querySelectorAll("*")].flatMap((element) => [...element.attributes]);
+  return root.outerHTML.includes(text) || attributes.some(({ value }) => value.includes(text));
 }
 
 async function expectForgotten(client: QueryClient) {
@@ -173,6 +182,26 @@ describe("credentials in the browser (RN-INT-04, design.md §3.9)", () => {
     // Closing the dialog and leaving the screen are the same for it: it is unmounted.
     unmount();
     expect(formValues()).not.toContain(SECRET);
+  });
+
+  it("test_RN_INT_04_the_typed_secret_is_in_no_attribute_while_the_form_is_open", async () => {
+    const create = () => problem(400, "connection_test_failed", "x", { reason: "auth_invalid" });
+    open(connectBackend({ create }));
+    await reachFields();
+    await fillFields();
+    expect(pageHolds(SECRET)).toBe(false);
+
+    // A refusal to correct keeps it in the field, and so does going back a step and forth again.
+    await click(TEXTS.connect);
+    await screen.findByText(refusedConnectionText("auth_invalid"));
+    expect((await secretInput()).value).toBe(SECRET);
+    expect(pageHolds(SECRET)).toBe(false);
+    await click(TEXTS.back);
+    await click(TEXTS.next);
+    const input = await secretInput();
+    expect(input.value).toBe(SECRET);
+    expect(input.labels?.[0]).toHaveAttribute("data-shrink", "true");
+    expect(pageHolds(SECRET)).toBe(false);
   });
 
   it("test_RN_INT_04_leaving_while_the_connection_is_tested_keeps_nothing", async () => {

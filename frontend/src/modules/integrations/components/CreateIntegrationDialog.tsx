@@ -20,7 +20,12 @@ import {
   connectionValuesFor,
   EMPTY_CONNECTION,
 } from "../lib/create-integration-form";
-import { type CreateStep, type Refusal, refusalOf } from "../lib/create-integration-refusal";
+import {
+  type CreateStep,
+  isUncertain,
+  type Refusal,
+  refusalOf,
+} from "../lib/create-integration-refusal";
 import { DetailsStep, FieldsStep, FocusedHeading, ProviderStep } from "./CreateIntegrationSteps";
 
 // "Conectar proveedor" (RF-INT-02, spec §14 "Alta", design.md §3.9, §4.1): provider → name and
@@ -78,6 +83,8 @@ export function CreateIntegrationDialog({ organizationId, onClose }: CreateInteg
   const [provider, setProvider] = useState<Provider | null>(null);
   const [refusal, setRefusal] = useState<Refusal | null>(null);
   const [created, setCreated] = useState<ConnectedIntegration | null>(null);
+  // The names sent with an unknown outcome: one of them may already be saved.
+  const [uncertainNames, setUncertainNames] = useState<ReadonlySet<string>>(new Set());
   const create = useCreateIntegration(organizationId);
   const resolver = useMemo(() => connectionResolver(provider), [provider]);
   const { control, formState, getValues, handleSubmit, reset, setError, setFocus, trigger } =
@@ -141,7 +148,10 @@ export function CreateIntegrationDialog({ organizationId, onClose }: CreateInteg
       reset(EMPTY_CONNECTION);
       setCreated(answer);
     } catch (error) {
-      refuse(refusalOf(error, provider));
+      refuse(refusalOf(error, provider, uncertainNames.has(values.name)));
+      if (isUncertain(error)) {
+        setUncertainNames((names) => new Set(names).add(values.name));
+      }
     }
   });
 
@@ -211,7 +221,7 @@ export function CreateIntegrationDialog({ organizationId, onClose }: CreateInteg
               >
                 {TEXTS.back}
               </Button>
-              <Button key={step} type="submit" variant="contained" loading={busy}>
+              <Button type="submit" variant="contained" loading={busy}>
                 {step === "fields" ? TEXTS.connect : TEXTS.next}
               </Button>
             </>

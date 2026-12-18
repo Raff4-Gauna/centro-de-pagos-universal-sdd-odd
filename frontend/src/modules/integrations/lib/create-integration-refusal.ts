@@ -38,7 +38,9 @@ export const REFUSAL_TEXTS = {
     "Los datos que pide el proveedor cambiaron. Cerrá esta ventana y volvé a empezar la conexión.",
   invalid: "Hay datos que no se aceptan. Revisalos y volvé a intentarlo.",
   uncertain:
-    "No pudimos confirmar si la integración se guardó. Antes de volver a intentarlo, fijate si ya aparece en la lista de integraciones.",
+    "No pudimos confirmar si la integración se guardó. Cerrar esta ventana no cambia lo que se haya guardado, pero descarta los datos cargados: revisá la lista de integraciones y, si aparece, no hace falta volver a conectarla.",
+  probablySaved:
+    "Ya hay una integración activa con ese nombre, y como no pudimos confirmar el intento anterior, probablemente sea esa. Cerrá esta ventana y revisala en la lista de integraciones antes de volver a conectarla.",
 } as const;
 
 const FINAL_CODES: ReadonlySet<string> = new Set([
@@ -127,11 +129,16 @@ function general(message: string, final = false): Refusal {
 // The request may have arrived even if its answer did not: no network, a 5xx (the BFF's timeout
 // among them) or an answer that is not the contract's. `organization_busy` is the one 5xx that
 // assures nothing was written.
-function isUncertain(error: ApiError): boolean {
-  return error.code !== "organization_busy" && (error.status < 400 || error.status >= 500);
+export function isUncertain(error: unknown): boolean {
+  return (
+    !(error instanceof ApiError) ||
+    (error.code !== "organization_busy" && (error.status < 400 || error.status >= 500))
+  );
 }
 
-export function refusalOf(error: unknown, provider: Provider): Refusal {
+// `afterUncertain`: a send of this dialog with the same name had an unknown outcome. Then a
+// `conflict` is most likely that one, saved: asking for another name would invite a duplicate.
+export function refusalOf(error: unknown, provider: Provider, afterUncertain = false): Refusal {
   if (!(error instanceof ApiError) || isUncertain(error)) {
     return general(REFUSAL_TEXTS.uncertain);
   }
@@ -141,6 +148,9 @@ export function refusalOf(error: unknown, provider: Provider): Refusal {
     case "connection_test_failed":
       return general(refusedConnectionText(error.reason));
     case "conflict":
+      if (afterUncertain) {
+        return general(REFUSAL_TEXTS.probablySaved);
+      }
       return {
         step: "details",
         fields: [{ name: "name", message: CONNECTION_FORM_ERRORS.nameTaken }],
