@@ -105,3 +105,73 @@ export function useTestConnection(
   };
   return { ...mutation, start };
 }
+
+export type WebhookRouteKey = components["schemas"]["WebhookRouteKey"];
+
+export async function regenerateWebhookKey(
+  client: ApiClient,
+  organizationId: string,
+  integrationId: string,
+): Promise<WebhookRouteKey> {
+  const { data, response } = await client.POST("/api/integrations/{id}/webhook-key/regenerate/", {
+    params: { header: organizationHeader(organizationId), path: { id: integrationId } },
+  });
+  if (typeof data?.webhook_route_key !== "string") {
+    throw await apiErrorFromResponse(response);
+  }
+  return data;
+}
+
+// "Regenerar" the webhook routing key (RF-INT-14, RN-INT-27, design.md §6.1). Once per press, like
+// the test. The new key goes into the cached detail at once (the old one stops working when the
+// backend answers) and nowhere else: `gcTime: 0` and the `reset` drop it from the mutation cache.
+// Whatever the answer, the company's integrations and its `allowed_actions` are read again. The
+// outcome is returned to the caller, which keeps only what it shows.
+export function useRegenerateWebhookKey(
+  organizationId: string,
+  integrationId: string,
+  client: ApiClient = apiClient,
+) {
+  const queryClient = useQueryClient();
+  const running = useRef(false);
+  const mutation = useMutation<WebhookRouteKey, Error, void>({
+    mutationFn: () => regenerateWebhookKey(client, organizationId, integrationId),
+    networkMode: "always",
+    gcTime: 0,
+    onSuccess: ({ webhook_route_key }) => {
+      queryClient.setQueryData<Integration>(
+        integrationQueryKey(organizationId, integrationId),
+        (shown) =>
+          shown?.management === undefined
+            ? shown
+            : { ...shown, management: { ...shown.management, webhook_route_key } },
+      );
+    },
+    onSettled: () => {
+      running.current = false;
+      for (const queryKey of [
+        orgQueryKey(organizationId, "integrations"),
+        currentOrganizationQueryKey(organizationId),
+      ]) {
+        void queryClient.invalidateQueries({ queryKey });
+      }
+    },
+  });
+  const { mutateAsync, reset } = mutation;
+  // Resolves with the failure, or `null` once regenerated; `undefined` when a press was ignored.
+  const start = async (): Promise<Error | null | undefined> => {
+    if (running.current) {
+      return undefined;
+    }
+    running.current = true;
+    try {
+      await mutateAsync();
+      return null;
+    } catch (error) {
+      return error instanceof Error ? error : new Error("regenerate failed");
+    } finally {
+      reset();
+    }
+  };
+  return { pending: mutation.isPending, start };
+}

@@ -20,6 +20,7 @@ type TestResult = components["schemas"]["ConnectionTestResult"];
 export const ID = crypto.randomUUID();
 export const DETAIL = `${LIST}${ID}/`;
 export const TEST = `${DETAIL}test-connection/`;
+export const REGENERATE = `${DETAIL}webhook-key/regenerate/`;
 
 export const PROVIDER: Provider = {
   ...ALFA,
@@ -64,11 +65,18 @@ export function testAnswer(changes: Partial<TestResult> = {}): Response {
 type Answers = Readonly<{
   shown?: Integration | Respond;
   test?: Respond;
+  regenerate?: Respond;
   allowed?: OrganizationAction[];
   catalog?: Respond;
 }>;
 
-export function detailBackend({ shown = detail(), test, allowed = MANAGERS, catalog }: Answers) {
+export function detailBackend({
+  shown = detail(),
+  test,
+  regenerate,
+  allowed = MANAGERS,
+  catalog,
+}: Answers) {
   return (request: Request): Response | Promise<Response> => {
     switch (`${request.method} ${pathOf(request)}`) {
       case `GET ${CURRENT}`:
@@ -81,6 +89,8 @@ export function detailBackend({ shown = detail(), test, allowed = MANAGERS, cata
         return pagedAnswer(request, [detail()]);
       case `POST ${TEST}`:
         return test ? test(request) : testAnswer();
+      case `POST ${REGENERATE}`:
+        return regenerate ? regenerate(request) : json({ webhook_route_key: "fake-new-route-key" });
       default:
         return problem(404, "not_found", "No encontrado");
     }
