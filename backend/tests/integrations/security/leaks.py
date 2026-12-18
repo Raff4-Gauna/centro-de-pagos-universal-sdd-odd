@@ -23,7 +23,14 @@ from django.core.cache.backends.locmem import LocMemCache
 from django.db import connection
 
 from apps.common.audit.sinks import RecordingSink
-from apps.integrations.engine import ConnectionStatus, EnsureStore, ProviderRef, ProviderStore
+from apps.integrations.engine import (
+    ConnectionStatus,
+    EnsurePos,
+    EnsureStore,
+    ProviderPos,
+    ProviderRef,
+    ProviderStore,
+)
 from apps.integrations.providers.fake.adapter import FakeAdapter
 
 _LETTERS = "qwxzkvjQWXZKVJ"  # no hexadecimal digit: a UUID or a hash never matches
@@ -111,6 +118,14 @@ class SpyAdapter(FakeAdapter):
     def _list_stores(self) -> tuple[ProviderStore, ...]:
         self.remember()
         return super()._list_stores()
+
+    def _ensure_pos(self, request: EnsurePos) -> ProviderRef:
+        self.remember()
+        return super()._ensure_pos(request)
+
+    def _list_pos(self, store_ref: ProviderRef | None) -> tuple[ProviderPos, ...]:
+        self.remember()
+        return super()._list_pos(store_ref)
 
     def remember(self) -> None:
         values = self.context.credentials

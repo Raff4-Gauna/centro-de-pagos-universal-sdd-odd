@@ -132,8 +132,8 @@ Donde el diseño y el código de `main`, o el orden real, difieren, manda esta t
 | T-INT-38 | `POST /api/branch-links/` y `GET …/provider-stores/` | AC-INT-10 (Stores), AC-INT-11 (Stores), AC-INT-17 (crear vínculo), AC-INT-21 (crear vínculo), AC-INT-34 (de otra organización) | API | `api/branch_links.py`, `services/provider_lookup.py`, `api/integration_actions.py`, `apps/common/api/problems.py` | T-INT-22, T-INT-37 | backend-dev | L | Sí | ✅ | #271 · cf436f9 |
 | T-INT-39 | Servicio de alta de Caja (crear, importar, manual) | AC-INT-19, AC-INT-35, AC-INT-40 (sin Caja nueva), AC-INT-46 (Caja) | Servicio | `services/cash_registers.py` | T-INT-19, T-INT-37, T-ENG-21 | backend-dev | L | Sí | ✅ | #269 · 7a64c07 |
 | T-INT-40 | `POST /api/cash-registers/` y `GET /api/branch-links/{id}/provider-pos/` | AC-INT-11 (POS), AC-INT-17 (crear Caja), AC-INT-19 (de otra organización), AC-INT-21 (crear Caja) | API | `api/{cash_registers,branch_links}.py`, `services/provider_lookup.py`, `apps/common/api/problems.py` | T-INT-38, T-INT-39 | backend-dev | M | Sí | ✅ | #272 · 57265e3 |
-| T-INT-41 | Suite de secretos (RNF-INT-01) | AC-INT-07, AC-INT-08 (otros caminos) | Seguridad | `backend/tests/integrations/security/test_no_secret_leaks.py` | T-INT-25, T-INT-29, T-INT-32, T-INT-33 | backend-dev | M | Sí | 🟡 | — |
-| T-INT-42 | Completitud: cross-tenant, suspendida, auditoría y rutas | AC-INT-10, AC-INT-12, AC-INT-17, AC-INT-20, AC-INT-22, AC-INT-23, AC-INT-24 | Aislamiento | `backend/tests/cross_tenant/cases/*`, `backend/tests/integrations/test_audit_triggers.py` | T-INT-23, T-INT-30, T-INT-34, T-INT-36, T-INT-40, T-INT-41 | backend-dev | M | Sí | ☐ | — |
+| T-INT-41 | Suite de secretos (RNF-INT-01) | AC-INT-07, AC-INT-08 (otros caminos) | Seguridad | `backend/tests/integrations/security/test_no_secret_leaks.py` | T-INT-25, T-INT-29, T-INT-32, T-INT-33 | backend-dev | M | Sí | ✅ | #274 · 635ae28 |
+| T-INT-42 | Completitud: cross-tenant, suspendida, auditoría y rutas | AC-INT-10, AC-INT-12, AC-INT-17, AC-INT-20, AC-INT-22, AC-INT-23, AC-INT-24 | Aislamiento | `backend/tests/cross_tenant/cases/*`, `backend/tests/integrations/test_audit_triggers.py` | T-INT-23, T-INT-30, T-INT-34, T-INT-36, T-INT-40, T-INT-41 | backend-dev | M | Sí | 🟡 | — |
 | T-INT-43 | Frontend: lista de integraciones y entrada de Configuración | — (RF-INT-03, spec §14) | UI | `frontend/src/app/(dashboard)/configuracion/integraciones/page.tsx`, `frontend/src/modules/integrations/{components/IntegrationsScreen,components/IntegrationCard,hooks/useIntegrations}.tsx`, `frontend/src/modules/settings/settings-sections.ts` | T-INT-22, T-TEN-41 | frontend-dev | M | No | ⛔ | Q-434 |
 | T-INT-44 | Frontend: `SchemaFields` y `schema-to-zod` | — (RF-INT-01, RN-INT-07) | UI | `frontend/src/modules/integrations/{lib/schema-to-zod.ts,components/SchemaFields.tsx}` | T-INT-21 | frontend-dev | M | Sí | ✅ | #262 · 8b27e3a |
 | T-INT-45 | Frontend: alta de integración | — (RF-INT-02, spec §14 "Alta") | UI | `frontend/src/modules/integrations/{components/CreateIntegrationDialog.tsx,hooks/useProviderCatalog.ts,hooks/useIntegrationMutations.ts}` | T-INT-25, T-INT-43, T-INT-44, T-TEN-41 | frontend-dev | L | Sí | ☐ | — |
@@ -874,7 +874,9 @@ suspendida, resultado de la prueba, cuenta ya conectada) → en cada tarea de UI
 - **Archivos:** `backend/tests/cross_tenant/cases/{integrations,branch_links,cash_registers}.py` (huecos),
   `backend/tests/integrations/test_audit_triggers.py` (`AUDIT_TRIGGERS` parametrizado sobre `IntegrationsAuditAction`),
   `backend/tests/integrations/security/{test_no_secret_in_registers,test_no_secret_in_repr,scene}.py` (suite de secretos de
-  T-INT-41, la parte de las Cajas; el primero es nuevo).
+  T-INT-41, la parte de las Cajas; el primero es nuevo). Además: `backend/tests/cross_tenant/test_integrations_routes.py`
+  (nuevo: las pruebas por ruta necesitan el arnés de esa suite), `backend/tests/integrations/security/leaks.py` (el adaptador
+  espía anota también `ensure_pos` y `list_pos`) y `backend/tests/integrations/api/test_AC_INT_22_no_oauth_routes.py`.
 - **Pruebas:** `test_AC_INT_24_every_route_has_case`, `test_AC_INT_23_every_action_has_trigger_without_secrets`,
   `test_AC_INT_17_every_write_rejected_when_suspended`, `test_AC_INT_12_every_route_404_without_membership`,
   `test_AC_INT_22_no_oauth_routes` (vuelve a correr sobre todas las rutas). Suite de secretos (AC-INT-07, RNF-INT-01), con
@@ -1396,6 +1398,12 @@ por worklog (Carril O). Las líneas son las del momento de la revisión.
   opcional con un valor guardado que ya no se ofrece se ve vacía y "Sin especificar" no la borra: resolver antes de la
   primera pantalla que precargue configuración o datos del vínculo. `SchemaFields.tsx:52`: si alguien precarga un secreto, se
   borra lo tipeado cuando coincide con él. `schema-to-zod.ts:44`: escribir los espacios Unicode como `\u….`.
+- **De T-INT-42:** `DESIGN_6_1` (`tests/cross_tenant/test_integrations_routes.py`) copia la tabla de design §6.1: una ruta nueva
+  de 04, o una que cambia de acción, la actualiza en el mismo PR, junto con `EXPECTED_EVENT` si escribe. Una acción nueva del
+  catálogo necesita su entrada en `DRIVERS` y, si §6.4 le da datos, en `METADATA` (`tests/integrations/test_audit_triggers.py`).
+  **Límites:** `OTHER_SOURCES` (los otros servicios que emiten una acción ya cubierta) es una lista a mano; que un emisor nuevo
+  figure ahí lo mira la revisión. Los rechazos por ruta corren con el `owner`; los de los demás roles siguen en los tests de
+  cada ruta (AC-INT-11, AC-INT-21).
 - **De T-INT-41:** el nombre de una clave desconocida se calla solo en el alta, el reemplazo y `reactivate/` (Q-443 a)).
   `strict_body` no tiene valor por defecto: cada ruta elige `name_unknown`, y la que recibe credenciales pasa `False`.
   `check_section` calla por defecto y la sección `credentials` nunca nombra; pasan `True` el `PATCH` y los vínculos.
@@ -1403,7 +1411,7 @@ por worklog (Carril O). Las líneas son las del momento de la revisión.
   `_create_body` desapareció (cierra esa parte de "De #257"; moverlo a `api/base.py` sigue pendiente). La suite cubre
   también el alta de vínculo y `provider-stores` (incluido el log `branch_link_not_saved`), los textos que la base no
   puede guardar, la cache y las máscaras que dejan ver los primeros o últimos 4 o más caracteres. **Límites de la suite:** no
-  cubre Celery, el comando de re-cifrado, el log HTTP de un adaptador real ni el alta de Caja y `provider-pos` (van en
+  cubre Celery, el comando de re-cifrado ni el log HTTP de un adaptador real (el alta de Caja y `provider-pos` los sumó
   T-INT-42); un resto de 4 a 7 caracteres se busca solo como palabra suelta, al principio o al final y con sus mayúsculas;
   no detecta un hash del secreto (la cuenta del `FakeAdapter` es uno); un secreto cargado en `name` o en un campo no
   secreto se guarda y se muestra; y `provider_error_code` acepta un token con forma de código (queda en el atributo del
@@ -1457,8 +1465,8 @@ por worklog (Carril O). Las líneas son las del momento de la revisión.
 | T-INT-38 | #271 | cf436f9 | ✅ |
 | T-INT-39 | #269 | 7a64c07 | ✅ |
 | T-INT-40 | #272 | 57265e3 | ✅ |
-| T-INT-41 | — | — | 🟡 |
-| T-INT-42 | — | — | ☐ |
+| T-INT-41 | #274 | 635ae28 | ✅ |
+| T-INT-42 | — | — | 🟡 |
 | T-INT-43 | — | — | ⛔ |
 | T-INT-44 | #262 | 8b27e3a | ✅ |
 | T-INT-45 | — | — | ☐ |

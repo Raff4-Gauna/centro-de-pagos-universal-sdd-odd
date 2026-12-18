@@ -5,8 +5,9 @@ the PR that adds it (design.md §9; ``tasks.md``: the links and the registers ha
 ``cases/branch_links.py`` and ``cases/cash_registers.py``).
 
 ``SEEDS`` gives each organization one integration with a sealed credential set (synthetic values).
-Its rows carry the webhook route key and the connection state, so a regeneration or a connection
-test that lands on B, or on A while it is suspended, shows up as a changed row.
+Its rows carry the webhook route key, the connection state and the credential set (its version and
+ciphertext), so a regeneration, a connection test or a replacement that lands on B, or on A while it
+is suspended, shows up as a changed row.
 
 ``POST /api/integrations/{id}/test-connection/`` (T-INT-29) names the integration by id: B's with
 A active is ``404`` and the provider is not called (AC-INT-10); A's own answers ``200`` with the
@@ -127,7 +128,10 @@ def with_set(organization: Organization, integration: Integration) -> None:
 def _integration_rows(organization: Organization) -> frozenset[tuple[Any, ...]]:
     ctx = platform_ctx(organization)
     with tenant_scope(ctx):
-        return frozenset(Integration.objects.for_tenant(ctx).values_list(*_FIELDS))
+        rows = set(Integration.objects.for_tenant(ctx).values_list(*_FIELDS))
+        for row in CredentialSet.objects.for_tenant(ctx).values_list("id", "version", "ciphertext"):
+            rows.add((*row[:2], bytes(row[2])))
+        return frozenset(rows)
 
 
 def _integration_url(organization: Organization, action: str, suffix: str = "") -> str:
