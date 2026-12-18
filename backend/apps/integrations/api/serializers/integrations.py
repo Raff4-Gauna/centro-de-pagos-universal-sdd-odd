@@ -247,9 +247,18 @@ class IntegrationReactivatedSerializer(IntegrationSerializer):
         ref_name = "IntegrationReactivated"
 
 
+class _StatusField(serializers.ChoiceField):
+    """``invalid`` without the value: DRF's own message quotes it (RN-INT-04, Q-443 a))."""
+
+    def to_internal_value(self, data: Any) -> Any:
+        if data not in self.choices:
+            raise serializers.ValidationError("El valor de este campo no es válido.", "invalid")
+        return super().to_internal_value(data)
+
+
 # The filter of GET /api/integrations/.
 class IntegrationListQuerySerializer(serializers.Serializer[dict[str, Any]]):
-    status = serializers.ChoiceField(
+    status = _StatusField(
         choices=_STATUSES,
         required=False,
         help_text="Solo las integraciones en ese estado de actividad; sin el parámetro: todas.",

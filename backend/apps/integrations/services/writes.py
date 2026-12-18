@@ -94,14 +94,22 @@ def check_section(
     values: object,
     *,
     environment: ProviderEnvironment | None,
+    name_unknown: bool = False,
 ) -> tuple[dict[str, CleanValue], Errors]:
-    """The clean values and the errors; ``validate_fields`` only with a known ``environment``."""
+    """The clean values and the errors; ``validate_fields`` only with a known ``environment``.
+
+    The unknown fields are one ``unknown_field`` on the section: the name sent may be a misplaced
+    secret (Q-443 a)). A route that takes no credentials passes ``name_unknown=True`` to name them;
+    the ``credentials`` section never does.
+    """
     specs: Sequence[FieldSpec] = getattr(adapter_cls.field_schema, section.value)
     checked = validate_section(specs, values)
+    silent = section is FieldSection.CREDENTIALS or not name_unknown
     errors: Errors = {}
     for error in checked.errors:
-        key = section.value if error.name is None else f"{section.value}.{error.name}"
-        errors.setdefault(key, []).extend(_error(error.code))
+        hidden = silent and error.code is FieldErrorCode.UNKNOWN_FIELD
+        key = section.value if hidden or error.name is None else f"{section.value}.{error.name}"
+        errors.setdefault(key, _error(error.code))
     clean = dict(checked.values)
     if errors or environment is None:
         return clean, errors

@@ -128,7 +128,7 @@ class IntegrationLifecycleViewSet(IntegrationBaseViewSet):
         responses=_responses(_NO_BODY_BAD_REQUEST, _TRANSITION_CONFLICT),
     )
     def deactivate(self, request: Request, **kwargs: Any) -> Response:
-        strict_body(request, _NO_FIELDS)
+        strict_body(request, _NO_FIELDS, name_unknown=True)
         integration = lifecycle.deactivate_integration(self.tenant, self.integration_id())
         return Response(IntegrationSerializer(self._view(integration)).data)
 
@@ -150,7 +150,7 @@ class IntegrationLifecycleViewSet(IntegrationBaseViewSet):
         ),
     )
     def reactivate(self, request: Request, **kwargs: Any) -> Response:
-        body = strict_body(request, _REACTIVATE_FIELDS)
+        body = strict_body(request, _REACTIVATE_FIELDS, name_unknown=False)
         ctx, integration_id = self.tenant, self.integration_id()
         if CREDENTIALS not in body:
             integration = lifecycle.reactivate_integration(ctx, integration_id)
@@ -178,6 +178,6 @@ class IntegrationLifecycleViewSet(IntegrationBaseViewSet):
         responses=_responses(_NO_BODY_BAD_REQUEST, _DISCONNECT_CONFLICT),
     )
     def disconnect(self, request: Request, **kwargs: Any) -> Response:
-        strict_body(request, _NO_FIELDS)
+        strict_body(request, _NO_FIELDS, name_unknown=True)
         integration = lifecycle.disconnect_integration(self.tenant, self.integration_id())
         return Response(IntegrationSerializer(self._view(integration)).data)

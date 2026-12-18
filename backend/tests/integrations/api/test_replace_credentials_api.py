@@ -233,12 +233,12 @@ def test_RN_INT_06_changed_meanwhile_is_409_conflict(
     [
         pytest.param(
             {"credentials": NEW_SET, "organization_id": "otra"},
-            {"organization_id": "unknown_field"},
+            {"non_field_errors": "unknown_field"},
             id="unknown_key",
         ),
         pytest.param(
             {"credentials": NEW_SET, "name": "Otro nombre"},
-            {"name": "unknown_field"},
+            {"non_field_errors": "unknown_field"},
             id="name_is_not_replaced_here",
         ),
         pytest.param(

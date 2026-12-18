@@ -230,7 +230,7 @@ def test_RN_INT_18_credentials_on_one_not_disconnected_are_409_never_a_silent_20
         ),
         pytest.param(
             {**BODY, "organization_id": "otra", "name": "Otro"},
-            {"organization_id": "unknown_field", "name": "unknown_field"},
+            {"non_field_errors": "unknown_field"},
             id="unknown_keys",
         ),
     ],
@@ -266,7 +266,9 @@ def test_RN_INT_18_lifecycle_bodies_are_strict(
     listed = post(client, user, org_a, integration.pk, ["no-es-objeto"], action)
 
     assert_problem(unknown, 400, "validation_error")
-    assert errors_of(unknown) == {"reason": "unknown_field"}
+    # Only the route that takes credentials hides the name (Q-443 a)).
+    named = "non_field_errors" if action == "reactivate" else "reason"
+    assert errors_of(unknown) == {named: "unknown_field"}
     assert_problem(listed, 400, "validation_error")
     assert "porque-si" not in unknown.content.decode()
     assert_unchanged(integration)

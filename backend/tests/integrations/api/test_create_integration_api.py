@@ -227,7 +227,7 @@ def test_AC_INT_02_organization_id_in_body_is_unknown_field(
     response = post(client, member(org_a, Role.OWNER), org_a.id, payload)
 
     assert_problem(response, 400, "validation_error")
-    assert errors_of(response) == {"organization_id": "unknown_field"}
+    assert errors_of(response) == {"non_field_errors": "unknown_field"}
     assert integrations_of(org_b) == []
     assert integrations_of(org_a) == []
     assert connection_tests() == 0

@@ -158,13 +158,22 @@ def refuse_unstorable_keys(body: Mapping[object, object]) -> None:
         raise ValidationError({"non_field_errors": [FIELD_MESSAGES[code]]}, code=code.value)
 
 
-def strict_body(request: Request, allowed: Collection[str]) -> Mapping[str, object]:
-    """The body as an object with the ``allowed`` keys only; never echoes a value."""
+def strict_body(
+    request: Request, allowed: Collection[str], *, name_unknown: bool
+) -> Mapping[str, object]:
+    """The body as an object with the ``allowed`` keys only; never echoes a value.
+
+    No default: a route that takes credentials passes ``name_unknown=False``, because the name of
+    another key may be a misplaced secret (RN-INT-04, Q-443 a)).
+    """
     body: Any = request.data
     if not isinstance(body, Mapping):
         raise ValidationError({"non_field_errors": ["El cuerpo tiene que ser un objeto."]})
     refuse_unstorable_keys(body)
     unknown = unknown_field_errors(body.keys(), allowed)
+    if unknown and not name_unknown:
+        code = FieldErrorCode.UNKNOWN_FIELD
+        raise ValidationError({"non_field_errors": [FIELD_MESSAGES[code]]}, code=code.value)
     if unknown:
         raise ValidationError(unknown)
     return body
@@ -265,7 +274,7 @@ class IntegrationActionsViewSet(IntegrationBaseViewSet):
         },
     )
     def replace_credentials(self, request: Request, **kwargs: Any) -> Response:
-        payload = strict_body(request, _REPLACE_FIELDS)
+        payload = strict_body(request, _REPLACE_FIELDS, name_unknown=False)
         ctx = self.tenant
         replaced = replace_credentials(
             ctx, self.integration_id(), credentials=payload.get("credentials")

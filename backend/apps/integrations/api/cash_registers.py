@@ -228,7 +228,7 @@ class CashRegisterViewSet(TenantViewSet):
         },
     )
     def create(self, request: Request) -> Response:
-        payload = strict_body(request, _CREATE_FIELDS)
+        payload = strict_body(request, _CREATE_FIELDS, name_unknown=True)
         ids = BranchLinkIdsSerializer(data=payload)
         ids.is_valid(raise_exception=True)
         register = create_cash_register(
