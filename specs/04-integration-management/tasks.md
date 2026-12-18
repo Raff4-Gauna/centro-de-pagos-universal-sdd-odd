@@ -134,7 +134,7 @@ Donde el diseño y el código de `main`, o el orden real, difieren, manda esta t
 | T-INT-40 | `POST /api/cash-registers/` y `GET /api/branch-links/{id}/provider-pos/` | AC-INT-11 (POS), AC-INT-17 (crear Caja), AC-INT-19 (de otra organización), AC-INT-21 (crear Caja) | API | `api/{cash_registers,branch_links}.py`, `services/provider_lookup.py`, `apps/common/api/problems.py` | T-INT-38, T-INT-39 | backend-dev | M | Sí | ✅ | #272 · 57265e3 |
 | T-INT-41 | Suite de secretos (RNF-INT-01) | AC-INT-07, AC-INT-08 (otros caminos) | Seguridad | `backend/tests/integrations/security/test_no_secret_leaks.py` | T-INT-25, T-INT-29, T-INT-32, T-INT-33 | backend-dev | M | Sí | ✅ | #274 · 635ae28 |
 | T-INT-42 | Completitud: cross-tenant, suspendida, auditoría y rutas | AC-INT-10, AC-INT-12, AC-INT-17, AC-INT-20, AC-INT-22, AC-INT-23, AC-INT-24 | Aislamiento | `backend/tests/cross_tenant/cases/*`, `backend/tests/integrations/test_audit_triggers.py` | T-INT-23, T-INT-30, T-INT-34, T-INT-36, T-INT-40, T-INT-41 | backend-dev | M | Sí | ✅ | #276 · bda0422 |
-| T-INT-43 | Frontend: lista de integraciones y entrada de Configuración | — (RF-INT-03, spec §14) | UI | `frontend/src/app/(dashboard)/configuracion/integraciones/page.tsx`, `frontend/src/modules/integrations/{components/IntegrationsScreen,components/IntegrationCard,hooks/useIntegrations}.tsx`, `frontend/src/modules/settings/settings-sections.ts` | T-INT-22, T-TEN-41 | frontend-dev | M | No | 🟡 | — |
+| T-INT-43 | Frontend: lista de integraciones y entrada de Configuración | — (RF-INT-03, spec §14) | UI | `frontend/src/app/(dashboard)/configuracion/integraciones/page.tsx`, `frontend/src/modules/integrations/{components/IntegrationsScreen,components/IntegrationCard,hooks/useIntegrations}.tsx`, `frontend/src/modules/settings/settings-sections.ts` | T-INT-22, T-TEN-41 | frontend-dev | M | No | ✅ | #275 · a583403 |
 | T-INT-44 | Frontend: `SchemaFields` y `schema-to-zod` | — (RF-INT-01, RN-INT-07) | UI | `frontend/src/modules/integrations/{lib/schema-to-zod.ts,components/SchemaFields.tsx}` | T-INT-21 | frontend-dev | M | Sí | ✅ | #262 · 8b27e3a |
 | T-INT-45 | Frontend: alta de integración | — (RF-INT-02, spec §14 "Alta") | UI | `frontend/src/modules/integrations/{components/CreateIntegrationDialog.tsx,hooks/useProviderCatalog.ts,hooks/useIntegrationMutations.ts}` | T-INT-25, T-INT-43, T-INT-44, T-TEN-41 | frontend-dev | L | Sí | ☐ | — |
 | T-INT-46 | Frontend: detalle y "Probar conexión" | — (RF-INT-03, RF-INT-05) | UI | `frontend/src/app/(dashboard)/configuracion/integraciones/[id]/page.tsx`, `frontend/src/modules/integrations/{components/IntegrationDetailScreen.tsx,components/ConnectionTestButton.tsx,lib/connection-messages.ts}` | T-INT-29, T-INT-43 | frontend-dev | L | Sí | ☐ | — |
@@ -143,7 +143,7 @@ Donde el diseño y el código de `main`, o el orden real, difieren, manda esta t
 | T-INT-49 | Frontend: detalle de sucursal con sus vínculos | — (RF-INT-10, spec §14 "Sucursales y cajas") | UI | `frontend/src/app/(dashboard)/configuracion/sucursales/[id]/page.tsx`, `frontend/src/modules/integrations/components/{BranchDetailScreen,BranchLinksPanel,BranchLinkDialog}.tsx`, `frontend/src/modules/tenancy/components/{BranchesTable,BranchDetailLink}.tsx` | T-INT-17, T-INT-38, T-INT-44, T-TEN-41 | frontend-dev | L | No | ☐ | — |
 | T-INT-50 | Frontend: Cajas de la sucursal | — (RF-INT-09, spec §14 "Sucursales y cajas") | UI | `frontend/src/modules/integrations/{components/CashRegistersTable.tsx,components/CashRegisterDialog.tsx,hooks/useCashRegisters.ts}` | T-INT-19, T-INT-40, T-INT-49, T-TEN-41 | frontend-dev | L | No | ☐ | — |
 | T-INT-51 | Frontend: tarjetas de integraciones en Inicio | — (RF-INT-03, spec §14 "Inicio") | UI | `frontend/src/modules/integrations/components/IntegrationStatusCards.tsx`, `frontend/src/app/(dashboard)/inicio/page.tsx` | T-INT-22 | frontend-dev | S | No | ✅ | #270 · 897c742 |
-| T-INT-52 | Humo E2E por HTTP con `FakeAdapter` | AC-INT-01 (humo), AC-INT-33 (humo), AC-INT-35 (humo) | E2E | `scripts/e2e_integrations.py`, `scripts/tests/test_e2e_integrations.py` | T-INT-34, T-INT-40, T-INT-42 | backend-dev | M | Sí | ☐ | — |
+| T-INT-52 | Humo E2E por HTTP con `FakeAdapter` | AC-INT-01 (humo), AC-INT-33 (humo), AC-INT-35 (humo) | E2E | `scripts/e2e_integrations.py`, `scripts/tests/test_e2e_integrations.py` | T-INT-34, T-INT-40, T-INT-42 | backend-dev | M | Sí | 🟡 | — |
 | T-INT-53 | Lock del cobro nuevo por `id` del juego y `credentials_invalid` no utilizable | AC-INT-18 (credenciales inválidas), AC-INT-45 (reactivación entre el lock y la llamada) | Selector/Servicio | `selectors/{usability,locks}.py`, `services/provider_gateway.py` | T-INT-34, T-INT-35, T-INT-36 | backend-dev | M | Sí | ✅ | #260 · fed2c9e |
 
 ## Cobertura AC → tareas
@@ -1437,6 +1437,18 @@ por worklog (Carril O). Las líneas son las del momento de la revisión.
   no detecta un hash del secreto (la cuenta del `FakeAdapter` es uno); un secreto cargado en `name` o en un campo no
   secreto se guarda y se muestra; y `provider_error_code` acepta un token con forma de código (queda en el atributo del
   error, hoy no llega a logs ni a respuestas): a mirar en SPEC-05.
+- **De T-INT-52:** el humo reutiliza `e2e_login.py` y `e2e_tenancy.py` (navegadores, login, alta de la empresa por
+  comando, invitación); solo copia `load_config`, para que `--help` no diga "tenancy". Lo hace un `admin` invitado por el
+  owner (AC-INT-01 habla de un `admin`). Por HTTP no mira los eventos de auditoría ni las filas: quedan en los tests del
+  backend, como en el E2E de tenancy. **Límites:** no importa un POS libre (el `FakeAdapter` solo crea uno con
+  `ensure_pos`, para una Caja): el humo crea una Caja en modo `create`, ve su POS en `provider-pos` e importar ese mismo POS
+  da `409 conflict` sin crear nada; el import de un POS libre lo cubren los tests de T-INT-39 y T-INT-40. **El mundo del
+  `FakeAdapter` vive en la memoria de un proceso:** con los 2 workers de `config/gunicorn.conf.py` el Store del vínculo
+  puede quedar en un worker y la Caja ir al otro; en una prueba con 2 workers la Caja dio `409` (lo que da
+  `provider_not_found`). Se corrió con `--workers 1 --threads 8` (hilos, porque el login llama al proveedor OIDC falso
+  del mismo backend). Afecta también la validación manual de la UI en dev (§14): a decidir por el dueño
+  (documentarlo, o un mundo compartido). **No corre en CI**, por la misma razón que los otros E2E (settings de dev; Q-063);
+  la sección de `infra/README.md` que explique cómo correrlo queda pendiente (no está en los archivos de la tarea).
 
 ## Conciliación con git (generada, no editar a mano)
 
@@ -1488,7 +1500,7 @@ por worklog (Carril O). Las líneas son las del momento de la revisión.
 | T-INT-40 | #272 | 57265e3 | ✅ |
 | T-INT-41 | #274 | 635ae28 | ✅ |
 | T-INT-42 | #276 | bda0422 | ✅ |
-| T-INT-43 | — | — | 🟡 |
+| T-INT-43 | #275 | a583403 | ✅ |
 | T-INT-44 | #262 | 8b27e3a | ✅ |
 | T-INT-45 | — | — | ☐ |
 | T-INT-46 | — | — | ☐ |
@@ -1497,6 +1509,6 @@ por worklog (Carril O). Las líneas son las del momento de la revisión.
 | T-INT-49 | — | — | ☐ |
 | T-INT-50 | — | — | ☐ |
 | T-INT-51 | #270 | 897c742 | ✅ |
-| T-INT-52 | — | — | ☐ |
+| T-INT-52 | — | — | 🟡 |
 | T-INT-53 | #260 | fed2c9e | ✅ |
 <!-- check_spec_state:end -->
