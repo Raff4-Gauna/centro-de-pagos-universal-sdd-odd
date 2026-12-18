@@ -1,7 +1,7 @@
 import type { Resolver } from "react-hook-form";
 import { z } from "zod";
 
-import { flatZodResolver } from "@/lib/form-resolver";
+import { zodResolver } from "@/lib/form-resolver";
 import type { ProblemFieldError } from "@/lib/problem";
 
 import type { Role } from "./role-labels";
@@ -53,7 +53,7 @@ export function inviteSchema(invitableRoles: readonly Role[]) {
 export function inviteResolver(
   invitableRoles: readonly Role[],
 ): Resolver<InviteValues, unknown, InviteRequest> {
-  return flatZodResolver(inviteSchema(invitableRoles));
+  return zodResolver(inviteSchema(invitableRoles));
 }
 
 // The backend's `400 validation_error` on the form's fields; a field the form does not have
