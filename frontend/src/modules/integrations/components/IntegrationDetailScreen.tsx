@@ -1,0 +1,178 @@
+"use client";
+
+import MuiLink from "@mui/material/Link";
+import Typography from "@mui/material/Typography";
+import NextLink from "next/link";
+import type { ReactNode } from "react";
+
+import { EmptyState } from "@/components/EmptyState";
+import { ErrorNotice } from "@/components/ErrorNotice";
+import { PageSkeleton } from "@/components/PageSkeleton";
+import { useActiveOrganization } from "@/modules/tenancy/context/ActiveOrgProvider";
+import {
+  allowedActionsOf,
+  useCurrentOrganizationDetails,
+} from "@/modules/tenancy/hooks/useCurrentOrganizationDetails";
+
+import { useIntegration } from "../hooks/useIntegration";
+import type { Integration } from "../hooks/useIntegrations";
+import { ENVIRONMENT_LABELS } from "../lib/integration-labels";
+import { INTEGRATIONS_PATH, isIntegrationId } from "../lib/integration-paths";
+import { ConnectionTestButton } from "./ConnectionTestButton";
+import { IntegrationDetailSections } from "./IntegrationDetailSections";
+
+// Configuración → Integraciones → one integration (RF-INT-03, RF-INT-05, spec §14, design.md
+// §3.9). Owner's and admin's: it is asked for only once the company's `allowed_actions` bring
+// `integration_provider.list` (Q-434 a), and an answer without `management` (the summary of
+// operator and viewer, RN-INT-20) or a `403` is "sin permiso" too. States: loading (skeleton),
+// error ("Reintentar"), it does not exist (`404`, or an address that is no id: never asked), no
+// permission; a suspended company reads it under the shell's banner, with no action. Each action
+// shows only if the integration's `allowed_actions` bring it. Where the next ones go, so there is
+// no dead button meanwhile: T-INT-48 ("Editar", "Reemplazar credenciales", "Desactivar",
+// "Reactivar", "Desconectar" with `disconnect_blocked_reason`) beside "Probar conexión"; T-INT-47
+// (`WebhookKeyPanel`) after the fields. The key per company drops this one on a change of company.
+export const DETAIL_TEXTS = {
+  title: "Integración",
+  back: "Volver a Integraciones",
+  forbidden: "No tenés permiso para ver esta integración",
+  missing: "Esta integración no existe",
+  missingDescription: "Puede ser de otra empresa o haber sido escrita mal en la dirección.",
+} as const;
+
+const SECTION_ACTION = "integration_provider.list";
+const TEST_ACTION = "integration.test_connection";
+
+function Frame({ title, children }: Readonly<{ title: string; children: ReactNode }>) {
+  return (
+    <div className="tw-flex tw-flex-col tw-gap-4">
+      <MuiLink component={NextLink} href={INTEGRATIONS_PATH} className="tw-self-start">
+        {DETAIL_TEXTS.back}
+      </MuiLink>
+      <Typography component="h1" variant="h5" className="tw-break-words">
+        {title}
+      </Typography>
+      {children}
+    </div>
+  );
+}
+
+function Missing() {
+  return (
+    <Frame title={DETAIL_TEXTS.title}>
+      <EmptyState title={DETAIL_TEXTS.missing} description={DETAIL_TEXTS.missingDescription} />
+    </Frame>
+  );
+}
+
+function Forbidden() {
+  return (
+    <Frame title={DETAIL_TEXTS.title}>
+      <EmptyState title={DETAIL_TEXTS.forbidden} />
+    </Frame>
+  );
+}
+
+function Shown({
+  organizationId,
+  integration,
+  refresh,
+}: Readonly<{
+  organizationId: string;
+  integration: Integration;
+  refresh: ReactNode;
+}>) {
+  const { management } = integration;
+  if (management === undefined) {
+    return <Forbidden />;
+  }
+  return (
+    <Frame title={integration.name}>
+      <Typography variant="body2" color="text.secondary" className="-tw-mt-3">
+        {`${integration.provider_display_name} · ${ENVIRONMENT_LABELS[integration.environment]}`}
+      </Typography>
+      {refresh}
+      <ConnectionTestButton
+        organizationId={organizationId}
+        integrationId={integration.id}
+        allowed={integration.allowed_actions.includes(TEST_ACTION)}
+      />
+      <IntegrationDetailSections
+        organizationId={organizationId}
+        integration={integration}
+        management={management}
+      />
+    </Frame>
+  );
+}
+
+function LoadedDetail({
+  organizationId,
+  integrationId,
+}: Readonly<{ organizationId: string; integrationId: string }>) {
+  const query = useIntegration(organizationId, integrationId);
+  const status = query.error?.status;
+  if (status === 403) {
+    return <Forbidden />;
+  }
+  if (status === 404) {
+    return <Missing />;
+  }
+  const notice = query.isError ? (
+    <ErrorNotice
+      message={query.error.title}
+      onRetry={() => void query.refetch()}
+      retrying={query.isFetching}
+    />
+  ) : null;
+  if (query.data !== undefined) {
+    return <Shown organizationId={organizationId} integration={query.data} refresh={notice} />;
+  }
+  return notice === null ? (
+    <PageSkeleton variant="detail" />
+  ) : (
+    <Frame title={DETAIL_TEXTS.title}>{notice}</Frame>
+  );
+}
+
+function DetailBody({
+  organizationId,
+  integrationId,
+}: Readonly<{ organizationId: string; integrationId: string }>) {
+  const details = useCurrentOrganizationDetails(organizationId);
+  if (details.isPending) {
+    return <PageSkeleton variant="detail" />;
+  }
+  if (details.data === undefined) {
+    return (
+      <Frame title={DETAIL_TEXTS.title}>
+        <ErrorNotice
+          message={details.error.title}
+          onRetry={() => void details.refetch()}
+          retrying={details.isFetching}
+        />
+      </Frame>
+    );
+  }
+  return allowedActionsOf(details.data).has(SECTION_ACTION) ? (
+    <LoadedDetail organizationId={organizationId} integrationId={integrationId} />
+  ) : (
+    <Forbidden />
+  );
+}
+
+export function IntegrationDetailScreen({ integrationId }: Readonly<{ integrationId: string }>) {
+  const { organizationId } = useActiveOrganization();
+  if (!isIntegrationId(integrationId)) {
+    return <Missing />;
+  }
+  if (organizationId === null) {
+    return <PageSkeleton variant="detail" />;
+  }
+  return (
+    <DetailBody
+      key={organizationId}
+      organizationId={organizationId}
+      integrationId={integrationId}
+    />
+  );
+}

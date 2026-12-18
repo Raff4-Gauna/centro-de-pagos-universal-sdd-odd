@@ -253,6 +253,7 @@ def test_AC_PLT_29_every_protected_page_redirects_to_login() -> None:
         "/configuracion/colaboradores": "/login",
         "/configuracion/empresa": "/login",
         "/configuracion/integraciones": "/login",
+        "/configuracion/integraciones/sample": "/login",
         "/configuracion/perfil": "/login",
         "/configuracion/seguridad": "/login",
         "/configuracion/sucursales": "/login",
@@ -275,6 +276,7 @@ def test_AC_PLT_29_real_list_matches_the_pages_of_the_image(
         "/(dashboard)/configuracion/colaboradores/page": "/configuracion/colaboradores",
         "/(dashboard)/configuracion/empresa/page": "/configuracion/empresa",
         "/(dashboard)/configuracion/integraciones/page": "/configuracion/integraciones",
+        "/(dashboard)/configuracion/integraciones/[id]/page": "/configuracion/integraciones/[id]",
         "/(dashboard)/configuracion/perfil/page": "/configuracion/perfil",
         "/(dashboard)/configuracion/seguridad/page": "/configuracion/seguridad",
         "/(dashboard)/configuracion/sucursales/page": "/configuracion/sucursales",
@@ -288,6 +290,7 @@ def test_AC_PLT_29_real_list_matches_the_pages_of_the_image(
         "/configuracion/colaboradores",
         "/configuracion/empresa",
         "/configuracion/integraciones",
+        "/configuracion/integraciones/sample",
         "/configuracion/perfil",
         "/configuracion/seguridad",
         "/configuracion/sucursales",
@@ -308,6 +311,7 @@ def test_AC_PLT_29_protected_stack_reviews_login_once(
         "/configuracion/colaboradores",
         "/configuracion/empresa",
         "/configuracion/integraciones",
+        "/configuracion/integraciones/sample",
         "/configuracion/perfil",
         "/configuracion/seguridad",
         "/configuracion/sucursales",
@@ -323,6 +327,7 @@ def test_AC_PLT_29_protected_stack_reviews_login_once(
             "/configuracion/colaboradores": to(login, 302),
             "/configuracion/empresa": to(login, 302),
             "/configuracion/integraciones": to(login, 302),
+            "/configuracion/integraciones/sample": to(login, 302),
             "/configuracion/perfil": to(login, 302),
             "/configuracion/seguridad": to(login, 302),
             "/configuracion/sucursales": to(login, 302),
@@ -332,4 +337,4 @@ def test_AC_PLT_29_protected_stack_reviews_login_once(
     frontend.responses["/login"] = PAGE
     smoke_pages.check_client_bundle(FRONTEND, frontend.pages)
     assert frontend.requested.count(f"{FRONTEND}/login") == 1
-    assert "1 pages reviewed, 10 redirected" in capsys.readouterr().out
+    assert "1 pages reviewed, 11 redirected" in capsys.readouterr().out

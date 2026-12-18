@@ -14,6 +14,7 @@ export type CreateIntegrationRequest = components["schemas"]["IntegrationCreateR
 // What the `201` says about the test that ran on saving (RN-INT-22). The rest of the answer (the
 // account, the webhook key) is dropped here: the list is read again.
 export type ConnectedIntegration = Readonly<{
+  id: string;
   name: string;
   connected: boolean;
   reason: string | null;
@@ -33,7 +34,7 @@ export async function createIntegration(
     throw await apiErrorFromResponse(response);
   }
   const { result, reason } = data.connection_test;
-  return { name: data.name, connected: result === "connected", reason };
+  return { id: data.id, name: data.name, connected: result === "connected", reason };
 }
 
 // Connecting a provider (RF-INT-02). The variables of a mutation live in the MutationCache, and

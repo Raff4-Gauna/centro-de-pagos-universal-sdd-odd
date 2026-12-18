@@ -43,6 +43,9 @@ class FakeStack:
                 "/(dashboard)/configuracion/colaboradores/page": "/configuracion/colaboradores",
                 "/(dashboard)/configuracion/empresa/page": "/configuracion/empresa",
                 "/(dashboard)/configuracion/integraciones/page": "/configuracion/integraciones",
+                "/(dashboard)/configuracion/integraciones/[id]/page": (
+                    "/configuracion/integraciones/[id]"
+                ),
                 "/(dashboard)/configuracion/perfil/page": "/configuracion/perfil",
                 "/(dashboard)/configuracion/seguridad/page": "/configuracion/seguridad",
                 "/(dashboard)/configuracion/sucursales/page": "/configuracion/sucursales",
@@ -72,6 +75,9 @@ class FakeStack:
             ),
             f"{FRONTEND}/configuracion/integraciones": HttpResponse(
                 302, {"location": "/login?return_to=%2Fconfiguracion%2Fintegraciones"}, ""
+            ),
+            f"{FRONTEND}/configuracion/integraciones/sample": HttpResponse(
+                302, {"location": "/login?return_to=%2Fconfiguracion%2Fintegraciones%2Fsample"}, ""
             ),
             f"{FRONTEND}/configuracion/perfil": HttpResponse(
                 302, {"location": "/login?return_to=%2Fconfiguracion%2Fperfil"}, ""

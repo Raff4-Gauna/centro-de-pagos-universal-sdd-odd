@@ -184,6 +184,10 @@ describe("CreateIntegrationDialog (RF-INT-02, spec §14, design.md §3.9)", () =
     expect(alert).toHaveTextContent(TEXTS.untestedText("Mostrador"));
     expect(dialog).not.toHaveTextContent(reason);
     expect(within(dialog).queryByText(TEXTS.connected)).toBeNull();
+    expect(within(dialog).getByRole("link", { name: TEXTS.openDetail })).toHaveAttribute(
+      "href",
+      "/configuracion/integraciones/created-id",
+    );
   });
 
   it.each([

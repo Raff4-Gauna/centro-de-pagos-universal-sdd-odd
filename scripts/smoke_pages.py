@@ -26,13 +26,16 @@ EXPECTED_REDIRECTS: dict[str, str] = {
     "/configuracion/colaboradores": "/login",
     "/configuracion/empresa": "/login",
     "/configuracion/integraciones": "/login",
+    "/configuracion/integraciones/sample": "/login",
     "/configuracion/perfil": "/login",
     "/configuracion/seguridad": "/login",
     "/configuracion/sucursales": "/login",
     "/sin-organizacion": "/login",
 }
 # Route with ``[id]`` in the manifest -> URL that renders it without a session.
-SAMPLE_URLS: dict[str, str] = {}
+SAMPLE_URLS: dict[str, str] = {
+    "/configuracion/integraciones/[id]": "/configuracion/integraciones/sample",
+}
 
 
 def page_paths(manifest: str) -> list[str]:

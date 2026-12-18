@@ -137,7 +137,7 @@ Donde el diseño y el código de `main`, o el orden real, difieren, manda esta t
 | T-INT-43 | Frontend: lista de integraciones y entrada de Configuración | — (RF-INT-03, spec §14) | UI | `frontend/src/app/(dashboard)/configuracion/integraciones/page.tsx`, `frontend/src/modules/integrations/{components/IntegrationsScreen,components/IntegrationCard,hooks/useIntegrations}.tsx`, `frontend/src/modules/settings/settings-sections.ts` | T-INT-22, T-TEN-41 | frontend-dev | M | No | ✅ | #275 · a583403 |
 | T-INT-44 | Frontend: `SchemaFields` y `schema-to-zod` | — (RF-INT-01, RN-INT-07) | UI | `frontend/src/modules/integrations/{lib/schema-to-zod.ts,components/SchemaFields.tsx}` | T-INT-21 | frontend-dev | M | Sí | ✅ | #262 · 8b27e3a |
 | T-INT-45 | Frontend: alta de integración | — (RF-INT-02, spec §14 "Alta") | UI | `frontend/src/modules/integrations/{components/CreateIntegrationDialog.tsx,hooks/useProviderCatalog.ts,hooks/useIntegrationMutations.ts}` | T-INT-25, T-INT-43, T-INT-44, T-TEN-41 | frontend-dev | L | Sí | ✅ | #277 · 07cdbf6 |
-| T-INT-46 | Frontend: detalle y "Probar conexión" | — (RF-INT-03, RF-INT-05) | UI | `frontend/src/app/(dashboard)/configuracion/integraciones/[id]/page.tsx`, `frontend/src/modules/integrations/{components/IntegrationDetailScreen.tsx,components/ConnectionTestButton.tsx,lib/connection-messages.ts}` | T-INT-29, T-INT-43 | frontend-dev | L | Sí | ☐ | — |
+| T-INT-46 | Frontend: detalle y "Probar conexión" | — (RF-INT-03, RF-INT-05) | UI | `frontend/src/app/(dashboard)/configuracion/integraciones/[id]/page.tsx`, `frontend/src/modules/integrations/{components/IntegrationDetailScreen.tsx,components/ConnectionTestButton.tsx,lib/connection-messages.ts}` | T-INT-29, T-INT-43 | frontend-dev | L | Sí | 🟡 | — |
 | T-INT-47 | Frontend: identificador de webhooks (Copiar, Regenerar) | — (RF-INT-14) | UI | `frontend/src/modules/integrations/components/WebhookKeyPanel.tsx` | T-INT-13, T-INT-46 | frontend-dev | S | Sí | ☐ | — |
 | T-INT-48 | Frontend: reemplazar credenciales y ciclo de vida | — (RF-INT-04, RF-INT-06) | UI | `frontend/src/modules/integrations/components/{CredentialsDialog,IntegrationLifecycleDialogs}.tsx` | T-INT-32, T-INT-34, T-INT-44, T-INT-46 | frontend-dev | L | Sí | ☐ | — |
 | T-INT-49 | Frontend: detalle de sucursal con sus vínculos | — (RF-INT-10, spec §14 "Sucursales y cajas") | UI | `frontend/src/app/(dashboard)/configuracion/sucursales/[id]/page.tsx`, `frontend/src/modules/integrations/components/{BranchDetailScreen,BranchLinksPanel,BranchLinkDialog}.tsx`, `frontend/src/modules/tenancy/components/{BranchesTable,BranchDetailLink}.tsx` | T-INT-17, T-INT-38, T-INT-44, T-TEN-41 | frontend-dev | L | No | ☐ | — |
@@ -927,6 +927,7 @@ suspendida, resultado de la prueba, cuenta ya conectada) → en cada tarea de UI
 - **Archivos:** `frontend/src/app/(dashboard)/configuracion/integraciones/[id]/page.tsx`,
   `frontend/src/modules/integrations/components/{IntegrationDetailScreen,ConnectionTestButton}.tsx`,
   `frontend/src/modules/integrations/lib/connection-messages.ts`, `frontend/src/modules/integrations/hooks/useIntegration.ts`, tests.
+  Desvíos: ver "De T-INT-46" en "Seguimientos técnicos".
 - **Cambios:** datos no secretos y `account_id` completos; secretos como "Configurado · actualizado el …"; resultado en
   `Alert`; `429` con el aviso de esperar. `connection-messages.ts` cubre además `connection_failed`,
   `response_unreadable`, `invalid_provider_response`, `too_many_resources` y `pos_store_mismatch` (03 `design.md
@@ -1366,6 +1367,25 @@ por worklog (Carril O). Las líneas son las del momento de la revisión.
   posterior no pide otro nombre: dice que probablemente sea la del intento anterior y que se revise la lista antes de
   volver a conectarla (no afirma que se guardó); (3) el texto del resultado incierto aclara que cerrar la ventana no
   cambia lo que se haya guardado, pero descarta los datos cargados.
+- **De T-INT-46:** para T-INT-47 y T-INT-48. Archivos fuera de la ficha: `components/IntegrationDetailSections.tsx` (los datos,
+  para no pasar de 400 líneas), `lib/integration-paths.ts` (ruta del detalle y validación del id), `lib/problem.ts`
+  (`ApiError.retryAfter`, los segundos de `Retry-After`; ningún código lo leía), `IntegrationCard.tsx` (`href` del nombre y
+  `ActivityChip`, que reusa el detalle), `IntegrationsScreen.tsx` (el enlace de la tarjeta), `CreateIntegrationDialog.tsx` y
+  `useIntegrationMutations.ts` (el aviso "guardada sin poder probar" enlaza al detalle, con el `id` del `201`) y, por la página
+  nueva, `scripts/smoke_pages.py` (`SAMPLE_URLS` y `/configuracion/integraciones/sample`) con `test_smoke_pages.py` y
+  `smoke_stack_fakes.py`; más tests. Dónde se enganchan: T-INT-48 junto a "Probar conexión", T-INT-47 (`WebhookKeyPanel`)
+  después de los campos (anotado en `IntegrationDetailScreen.tsx`); el detalle no muestra `webhook_route_key` ni
+  `disconnect_blocked_reason`. `connection-messages.ts` cubre los `reason` de `connection_test_failed` y de
+  `provider_rejected`, los del motor que una prueba guarda y `account_mismatch`/`account_already_connected`; **no** los de
+  `resource_inactive` y `branch_link_required` (`integration_inactive`, `branch_inactive`, `missing`, `inactive`): son de
+  T-INT-49/T-INT-50, no de una prueba. Reglas de UI inferidas, a fijar en `design.md §3.9`: el detalle se pide solo con
+  `integration_provider.list` en la empresa, y una respuesta sin `management` es "sin permiso" (no un detalle a medias); un id
+  que no es UUID no se pide (es "no existe"); los nombres de los campos salen del catálogo y, sin él (Q-422 a)), se muestran
+  como los nombra el backend; un valor que el esquema marca `secret` no se muestra aunque venga en `public_fields`; sin red o
+  con un `5xx` (salvo `organization_busy`) el resultado de la prueba es "no sabemos", no un fallo; el `429` dice cuántos
+  segundos esperar si `Retry-After` trae segundos; la prueba no gana el foco si la persona lo movió. `pytest scripts/tests`
+  da 1 fallo ajeno a esta tarea en este Windows (`test_AC_PLT_26_pip_audit_is_isolated_from_planted_modules`, lectura de una
+  ruta con "ó"). Falta verla en un navegador real y con un lector de pantalla.
 - **De #256 (T-INT-36):** `operation` la declara quien llama: una sesión abierta con otra operación (p. ej.
   `GET_CHARGE`) entrega el adaptador completo y nada impide llamar a `create_charge()` sin `NewChargeLock`. Viene de la
   interfaz de §3.7; SPEC-06 tiene que cerrarlo (un solo punto que cree el cobro, o un adaptador acotado a la operación).
@@ -1560,7 +1580,7 @@ por worklog (Carril O). Las líneas son las del momento de la revisión.
 | T-INT-43 | #275 | a583403 | ✅ |
 | T-INT-44 | #262 | 8b27e3a | ✅ |
 | T-INT-45 | #277 | 07cdbf6 | ✅ |
-| T-INT-46 | — | — | ☐ |
+| T-INT-46 | — | — | 🟡 |
 | T-INT-47 | — | — | ☐ |
 | T-INT-48 | — | — | ☐ |
 | T-INT-49 | — | — | ☐ |

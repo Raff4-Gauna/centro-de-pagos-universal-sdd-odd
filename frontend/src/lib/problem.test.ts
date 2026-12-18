@@ -56,6 +56,28 @@ describe("problem+json to ApiError (AC-PLT-23, design.md §6.2)", () => {
     );
   });
 
+  it.each([
+    ["37", 37],
+    [" 5 ", 5],
+    ["0", 0],
+    ["-1", null],
+    ["1.5", null],
+    ["Wed, 21 Oct 2026 07:28:00 GMT", null],
+    [null, null],
+  ])("test_RNF_INT_08_retry_after_%s_in_seconds", async (header, seconds) => {
+    const headers: Record<string, string> = header === null ? {} : { "retry-after": header };
+    const body = { ...validationProblem, status: 429, code: "throttled" };
+    expect((await apiErrorFromResponse(problemResponse(body, 429, headers))).retryAfter).toBe(
+      seconds,
+    );
+  });
+
+  it("test_RNF_INT_08_retry_after_without_problem_json_is_kept_too", async () => {
+    const response = new Response("x", { status: 503, headers: { "retry-after": "2" } });
+    expect((await apiErrorFromResponse(response)).retryAfter).toBe(2);
+    expect(networkApiError().retryAfter).toBeNull();
+  });
+
   it("test_AC_PLT_23_5xx_problem_never_carries_detail", async () => {
     const body = {
       type: "urn:hub:problem:internal_error",

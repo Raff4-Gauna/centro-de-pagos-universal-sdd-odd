@@ -59,7 +59,7 @@ export const BETA_PROVIDER: Provider = {
 export const pathOf = (request: Request) => new URL(request.url).pathname;
 
 export function createdAnswer(test: Created["connection_test"], name = "Mostrador"): Response {
-  return json({ ...integration({ name }), connection_test: test }, 201);
+  return json({ ...integration({ id: "created-id", name }), connection_test: test }, 201);
 }
 
 type Answers = Readonly<{

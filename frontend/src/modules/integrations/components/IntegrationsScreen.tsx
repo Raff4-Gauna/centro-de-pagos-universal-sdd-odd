@@ -21,6 +21,7 @@ import {
   type IntegrationFilter,
   useIntegrations,
 } from "../hooks/useIntegrations";
+import { integrationPath } from "../lib/integration-paths";
 import { CreateIntegrationDialog } from "./CreateIntegrationDialog";
 import {
   CardField,
@@ -39,8 +40,7 @@ import {
 // `management` a card shows only the date of the last check. "Conectar proveedor" (T-INT-45), next
 // to the filter and as the action of the "all" empty state, exists only with `integration.create`
 // in the company's `allowed_actions` (Q-447 a): never by role nor by a read permission, so a
-// suspended company has no button. The link to the detail waits for T-INT-46, in `ConfiguredCard`:
-// no dead link meanwhile.
+// suspended company has no button. The name of each card links to its detail (T-INT-46).
 export const INTEGRATIONS_TEXTS = {
   title: "Integraciones",
   filterLabel: "Filtrar integraciones por estado",
@@ -72,7 +72,7 @@ const CREATE_ACTION = "integration.create";
 function ConfiguredCard({ integration }: Readonly<{ integration: Integration }>) {
   const { management } = integration;
   return (
-    <IntegrationCard integration={integration} heading="h2">
+    <IntegrationCard integration={integration} heading="h2" href={integrationPath(integration.id)}>
       {management === undefined ? null : (
         <CardField label={INTEGRATIONS_TEXTS.checkedAt}>
           <Typography variant="body2">
