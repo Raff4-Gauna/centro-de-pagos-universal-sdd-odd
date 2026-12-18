@@ -1,6 +1,7 @@
 import type { Branch } from "../hooks/useBranches";
 import type {
   CurrentOrganizationDetails,
+  OrganizationAction,
   TenancyAction,
 } from "../hooks/useCurrentOrganizationDetails";
 import { ACME } from "./tenancy.test-helpers";
@@ -35,7 +36,7 @@ export const MANAGE_ACTIONS: TenancyAction[] = [
 ];
 export const READ_ACTIONS: TenancyAction[] = ["org.read", "branch.read"];
 
-export function currentOrganization(allowed: TenancyAction[]): CurrentOrganizationDetails {
+export function currentOrganization(allowed: OrganizationAction[]): CurrentOrganizationDetails {
   return {
     id: ACME.id,
     name: ACME.name,

@@ -25,6 +25,7 @@ EXPECTED_REDIRECTS: dict[str, str] = {
     "/configuracion": "/login",
     "/configuracion/colaboradores": "/login",
     "/configuracion/empresa": "/login",
+    "/configuracion/integraciones": "/login",
     "/configuracion/perfil": "/login",
     "/configuracion/seguridad": "/login",
     "/configuracion/sucursales": "/login",
