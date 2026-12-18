@@ -73,6 +73,22 @@ class Scene:
     def stores(self) -> Any:
         return self.on("provider-stores/", method="get")
 
+    def linked(self) -> dict[str, Any]:
+        """The integration with a new link whose Store exists at the provider; the link."""
+        self.created()
+        response = self.link()
+        assert response.status_code == 201
+        return dict(response.json())
+
+    def register(self, link: dict[str, Any], **changes: Any) -> Any:
+        """``POST /api/cash-registers/`` over ``link``, by default creating its POS."""
+        ids = {name: link[name] for name in ("branch_id", "integration_id")}
+        body = {**ids, "name": "Caja 1", "mode": "create", **changes}
+        return self.call("post", "", body, root="/api/cash-registers/")
+
+    def pos(self, link: dict[str, Any]) -> Any:
+        return self.call("get", f"{link['id']}/provider-pos/", root="/api/branch-links/")
+
     def resolve(self) -> IntegrationContext:
         ctx = task_ctx(self.organization)
         with tenant_scope(ctx):

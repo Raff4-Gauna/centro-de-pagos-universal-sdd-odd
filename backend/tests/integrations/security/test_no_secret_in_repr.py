@@ -84,6 +84,9 @@ def _send(scene: Scene, action: str) -> Any:
         return scene.create(**body, name="Cuenta 2")
     if action == "link":
         return scene.link()
+    if action in {"register", "pos"}:
+        link = scene.link().json()
+        return scene.register(link) if action == "register" else scene.pos(link)
     if action == "reactivate":
         scene.on("disconnect/", {})
         scene.same_account()
@@ -94,7 +97,13 @@ def _send(scene: Scene, action: str) -> Any:
     )
 
 
-@pytest.mark.parametrize("action", ["create", "replace", "test", "reactivate", "link"])
+# A session holds the context in its suspended generator: there the frames have the request.
+HOLDERS = {"link": "EnsureStore", "register": "EnsurePos", "pos": "ProviderRef"}
+
+
+@pytest.mark.parametrize(
+    "action", ["create", "replace", "test", "reactivate", "link", "register", "pos"]
+)
 def test_AC_INT_07_no_object_in_flight_shows_the_secret(
     scene: Scene, monkeypatch: pytest.MonkeyPatch, action: str
 ) -> None:
@@ -123,10 +132,9 @@ def test_AC_INT_07_no_object_in_flight_shows_the_secret(
     assert _send(scene, action).status_code in {200, 201}
 
     # The frames were those of the path: the adapter with its context, and the sealed set if any.
-    # A session holds the context in its suspended generator: here the frames have the request.
-    holder = "repr(EnsureStore)" if action == "link" else "repr(IntegrationContext)"
+    holder = f"repr({HOLDERS.get(action, 'IntegrationContext')})"
     assert {"repr(SpyAdapter)", holder} <= places.keys()
-    assert ("repr(Sealed)" in places) is (action not in {"test", "link"})
+    assert ("repr(Sealed)" in places) is (action not in {"test", *HOLDERS})
     assert_clean(places, *scene.old.values(), *scene.new.values())
 
 
