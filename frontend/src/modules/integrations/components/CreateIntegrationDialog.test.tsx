@@ -182,6 +182,9 @@ describe("CreateIntegrationDialog (RF-INT-02, spec §14, design.md §3.9)", () =
     const alert = within(dialog).getByRole("alert");
     expect(alert).toHaveTextContent(untestedConnectionText(reason));
     expect(alert).toHaveTextContent(TEXTS.untestedText("Mostrador"));
+    expect(alert).toHaveClass("MuiAlert-colorWarning");
+    // It is saved: the only thing to try again is the test, from the detail.
+    expect(alert).not.toHaveTextContent(/de nuevo en|volvé a intentarlo/);
     expect(dialog).not.toHaveTextContent(reason);
     expect(within(dialog).queryByText(TEXTS.connected)).toBeNull();
     expect(within(dialog).getByRole("link", { name: TEXTS.openDetail })).toHaveAttribute(

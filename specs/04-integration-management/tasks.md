@@ -1383,7 +1383,10 @@ por worklog (Carril O). Las líneas son las del momento de la revisión.
   que no es UUID no se pide (es "no existe"); los nombres de los campos salen del catálogo y, sin él (Q-422 a)), se muestran
   como los nombra el backend; un valor que el esquema marca `secret` no se muestra aunque venga en `public_fields`; sin red o
   con un `5xx` (salvo `organization_busy`) el resultado de la prueba es "no sabemos", no un fallo; el `429` dice cuántos
-  segundos esperar si `Retry-After` trae segundos; la prueba no gana el foco si la persona lo movió. `pytest scripts/tests`
+  segundos esperar si `Retry-After` trae segundos; la prueba no gana el foco si la persona lo movió. Correcciones de la
+  revisión previa: "no sabemos" se muestra como aviso (`warning`), no como error; el texto de `too_many_resources` ya no manda
+  a cargar la referencia a mano (Q-438 a)); `untestedConnectionText` (guardada sin poder probar) dice solo qué pasó, sin "Probá
+  de nuevo", que se leía como volver a cargarla. `pytest scripts/tests`
   da 1 fallo ajeno a esta tarea en este Windows (`test_AC_PLT_26_pip_audit_is_isolated_from_planted_modules`, lectura de una
   ruta con "ó"). Falta verla en un navegador real y con un lector de pantalla.
 - **De #256 (T-INT-36):** `operation` la declara quien llama: una sesión abierta con otra operación (p. ej.

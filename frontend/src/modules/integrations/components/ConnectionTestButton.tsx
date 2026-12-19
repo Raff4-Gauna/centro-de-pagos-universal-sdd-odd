@@ -7,6 +7,7 @@ import { useEffect, useRef } from "react";
 
 import { useTestConnection } from "../hooks/useIntegration";
 import { connectionReasonText, testErrorText } from "../lib/connection-messages";
+import { isUncertain } from "../lib/create-integration-refusal";
 
 // "Probar conexión" (RF-INT-05, RN-INT-10, design.md §3.9, §4.4): a `LoadingButton` and the result
 // in an `Alert`, with the text of lib/connection-messages.ts, never the `reason` nor the body of
@@ -27,7 +28,9 @@ type Shown = Readonly<{ severity: "success" | "warning" | "error"; text: string 
 
 function shownOf(test: ReturnType<typeof useTestConnection>): Shown | null {
   if (test.isError) {
-    return { severity: "error", text: testErrorText(test.error) };
+    // Without an answer the test may have worked: unknown, not failed.
+    const severity = isUncertain(test.error) ? "warning" : "error";
+    return { severity, text: testErrorText(test.error) };
   }
   if (!test.isSuccess) {
     return null;

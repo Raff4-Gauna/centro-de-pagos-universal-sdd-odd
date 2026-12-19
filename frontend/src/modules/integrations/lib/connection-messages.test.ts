@@ -2,7 +2,12 @@ import { describe, expect, it } from "vitest";
 
 import { ApiError } from "@/lib/problem";
 
-import { connectionReasonText, refusedConnectionText, testErrorText } from "./connection-messages";
+import {
+  connectionReasonText,
+  refusedConnectionText,
+  testErrorText,
+  untestedConnectionText,
+} from "./connection-messages";
 
 // Every `reason` that can reach the person (design.md §4.2, §6.2; SPEC-03 design.md §3.7, §11.4):
 // the closed ones of `connection_test_failed` and `provider_rejected`, and the engine's that a
@@ -60,6 +65,29 @@ describe("connection messages (design.md §3.9, §6.2)", () => {
     expect(refusedConnectionText(reason)).toBe(
       `${connectionReasonText(reason)} No se guardó nada.`,
     );
+  });
+
+  it.each([...STORED, "raw-new-reason", null])(
+    "test_RN_INT_22_saved_without_a_test_only_says_what_happened_%s",
+    (reason) => {
+      // What to do is said once, by the screen that saved it ("No la cargues de nuevo").
+      const text = untestedConnectionText(reason);
+      expect(text).toMatch(/\.$/);
+      expect(text).not.toMatch(/probá|revisá|cargá|intent|esperá/i);
+      expect(text).not.toContain(reason ?? "raw-");
+    },
+  );
+
+  it("test_RN_INT_22_saved_without_a_test_tells_the_reasons_apart", () => {
+    expect(untestedConnectionText("timeout")).toMatch(/no respondió/);
+    expect(untestedConnectionText("provider_rate_limited")).toMatch(/demasiadas consultas/);
+    expect(untestedConnectionText("provider_unknown")).toMatch(/no pudimos interpretar/);
+  });
+
+  it("test_Q_438_too_many_resources_does_not_send_to_a_reference_by_hand", () => {
+    const text = connectionReasonText("too_many_resources");
+    expect(text).not.toMatch(/a mano|referencia/i);
+    expect(text).toMatch(/crear/);
   });
 
   it("test_RN_INT_19_an_account_already_connected_does_not_say_where", () => {

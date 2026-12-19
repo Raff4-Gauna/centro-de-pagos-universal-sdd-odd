@@ -6,7 +6,8 @@ import type { components } from "@/types/api";
 // `ApiError`, and only keeps what the UI may show: the fixed `title`, the plain-text `detail` of a
 // 4xx (never of a 5xx), the field errors, the `reason` that refines a few codes (a closed value,
 // never the input: `invitation_invalid`, SPEC-02 design.md §6), the request id to quote to
-// support and the seconds of `Retry-After` (only as a number of seconds, the BFF relays it). The raw body, the response headers and any network error stay out of it.
+// support and the seconds of `Retry-After` (the BFF relays it). The raw body, the response headers
+// and any network error stay out of it.
 
 export type Problem = components["schemas"]["Problem"];
 export type ProblemFieldError = components["schemas"]["ProblemFieldError"];

@@ -48,7 +48,7 @@ const REASONS: ReadonlyMap<string, string> = new Map([
   ],
   [
     "too_many_resources",
-    "El proveedor tiene demasiados elementos para listarlos acá. Cargá la referencia a mano.",
+    "El proveedor tiene demasiados elementos para listarlos acá, así que no se puede importar uno. Podés crear uno nuevo.",
   ],
   [
     "pos_store_mismatch",
@@ -66,8 +66,18 @@ export function refusedConnectionText(reason: string | undefined): string {
   return `${connectionReasonText(reason ?? null)} No se guardó nada.`;
 }
 
-// Saved without a test that could answer (`connection_error`, RN-INT-22).
-export const untestedConnectionText = connectionReasonText;
+// Saved without a test that could answer (`connection_error`, RN-INT-22): only what happened. What
+// to do is the screen's to say: it must not be sent again, and "try again" would read as that.
+const UNTESTED: ReadonlyMap<string, string> = new Map([
+  ["provider_unavailable", "El proveedor no respondió."],
+  ["timeout", "El proveedor no respondió."],
+  ["connection_failed", "El proveedor no respondió."],
+  ["provider_rate_limited", "El proveedor está recibiendo demasiadas consultas."],
+]);
+
+export function untestedConnectionText(reason: string | null): string {
+  return UNTESTED.get(reason ?? "") ?? "El proveedor dio una respuesta que no pudimos interpretar.";
+}
 
 const TEST_ERRORS: Readonly<Record<string, string>> = {
   account_mismatch: connectionReasonText("account_mismatch"),

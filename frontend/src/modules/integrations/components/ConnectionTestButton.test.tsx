@@ -4,8 +4,12 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ORGANIZATION_HEADER } from "@/lib/api-client";
-import { problem } from "@/modules/tenancy/components/branches.test-helpers";
-import { ACME, activeOrganizationResult } from "@/modules/tenancy/components/tenancy.test-helpers";
+import { json, problem } from "@/modules/tenancy/components/branches.test-helpers";
+import {
+  ACME,
+  activeOrganizationResult,
+  BETA,
+} from "@/modules/tenancy/components/tenancy.test-helpers";
 import { useActiveOrganization } from "@/modules/tenancy/context/ActiveOrgProvider";
 
 import { useIntegrations } from "../hooks/useIntegrations";
@@ -63,14 +67,16 @@ function ListReader() {
 async function open(respond: Respond) {
   network.respond = respond;
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  render(
+  const tree = () => (
     <QueryClientProvider client={client}>
       <ListReader />
       <IntegrationDetailScreen integrationId={ID} />
-    </QueryClientProvider>,
+    </QueryClientProvider>
   );
+  const { rerender } = render(tree());
   await screen.findByRole("heading", { level: 1, name: "Mostrador" });
   await screen.findByText("lista 1");
+  return { again: () => rerender(tree()) };
 }
 
 const button = () => screen.getByRole("button", { name: TEXTS.test });
@@ -78,6 +84,13 @@ async function run() {
   await userEvent.click(button());
   return screen.findByRole("alert");
 }
+
+// "error" only for what did fail: an unknown result is a "warning" (RN-INT-21).
+const SEVERITIES = {
+  success: "MuiAlert-colorSuccess",
+  warning: "MuiAlert-colorWarning",
+  error: "MuiAlert-colorError",
+} as const;
 
 beforeEach(() => {
   vi.mocked(useActiveOrganization).mockReturnValue(activeOrganizationResult(ACME.id));
@@ -94,6 +107,7 @@ describe("ConnectionTestButton (RF-INT-05, RN-INT-10, design.md §4.4)", () => {
     const alert = await run();
 
     expect(alert).toHaveTextContent(TEXTS.connected);
+    expect(alert).toHaveClass(SEVERITIES.success);
     expect(requests("POST", TEST)).toHaveLength(1);
     expect(requests("POST", TEST)[0]!.headers.get(ORGANIZATION_HEADER)).toBe(ACME.id);
     expect(await requests("POST", TEST)[0]!.text()).toBe("");
@@ -103,22 +117,52 @@ describe("ConnectionTestButton (RF-INT-05, RN-INT-10, design.md §4.4)", () => {
   });
 
   it.each([
-    ["connection_error", "timeout"],
-    ["connection_error", "invalid_provider_response"],
-    ["credentials_invalid", "auth_invalid"],
-  ] as const)("test_RN_INT_10_%s_%s_says_what_to_do", async (status, reason) => {
+    ["connection_error", "timeout", "warning"],
+    ["connection_error", "invalid_provider_response", "warning"],
+    ["credentials_invalid", "auth_invalid", "error"],
+  ] as const)("test_RN_INT_10_%s_%s_says_what_to_do_as_%s", async (status, reason, severity) => {
     const test = () => testAnswer({ connection_status: status, connection_reason: reason });
     await open(detailBackend({ test }));
     const alert = await run();
 
     expect(alert).toHaveTextContent(connectionReasonText(reason));
     expect(alert).not.toHaveTextContent(TEXTS.connected);
+    expect(alert).toHaveClass(SEVERITIES[severity]);
     expect(document.body.innerHTML).not.toContain(reason);
   });
 
   it("test_RN_INT_21_a_status_without_a_result_is_not_connected", async () => {
     await open(detailBackend({ test: () => testAnswer({ connection_status: "unverified" }) }));
-    expect(await run()).not.toHaveTextContent(TEXTS.connected);
+    const alert = await run();
+    expect(alert).toHaveTextContent(TEXTS.unverified);
+    expect(alert).toHaveClass(SEVERITIES.warning);
+  });
+
+  it.each([
+    ["a_2xx_without_the_status", () => json({ account_id: "account-987" })],
+    ["a_5xx", () => problem(504, "bff.upstream_timeout", "raw-title")],
+    ["no_answer", () => Promise.reject(new TypeError("raw-network"))],
+  ])("test_RF_INT_05_%s_is_an_unknown_result_not_a_failure", async (_case, test) => {
+    await open(detailBackend({ test }));
+    const alert = await run();
+    expect(alert).toHaveTextContent(/No pudimos saber/);
+    expect(alert).toHaveClass(SEVERITIES.warning);
+    expect(alert).not.toHaveTextContent(/raw-/);
+  });
+
+  it("test_RN_INT_09_the_result_does_not_follow_to_another_company", async () => {
+    // Both companies are in the cache: no loading state takes the result away on the way.
+    vi.mocked(useActiveOrganization).mockReturnValue(activeOrganizationResult(BETA.id));
+    const { again } = await open(detailBackend({}));
+    vi.mocked(useActiveOrganization).mockReturnValue(activeOrganizationResult(ACME.id));
+    again();
+    await screen.findByRole("heading", { level: 1, name: "Mostrador" });
+    expect(await run()).toHaveTextContent(TEXTS.connected);
+
+    vi.mocked(useActiveOrganization).mockReturnValue(activeOrganizationResult(BETA.id));
+    again();
+    expect(screen.getByRole("heading", { level: 1, name: "Mostrador" })).toBeVisible();
+    expect(screen.queryByText(TEXTS.connected)).toBeNull();
   });
 
   it("test_RN_INT_19_409_shows_its_text_and_the_state_that_was_saved", async () => {
@@ -135,6 +179,7 @@ describe("ConnectionTestButton (RF-INT-05, RN-INT-10, design.md §4.4)", () => {
     const alert = await run();
 
     expect(alert).toHaveTextContent(connectionReasonText("account_mismatch"));
+    expect(alert).toHaveClass(SEVERITIES.error);
     expect(await screen.findByText("Error de conexión")).toBeVisible();
     expect(document.body.innerHTML).not.toContain("raw-detail");
   });
