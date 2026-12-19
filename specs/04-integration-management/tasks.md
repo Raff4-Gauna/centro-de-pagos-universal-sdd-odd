@@ -1434,10 +1434,11 @@ por worklog (Carril O). Las líneas son las del momento de la revisión.
   componentes se corrieron en rojo antes del código. Dónde se enganchan las Cajas: `CashRegistersTable` al final de
   `BranchLinkCard`, solo en un vínculo activo (anotado ahí, sin botón); al hacerlo hay que quitar el aviso "Las cajas de cada
   sucursal todavía no están disponibles" de `BranchesTable.tsx`. `useProviderLookups` pide `provider-stores` solo al apretar
-  "Buscar locales", sin reintento, y `provider-pos` se suma ahí. Reutilizables: `ConfirmActionDialog` (repite el de
-  `IntegrationLifecycleDialogs.tsx`, que no se tocó por estar en revisión: conviene unificarlos) y `lookupErrorText`. **Ojo en
-  T-INT-50:** el texto de `too_many_resources` en `connection-messages.ts` dice "Cargá la referencia a mano", que Q-438 a) no
-  admite con `POS_MANAGEMENT`; el vínculo usa uno propio. Reglas de UI inferidas, a fijar en `design.md §3.9`: se ofrecen solo las
+  "Buscar locales", sin reintento, y `provider-pos` se suma ahí. Reutilizables: `ConfirmActionDialog` (lo usan los vínculos y
+  el ciclo de vida de una integración: `IntegrationLifecycleDialogs.tsx`, de T-INT-48, dejó su copia, y su test cambió solo de
+  dónde salen los textos) y `lookupErrorText`. `too_many_resources` usa el texto común de `connection-messages.ts`.
+  `settings/settings-sections.ts` ("Sucursales y cajas" → módulos `02` y `04`, en la ficha) arrastra el cambio de
+  `SettingsSectionList.test.tsx`, que no está en ella. Reglas de UI inferidas, a fijar en `design.md §3.9`: se ofrecen solo las
   integraciones activas, con proveedor disponible y sin vínculo con la sucursal (un vínculo desactivado se reactiva); ningún modo
   viene elegido; con la sucursal inactiva "Vincular integración" queda deshabilitado con el motivo; `503 provider_unavailable`
   dice que no se guardó (lo asegura el contrato) y no es un resultado incierto; `resource_inactive`, modo no admitido y nombre de

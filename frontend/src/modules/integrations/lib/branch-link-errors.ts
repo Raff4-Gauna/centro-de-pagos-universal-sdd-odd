@@ -1,5 +1,6 @@
 import { ApiError, type ProblemFieldError } from "@/lib/problem";
 
+import { connectionReasonText } from "./connection-messages";
 import { type ActionField, type ActionRefusal, isUncertain } from "./integration-action-errors";
 import { type FieldSpec, SCHEMA_FIELD_ERRORS } from "./schema-to-zod";
 
@@ -45,8 +46,7 @@ export const LINK_ERROR_TEXTS = {
     provider_rejected:
       "El proveedor no aceptó la operación. Revisá en su panel que la cuenta esté habilitada.",
     provider_not_found: "El proveedor no encontró lo que se le pidió en la cuenta.",
-    too_many_resources:
-      "La cuenta tiene demasiados locales para listarlos acá, así que no se puede importar uno. Podés crear un local nuevo.",
+    too_many_resources: connectionReasonText("too_many_resources"),
   },
   rejectedUnknown: "El proveedor no aceptó la operación.",
   notSaved: "No se guardó nada.",
