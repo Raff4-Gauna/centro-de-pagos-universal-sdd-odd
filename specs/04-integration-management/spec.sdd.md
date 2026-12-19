@@ -3,9 +3,9 @@ id: SPEC-04
 modulo: integration-management
 estado: Approved
 track: S
-version: 1.0.6
+version: 1.0.7
 depende_de: [SPEC-02, SPEC-03]
-actualizado: 2026-12-16
+actualizado: 2026-12-18
 ---
 
 # Módulo de Gestión de Integraciones
@@ -820,10 +820,11 @@ Se completa al generar `tasks.md`.
 | 1.0.4 | 2026-12-15 | Q-441 a): un nombre que queda vacío al limpiarlo para el proveedor se rechaza (RN-INT-23). Q-442 a): crear o importar una Caja sobre un vínculo sin Store se rechaza (RN-INT-12). Q-443 a): el error de una ruta que recibe credenciales, o de un filtro de la lista, no repite lo que se mandó en el lugar equivocado (RN-INT-04). Q-444 a): límite propio para `provider-stores` y `provider-pos` (solo `design.md`). Q-445 a): Inicio no muestra las desconectadas (§14). De paso, el 1.0.3 aplicó Q-438 a) a la Caja por lectura de RN-INT-12: la pregunta al dueño nombraba solo el vínculo. `design.md`: §4.6, §6.1, §6.2, §6.3, §10. Sin RN, RF, RNF ni AC nuevos (27 RN, 15 RF, 10 RNF, 46 AC) | Decisiones del dueño del 2026-12-15 sobre preguntas surgidas en `/implement` y en la revisión de #259 |
 | 1.0.5 | 2026-12-16 | Solo `design.md §6.1`. Q-446 a): `provider-pos` sobre un vínculo sin Store responde una lista vacía, sin llamar al proveedor. De paso se escribe lo que ya hace el código de `T-INT-38` y `T-INT-40` en las dos listas: el orden de los errores y que un vínculo inactivo, o una integración inactiva con credenciales, también lista. Sin cambios en RN, RF, RNF ni AC (27 RN, 15 RF, 10 RNF, 46 AC) | Decisión del dueño del 2026-12-16 sobre una pregunta surgida en `/implement T-INT-40`; orden de errores pedido en la revisión de T-INT-38 |
 | 1.0.6 | 2026-12-16 | Solo `design.md` §4.1 y §7: aclaran que el nombre de un campo desconocido no se repite en las rutas que reciben credenciales, como ya dice §6.2 por Q-443 a). Sin cambio de regla, ni de RN, RF, RNF ni AC (27 RN, 15 RF, 10 RNF, 46 AC) | Revisión de `T-INT-41` (#274) |
+| 1.0.7 | 2026-12-18 | Solo `design.md §6.1`. Q-449 a): las respuestas de `/api/integrations/…`, que pueden llevar el identificador de webhooks, responden `Cache-Control: no-store`. Sin cambios en RN, RF, RNF ni AC (27 RN, 15 RF, 10 RNF, 46 AC) | Decisión del dueño del 2026-12-18 sobre la duda de `T-INT-13` (#189); código en `T-INT-54` |
 
 ---
 **Hecho:** *Approved* 1.0.0 (2026-11-27, por el dueño): `design.md` y ADR-0003 (*Aceptado*); SPEC-03 0.3.0 con
 Q-421 y Q-428. 1.0.1 (2026-12-03): solo `design.md §10` (puerto de cobros como ruta fija). 1.0.2 (2026-12-04): solo `design.md`,
-alineado con el diseño de SPEC-03 (Q-433 a)). 1.0.3 (2026-12-13): Q-437 a Q-440. 1.0.4 (2026-12-15): Q-441 a Q-445. 1.0.5 (2026-12-16): Q-446. 1.0.6 (2026-12-16): aclaración de Q-443 a). `tasks.md` listo (#166).
+alineado con el diseño de SPEC-03 (Q-433 a)). 1.0.3 (2026-12-13): Q-437 a Q-440. 1.0.4 (2026-12-15): Q-441 a Q-445. 1.0.5 (2026-12-16): Q-446. 1.0.6 (2026-12-16): aclaración de Q-443 a). 1.0.7 (2026-12-18): Q-449 a). `tasks.md` listo (#166).
 **Pendiente:** Q-420 con SPEC-11; supuestos abiertos de §16; SPEC-03 *Approved* para `T-INT-20..52` (Q-433).
 **Siguiente rol:** backend-dev en `T-INT-12..19` (no usan el motor).
