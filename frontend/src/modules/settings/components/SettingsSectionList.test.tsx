@@ -53,7 +53,7 @@ const EXPECTED = [
   ["Seguridad", "Módulo 01"],
   ["Colaboradores", "Módulo 02"],
   ["Datos de la empresa", "Módulo 02"],
-  ["Sucursales y cajas", "Módulos 02 y 05"],
+  ["Sucursales y cajas", "Módulos 02 y 04"],
   ["Integraciones", "Módulo 04"],
   ["Costos y comisiones", "Módulo 08"],
   ["Dispositivos", "Módulos 12 y 14"],

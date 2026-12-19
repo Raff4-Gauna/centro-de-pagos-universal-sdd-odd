@@ -31,6 +31,7 @@ import {
   allowedActionsOf,
   useCurrentOrganizationDetails,
 } from "../hooks/useCurrentOrganizationDetails";
+import { BranchDetailLink } from "./BranchDetailLink";
 import { BranchFormDialog } from "./BranchFormDialog";
 import { BranchStatusDialog } from "./BranchStatusDialog";
 
@@ -97,7 +98,9 @@ function BranchRow({
   const canChange = branch.is_active ? actions.canDeactivate : actions.canReactivate;
   return (
     <TableRow>
-      <TableCell id={nameId}>{branch.name}</TableCell>
+      <TableCell id={nameId}>
+        <BranchDetailLink branch={branch} />
+      </TableCell>
       <TableCell>{branch.code || BRANCHES_TEXTS.missing}</TableCell>
       <TableCell>{branch.address || BRANCHES_TEXTS.missing}</TableCell>
       <TableCell>

@@ -257,6 +257,7 @@ def test_AC_PLT_29_every_protected_page_redirects_to_login() -> None:
         "/configuracion/perfil": "/login",
         "/configuracion/seguridad": "/login",
         "/configuracion/sucursales": "/login",
+        "/configuracion/sucursales/sample": "/login",
         "/sin-organizacion": "/login",
     }
 
@@ -280,6 +281,7 @@ def test_AC_PLT_29_real_list_matches_the_pages_of_the_image(
         "/(dashboard)/configuracion/perfil/page": "/configuracion/perfil",
         "/(dashboard)/configuracion/seguridad/page": "/configuracion/seguridad",
         "/(dashboard)/configuracion/sucursales/page": "/configuracion/sucursales",
+        "/(dashboard)/configuracion/sucursales/[id]/page": "/configuracion/sucursales/[id]",
         "/(dashboard)/sin-organizacion/page": "/sin-organizacion",
         "/(auth)/login/page": "/login",
         "/api/health/route": "/api/health",
@@ -294,6 +296,7 @@ def test_AC_PLT_29_real_list_matches_the_pages_of_the_image(
         "/configuracion/perfil",
         "/configuracion/seguridad",
         "/configuracion/sucursales",
+        "/configuracion/sucursales/sample",
         "/inicio",
         "/login",
         "/sin-organizacion",
@@ -315,6 +318,7 @@ def test_AC_PLT_29_protected_stack_reviews_login_once(
         "/configuracion/perfil",
         "/configuracion/seguridad",
         "/configuracion/sucursales",
+        "/configuracion/sucursales/sample",
         "/inicio",
         "/login",
         "/sin-organizacion",
@@ -331,10 +335,11 @@ def test_AC_PLT_29_protected_stack_reviews_login_once(
             "/configuracion/perfil": to(login, 302),
             "/configuracion/seguridad": to(login, 302),
             "/configuracion/sucursales": to(login, 302),
+            "/configuracion/sucursales/sample": to(login, 302),
             "/sin-organizacion": to(login, 302),
         }
     )
     frontend.responses["/login"] = PAGE
     smoke_pages.check_client_bundle(FRONTEND, frontend.pages)
     assert frontend.requested.count(f"{FRONTEND}/login") == 1
-    assert "1 pages reviewed, 11 redirected" in capsys.readouterr().out
+    assert "1 pages reviewed, 12 redirected" in capsys.readouterr().out

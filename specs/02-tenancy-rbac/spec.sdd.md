@@ -3,9 +3,9 @@ id: SPEC-02
 modulo: tenancy-rbac
 estado: Approved
 track: S
-version: 1.0.5
+version: 1.0.6
 depende_de: [SPEC-00, SPEC-01]
-actualizado: 2026-12-16
+actualizado: 2026-12-19
 ---
 
 # Módulo de Organizaciones, Sucursales y Roles (tenancy + RBAC)
@@ -45,7 +45,7 @@ escritura de negocio pueda saltear el filtro por `organization_id` sin que un te
   lleva rol, organización ni membership (acordado con SPEC-01).
 - Integraciones, credenciales y el **vínculo Branch ↔ Store / caja ↔ POS** (SPEC-04/05). Este módulo solo exige
   que ese vínculo pertenezca a la misma organización que la Branch (RN-TEN-15).
-- La entidad local **Caja** y las terminales: no se modelan acá; dueño a definir en SPEC-04/05 (Q-220, no bloquea 02).
+- La entidad local **Caja** y las terminales: no se modelan acá; la Caja es de SPEC-04 (Q-220).
 - API keys y scopes del ERP (SPEC-11); este módulo solo declara que el ERP necesita leer Branch (Q-216).
 - Almacenamiento y consulta del log de auditoría (SPEC-10); acá solo se enumeran los eventos (RNF-TEN-04).
 - Activación de RLS de PostgreSQL como segunda barrera (ADR-0001): se activa antes de onboardear comercios ajenos
@@ -238,7 +238,7 @@ no listada → denegada (RN-TEN-09).
 | `Invitation` | id, organization, email (normalizado: recortado + minúsculas), role, token_hash, status ∈ {`pending`, `accepted`, `revoked`, `expired`}, expires_at (= emisión + 7 días), invited_by (usuario u operador), accepted_by?, timestamps | un solo uso; a lo sumo una `pending` por `(organization, email)` |
 | `Branch` | id, organization, name, code?, dirección?, is_active, timestamps | pertenece a una sola organización; `name` único por organización entre activas; sin borrado físico |
 
-El vínculo Branch ↔ Store/integración (y la entidad Caja, Q-220) vive en SPEC-04/05 y hereda RN-TEN-15.
+El vínculo Branch ↔ Store/integración y la entidad Caja (Q-220) viven en SPEC-04 y heredan RN-TEN-15.
 
 ## 10. Estados y transiciones
 | Entidad | Desde | Evento | Hacia | Quién |
@@ -424,7 +424,7 @@ auditada (`C-05`). Una invitación vencida se rechaza al aceptar aunque todavía
   §4/§4.1.
 - **Configuración → Datos de la empresa**: lectura para todos, edición para owner/admin (campos Q-209).
 - **Configuración → Sucursales**: listado (activas e inactivas) y alta/edición/desactivación/reactivación para
-  owner/admin; lectura para operator/viewer. Las cajas de esa pantalla las aporta el módulo dueño de la Caja (Q-220).
+  owner/admin; lectura para operator/viewer. Las cajas de esa pantalla las aporta SPEC-04, dueña de la Caja (Q-220).
 - **Aceptar invitación**: tras login; estados válida / vencida / revocada / ya usada / email no coincide /
   organización suspendida.
 - **Invitaciones pendientes en la sesión** (Q-121, Q-124): aviso en "Inicio" y en la pantalla "sin organización" con
@@ -457,8 +457,8 @@ Ver `specs/02-tenancy-rbac/clarifications.md`. **Bloqueantes abiertas: ninguna**
 Q-208, Q-211, Q-212, Q-213 decididas el 2026-10-31). Decididas el 2026-11-06: Q-221 (escrituras durante suspensión),
 Q-222 (mecanismo de la membership de soporte), Q-223 (invitaciones de quien pierde permiso), Q-224 (recuperación de
 owner). Decididas en el gate *Approved*: Q-225 (catálogo de auditoría vs C-05/C-08), Q-226 (nombre de Branch sin
-distinguir mayúsculas), Q-227 (unicidad de `code` de Branch). Abiertas: Q-220 (dueño de la Caja, dirigida a
-SPEC-04/05). Q-228 decidida el 2026-11-07: sin admin de Django en el MVP. Decididas transversales que aplican: Q-001, Q-006, Q-010, Q-012,
+distinguir mayúsculas), Q-227 (unicidad de `code` de Branch). Q-220 decidida el 2026-11-27: la Caja es
+de SPEC-04. Q-228 decidida el 2026-11-07: sin admin de Django en el MVP. Decididas transversales que aplican: Q-001, Q-006, Q-010, Q-012,
 Q-027 (`specs/00-platform/clarifications.md`).
 
 ## 17. Trazabilidad
@@ -476,10 +476,11 @@ La tabla AC → tareas está en `tasks.md` ("Cobertura AC → tareas"); la matri
 | 1.0.3 | 2026-11-26 | RNF-TEN-04 suma `organization.create_repeated` (Q-235) y `operator_command.rejected` (Q-237). AC-TEN-17: el segundo uso del token da `invitation_invalid` solo para otra cuenta; si lo repite quien ya la aceptó y su membership sigue activa, responde como una aceptación exitosa, sin escribir ni auditar, aun vencida (Q-243). `design.md §4.4` se ajusta por la fila de "Ajustes al diseño" de `tasks.md` | Decisiones del dueño del 2026-11-20 (Q-235), 2026-11-21 (Q-237) y 2026-11-26 (Q-243 y su confirmación: sin evento de auditoría y respuesta exitosa aun vencida). Entrada redactada por Claude con el OK del dueño del 2026-11-26 |
 | 1.0.4 | 2026-11-26 | AC-TEN-28: la cláusula "un evento servidor-a-servidor sobre un cobro `pending` de A se sigue procesando" pasa a SPEC-06 como referencia cruzada (Q-244); AC-TEN-28 conserva lo que controla 02: la organización suspendida (lectura sí, escrituras con `organization_suspended`) y que una tarea de sistema sobre A se sigue ejecutando. RN-TEN-18 no cambia | Decisión del dueño del 2026-11-26 (Q-244), tras la verificación conjunta con SPEC-01 (PR #153): 02 no tiene cobros y la cláusula no se podía verificar acá. Entrada redactada por Claude con el OK del dueño del 2026-11-26 |
 | 1.0.5 | 2026-12-16 | El detalle de la organización activa (`GET /api/organizations/current/`, RF-TEN-03) suma a `allowed_actions`, después de las de este módulo, acciones de otros módulos que ningún recurso puede traer porque todavía no existe: la que muestra una sección de la UI y las de alta. Hoy son cuatro, todas de SPEC-04: `integration_provider.list` (Q-434 a)), `integration.create`, `branch_link.create` y `cash_register.create` (Q-447 a)). Cada una sale de la matriz de su módulo, con el mismo filtro de rol y suspensión: con la organización `suspended` queda solo la de lectura. La matriz §4/§4.1 no cambia, ni ningún RN, RF ni AC. Cambio compatible del contrato (`T-TEN-41`) | Decisiones del dueño del 2026-11-27 (Q-434 a) de SPEC-04) y del 2026-12-16 (Q-447 a) de SPEC-04). Entrada redactada por Claude |
+| 1.0.6 | 2026-12-19 | Editorial: §3.2, §9, §14, §16 y el cierre dicen que la Caja es de SPEC-04 (Q-220), en vez de dejar el dueño por definir. Sin cambios en RN, RF, RNF ni AC | Q-220 la decidió el dueño el 2026-11-27 (opción b); los textos habían quedado atrás. Entrada redactada por Claude |
 
 ---
-**Hecho:** spec Approved 1.0.5: 21 RN, 9 RF, 7 RNF y 40 AC; `design.md` aprobado; ADR-0001 y ADR-0002 aceptados;
+**Hecho:** spec Approved 1.0.6: 21 RN, 9 RF, 7 RNF y 40 AC; `design.md` aprobado; ADR-0001 y ADR-0002 aceptados;
 `tasks.md` creado.
-**Pendiente:** Q-220 para SPEC-04/05; ajustar `context/07 §5.1` según `design.md §3.10`
+**Pendiente:** ajustar `context/07 §5.1` según `design.md §3.10`
 (lo hace `T-TEN-29`).
 **Siguiente rol:** implementadores, según `tasks.md`.
