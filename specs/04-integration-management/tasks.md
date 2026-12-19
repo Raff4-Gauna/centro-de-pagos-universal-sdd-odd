@@ -1397,11 +1397,11 @@ por worklog (Carril O). Las líneas son las del momento de la revisión.
   `IntegrationDetailScreen.test.tsx` (el detalle ya muestra el identificador y "Copiar", que lee y no es una acción: queda
   aun suspendida o desconectada) e `integration-detail.test-helpers.ts` (respuesta de la ruta de regenerar). Reglas de UI
   inferidas, a fijar en `design.md §3.9`: la confirmación avisa que el identificador actual deja de funcionar en el momento
-  y que hay que pegar la URL nueva en el panel del proveedor; no se cierra mientras se regenera; sin red o con un `5xx`
-  (salvo `organization_busy`) es "no sabemos si se regeneró". **Pregunta propuesta (sin número):** qué URL completa
-  mostrar; la ruta de webhooks es de SPEC-07 y no está definida. a) mostrar solo el identificador hasta SPEC-07
-  (recomendada, implementada); b) fijar ya la ruta. `Cache-Control: no-store` en la respuesta de regenerar sigue
-  pendiente del dueño (seguimiento de #189; es del backend). Falta verla en un navegador real y con un lector de pantalla.
+  y que hay que actualizar la URL de notificaciones del panel del proveedor con el nuevo; no se cierra mientras se regenera; sin red o con un `5xx`
+  (salvo `organization_busy`) es "no sabemos si se regeneró" (aviso, no error: el identificador que se ve puede estar viejo);
+  "Identificador copiado" se quita al abrir la confirmación y si cambia la clave. **Q-448 a), decidida por el dueño
+  (2026-12-18):** la pantalla muestra solo el identificador, sin URL. **Q-449 a)** (`Cache-Control: no-store` en las
+  respuestas que traen la clave): lo aplica T-INT-54. Falta verla en un navegador real y con un lector de pantalla.
 - **De #256 (T-INT-36):** `operation` la declara quien llama: una sesión abierta con otra operación (p. ej.
   `GET_CHARGE`) entrega el adaptador completo y nada impide llamar a `create_charge()` sin `NewChargeLock`. Viene de la
   interfaz de §3.7; SPEC-06 tiene que cerrarlo (un solo punto que cree el cobro, o un adaptador acotado a la operación).

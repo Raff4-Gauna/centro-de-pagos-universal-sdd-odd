@@ -12,17 +12,19 @@ import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 import { useId, useState } from "react";
 
-import { ApiError } from "@/lib/problem";
+import { type ApiError } from "@/lib/problem";
 
 import { useRegenerateWebhookKey } from "../hooks/useIntegration";
+import { isUncertain } from "../lib/create-integration-refusal";
 
 // The webhook routing key of the integration (RF-INT-14, RN-INT-27, AC-INT-41, design.md §3.9,
 // §6.1). Only the owner's and admin's detail brings it (`management.webhook_route_key`); it is
 // not a credential, but it is shown only here: never in a log, the URL or storage. "Copiar" writes
 // it to the clipboard (if the browser refuses, the field is selectable). "Regenerar" exists only
 // with `integration.regenerate_webhook_key` in the integration's `allowed_actions`, and asks
-// first: the current key stops working at once. The full URL to paste depends on the webhooks
-// route of SPEC-07, still undefined, so only the key is shown. Nothing raw from the backend.
+// first: the current key stops working at once. Only the key is shown, never a URL (Q-448 a): the
+// one in the provider's panel carries it and has to be updated with the new one. Nothing raw from
+// the backend.
 export const WEBHOOK_KEY_TEXTS = {
   title: "Identificador de webhooks",
   description:
@@ -34,16 +36,17 @@ export const WEBHOOK_KEY_TEXTS = {
   regenerate: "Regenerar",
   confirmTitle: "¿Regenerar el identificador de webhooks?",
   confirmBody:
-    "El identificador actual deja de funcionar en el momento: el proveedor no va a poder avisar de los cobros hasta que pegues la URL nueva en su panel.",
+    "El identificador actual deja de funcionar en el momento: el proveedor no va a poder avisar de los cobros hasta que actualices, en su panel, la URL de notificaciones con el identificador nuevo.",
   cancel: "Cancelar",
   confirm: "Regenerar identificador",
-  regenerated: "Identificador regenerado. Pegá la URL nueva en el panel del proveedor.",
+  regenerated:
+    "Identificador regenerado. Actualizá con él la URL de notificaciones en el panel del proveedor.",
   errors: {
     forbidden: "No tenés permiso para regenerar el identificador.",
     organization_suspended: "La empresa está suspendida: no se puede regenerar el identificador.",
     not_found: "La integración ya no existe.",
     uncertain:
-      "No pudimos saber si se regeneró. Revisá el identificador que muestra la integración antes de pegarlo.",
+      "No pudimos saber si se regeneró. El identificador que se ve puede estar viejo: no lo uses todavía. Cerrá esta ventana y recargá la página para ver el vigente.",
   },
 } as const;
 
@@ -54,18 +57,23 @@ const KNOWN_ERRORS: Readonly<Record<string, string>> = {
   not_found: TEXTS.errors.not_found,
 };
 
-// Without an answer, or with a 5xx other than `organization_busy`, the key may have changed.
-export function regenerateErrorText(error: unknown): string {
-  if (
-    !(error instanceof ApiError) ||
-    (error.code !== "organization_busy" && (error.status < 400 || error.status >= 500))
-  ) {
-    return TEXTS.errors.uncertain;
+type Failure = Readonly<{ severity: "warning" | "error"; text: string }>;
+
+// Without an answer, or with a 5xx other than `organization_busy`, the key may have changed: a
+// warning, not a failure.
+function failureOf(error: unknown): Failure {
+  if (isUncertain(error)) {
+    return { severity: "warning", text: TEXTS.errors.uncertain };
   }
-  return Object.hasOwn(KNOWN_ERRORS, error.code) ? KNOWN_ERRORS[error.code]! : error.title;
+  const { code, title } = error as ApiError;
+  return {
+    severity: "error",
+    text: Object.hasOwn(KNOWN_ERRORS, code) ? KNOWN_ERRORS[code]! : title,
+  };
 }
 
-type CopyState = "idle" | "copied" | "failed";
+// The key that "Copiar" was pressed for: what it says is about that one, not the one shown later.
+type Copy = Readonly<{ key: string; result: "copied" | "failed" }>;
 
 function RegenerateDialog({
   pending,
@@ -74,7 +82,7 @@ function RegenerateDialog({
   onConfirm,
 }: Readonly<{
   pending: boolean;
-  error: string | null;
+  error: Failure | null;
   onCancel: () => void;
   onConfirm: () => void;
 }>) {
@@ -92,7 +100,7 @@ function RegenerateDialog({
       <DialogTitle id={titleId}>{TEXTS.confirmTitle}</DialogTitle>
       <DialogContent className="tw-flex tw-flex-col tw-gap-4">
         <DialogContentText id={bodyId}>{TEXTS.confirmBody}</DialogContentText>
-        {error === null ? null : <Alert severity="error">{error}</Alert>}
+        {error === null ? null : <Alert severity={error.severity}>{error.text}</Alert>}
       </DialogContent>
       <DialogActions>
         <Button onClick={onCancel} disabled={pending}>
@@ -122,23 +130,25 @@ export function WebhookKeyPanel({
 }: WebhookKeyPanelProps) {
   const titleId = useId();
   const regeneration = useRegenerateWebhookKey(organizationId, integrationId);
-  const [copy, setCopy] = useState<CopyState>("idle");
+  const [copy, setCopy] = useState<Copy | null>(null);
   const [asking, setAsking] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<Failure | null>(null);
   const [regenerated, setRegenerated] = useState(false);
+  const copyResult = copy?.key === webhookKey ? copy.result : null;
 
   async function copyKey() {
     try {
       await navigator.clipboard.writeText(webhookKey);
-      setCopy("copied");
+      setCopy({ key: webhookKey, result: "copied" });
     } catch {
       // No clipboard (an insecure context) or the browser refused: copying by hand still works.
-      setCopy("failed");
+      setCopy({ key: webhookKey, result: "failed" });
     }
   }
 
   function ask() {
     setError(null);
+    setCopy(null);
     setRegenerated(false);
     setAsking(true);
   }
@@ -150,10 +160,9 @@ export function WebhookKeyPanel({
     }
     if (failure === null) {
       setAsking(false);
-      setCopy("idle");
       setRegenerated(true);
     } else {
-      setError(regenerateErrorText(failure));
+      setError(failureOf(failure));
     }
   }
 
@@ -182,12 +191,12 @@ export function WebhookKeyPanel({
           </Button>
         ) : null}
       </div>
-      {copy === "copied" ? (
+      {copyResult === "copied" ? (
         <Alert severity="success" role="status">
           {TEXTS.copied}
         </Alert>
       ) : null}
-      {copy === "failed" ? <Alert severity="error">{TEXTS.copyFailed}</Alert> : null}
+      {copyResult === "failed" ? <Alert severity="error">{TEXTS.copyFailed}</Alert> : null}
       {regenerated ? <Alert severity="success">{TEXTS.regenerated}</Alert> : null}
       {asking ? (
         <RegenerateDialog

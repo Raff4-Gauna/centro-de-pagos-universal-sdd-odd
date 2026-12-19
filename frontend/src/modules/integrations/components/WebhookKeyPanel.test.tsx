@@ -1,4 +1,4 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { onlineManager, QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -8,6 +8,7 @@ import { json, problem } from "@/modules/tenancy/components/branches.test-helper
 import { ACME, activeOrganizationResult } from "@/modules/tenancy/components/tenancy.test-helpers";
 import { useActiveOrganization } from "@/modules/tenancy/context/ActiveOrgProvider";
 
+import { integrationQueryKey } from "../hooks/useIntegration";
 import { pathOf } from "./create-integration.test-helpers";
 import { DETAIL, detail, detailBackend, ID, REGENERATE } from "./integration-detail.test-helpers";
 import { IntegrationDetailScreen } from "./IntegrationDetailScreen";
@@ -88,6 +89,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  onlineManager.setOnline(true);
   network.requests.length = 0;
   window.localStorage.clear();
   window.sessionStorage.clear();
@@ -105,6 +107,75 @@ describe("WebhookKeyPanel (RF-INT-14, RN-INT-27, design.md §3.9)", () => {
 
     expect(write).toHaveBeenCalledWith(OLD_KEY);
     expect(await within(panel).findByRole("status")).toHaveTextContent(TEXTS.copied);
+    // The clipboard and nowhere else in the browser (RN-INT-27).
+    expect(window.localStorage).toHaveLength(0);
+    expect(window.sessionStorage).toHaveLength(0);
+  });
+
+  it("test_RN_INT_27_copied_is_not_said_of_a_key_that_changed", async () => {
+    const user = userEvent.setup();
+    // It was regenerated, but the answer got lost: the detail read again brings the new key.
+    const lost = () => Promise.reject(new TypeError("raw-network"));
+    const { client, panel } = await open(regenerating(lost));
+    await user.click(within(panel).getByRole("button", { name: TEXTS.copy }));
+    expect(await within(panel).findByText(TEXTS.copied)).toBeVisible();
+
+    // Asking to regenerate already leaves it out.
+    await user.click(within(panel).getByRole("button", { name: TEXTS.regenerate }));
+    const dialog = await screen.findByRole("dialog", { name: TEXTS.confirmTitle });
+    expect(within(panel).queryByText(TEXTS.copied)).toBeNull();
+    await user.click(within(dialog).getByRole("button", { name: TEXTS.cancel }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+
+    await user.click(within(panel).getByRole("button", { name: TEXTS.copy }));
+    expect(await within(panel).findByText(TEXTS.copied)).toBeVisible();
+    // Somebody else regenerates it: the field changes under the notice.
+    await act(() =>
+      client.setQueryData(integrationQueryKey(ACME.id, ID), {
+        ...MANAGING,
+        management: management({ webhook_route_key: NEW_KEY }),
+      }),
+    );
+    await waitFor(() =>
+      expect(within(panel).getByRole("textbox", { name: TEXTS.field })).toHaveValue(NEW_KEY),
+    );
+    expect(within(panel).queryByText(TEXTS.copied)).toBeNull();
+  });
+
+  it("test_RN_INT_27_after_an_unknown_outcome_nothing_vouches_for_the_shown_key", async () => {
+    const user = userEvent.setup();
+    const lost = () => Promise.reject(new TypeError("raw-network"));
+    const { panel } = await open(regenerating(lost));
+    await user.click(within(panel).getByRole("button", { name: TEXTS.copy }));
+    const dialog = await confirmRegenerate(panel);
+    const alert = await within(dialog).findByRole("alert");
+    expect(alert).toHaveTextContent(TEXTS.errors.uncertain);
+    expect(alert).toHaveClass("MuiAlert-colorWarning");
+    expect(TEXTS.errors.uncertain).toMatch(/puede estar viejo/);
+    await user.click(within(dialog).getByRole("button", { name: TEXTS.cancel }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(within(panel).getByRole("textbox", { name: TEXTS.field })).toHaveValue(NEW_KEY);
+    expect(within(panel).queryByText(TEXTS.copied)).toBeNull();
+  });
+
+  it("test_Q_448_the_texts_speak_of_the_identifier_and_where_it_goes", () => {
+    // Only the identifier is shown: no text may promise a URL to copy from here.
+    for (const text of [TEXTS.confirmBody, TEXTS.regenerated]) {
+      expect(text).not.toMatch(/URL nueva/);
+      expect(text).toMatch(/identificador/i);
+      expect(text).toMatch(/URL de notificaciones/);
+    }
+  });
+
+  it("test_AC_INT_41_without_network_it_fails_at_once_and_is_not_sent_later", async () => {
+    const lost = () => Promise.reject(new TypeError("raw-network"));
+    const { panel } = await open(detailBackend({ shown: MANAGING, regenerate: lost }));
+    onlineManager.setOnline(false);
+    const dialog = await confirmRegenerate(panel);
+    expect(await within(dialog).findByText(TEXTS.errors.uncertain)).toBeVisible();
+    onlineManager.setOnline(true);
+    await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+    expect(posts()).toHaveLength(1);
   });
 
   it("test_RF_INT_14_a_refused_copy_says_to_copy_it_by_hand", async () => {
@@ -219,7 +290,10 @@ describe("WebhookKeyPanel (RF-INT-14, RN-INT-27, design.md §3.9)", () => {
     const { panel } = await open(detailBackend({ shown: MANAGING, regenerate: refuse }));
     const dialog = await confirmRegenerate(panel);
 
-    expect(await within(dialog).findByRole("alert")).toHaveTextContent(text);
+    const alert = await within(dialog).findByRole("alert");
+    expect(alert).toHaveTextContent(text);
+    const unknown = text === TEXTS.errors.uncertain;
+    expect(alert).toHaveClass(unknown ? "MuiAlert-colorWarning" : "MuiAlert-colorError");
     expect(dialog).not.toHaveTextContent(/raw-/);
     expect(within(panel).queryByText(TEXTS.regenerated)).toBeNull();
   });
