@@ -143,7 +143,7 @@ Donde el diseño y el código de `main`, o el orden real, difieren, manda esta t
 | T-INT-49 | Frontend: detalle de sucursal con sus vínculos | — (RF-INT-10, spec §14 "Sucursales y cajas") | UI | `frontend/src/app/(dashboard)/configuracion/sucursales/[id]/page.tsx`, `frontend/src/modules/integrations/components/{BranchDetailScreen,BranchLinksPanel,BranchLinkDialog}.tsx`, `frontend/src/modules/tenancy/components/{BranchesTable,BranchDetailLink}.tsx` | T-INT-17, T-INT-38, T-INT-44, T-TEN-41 | frontend-dev | L | No | ☐ | — |
 | T-INT-50 | Frontend: Cajas de la sucursal | — (RF-INT-09, spec §14 "Sucursales y cajas") | UI | `frontend/src/modules/integrations/{components/CashRegistersTable.tsx,components/CashRegisterDialog.tsx,hooks/useCashRegisters.ts}` | T-INT-19, T-INT-40, T-INT-49, T-TEN-41 | frontend-dev | L | No | ☐ | — |
 | T-INT-51 | Frontend: tarjetas de integraciones en Inicio | — (RF-INT-03, spec §14 "Inicio") | UI | `frontend/src/modules/integrations/components/IntegrationStatusCards.tsx`, `frontend/src/app/(dashboard)/inicio/page.tsx` | T-INT-22 | frontend-dev | S | No | ✅ | #270 · 897c742 |
-| T-INT-52 | Humo E2E por HTTP con `FakeAdapter` | AC-INT-01 (humo), AC-INT-33 (humo), AC-INT-35 (humo) | E2E | `scripts/e2e_integrations.py`, `scripts/tests/test_e2e_integrations.py` | T-INT-34, T-INT-40, T-INT-42 | backend-dev | M | Sí | 🟡 | — |
+| T-INT-52 | Humo E2E por HTTP con `FakeAdapter` | AC-INT-01 (humo), AC-INT-33 (humo), AC-INT-35 (humo) | E2E | `scripts/e2e_integrations.py`, `scripts/tests/test_e2e_integrations.py` | T-INT-34, T-INT-40, T-INT-42 | backend-dev | M | Sí | ✅ | #278 · c1c472f |
 | T-INT-53 | Lock del cobro nuevo por `id` del juego y `credentials_invalid` no utilizable | AC-INT-18 (credenciales inválidas), AC-INT-45 (reactivación entre el lock y la llamada) | Selector/Servicio | `selectors/{usability,locks}.py`, `services/provider_gateway.py` | T-INT-34, T-INT-35, T-INT-36 | backend-dev | M | Sí | ✅ | #260 · fed2c9e |
 
 ## Cobertura AC → tareas
@@ -1341,7 +1341,7 @@ por worklog (Carril O). Las líneas son las del momento de la revisión.
   queda como historia. `CreateIntegrationDialog.tsx` pierde el `key={step}` del botón de envío: ningún test ni
   comportamiento lo necesitaba (el título de cada paso toma el foco y el botón es `submit` en los dos pasos). Reglas de UI
   para la misma edición de `design.md §3.9`: (1) un campo secreto nunca es un input controlado ni lleva su valor en un
-  atributo del DOM; (2) si un envío de este diálogo con el mismo nombre tuvo resultado incierto, un `409 conflict`
+  atributo del DOM; (2) si un envío de este diálogo con el mismo nombre (sin distinguir mayúsculas, como el backend) tuvo resultado incierto, un `409 conflict`
   posterior no pide otro nombre: dice que probablemente sea la del intento anterior y que se revise la lista antes de
   volver a conectarla (no afirma que se guardó); (3) el texto del resultado incierto aclara que cerrar la ventana no
   cambia lo que se haya guardado, pero descarta los datos cargados.
@@ -1480,6 +1480,11 @@ por worklog (Carril O). Las líneas son las del momento de la revisión.
   del mismo backend). Afecta también la validación manual de la UI en dev (§14): a decidir por el dueño
   (documentarlo, o un mundo compartido). **No corre en CI**, por la misma razón que los otros E2E (settings de dev; Q-063);
   la sección de `infra/README.md` que explique cómo correrlo queda pendiente (no está en los archivos de la tarea).
+- **De #278 (T-INT-52), revisión:** chequeos de `scripts/e2e_integrations.py` que se pueden borrar sin que falle un test: la
+  cuenta que se conserva al desconectar y al reactivar, los vínculos sin cambios, `status` y `connection_status` al
+  desconectar, que siga desconectada tras el `400`, la integración en la lista, la cuenta de "probar conexión" y el conteo
+  de Cajas tras el import rechazado; hace falta una falla del stack simulado por cada uno. `Session.send` busca el token en
+  el cuerpo y no en las cabeceras. El humo no cubre la parte de AC-INT-33 sobre cobros `pending` (SPEC-06).
 
 ## Conciliación con git (generada, no editar a mano)
 
@@ -1540,6 +1545,6 @@ por worklog (Carril O). Las líneas son las del momento de la revisión.
 | T-INT-49 | — | — | ☐ |
 | T-INT-50 | — | — | ☐ |
 | T-INT-51 | #270 | 897c742 | ✅ |
-| T-INT-52 | — | — | 🟡 |
+| T-INT-52 | #278 | c1c472f | ✅ |
 | T-INT-53 | #260 | fed2c9e | ✅ |
 <!-- check_spec_state:end -->

@@ -244,11 +244,12 @@ describe("CreateIntegrationDialog (RF-INT-02, spec §14, design.md §3.9)", () =
   });
 
   it.each([
-    ["the same name", "", REFUSAL_TEXTS.probablySaved],
-    ["another name", " 2", CONNECTION_FORM_ERRORS.nameTaken],
+    ["the same name", (name: string) => name, REFUSAL_TEXTS.probablySaved],
+    ["the same name in capitals", (n: string) => n.toUpperCase(), REFUSAL_TEXTS.probablySaved],
+    ["another name", (name: string) => `${name} 2`, CONNECTION_FORM_ERRORS.nameTaken],
   ])(
     "test_RN_INT_01_a_taken_name_after_an_unknown_outcome_with_%s",
-    async (_case, suffix, message) => {
+    async (_case, rename, message) => {
       const answers = [
         () => Promise.reject(new TypeError("raw-network")),
         () => problem(409, "conflict", "Conflicto"),
@@ -258,14 +259,15 @@ describe("CreateIntegrationDialog (RF-INT-02, spec §14, design.md §3.9)", () =
       await connect();
       expect(within(dialog).getByRole("alert").textContent).toBe(REFUSAL_TEXTS.uncertain);
 
-      if (suffix !== "") {
-        await click(TEXTS.back);
-        await userEvent.type(await nameInput(), suffix);
-        await click(TEXTS.next);
-      }
+      await click(TEXTS.back);
+      const input = await nameInput();
+      const renamed = rename(input.value);
+      await userEvent.clear(input);
+      await userEvent.type(input, renamed);
+      await click(TEXTS.next);
       await click(TEXTS.connect);
       expect(await within(dialog).findByText(message)).toBeVisible();
-      if (suffix === "") {
+      if (message === REFUSAL_TEXTS.probablySaved) {
         expect(within(dialog).queryByText(CONNECTION_FORM_ERRORS.nameTaken)).toBeNull();
         expect(button(TEXTS.cancel)).toBeEnabled();
       }

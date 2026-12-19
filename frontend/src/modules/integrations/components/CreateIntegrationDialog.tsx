@@ -71,6 +71,9 @@ function ConnectionOutcome({ created }: Readonly<{ created: ConnectedIntegration
   );
 }
 
+// The backend compares the names without spaces at both ends nor case (`domain/names.py`).
+const nameKey = (name: string) => name.trim().toLowerCase();
+
 export type CreateIntegrationDialogProps = Readonly<{
   organizationId: string;
   onClose: () => void;
@@ -148,9 +151,9 @@ export function CreateIntegrationDialog({ organizationId, onClose }: CreateInteg
       reset(EMPTY_CONNECTION);
       setCreated(answer);
     } catch (error) {
-      refuse(refusalOf(error, provider, uncertainNames.has(values.name)));
+      refuse(refusalOf(error, provider, uncertainNames.has(nameKey(values.name))));
       if (isUncertain(error)) {
-        setUncertainNames((names) => new Set(names).add(values.name));
+        setUncertainNames((names) => new Set(names).add(nameKey(values.name)));
       }
     }
   });
