@@ -4,7 +4,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { useForm } from "react-hook-form";
 import { describe, expect, it, vi } from "vitest";
 
-import { flatZodResolver } from "@/lib/form-resolver";
+import { zodResolver } from "@/lib/form-resolver";
 
 import {
   type FieldSpec,
@@ -38,7 +38,7 @@ type FormProps = Readonly<{
 function Form({ fields, values, disabled, onSend = () => undefined }: FormProps) {
   const { control, handleSubmit, reset } = useForm<SchemaValues, unknown, SchemaOutput>({
     defaultValues: values ?? initialSchemaValues(fields),
-    resolver: flatZodResolver(schemaToZod(fields)),
+    resolver: zodResolver(schemaToZod(fields)),
   });
   return (
     <form noValidate onSubmit={(event) => void handleSubmit((sent) => onSend(sent))(event)}>
@@ -64,6 +64,15 @@ function SectionForm() {
       </button>
     </form>
   );
+}
+
+// The markup and every attribute (selectors, session recorders, "save page"), not the property
+// `value` of the input, which is where the browser keeps what is typed.
+function markupHolds(root: Element, text: string): boolean {
+  const attributes = [root, ...root.querySelectorAll("*")].flatMap((element) => [
+    ...element.attributes,
+  ]);
+  return root.outerHTML.includes(text) || attributes.some(({ value }) => value.includes(text));
 }
 
 const secretInput = () => screen.getByLabelText<HTMLInputElement>(/Token de acceso/);
@@ -173,6 +182,16 @@ describe("a secret field (RN-INT-04)", () => {
     expect(secretInput()).toHaveValue("");
     await submit();
     expect(onSend).not.toHaveBeenCalled();
+  });
+
+  it("keeps what was typed out of every attribute of the page, also after a reset", async () => {
+    const { container } = render(<Form fields={[TOKEN, LABEL]} />);
+    await userEvent.type(secretInput(), "fake-typed");
+    expect(secretInput()).toHaveValue("fake-typed");
+    expect(markupHolds(container, "fake-typed")).toBe(false);
+
+    await userEvent.click(screen.getByRole("button", { name: "Limpiar" }));
+    expect(secretInput()).toHaveValue("");
   });
 
   it("sends what was typed and keeps it out of the error and the console", async () => {

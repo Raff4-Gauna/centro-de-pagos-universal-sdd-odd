@@ -200,7 +200,7 @@ function fieldSchema(field: FieldSpec) {
 }
 
 // One schema per section, its issues under each field's name: to be used alone
-// (`flatZodResolver`) or as a member of the form's `z.object({ credentials: …, … })`.
+// (`zodResolver`) or as a member of the form's `z.object({ credentials: …, … })`.
 export function schemaToZod(fields: readonly FieldSpec[]): z.ZodType<SchemaOutput, SchemaValues> {
   const shape = Object.fromEntries(fields.map((field) => [field.name, fieldSchema(field)]));
   return z.object(shape).transform((values) => {

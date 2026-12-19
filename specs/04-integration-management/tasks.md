@@ -136,14 +136,14 @@ Donde el diseño y el código de `main`, o el orden real, difieren, manda esta t
 | T-INT-42 | Completitud: cross-tenant, suspendida, auditoría y rutas | AC-INT-10, AC-INT-12, AC-INT-17, AC-INT-20, AC-INT-22, AC-INT-23, AC-INT-24 | Aislamiento | `backend/tests/cross_tenant/cases/*`, `backend/tests/integrations/test_audit_triggers.py` | T-INT-23, T-INT-30, T-INT-34, T-INT-36, T-INT-40, T-INT-41 | backend-dev | M | Sí | ✅ | #276 · bda0422 |
 | T-INT-43 | Frontend: lista de integraciones y entrada de Configuración | — (RF-INT-03, spec §14) | UI | `frontend/src/app/(dashboard)/configuracion/integraciones/page.tsx`, `frontend/src/modules/integrations/{components/IntegrationsScreen,components/IntegrationCard,hooks/useIntegrations}.tsx`, `frontend/src/modules/settings/settings-sections.ts` | T-INT-22, T-TEN-41 | frontend-dev | M | No | ✅ | #275 · a583403 |
 | T-INT-44 | Frontend: `SchemaFields` y `schema-to-zod` | — (RF-INT-01, RN-INT-07) | UI | `frontend/src/modules/integrations/{lib/schema-to-zod.ts,components/SchemaFields.tsx}` | T-INT-21 | frontend-dev | M | Sí | ✅ | #262 · 8b27e3a |
-| T-INT-45 | Frontend: alta de integración | — (RF-INT-02, spec §14 "Alta") | UI | `frontend/src/modules/integrations/{components/CreateIntegrationDialog.tsx,hooks/useProviderCatalog.ts,hooks/useIntegrationMutations.ts}` | T-INT-25, T-INT-43, T-INT-44, T-TEN-41 | frontend-dev | L | Sí | ☐ | — |
+| T-INT-45 | Frontend: alta de integración | — (RF-INT-02, spec §14 "Alta") | UI | `frontend/src/modules/integrations/{components/CreateIntegrationDialog.tsx,hooks/useProviderCatalog.ts,hooks/useIntegrationMutations.ts}` | T-INT-25, T-INT-43, T-INT-44, T-TEN-41 | frontend-dev | L | Sí | 🟡 | — |
 | T-INT-46 | Frontend: detalle y "Probar conexión" | — (RF-INT-03, RF-INT-05) | UI | `frontend/src/app/(dashboard)/configuracion/integraciones/[id]/page.tsx`, `frontend/src/modules/integrations/{components/IntegrationDetailScreen.tsx,components/ConnectionTestButton.tsx,lib/connection-messages.ts}` | T-INT-29, T-INT-43 | frontend-dev | L | Sí | ☐ | — |
 | T-INT-47 | Frontend: identificador de webhooks (Copiar, Regenerar) | — (RF-INT-14) | UI | `frontend/src/modules/integrations/components/WebhookKeyPanel.tsx` | T-INT-13, T-INT-46 | frontend-dev | S | Sí | ☐ | — |
 | T-INT-48 | Frontend: reemplazar credenciales y ciclo de vida | — (RF-INT-04, RF-INT-06) | UI | `frontend/src/modules/integrations/components/{CredentialsDialog,IntegrationLifecycleDialogs}.tsx` | T-INT-32, T-INT-34, T-INT-44, T-INT-46 | frontend-dev | L | Sí | ☐ | — |
 | T-INT-49 | Frontend: detalle de sucursal con sus vínculos | — (RF-INT-10, spec §14 "Sucursales y cajas") | UI | `frontend/src/app/(dashboard)/configuracion/sucursales/[id]/page.tsx`, `frontend/src/modules/integrations/components/{BranchDetailScreen,BranchLinksPanel,BranchLinkDialog}.tsx`, `frontend/src/modules/tenancy/components/{BranchesTable,BranchDetailLink}.tsx` | T-INT-17, T-INT-38, T-INT-44, T-TEN-41 | frontend-dev | L | No | ☐ | — |
 | T-INT-50 | Frontend: Cajas de la sucursal | — (RF-INT-09, spec §14 "Sucursales y cajas") | UI | `frontend/src/modules/integrations/{components/CashRegistersTable.tsx,components/CashRegisterDialog.tsx,hooks/useCashRegisters.ts}` | T-INT-19, T-INT-40, T-INT-49, T-TEN-41 | frontend-dev | L | No | ☐ | — |
 | T-INT-51 | Frontend: tarjetas de integraciones en Inicio | — (RF-INT-03, spec §14 "Inicio") | UI | `frontend/src/modules/integrations/components/IntegrationStatusCards.tsx`, `frontend/src/app/(dashboard)/inicio/page.tsx` | T-INT-22 | frontend-dev | S | No | ✅ | #270 · 897c742 |
-| T-INT-52 | Humo E2E por HTTP con `FakeAdapter` | AC-INT-01 (humo), AC-INT-33 (humo), AC-INT-35 (humo) | E2E | `scripts/e2e_integrations.py`, `scripts/tests/test_e2e_integrations.py` | T-INT-34, T-INT-40, T-INT-42 | backend-dev | M | Sí | 🟡 | — |
+| T-INT-52 | Humo E2E por HTTP con `FakeAdapter` | AC-INT-01 (humo), AC-INT-33 (humo), AC-INT-35 (humo) | E2E | `scripts/e2e_integrations.py`, `scripts/tests/test_e2e_integrations.py` | T-INT-34, T-INT-40, T-INT-42 | backend-dev | M | Sí | ✅ | #278 · c1c472f |
 | T-INT-53 | Lock del cobro nuevo por `id` del juego y `credentials_invalid` no utilizable | AC-INT-18 (credenciales inválidas), AC-INT-45 (reactivación entre el lock y la llamada) | Selector/Servicio | `selectors/{usability,locks}.py`, `services/provider_gateway.py` | T-INT-34, T-INT-35, T-INT-36 | backend-dev | M | Sí | ✅ | #260 · fed2c9e |
 
 ## Cobertura AC → tareas
@@ -910,7 +910,8 @@ suspendida, resultado de la prueba, cuenta ya conectada) → en cada tarea de UI
 - **AC:** — (RF-INT-02, spec §14 "Alta"). **Zona roja:** sí (credenciales en el navegador). **Depende:** T-INT-25,
   T-INT-43, T-INT-44, T-TEN-41 (Q-447 a)).
 - **Archivos:** `frontend/src/modules/integrations/components/CreateIntegrationDialog.tsx`,
-  `frontend/src/modules/integrations/hooks/{useProviderCatalog,useIntegrationMutations}.ts`, tests.
+  `frontend/src/modules/integrations/hooks/{useProviderCatalog,useIntegrationMutations}.ts`, tests. Desvíos: ver "De
+  T-INT-45" en "Seguimientos técnicos".
 - **Cambios:** pasos proveedor → nombre + ambiente → `SchemaFields`; resultado de la prueba con texto accionable;
   `account_already_connected` sin decir dónde; mutación con `gcTime: 0` y `reset()` en `onSettled`; `reset()` del
   formulario al cerrar. El botón de alta se muestra solo con `integration.create` en el `allowed_actions`
@@ -1314,6 +1315,36 @@ por worklog (Carril O). Las líneas son las del momento de la revisión.
   ficha: `IntegrationStatusCards.tsx`, `integrations.test-helpers.ts`, `SettingsSectionList.tsx` y su test,
   `branches.test-helpers.ts` (tipo `OrganizationAction`) y, porque el smoke exige nombrar cada página nueva,
   `scripts/smoke_pages.py` con `test_smoke_pages.py` y `smoke_stack_fakes.py`. Falta verla en un navegador real.
+- **De T-INT-45:** para T-INT-46 y T-INT-48. Archivos fuera de la ficha: `components/CreateIntegrationSteps.tsx` (los tres
+  pasos), `lib/create-integration-form.ts` (valores y esquema), `lib/create-integration-refusal.ts` (qué paso, campo y texto
+  toca cada error), `lib/connection-messages.ts` (la ficha de T-INT-46 la lista como nueva: ya existe, con los `reason` del
+  alta; le faltan `account_mismatch`, `account_already_connected` y `provider_auth_error` de la prueba a pedido),
+  `lib/form-resolver.ts` (`zodResolver`, que respeta la ruta completa del error), `IntegrationsScreen.tsx` (los botones) y sus
+  tests. El diff pasa de las ~300 líneas. `useCreateIntegration` devuelve el resultado solo por `mutateAsync`: el `reset()` de
+  `onSettled` borra `data` y `error`; suma `networkMode: "always"`, porque el modo por defecto deja la mutación en pausa sin
+  red, con las credenciales en memoria, y la manda sola al volver. T-INT-48 tiene que repetir las dos cosas. Reglas de UI
+  inferidas, a fijar en la próxima edición de `design.md §3.9`: ante un error que se puede corregir (datos, nombre, cuenta ya
+  conectada, credenciales rechazadas, sin respuesta) los secretos **quedan** en el formulario abierto, solo en memoria; se
+  vacían al conectar, al cerrar, al salir de la pantalla, al cambiar de proveedor y ante un error sin reintento posible
+  (`403`, suspendida, sin membership, sesión vencida). Ningún texto del backend se muestra salvo el `title` de un código sin
+  texto propio. Sin red, con un `5xx` (salvo `organization_busy`) o con una respuesta fuera del contrato no se dice que
+  falló, porque pudo guardarse: se pide mirar la lista. Un solo ambiente viene elegido. El aviso de "guardada sin poder
+  probar" dice que se pruebe más tarde, pero "Probar conexión" recién llega con T-INT-46. Un `reason` nuevo del motor se lee
+  como "una respuesta que no pudimos interpretar". Falta verla en un navegador real y con un lector de pantalla.
+  Correcciones de la revisión, con más archivos fuera de la ficha: `components/SchemaFields.tsx` (de T-INT-44): el input
+  de un campo `secret` deja de ser controlado, porque React copia el `value` de un input controlado (también
+  `type="password"`) a su atributo y el secreto quedaba en el `outerHTML`; el formulario lo sigue guardando y el
+  componente solo lo escribe en la propiedad `value` (vuelve al redibujar el paso y se vacía con un `reset`), con la
+  etiqueta encogida a mano. `lib/form-resolver.ts`: `flatZodResolver` se unifica en `zodResolver`, porque sus usos
+  (`modules/tenancy/lib/company-form.ts`, `invite-form.ts` y `SchemaFields.test.tsx`, que también cambian) tienen
+  esquemas planos, con rutas de un segmento, y no dependían de truncarla; la mención de `flatZodResolver` en "De T-INT-44"
+  queda como historia. `CreateIntegrationDialog.tsx` pierde el `key={step}` del botón de envío: ningún test ni
+  comportamiento lo necesitaba (el título de cada paso toma el foco y el botón es `submit` en los dos pasos). Reglas de UI
+  para la misma edición de `design.md §3.9`: (1) un campo secreto nunca es un input controlado ni lleva su valor en un
+  atributo del DOM; (2) si un envío de este diálogo con el mismo nombre (sin distinguir mayúsculas, como el backend) tuvo resultado incierto, un `409 conflict`
+  posterior no pide otro nombre: dice que probablemente sea la del intento anterior y que se revise la lista antes de
+  volver a conectarla (no afirma que se guardó); (3) el texto del resultado incierto aclara que cerrar la ventana no
+  cambia lo que se haya guardado, pero descarta los datos cargados.
 - **De #256 (T-INT-36):** `operation` la declara quien llama: una sesión abierta con otra operación (p. ej.
   `GET_CHARGE`) entrega el adaptador completo y nada impide llamar a `create_charge()` sin `NewChargeLock`. Viene de la
   interfaz de §3.7; SPEC-06 tiene que cerrarlo (un solo punto que cree el cobro, o un adaptador acotado a la operación).
@@ -1449,6 +1480,11 @@ por worklog (Carril O). Las líneas son las del momento de la revisión.
   del mismo backend). Afecta también la validación manual de la UI en dev (§14): a decidir por el dueño
   (documentarlo, o un mundo compartido). **No corre en CI**, por la misma razón que los otros E2E (settings de dev; Q-063);
   la sección de `infra/README.md` que explique cómo correrlo queda pendiente (no está en los archivos de la tarea).
+- **De #278 (T-INT-52), revisión:** chequeos de `scripts/e2e_integrations.py` que se pueden borrar sin que falle un test: la
+  cuenta que se conserva al desconectar y al reactivar, los vínculos sin cambios, `status` y `connection_status` al
+  desconectar, que siga desconectada tras el `400`, la integración en la lista, la cuenta de "probar conexión" y el conteo
+  de Cajas tras el import rechazado; hace falta una falla del stack simulado por cada uno. `Session.send` busca el token en
+  el cuerpo y no en las cabeceras. El humo no cubre la parte de AC-INT-33 sobre cobros `pending` (SPEC-06).
 
 ## Conciliación con git (generada, no editar a mano)
 
@@ -1502,13 +1538,13 @@ por worklog (Carril O). Las líneas son las del momento de la revisión.
 | T-INT-42 | #276 | bda0422 | ✅ |
 | T-INT-43 | #275 | a583403 | ✅ |
 | T-INT-44 | #262 | 8b27e3a | ✅ |
-| T-INT-45 | — | — | ☐ |
+| T-INT-45 | — | — | 🟡 |
 | T-INT-46 | — | — | ☐ |
 | T-INT-47 | — | — | ☐ |
 | T-INT-48 | — | — | ☐ |
 | T-INT-49 | — | — | ☐ |
 | T-INT-50 | — | — | ☐ |
 | T-INT-51 | #270 | 897c742 | ✅ |
-| T-INT-52 | — | — | 🟡 |
+| T-INT-52 | #278 | c1c472f | ✅ |
 | T-INT-53 | #260 | fed2c9e | ✅ |
 <!-- check_spec_state:end -->
