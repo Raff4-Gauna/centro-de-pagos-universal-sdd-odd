@@ -1650,7 +1650,7 @@ por worklog (Carril O). Las líneas son las del momento de la revisión.
   a ella (`404` de un id que no es UUID o de una subruta inexistente, `301` por la barra final) no llevan `no-store`; no pueden
   traer el identificador. Precisar la frase en la próxima edición del diseño. Falta un test de un error previo a la acción
   (`401` o `403`) en `test_webhook_key_no_store.py`; la revisión lo comprobó a mano. Q-451 a) (un proceso con hilos para el
-  proveedor falso) va a `infra/README.md` por Carril O, antes de la validación manual de 04.
+  proveedor falso) ya está en `infra/README.md` (Carril O, `context/worklog/2026-12-19-fake-provider-dev.md`).
 
 ## Conciliación con git (generada, no editar a mano)
 

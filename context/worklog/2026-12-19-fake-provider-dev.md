@@ -28,5 +28,9 @@ pasó; una dio en la Caja `409 provider_rejected` con `reason: provider_not_foun
 `provider-pos` y una se cortó por tiempo.
 Con un worker sin hilos el login falla (`google_unavailable`).
 
+**Tamaño:** supera las ~150 líneas y los ~5 archivos de referencia del Carril O, sobre todo por mover el stack simulado a
+su módulo y por un test por chequeo. No cambia reglas, contratos ni la app, así que siguió en Carril O.
+El PR también marca T-INT-54 como mergeada y anota los seguimientos de su revisión.
+
 ## Preguntas nuevas (Q-xxx)
 Ninguna.
