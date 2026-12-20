@@ -17,6 +17,7 @@ import { connectionReasonText } from "../lib/connection-messages";
 import { CATALOG, pathOf, READERS } from "./create-integration.test-helpers";
 import { DETAIL, detail, detailBackend, ID } from "./integration-detail.test-helpers";
 import { CREDENTIALS_TEXTS } from "./CredentialsDialog";
+import { EDIT_TEXTS } from "./EditIntegrationDialog";
 import { DETAIL_TEXTS } from "./IntegrationDetailScreen";
 import { SECTION_TEXTS } from "./IntegrationDetailSections";
 import { management } from "./integrations.test-helpers";
@@ -188,6 +189,7 @@ describe("IntegrationDetailScreen (RF-INT-03, spec §14, design.md §3.9)", () =
     // Copying the webhook key is not an action; without `integration.regenerate_webhook_key` it
     // is not regenerated.
     expect(screen.getAllByRole("button").map(({ textContent }) => textContent)).toEqual([
+      EDIT_TEXTS.edit,
       CREDENTIALS_TEXTS.reactivate,
       WEBHOOK_KEY_TEXTS.copy,
     ]);

@@ -76,7 +76,8 @@ function Fields({ title, rows, empty }: Readonly<{ title: string; rows: Row[]; e
   );
 }
 
-function plain(value: unknown): string {
+// What a saved value that is not secret looks like on screen.
+export function plainValue(value: unknown): string {
   if (typeof value === "boolean") {
     return value ? SCHEMA_FIELDS_TEXTS.yes : SCHEMA_FIELDS_TEXTS.no;
   }
@@ -92,7 +93,7 @@ function rowsOf(
   const rows = new Map<string, string>(secrets);
   for (const [name, value] of Object.entries(values)) {
     const secret = rows.has(name) || specOf(name)?.secret === true;
-    rows.set(name, secret ? (rows.get(name) ?? T.hidden) : plain(value));
+    rows.set(name, secret ? (rows.get(name) ?? T.hidden) : plainValue(value));
   }
   return [...rows].map(([name, value]) => ({ name: specOf(name)?.label ?? name, value }));
 }

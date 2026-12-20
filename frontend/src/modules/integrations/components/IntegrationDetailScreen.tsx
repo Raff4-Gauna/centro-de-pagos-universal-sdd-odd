@@ -20,6 +20,7 @@ import { ENVIRONMENT_LABELS } from "../lib/integration-labels";
 import { INTEGRATIONS_PATH, isIntegrationId } from "../lib/integration-paths";
 import { ConnectionTestButton } from "./ConnectionTestButton";
 import { CredentialsAction } from "./CredentialsDialog";
+import { EditIntegrationAction } from "./EditIntegrationDialog";
 import { IntegrationLifecycleActions } from "./IntegrationLifecycleDialogs";
 import { IntegrationDetailSections } from "./IntegrationDetailSections";
 import { WebhookKeyPanel } from "./WebhookKeyPanel";
@@ -30,8 +31,8 @@ import { WebhookKeyPanel } from "./WebhookKeyPanel";
 // operator and viewer, RN-INT-20) or a `403` is "sin permiso" too. States: loading (skeleton),
 // error ("Reintentar"), it does not exist (`404`, or an address that is no id: never asked), no
 // permission; a suspended company reads it under the shell's banner, with no action. Each action
-// shows only if the integration's `allowed_actions` bring it: beside "Probar conexión", the
-// credentials (CredentialsDialog) and the lifecycle (IntegrationLifecycleDialogs); the webhook key
+// shows only if the integration's `allowed_actions` bring it: beside "Probar conexión", editing
+// (EditIntegrationDialog), the credentials (CredentialsDialog) and the lifecycle (IntegrationLifecycleDialogs); the webhook key
 // after the fields (WebhookKeyPanel). The key per company drops this one on a change of company.
 export const DETAIL_TEXTS = {
   title: "Integración",
@@ -100,6 +101,7 @@ function Shown({
         allowed={integration.allowed_actions.includes(TEST_ACTION)}
       />
       <div className="tw-flex tw-flex-wrap tw-items-center tw-gap-2">
+        <EditIntegrationAction organizationId={organizationId} integration={integration} />
         <CredentialsAction organizationId={organizationId} integration={integration} />
         <IntegrationLifecycleActions organizationId={organizationId} integration={integration} />
       </div>

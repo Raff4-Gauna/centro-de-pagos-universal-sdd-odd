@@ -146,7 +146,7 @@ Donde el diseño y el código de `main`, o el orden real, difieren, manda esta t
 | T-INT-52 | Humo E2E por HTTP con `FakeAdapter` | AC-INT-01 (humo), AC-INT-33 (humo), AC-INT-35 (humo) | E2E | `scripts/e2e_integrations.py`, `scripts/tests/test_e2e_integrations.py` | T-INT-34, T-INT-40, T-INT-42 | backend-dev | M | Sí | ✅ | #278 · c1c472f |
 | T-INT-53 | Lock del cobro nuevo por `id` del juego y `credentials_invalid` no utilizable | AC-INT-18 (credenciales inválidas), AC-INT-45 (reactivación entre el lock y la llamada) | Selector/Servicio | `selectors/{usability,locks}.py`, `services/provider_gateway.py` | T-INT-34, T-INT-35, T-INT-36 | backend-dev | M | Sí | ✅ | #260 · fed2c9e |
 | T-INT-54 | `no-store` en las respuestas con la clave de webhooks | — (RF-INT-14, Q-449 a)) | API | `apps/integrations/api/base.py`, `tests/integrations/api/test_webhook_key_no_store.py` | T-INT-13, T-INT-22 | backend-dev | S | Sí | ✅ | #279 · 56b3016 |
-| T-INT-55 | Frontend: editar el nombre y la configuración de una integración | — (RF-INT-04, Q-450 a)) | UI | `frontend/src/modules/integrations/components/EditIntegrationDialog.tsx` | T-INT-30, T-INT-44, T-INT-46, T-INT-48 | frontend-dev | M | Sí | ☐ | — |
+| T-INT-55 | Frontend: editar el nombre y la configuración de una integración | — (RF-INT-04, Q-450 a)) | UI | `frontend/src/modules/integrations/components/EditIntegrationDialog.tsx` | T-INT-30, T-INT-44, T-INT-46, T-INT-48 | frontend-dev | M | Sí | 🟡 | — |
 
 ## Cobertura AC → tareas
 | AC | Tareas |
@@ -1023,7 +1023,7 @@ suspendida, resultado de la prueba, cuenta ya conectada) → en cada tarea de UI
   design §6.1), nunca por rol. Edita solo lo que acepta ese `PATCH` (nombre y configuración no secreta, con `SchemaFields`),
   precargado con lo guardado. No muestra ni pide credenciales. Errores y resultado incierto, como en T-INT-48.
 - **Pruebas:** `EditIntegrationDialog.test.tsx`: `configuration` se manda completa (design §6.1), sin la acción no hay botón, nombre repetido, un solo
-  envío por doble clic, no se cierra en vuelo.
+  envío por doble clic, no se cierra en vuelo. Desvíos: ver "De T-INT-55" en "Seguimientos técnicos".
 
 ## Seguimientos técnicos (de las revisiones, sin tarea)
 
@@ -1430,6 +1430,19 @@ por worklog (Carril O). Las líneas son las del momento de la revisión.
 - **De #283 (T-INT-48), revisión:** ningún test fija que el mensaje de éxito use el modo con que se abrió el diálogo
   (`setSaved({ mode: opened, result })` en `CredentialsDialog.tsx`); solo se vería al reintentar con éxito después de un
   resultado incierto que cambió el estado.
+- **De T-INT-55:** archivos fuera de la ficha, consecuencia directa: `lib/edit-integration-form.ts` y
+  `lib/edit-integration-errors.ts` (con sus tests); `lib/create-integration-form.ts` (la regla del nombre, exportada para no
+  repetirla); `IntegrationDetailSections.tsx` (exporta cómo se muestra un valor guardado); `IntegrationDetailScreen.test.tsx`
+  (el botón nuevo en una lista de botones). El diff pasa de las ~300 líneas. La lógica se escribió antes que los
+  tests; estos se corrieron en rojo antes de enganchar "Editar" en el detalle. Reglas de UI inferidas, a fijar en `design.md §3.9`:
+  se manda solo lo que cambió (`name`, `configuration` o los dos); `configuration` va siempre completa y, si no se tocó, no se
+  valida ni se manda, para que un valor viejo que el esquema ya no acepta no impida renombrar. Un dato guardado que el esquema
+  ya no declara se pierde al guardar la configuración (reenviarlo daría `unknown_field`). Sin el proveedor en el catálogo, o si el
+  esquema marca como secreto un campo de la configuración, solo se cambia el nombre.
+  **Edición simultánea:** el contrato no trae versión ni `ETag`. La pantalla vuelve a leer la integración justo antes del
+  `PATCH` y, si lo que iba a pisar ya no es lo que mostró al abrir, no manda nada, avisa con los valores de ahora y pide
+  guardar de nuevo. Queda sin cubrir el instante entre esa lectura y el `PATCH`; cerrarlo exige un control de versión en
+  el backend (seguimiento del contrato). Falta verla en un navegador real y con un lector de pantalla.
 - **De T-INT-50:** archivos fuera de la ficha, consecuencia directa: `lib/cash-register-form.ts` y
   `lib/cash-register-errors.ts` (con su test); `components/ProviderReferenceFields.tsx` (modo, referencia a mano e
   importar: salió de `BranchLinkStoreField.tsx`, que ahora lo usa, igual que la Caja); `hooks/useProviderLookups.ts`
@@ -1689,5 +1702,5 @@ por worklog (Carril O). Las líneas son las del momento de la revisión.
 | T-INT-52 | #278 | c1c472f | ✅ |
 | T-INT-53 | #260 | fed2c9e | ✅ |
 | T-INT-54 | #279 | 56b3016 | ✅ |
-| T-INT-55 | — | — | ☐ |
+| T-INT-55 | — | — | 🟡 |
 <!-- check_spec_state:end -->
