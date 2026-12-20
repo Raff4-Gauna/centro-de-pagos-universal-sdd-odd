@@ -65,6 +65,9 @@ type LinkFormProps = Readonly<{
   integration: Integration;
   specs: readonly FieldSpec[];
   action: ReturnType<typeof useBranchLinkAction<NewBranchLink>>;
+  // An earlier try with this integration got an uncertain answer.
+  uncertainSeen: boolean;
+  onUncertain: () => void;
   onFinal: () => void;
   onLinked: () => void;
 }>;
@@ -76,12 +79,13 @@ function LinkForm({
   integration,
   specs,
   action,
+  uncertainSeen,
+  onUncertain,
   onFinal,
   onLinked,
 }: LinkFormProps) {
   const alertRef = useRef<HTMLDivElement>(null);
   const [refusal, setRefusal] = useState<ActionRefusal | null>(null);
-  const [uncertainSeen, setUncertainSeen] = useState(false);
   const modes = useMemo(() => linkModes(integration), [integration]);
   const { control, handleSubmit, resetField, setError, setFocus } = useForm<
     LinkValues,
@@ -121,7 +125,7 @@ function LinkForm({
       specs,
     });
     if (refused.uncertain) {
-      setUncertainSeen(true);
+      onUncertain();
     }
     if (refused.final) {
       onFinal();
@@ -208,6 +212,9 @@ export function BranchLinkDialog({
   // dialog still has to say what happened.
   const [picked, setPicked] = useState<Integration | null>(null);
   const [final, setFinal] = useState(false);
+  // By integration and here, not in the form: picking another one and coming back starts a new form,
+  // but the link may still have been made.
+  const [uncertainIds, setUncertainIds] = useState<ReadonlySet<string>>(new Set());
   const action = useBranchLinkAction(organizationId, picked?.id ?? "", createBranchLink);
   const provider = catalog.data?.find(({ provider_code: code }) => code === picked?.provider_code);
   const options =
@@ -229,6 +236,8 @@ export function BranchLinkDialog({
           integration={picked}
           specs={provider.fields.branch_link}
           action={action}
+          uncertainSeen={uncertainIds.has(picked.id)}
+          onUncertain={() => setUncertainIds((ids) => new Set(ids).add(picked.id))}
           onFinal={() => setFinal(true)}
           onLinked={onLinked}
         />

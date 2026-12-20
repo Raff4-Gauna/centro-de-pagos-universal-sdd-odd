@@ -152,5 +152,7 @@ export async function submitLink(dialog: HTMLElement) {
 }
 
 export async function fillArea(dialog: HTMLElement) {
-  await userEvent.type(await within(dialog).findByLabelText(/Zona del vínculo/), "Planta baja");
+  await userEvent.type(await within(dialog).findByLabelText(/Zona del vínculo/), "Planta baja", {
+    delay: null,
+  });
 }

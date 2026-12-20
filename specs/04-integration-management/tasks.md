@@ -1443,7 +1443,10 @@ por worklog (Carril O). Las líneas son las del momento de la revisión.
   viene elegido; con la sucursal inactiva "Vincular integración" queda deshabilitado con el motivo; `503 provider_unavailable`
   dice que no se guardó (lo asegura el contrato) y no es un resultado incierto; `resource_inactive`, modo no admitido y nombre de
   sucursal vacío para el proveedor (Q-441 a)) solo dejan cerrar; a operator y viewer los datos del vínculo se les muestran con el
-  nombre del campo, sin etiqueta, porque su rol no lee el catálogo. Falta verla en un navegador real y con un lector de pantalla.
+  nombre del campo, sin etiqueta, porque su rol no lee el catálogo. Correcciones de la revisión previa: que un intento quedó
+  sin respuesta se recuerda por integración en el diálogo (se perdía al elegir otra y volver); la confirmación de reactivar un
+  vínculo ya no dice que la sucursal "vuelve a usar" la integración; `ConfirmActionDialog.test.tsx` (nuevo) cubre severidad y
+  foco. Falta verla en un navegador real y con un lector de pantalla.
 - **De #256 (T-INT-36):** `operation` la declara quien llama: una sesión abierta con otra operación (p. ej.
   `GET_CHARGE`) entrega el adaptador completo y nada impide llamar a `create_charge()` sin `NewChargeLock`. Viene de la
   interfaz de §3.7; SPEC-06 tiene que cerrarlo (un solo punto que cree el cobro, o un adaptador acotado a la operación).

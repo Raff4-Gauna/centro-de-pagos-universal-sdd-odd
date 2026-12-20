@@ -43,7 +43,7 @@ export const BRANCH_LINKS_TEXTS = {
   deactivateBody:
     "La sucursal deja de admitir cobros nuevos con esta integración, también en sus cajas. No se borra nada, ni acá ni en el proveedor, y se puede reactivar cuando quieras.",
   reactivateTitle: "¿Reactivar el vínculo?",
-  reactivateBody: "La sucursal vuelve a usar esta integración, con el mismo local del proveedor.",
+  reactivateBody: "El vínculo vuelve a estar activo, con el mismo local del proveedor.",
   deactivated: "Vínculo desactivado.",
   reactivated: "Vínculo reactivado.",
 } as const;

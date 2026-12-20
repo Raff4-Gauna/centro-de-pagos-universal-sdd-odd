@@ -324,6 +324,42 @@ describe("BranchLinkDialog (RF-INT-10, RN-INT-23, design.md §4.6)", () => {
     expect(within(dialog).queryByRole("button", { name: TEXTS.save })).toBeNull();
   });
 
+  it("test_RF_INT_10_an_uncertain_answer_is_remembered_after_picking_another_one", async () => {
+    let calls = 0;
+    const dialog = await readyToCreate(() =>
+      ++calls === 1
+        ? Promise.reject(new TypeError("raw-network"))
+        : problem(409, "conflict", "raw-title"),
+    );
+    await submitLink(dialog);
+    await within(dialog).findByText(ERRORS.uncertain.create);
+    // Of that integration only: with the other one a conflict is just a conflict.
+    await pickIntegration(dialog, PLAIN.name);
+    await pickMode(dialog, TEXTS.modes.none);
+    await submitLink(dialog);
+    expect(await within(dialog).findByText(ERRORS.conflict)).toBeVisible();
+
+    await pickIntegration(dialog, MANAGED.name);
+    await pickMode(dialog, TEXTS.modes.create);
+    await fillArea(dialog);
+    await submitLink(dialog);
+    expect(await within(dialog).findByText(ERRORS.maybeDone.create)).toBeVisible();
+    expect(within(dialog).queryByRole("button", { name: TEXTS.save })).toBeNull();
+  });
+
+  it("test_RF_INT_10_the_picked_integration_stays_when_it_is_not_offered_any_more", async () => {
+    // The link was made and only its answer got lost: the integration has one now.
+    const dialog = await readyToCreate(() => {
+      network.respond = branchBackend({ links: [branchLink()] });
+      return Promise.reject(new TypeError("raw-network"));
+    });
+    await submitLink(dialog);
+    expect(await within(dialog).findByText(ERRORS.uncertain.create)).toBeVisible();
+    await screen.findByRole("listitem", { name: MANAGED.name, hidden: true });
+    expect(within(dialog).getByRole("combobox")).toHaveTextContent(MANAGED.name);
+    expect(within(dialog).getByText(ERRORS.uncertain.create)).toBeVisible();
+  });
+
   it("test_RF_INT_10_a_2xx_out_of_the_contract_is_not_linked", async () => {
     const dialog = await readyToCreate(() => json({}, 201));
     await submitLink(dialog);

@@ -180,10 +180,16 @@ describe("BranchLinksPanel (RF-INT-10, RN-INT-25, design.md §3.9)", () => {
       await userEvent.click(within(await ask()).getByRole("button", { name: CONFIRM.confirm }));
       await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
       expect(screen.getByText(done)).toBeVisible();
+      await waitFor(() => expect(screen.getByText(done).closest("[role=alert]")).toHaveFocus());
       expect(await sent("POST", route)[0]!.text()).toBe("");
       await waitFor(() => expect(sent("GET", LINKS).length).toBeGreaterThan(before));
     },
   );
+
+  it("test_RN_INT_26_reactivating_a_link_does_not_promise_that_it_will_be_used", () => {
+    // Its integration or the branch may be inactive.
+    expect(TEXTS.reactivateBody).not.toMatch(/vuelve a usar|cobros/);
+  });
 
   it("test_RN_INT_25_the_actions_are_the_links_own", async () => {
     await open(branchBackend({ links: [branchLink({ allowed_actions: [] })] }));
