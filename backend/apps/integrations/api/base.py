@@ -7,6 +7,11 @@ RN-INT-15). The routes name the integration with Django's ``uuid`` converter (de
 that is not a UUID never reaches the view; one of another organization and one that does not exist
 are the same ``404 not_found`` (RN-INT-09).
 
+Every answer of these views is ``Cache-Control: no-store`` (Q-449 a)), errors included: the
+representation of an integration carries its webhook route key for owner and admin. It is set here,
+not in each action, so that a new action of the module cannot forget it. A view that answers the
+key has to extend this class.
+
 The schema pieces every operation of the module shares live here too: the tag, the path parameter
 and the problems of §6.1.
 """
@@ -17,6 +22,8 @@ import uuid
 
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import OpenApiParameter, OpenApiResponse
+from rest_framework.request import Request
+from rest_framework.response import Response
 
 from apps.common.api.schema import PROBLEM
 from apps.integrations.errors import integration_not_found
@@ -51,6 +58,13 @@ SUSPENDED = problem("code: organization_suspended (la organización está suspen
 
 class IntegrationBaseViewSet(TenantViewSet):
     lookup_url_kwarg = LOOKUP
+
+    def finalize_response(
+        self, request: Request, response: Response, *args: object, **kwargs: object
+    ) -> Response:
+        response = super().finalize_response(request, response, *args, **kwargs)
+        response["Cache-Control"] = "no-store"
+        return response
 
     def integration_id(self) -> uuid.UUID:
         """The id of the URL; the ``uuid`` converter already parsed it."""

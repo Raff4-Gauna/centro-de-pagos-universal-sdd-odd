@@ -8,7 +8,7 @@ Reglas: rebanada vertical · ≤ ~300 líneas de diff · mergeable sola · cita 
 
 > Entradas: `spec.sdd.md` **Approved 1.0.0**, `design.md` **Aprobado** (2026-11-27), datos con los que se planificó;
 > alineada después a la spec **1.0.2** (`design.md §3.6` ajustado al diseño de SPEC-03, 2026-12-04) y a la **1.0.3** (Q-437 a Q-440, 2026-12-13: `T-INT-37`, `T-INT-39` y
-> `T-INT-53`) y la **1.0.4** (Q-441 a Q-445, 2026-12-15: `T-INT-38`, `T-INT-39`, `T-INT-40`, `T-INT-41` y `T-INT-51`) y la **1.0.5** (Q-446, 2026-12-16: `T-INT-40`). `clarifications.md` (Q-401…Q-447),
+> `T-INT-53`) y la **1.0.4** (Q-441 a Q-445, 2026-12-15: `T-INT-38`, `T-INT-39`, `T-INT-40`, `T-INT-41` y `T-INT-51`) y la **1.0.5** (Q-446, 2026-12-16: `T-INT-40`) y la **1.0.7** (Q-449, 2026-12-18: `T-INT-54`). `clarifications.md` (Q-401…Q-451),
 > ADR-0003 **Aceptado**, ADR-0001/ADR-0002 (base de SPEC-02), `context/08-control-de-versiones-ci-cd.md`.
 > **Dependencia con SPEC-03 (Q-433 a), resuelta 2026-12-04):** SPEC-03 está *Approved* 1.0.0 con su `tasks.md`
 > (`T-ENG-01..33`). Las tareas que consumen el motor (`apps/integrations/engine/`) dependen ahora de los `T-ENG-NN`
@@ -86,7 +86,7 @@ Donde el diseño y el código de `main`, o el orden real, difieren, manda esta t
 
 ## Resumen
 
-> 53 tareas (`T-INT-53` se sumó el 2026-12-13 por Q-439 y Q-440): `T-INT-01` a `T-INT-19` no usan el motor (mergeadas); `T-INT-20..42` y `T-INT-44..52` dependen de los
+> 55 tareas (`T-INT-53` se sumó el 2026-12-13 por Q-439 y Q-440; `T-INT-54`, el 2026-12-18 por Q-449; `T-INT-55`, el 2026-12-19 por Q-450): `T-INT-01` a `T-INT-19` no usan el motor (mergeadas); `T-INT-20..42` y `T-INT-44..52` dependen de los
 > `T-ENG-NN` de SPEC-03 (☐ desde 2026-12-04, Q-433 a)); `T-INT-43` depende además de `T-TEN-41` de SPEC-02 (Q-434 a)). La columna **Evidencia** es obligatoria para `✅` y para `⛔` y la verifica
 > `scripts/check_spec_state.py`.
 
@@ -136,7 +136,7 @@ Donde el diseño y el código de `main`, o el orden real, difieren, manda esta t
 | T-INT-42 | Completitud: cross-tenant, suspendida, auditoría y rutas | AC-INT-10, AC-INT-12, AC-INT-17, AC-INT-20, AC-INT-22, AC-INT-23, AC-INT-24 | Aislamiento | `backend/tests/cross_tenant/cases/*`, `backend/tests/integrations/test_audit_triggers.py` | T-INT-23, T-INT-30, T-INT-34, T-INT-36, T-INT-40, T-INT-41 | backend-dev | M | Sí | ✅ | #276 · bda0422 |
 | T-INT-43 | Frontend: lista de integraciones y entrada de Configuración | — (RF-INT-03, spec §14) | UI | `frontend/src/app/(dashboard)/configuracion/integraciones/page.tsx`, `frontend/src/modules/integrations/{components/IntegrationsScreen,components/IntegrationCard,hooks/useIntegrations}.tsx`, `frontend/src/modules/settings/settings-sections.ts` | T-INT-22, T-TEN-41 | frontend-dev | M | No | ✅ | #275 · a583403 |
 | T-INT-44 | Frontend: `SchemaFields` y `schema-to-zod` | — (RF-INT-01, RN-INT-07) | UI | `frontend/src/modules/integrations/{lib/schema-to-zod.ts,components/SchemaFields.tsx}` | T-INT-21 | frontend-dev | M | Sí | ✅ | #262 · 8b27e3a |
-| T-INT-45 | Frontend: alta de integración | — (RF-INT-02, spec §14 "Alta") | UI | `frontend/src/modules/integrations/{components/CreateIntegrationDialog.tsx,hooks/useProviderCatalog.ts,hooks/useIntegrationMutations.ts}` | T-INT-25, T-INT-43, T-INT-44, T-TEN-41 | frontend-dev | L | Sí | 🟡 | — |
+| T-INT-45 | Frontend: alta de integración | — (RF-INT-02, spec §14 "Alta") | UI | `frontend/src/modules/integrations/{components/CreateIntegrationDialog.tsx,hooks/useProviderCatalog.ts,hooks/useIntegrationMutations.ts}` | T-INT-25, T-INT-43, T-INT-44, T-TEN-41 | frontend-dev | L | Sí | ✅ | #277 · 07cdbf6 |
 | T-INT-46 | Frontend: detalle y "Probar conexión" | — (RF-INT-03, RF-INT-05) | UI | `frontend/src/app/(dashboard)/configuracion/integraciones/[id]/page.tsx`, `frontend/src/modules/integrations/{components/IntegrationDetailScreen.tsx,components/ConnectionTestButton.tsx,lib/connection-messages.ts}` | T-INT-29, T-INT-43 | frontend-dev | L | Sí | ☐ | — |
 | T-INT-47 | Frontend: identificador de webhooks (Copiar, Regenerar) | — (RF-INT-14) | UI | `frontend/src/modules/integrations/components/WebhookKeyPanel.tsx` | T-INT-13, T-INT-46 | frontend-dev | S | Sí | ☐ | — |
 | T-INT-48 | Frontend: reemplazar credenciales y ciclo de vida | — (RF-INT-04, RF-INT-06) | UI | `frontend/src/modules/integrations/components/{CredentialsDialog,IntegrationLifecycleDialogs}.tsx` | T-INT-32, T-INT-34, T-INT-44, T-INT-46 | frontend-dev | L | Sí | ☐ | — |
@@ -145,6 +145,8 @@ Donde el diseño y el código de `main`, o el orden real, difieren, manda esta t
 | T-INT-51 | Frontend: tarjetas de integraciones en Inicio | — (RF-INT-03, spec §14 "Inicio") | UI | `frontend/src/modules/integrations/components/IntegrationStatusCards.tsx`, `frontend/src/app/(dashboard)/inicio/page.tsx` | T-INT-22 | frontend-dev | S | No | ✅ | #270 · 897c742 |
 | T-INT-52 | Humo E2E por HTTP con `FakeAdapter` | AC-INT-01 (humo), AC-INT-33 (humo), AC-INT-35 (humo) | E2E | `scripts/e2e_integrations.py`, `scripts/tests/test_e2e_integrations.py` | T-INT-34, T-INT-40, T-INT-42 | backend-dev | M | Sí | ✅ | #278 · c1c472f |
 | T-INT-53 | Lock del cobro nuevo por `id` del juego y `credentials_invalid` no utilizable | AC-INT-18 (credenciales inválidas), AC-INT-45 (reactivación entre el lock y la llamada) | Selector/Servicio | `selectors/{usability,locks}.py`, `services/provider_gateway.py` | T-INT-34, T-INT-35, T-INT-36 | backend-dev | M | Sí | ✅ | #260 · fed2c9e |
+| T-INT-54 | `no-store` en las respuestas con la clave de webhooks | — (RF-INT-14, Q-449 a)) | API | `apps/integrations/api/base.py`, `tests/integrations/api/test_webhook_key_no_store.py` | T-INT-13, T-INT-22 | backend-dev | S | Sí | 🟡 | — |
+| T-INT-55 | Frontend: editar el nombre y la configuración de una integración | — (RF-INT-04, Q-450 a)) | UI | `frontend/src/modules/integrations/components/EditIntegrationDialog.tsx` | T-INT-30, T-INT-44, T-INT-46, T-INT-48 | frontend-dev | M | Sí | ☐ | — |
 
 ## Cobertura AC → tareas
 | AC | Tareas |
@@ -231,7 +233,7 @@ suspendida, resultado de la prueba, cuenta ya conectada) → en cada tarea de UI
 | 1 | T-INT-06 · T-INT-10 → T-INT-11 · T-INT-13 → T-INT-16 → {T-INT-17, T-INT-18 → T-INT-19} · T-INT-14 → T-INT-15 | Arrancan ya. Con T-INT-13 existe la primera ruta del módulo |
 | 2 (tras los `T-ENG-NN`) | T-INT-20 → T-INT-21 → T-INT-22 → T-INT-23 · T-INT-24 → {T-INT-25, T-INT-26 → {T-INT-27, T-INT-28 → T-INT-29}} · T-INT-30 | Desde acá hace falta el motor de SPEC-03 (cada fila del resumen dice qué `T-ENG-NN`) |
 | 3 (tras los `T-ENG-NN`) | T-INT-31 → {T-INT-32, T-INT-35 → T-INT-36} · T-INT-33 → T-INT-34 · {T-INT-34, T-INT-36} → T-INT-53 · T-INT-37 → {T-INT-38, T-INT-39 → T-INT-40} | Con T-INT-35/36/53, SPEC-06 tiene los contratos de §3.7 |
-| 4 (tras los `T-ENG-NN`) | T-INT-41 → T-INT-42 · T-INT-43 → {T-INT-45, T-INT-46 → {T-INT-47, T-INT-48}} · T-INT-44 · T-INT-49 → T-INT-50 · T-INT-51 → T-INT-52 | T-INT-43 va después de T-TEN-41 (Q-434). Después de T-INT-52: verificación (paso 6) y validación manual de §14 |
+| 4 (tras los `T-ENG-NN`) | T-INT-41 → T-INT-42 · T-INT-43 → {T-INT-45, T-INT-46 → {T-INT-47, T-INT-48 → T-INT-55}} · T-INT-44 · T-INT-49 → T-INT-50 · T-INT-51 → T-INT-52 · T-INT-54 | T-INT-43 va después de T-TEN-41 (Q-434). Después de T-INT-52: verificación (paso 6) y validación manual de §14 |
 
 ---
 
@@ -999,6 +1001,25 @@ suspendida, resultado de la prueba, cuenta ya conectada) → en cada tarea de UI
   `test_AC_INT_18_credentials_invalid_still_resolves_for_existing_charge`,
   `test_AC_INT_45_reactivation_between_lock_and_call_fails_without_calls` (hilos; falla si solo se compara la versión).
 
+### T-INT-54 — `no-store` en las respuestas con la clave de webhooks
+- **AC:** — (RF-INT-14, RN-INT-27; Q-449 a)). **Zona roja:** sí. **Depende:** T-INT-13, T-INT-22.
+- **Archivos:** `apps/integrations/api/base.py`, `backend/tests/integrations/api/test_webhook_key_no_store.py`.
+- **Cambios:** la vista base de `/api/integrations/…` pone `Cache-Control: no-store` en todas sus respuestas (design §6.1),
+  para todos los roles. El contrato OpenAPI no cambia.
+- **Pruebas:** `test_Q_449_answer_with_the_key_is_no_store` (un caso por ruta que devuelve la clave),
+  `test_Q_449_summary_without_the_key_is_no_store_too`, `test_Q_449_error_of_a_route_with_the_key_is_no_store`,
+  `test_Q_449_every_route_with_the_key_has_a_case` (saca las rutas del contrato generado: una ruta nueva sin caso falla).
+
+### T-INT-55 — Frontend: editar el nombre y la configuración de una integración
+- **AC:** — (RF-INT-04, RN-INT-08; Q-450 a)). **Zona roja:** sí (permisos). **Depende:** T-INT-30, T-INT-44, T-INT-46, T-INT-48.
+- **Archivos:** `frontend/src/modules/integrations/components/EditIntegrationDialog.tsx`, su mutación en
+  `frontend/src/modules/integrations/hooks/`, el enganche en `IntegrationDetailScreen.tsx`, tests.
+- **Cambios:** "Editar" en el detalle, visible solo si el `allowed_actions` de la integración trae `integration.update` (`PATCH`,
+  design §6.1), nunca por rol. Edita solo lo que acepta ese `PATCH` (nombre y configuración no secreta, con `SchemaFields`),
+  precargado con lo guardado. No muestra ni pide credenciales. Errores y resultado incierto, como en T-INT-48.
+- **Pruebas:** `EditIntegrationDialog.test.tsx`: `configuration` se manda completa (design §6.1), sin la acción no hay botón, nombre repetido, un solo
+  envío por doble clic, no se cierra en vuelo.
+
 ## Seguimientos técnicos (de las revisiones, sin tarea)
 
 No bloqueantes que dejaron los veredictos. No son tareas: el planner decide si alguno la necesita (Carril S) o va
@@ -1062,11 +1083,11 @@ por worklog (Carril O). Las líneas son las del momento de la revisión.
 - **T-INT-13:** el lock de regenerar repite el patrón `FOR UPDATE` local de `_lock_for_disconnect`; sumarlo al
   parámetro de `lock_integration` del seguimiento de #185.
 - **T-INT-13:** ¿la respuesta `200 {webhook_route_key}` lleva `Cache-Control: no-store`? El diseño no lo dice; no se
-  agregó (el identificador no es una credencial, pero solo lo ven owner y admin).
+  agregó (el identificador no es una credencial, pero solo lo ven owner y admin). **Cerrado en `T-INT-54`:** sí (Q-449 a)).
 - **#189 (T-INT-13):** el test de AC-INT-22 usa el literal `"config.urls"`; importar `PUBLIC_URLCONF` de
   `apps.common.api.schema` cuando una tarea toque ese archivo.
 - **#189 (T-INT-13):** la duda de `Cache-Control: no-store` en la respuesta con el identificador pasa a decisión del
-  dueño antes de T-INT-22 (que muestra el identificador en el detalle).
+  dueño antes de T-INT-22 (que muestra el identificador en el detalle). **Cerrado en `T-INT-54`** (Q-449 a), 2026-12-18).
 - **T-INT-14:** `pending_by_key()` vive en `services/reencrypt.py` para que el `--check` de T-INT-15 no tenga que tocar
   archivos fuera de su ficha. Una organización sin juegos re-cifrados no emite `integration.credentials_reencrypted`;
   un lock wait timeout corta la corrida (se retoma). La parte de AC-INT-44 "un reemplazo nuevo se cifra con K2" llega
@@ -1121,7 +1142,7 @@ por worklog (Carril O). Las líneas son las del momento de la revisión.
   su próxima edición. Con el adaptador no registrado (Q-422 a): "toda operación falla") igual se ofrecen
   `test_connection` y `replace_credentials`: decidirlo en T-INT-30..33 o junto a Q-422. `provider_display_name` cae a
   `provider_code` si no está registrado (confirmar en §6.5). La decisión del dueño sobre `Cache-Control: no-store`
-  debe cubrir también list/detail (owner/admin ven `webhook_route_key`). Los enums `Capability`/`Environment`/
+  debe cubrir también list/detail (owner/admin ven `webhook_route_key`): **cerrado en `T-INT-54`** (Q-449 a)). Los enums `Capability`/`Environment`/
   `FieldType` de `schema.py` siguen sin test contra el motor.
 - **De #244 (T-INT-23):** con el adaptador no registrado `GET …/capabilities/` responde `200 {"capabilities": []}` sin
   log (misma lectura que la representación de #243); confirmarlo junto a Q-422 en `design.md §6.5`. La regla de
@@ -1538,7 +1559,7 @@ por worklog (Carril O). Las líneas son las del momento de la revisión.
 | T-INT-42 | #276 | bda0422 | ✅ |
 | T-INT-43 | #275 | a583403 | ✅ |
 | T-INT-44 | #262 | 8b27e3a | ✅ |
-| T-INT-45 | — | — | 🟡 |
+| T-INT-45 | #277 | 07cdbf6 | ✅ |
 | T-INT-46 | — | — | ☐ |
 | T-INT-47 | — | — | ☐ |
 | T-INT-48 | — | — | ☐ |
@@ -1547,4 +1568,6 @@ por worklog (Carril O). Las líneas son las del momento de la revisión.
 | T-INT-51 | #270 | 897c742 | ✅ |
 | T-INT-52 | #278 | c1c472f | ✅ |
 | T-INT-53 | #260 | fed2c9e | ✅ |
+| T-INT-54 | — | — | 🟡 |
+| T-INT-55 | — | — | ☐ |
 <!-- check_spec_state:end -->

@@ -613,6 +613,13 @@ inactivo y una integración inactiva que conserva sus credenciales. `provider-po
 vacía responde `200 []` sin llamar al proveedor (Q-446 a)): va después de `409 capability_not_supported` y antes de
 mirar si la integración está desconectada, y también gasta cuota.
 
+**`Cache-Control: no-store` (Q-449 a)).** Lo llevan todas las respuestas de `/api/integrations/` y de
+`/api/integrations/{id}/…`, también los errores. `webhook_route_key` va en "Regenerar" y en toda respuesta con
+`Integration` (§6.5): la lista, el alta, el detalle, `PATCH`, `credentials/`, `deactivate/`, `reactivate/` y
+`disconnect/`. La cabecera es de la ruta y no del rol: la recibe también quien solo lee el resumen. La pone la vista base
+del módulo, así que `test-connection/`, `capabilities/` y `provider-stores/`, que no devuelven el identificador, también la
+llevan.
+
 Todas las `WRITE` documentan además `409 organization_suspended` y `503 organization_busy`; todas, `400
 organization_required` y `404 organization_not_found` (SPEC-02).
 
