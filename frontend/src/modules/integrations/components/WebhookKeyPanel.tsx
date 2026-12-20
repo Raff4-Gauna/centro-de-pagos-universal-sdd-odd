@@ -41,6 +41,8 @@ export const WEBHOOK_KEY_TEXTS = {
   confirm: "Regenerar identificador",
   regenerated:
     "Identificador regenerado. Actualizá con él la URL de notificaciones en el panel del proveedor.",
+  doubtful:
+    "No pudimos saber si el identificador se regeneró: el que se ve puede estar viejo. No lo uses hasta que los datos de la integración se vuelvan a cargar.",
   errors: {
     forbidden: "No tenés permiso para regenerar el identificador.",
     organization_suspended: "La empresa está suspendida: no se puede regenerar el identificador.",
@@ -174,6 +176,7 @@ export function WebhookKeyPanel({
       <Typography variant="body2" color="text.secondary">
         {TEXTS.description}
       </Typography>
+      {regeneration.doubtful ? <Alert severity="warning">{TEXTS.doubtful}</Alert> : null}
       <TextField
         label={TEXTS.field}
         value={webhookKey}

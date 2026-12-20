@@ -1399,7 +1399,8 @@ por worklog (Carril O). Las líneas son las del momento de la revisión.
   inferidas, a fijar en `design.md §3.9`: la confirmación avisa que el identificador actual deja de funcionar en el momento
   y que hay que actualizar la URL de notificaciones del panel del proveedor con el nuevo; no se cierra mientras se regenera; sin red o con un `5xx`
   (salvo `organization_busy`) es "no sabemos si se regeneró" (aviso, no error: el identificador que se ve puede estar viejo);
-  "Identificador copiado" se quita al abrir la confirmación y si cambia la clave. **Q-448 a), decidida por el dueño
+  después de cerrar la confirmación el aviso sigue en el panel hasta que el detalle se relea bien (`doubtful` de
+  `useRegenerateWebhookKey`); "Identificador copiado" se quita al abrir la confirmación y si cambia la clave. **Q-448 a), decidida por el dueño
   (2026-12-18):** la pantalla muestra solo el identificador, sin URL. **Q-449 a)** (`Cache-Control: no-store` en las
   respuestas que traen la clave): lo aplica T-INT-54. Falta verla en un navegador real y con un lector de pantalla.
 - **De #256 (T-INT-36):** `operation` la declara quien llama: una sesión abierta con otra operación (p. ej.

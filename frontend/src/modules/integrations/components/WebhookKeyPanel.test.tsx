@@ -65,13 +65,16 @@ async function open(respond: Respond) {
 }
 
 // The backend after a regeneration: the detail brings the new key.
-function regenerating(answer: Respond = () => json({ webhook_route_key: NEW_KEY })) {
+function regenerated(regenerate?: Respond): Respond {
   const after = detail({
     ...MANAGING,
     management: management({ webhook_route_key: NEW_KEY }),
   });
+  return detailBackend({ shown: after, regenerate });
+}
+function regenerating(answer: Respond = () => json({ webhook_route_key: NEW_KEY })) {
   const regenerate: Respond = (request) => {
-    network.respond = detailBackend({ shown: after, regenerate });
+    network.respond = regenerated(regenerate);
     return answer(request);
   };
   return detailBackend({ shown: MANAGING, regenerate });
@@ -156,6 +159,35 @@ describe("WebhookKeyPanel (RF-INT-14, RN-INT-27, design.md §3.9)", () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(within(panel).getByRole("textbox", { name: TEXTS.field })).toHaveValue(NEW_KEY);
     expect(within(panel).queryByText(TEXTS.copied)).toBeNull();
+    // The detail was read again: the key on screen is the current one.
+    expect(within(panel).queryByText(TEXTS.doubtful)).toBeNull();
+  });
+
+  it("test_RN_INT_27_the_doubt_stays_until_the_detail_is_read_again", async () => {
+    const user = userEvent.setup();
+    const lost = () => {
+      const shown = () => problem(503, "service_unavailable", "Servicio no disponible");
+      network.respond = detailBackend({ shown });
+      return Promise.reject(new TypeError("raw-network"));
+    };
+    const { panel } = await open(detailBackend({ shown: MANAGING, regenerate: lost }));
+    expect(within(panel).queryByText(TEXTS.doubtful)).toBeNull();
+    const dialog = await confirmRegenerate(panel);
+    await within(dialog).findByRole("alert");
+    await user.click(within(dialog).getByRole("button", { name: TEXTS.cancel }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+
+    const retry = await screen.findByRole("button", { name: "Reintentar" });
+    expect(within(panel).getByRole("textbox", { name: TEXTS.field })).toHaveValue(OLD_KEY);
+    const doubt = within(panel).getByText(TEXTS.doubtful).closest("[role=alert]");
+    expect(doubt).toHaveClass("MuiAlert-colorWarning");
+
+    network.respond = regenerated();
+    await user.click(retry);
+    await waitFor(() =>
+      expect(within(panel).getByRole("textbox", { name: TEXTS.field })).toHaveValue(NEW_KEY),
+    );
+    expect(within(panel).queryByText(TEXTS.doubtful)).toBeNull();
   });
 
   it("test_Q_448_the_texts_speak_of_the_identifier_and_where_it_goes", () => {

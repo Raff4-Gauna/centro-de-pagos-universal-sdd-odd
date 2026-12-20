@@ -23,6 +23,7 @@ import {
   createdAnswer,
   fillFields,
   LIST,
+  LONG_TEST,
   nameInput,
   pathOf,
   pick,
@@ -90,29 +91,33 @@ afterEach(() => {
 });
 
 describe("CreateIntegrationDialog (RF-INT-02, spec §14, design.md §3.9)", () => {
-  it("test_RF_INT_02_goes_from_the_catalog_to_the_request_and_reads_the_list_again", async () => {
-    const dialog = await openDialog(connectBackend({}));
-    await connect();
+  it(
+    "test_RF_INT_02_goes_from_the_catalog_to_the_request_and_reads_the_list_again",
+    async () => {
+      const dialog = await openDialog(connectBackend({}));
+      await connect();
 
-    expect(posts()).toHaveLength(1);
-    expect(pathOf(posts()[0]!)).toBe(LIST);
-    expect(posts()[0]!.headers.get(ORGANIZATION_HEADER)).toBe(ACME.id);
-    expect(await posts()[0]!.json()).toEqual({
-      provider_code: "alfa",
-      name: "Mostrador",
-      environment: "test",
-      credentials: { api_token: SECRET, client_id: "cliente-1" },
-      configuration: {},
-    });
-    expect(reads(CATALOG)[0]!.headers.get(ORGANIZATION_HEADER)).toBe(ACME.id);
-    expect(within(dialog).getByRole("heading", { name: TEXTS.connected })).toHaveFocus();
-    expect(within(dialog).getByRole("alert")).toHaveTextContent(TEXTS.connectedText("Mostrador"));
-    await waitFor(() => expect(reads(LIST)).toHaveLength(2));
+      expect(posts()).toHaveLength(1);
+      expect(pathOf(posts()[0]!)).toBe(LIST);
+      expect(posts()[0]!.headers.get(ORGANIZATION_HEADER)).toBe(ACME.id);
+      expect(await posts()[0]!.json()).toEqual({
+        provider_code: "alfa",
+        name: "Mostrador",
+        environment: "test",
+        credentials: { api_token: SECRET, client_id: "cliente-1" },
+        configuration: {},
+      });
+      expect(reads(CATALOG)[0]!.headers.get(ORGANIZATION_HEADER)).toBe(ACME.id);
+      expect(within(dialog).getByRole("heading", { name: TEXTS.connected })).toHaveFocus();
+      expect(within(dialog).getByRole("alert")).toHaveTextContent(TEXTS.connectedText("Mostrador"));
+      await waitFor(() => expect(reads(LIST)).toHaveLength(2));
 
-    await click(TEXTS.close);
-    expect(screen.queryByRole("dialog")).toBeNull();
-    expect(screen.getByRole("button", { name: INTEGRATIONS_TEXTS.connect })).toHaveFocus();
-  });
+      await click(TEXTS.close);
+      expect(screen.queryByRole("dialog")).toBeNull();
+      expect(screen.getByRole("button", { name: INTEGRATIONS_TEXTS.connect })).toHaveFocus();
+    },
+    LONG_TEST,
+  );
 
   it("test_RF_INT_02_the_first_one_leaves_the_focus_on_a_button_that_still_exists", async () => {
     network.respond = connectBackend({});

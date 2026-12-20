@@ -1,7 +1,7 @@
 "use client";
 
 import { queryOptions, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useRef } from "react";
+import { useRef, useState } from "react";
 
 import {
   apiClient,
@@ -14,6 +14,7 @@ import { apiErrorFromResponse, type ApiError } from "@/lib/problem";
 import { currentOrganizationQueryKey } from "@/modules/tenancy/hooks/useCurrentOrganizationDetails";
 import type { components } from "@/types/api";
 
+import { isUncertain } from "../lib/create-integration-refusal";
 import type { Integration } from "./useIntegrations";
 
 // One integration of the active company (RF-INT-03, design.md §6.1, §6.5) and its connection test
@@ -127,6 +128,9 @@ export async function regenerateWebhookKey(
 // backend answers) and nowhere else: `gcTime: 0` and the `reset` drop it from the mutation cache.
 // Whatever the answer, the company's integrations and its `allowed_actions` are read again. The
 // outcome is returned to the caller, which keeps only what it shows.
+//
+// `doubtful`: without knowing if it was regenerated, the key of the cached detail may be the old
+// one until that detail is read well, however many tries it takes.
 export function useRegenerateWebhookKey(
   organizationId: string,
   integrationId: string,
@@ -134,18 +138,28 @@ export function useRegenerateWebhookKey(
 ) {
   const queryClient = useQueryClient();
   const running = useRef(false);
+  const detailKey = integrationQueryKey(organizationId, integrationId);
+  // Only listens: reading the detail is the screen's.
+  const { dataUpdatedAt } = useQuery({
+    ...integrationQueryOptions(organizationId, integrationId, client),
+    enabled: false,
+  });
+  const [unsureOf, setUnsureOf] = useState<number | null>(null);
   const mutation = useMutation<WebhookRouteKey, Error, void>({
     mutationFn: () => regenerateWebhookKey(client, organizationId, integrationId),
     networkMode: "always",
     gcTime: 0,
     onSuccess: ({ webhook_route_key }) => {
-      queryClient.setQueryData<Integration>(
-        integrationQueryKey(organizationId, integrationId),
-        (shown) =>
-          shown?.management === undefined
-            ? shown
-            : { ...shown, management: { ...shown.management, webhook_route_key } },
+      queryClient.setQueryData<Integration>(detailKey, (shown) =>
+        shown?.management === undefined
+          ? shown
+          : { ...shown, management: { ...shown.management, webhook_route_key } },
       );
+    },
+    onError: (error) => {
+      if (isUncertain(error)) {
+        setUnsureOf(queryClient.getQueryState(detailKey)?.dataUpdatedAt ?? null);
+      }
     },
     onSettled: () => {
       running.current = false;
@@ -173,5 +187,5 @@ export function useRegenerateWebhookKey(
       reset();
     }
   };
-  return { pending: mutation.isPending, start };
+  return { pending: mutation.isPending, doubtful: unsureOf === dataUpdatedAt, start };
 }
