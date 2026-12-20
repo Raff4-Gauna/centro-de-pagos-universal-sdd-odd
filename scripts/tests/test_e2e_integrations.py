@@ -1,160 +1,20 @@
 """AC-INT-01/33/35 (T-INT-52): the steps of ``scripts/e2e_integrations.py``, against a fake stack.
 
-``IntegrationsStack`` adds the integrations API of SPEC-04, with a ``FakeAdapter`` of a few dicts,
-to the ``FakeStack`` of the tenancy E2E (BFF, Django, the fake OIDC provider and ``manage.py``).
-Healthy by default; each test breaks one behaviour and expects the step that fails, without the
-token of the run nor a link, a cookie or an email in the output.
+Each test breaks one behaviour of the healthy ``IntegrationsStack`` and expects the step that
+fails, without the token of the run nor a link, a cookie or an email in the output.
 """
 
 from __future__ import annotations
 
 import re
-import uuid
-from dataclasses import dataclass, field
 from typing import Any
 
 import e2e_integrations
 import e2e_login
 import e2e_tenancy
 import pytest
-from e2e_login import Response
-from test_e2e_tenancy import APP, LEAK_MARK, MANAGE, OPERATOR, RUN, FakeStack, page, reply
-
-INTEGRATIONS = "/api/integrations/"
-NOT_ALLOWED = reply(405, {"code": "method_not_allowed"})
-
-
-def user_id(email: str) -> str:
-    return str(uuid.uuid5(uuid.NAMESPACE_URL, email))
-
-
-@dataclass
-class IntegrationsStack(FakeStack):
-    """One integration at most, as the script creates; a flag breaks one behaviour."""
-
-    fake_enabled: bool = True
-    test_result: str = "connected"
-    echo_token: bool = False
-    creator_is_other: bool = False
-    pos_unlisted: bool = False
-    import_accepted: bool = False
-    disconnect_keeps_set: bool = False
-    disconnect_drops_registers: bool = False
-    delete_allowed: bool = False
-    reactivate_without_set: bool = False
-    token: str | None = None
-    integration: dict[str, Any] = field(default_factory=dict)
-    links: list[dict[str, Any]] = field(default_factory=list)
-    registers: list[dict[str, Any]] = field(default_factory=list)
-    pos: list[str] = field(default_factory=list)
-    adapter_calls: list[str] = field(default_factory=list)
-
-    def api(self, method: str, path: str, email: str, org: str | None, data: object) -> Response:
-        if (method, path) == ("GET", "/api/me/"):
-            return reply(200, {"id": user_id(email), "email": email})
-        if path.startswith(("/api/integration", "/api/branch-links/", "/api/cash-registers/")):
-            assert org is not None
-            assert self.orgs[org][email] in {"owner", "admin"}
-            assert data is None or isinstance(data, dict)
-            return self.integrations_api(method, path, email, data or {})
-        return super().api(method, path, email, org, data)
-
-    def integrations_api(
-        self, method: str, path: str, email: str, data: dict[str, Any]
-    ) -> Response:
-        route, item = (method, path), self.integration
-        if route == ("GET", "/api/integration-providers/"):
-            entry = {"provider_code": "fake", "capabilities": ["pos_management", "qr_payment"]}
-            return reply(200, [entry] if self.fake_enabled else [])
-        if route == ("POST", INTEGRATIONS):
-            return self.create(email, data)
-        if route == ("GET", INTEGRATIONS):
-            return page([item])
-        if path == f"{INTEGRATIONS}{item['id']}/":
-            if method == "DELETE":
-                return reply(204, {}) if self.delete_allowed else NOT_ALLOWED
-            return reply(200, item)
-        if path.endswith("/test-connection/"):
-            self.adapter_calls.append("test_connection")
-            account = item["management"]["account_id"]
-            return reply(200, {"connection_status": "connected", "account_id": account})
-        if path.endswith("/disconnect/"):
-            return self.disconnect()
-        if path.endswith("/reactivate/"):
-            return self.reactivate(data)
-        if path.endswith("/provider-pos/"):
-            self.adapter_calls.append("list_pos")
-            return reply(
-                200, [] if self.pos_unlisted else [{"ref": p, "name": "x"} for p in self.pos]
-            )
-        if route == ("POST", "/api/branch-links/"):
-            assert data["store_mode"] == "create"
-            assert data["data"]["location"]
-            self.adapter_calls.append("ensure_store")
-            link = {"id": str(uuid.uuid4()), "branch_id": data["branch_id"], "is_active": True}
-            link |= {"integration_id": data["integration_id"], "store_origin": "created"}
-            self.links.append(link | {"store_ref": f"fake-store-{uuid.uuid4().hex}"})
-            return reply(201, self.links[-1])
-        if route == ("GET", "/api/branch-links/"):
-            return page(self.links)
-        if route == ("POST", "/api/cash-registers/"):
-            return self.add_register(data)
-        if route == ("GET", "/api/cash-registers/"):
-            return page(self.registers)
-        raise AssertionError(f"unexpected {method} {path}")
-
-    def create(self, email: str, data: dict[str, Any]) -> Response:
-        assert data["provider_code"] == "fake"
-        assert data["environment"] == "test"
-        self.token = data["credentials"]["api_token"]
-        self.adapter_calls.append("test_connection")
-        creator = user_id("someone@else.test" if self.creator_is_other else email)
-        secrets_ = [{"name": "api_token", "configured": True}]
-        public = {"api_token": self.token} if self.echo_token else {}
-        management: dict[str, Any] = {"account_id": "fake-acct-1", "created_by_id": creator}
-        management["credentials"] = {"public_fields": public, "secret_fields": secrets_}
-        self.integration = {
-            "id": str(uuid.uuid4()),
-            "provider_code": "fake",
-            "status": "active",
-            "connection_status": self.test_result,
-            "management": management,
-        }
-        test = {"result": self.test_result, "reason": None}
-        return reply(201, self.integration | {"connection_test": test})
-
-    def add_register(self, data: dict[str, Any]) -> Response:
-        if data["mode"] == "create":
-            self.adapter_calls.append("ensure_pos")
-            self.pos.append(f"fake-pos-{uuid.uuid4().hex}")
-            ref, origin = self.pos[-1], "created"
-        else:
-            ref, origin = data["provider_ref"], "imported"
-            if any(r["provider_ref"] == ref for r in self.registers) and not self.import_accepted:
-                return reply(409, {"code": "conflict"})
-        register: dict[str, Any] = {"id": str(uuid.uuid4()), "provider_ref": ref, "origin": origin}
-        register |= {"integration_id": data["integration_id"], "is_active": True}
-        self.registers.append(register)
-        return reply(201, register)
-
-    def disconnect(self) -> Response:
-        item = self.integration
-        item["status"], item["connection_status"] = "disconnected", "unverified"
-        if not self.disconnect_keeps_set:
-            item["management"]["credentials"] = None
-        if self.disconnect_drops_registers:
-            self.registers[0]["is_active"] = False
-        return reply(200, item)
-
-    def reactivate(self, data: dict[str, Any]) -> Response:
-        item = self.integration
-        if "credentials" not in data and not self.reactivate_without_set:
-            return reply(400, {"code": "validation_error", "errors": {"credentials": ["x"]}})
-        if "credentials" in data:
-            assert data["credentials"] == {"api_token": self.token}
-            self.adapter_calls.append("test_connection")
-        item["status"], item["connection_status"] = "active", "connected"
-        return reply(200, item | {"connection_test": {"result": "connected", "reason": None}})
+from e2e_integrations_fakes import INTEGRATIONS, IntegrationsStack, user_id
+from test_e2e_tenancy import APP, LEAK_MARK, MANAGE, OPERATOR, RUN
 
 
 @pytest.fixture
@@ -329,6 +189,105 @@ def test_AC_INT_33_reactivating_without_a_set_fails(
     stack.reactivate_without_set = True
 
     assert_fails(stack, capsys, "reactivate-empty", "expected 400, got HTTP 200")
+
+
+@pytest.mark.parametrize(
+    ("broken", "value", "step", "detail"),
+    [
+        ("token_in_header", True, "create", "carries the token"),
+        ("unlisted", True, "list", "not listed"),
+        ("tested_account", "fake-acct-2", "test-connection", "account_id"),
+    ],
+)
+def test_AC_INT_01_a_broken_creation_fails(
+    stack: IntegrationsStack,
+    capsys: pytest.CaptureFixture[str],
+    broken: str,
+    value: object,
+    step: str,
+    detail: str,
+) -> None:
+    setattr(stack, broken, value)
+
+    assert_fails(stack, capsys, step, detail)
+
+
+def test_AC_INT_35_a_refused_import_that_creates_a_register_fails(
+    stack: IntegrationsStack, capsys: pytest.CaptureFixture[str]
+) -> None:
+    stack.refused_import_saves = True
+
+    assert_fails(stack, capsys, "import-taken", "a refused import created a register")
+
+
+@pytest.mark.parametrize(
+    ("broken", "value", "step", "detail"),
+    [
+        ("disconnected_as", {"status": "inactive"}, "disconnect", "status is 'inactive'"),
+        (
+            "disconnected_as",
+            {"status": "disconnected", "connection_status": "connected"},
+            "disconnect",
+            "connection_status is 'connected'",
+        ),
+        ("disconnected_account", "fake-acct-2", "disconnect", "management.account_id"),
+        ("disconnect_drops_links", True, "kept", "the links changed"),
+        ("refused_reactivation_activates", True, "reactivate-empty", "status is 'active'"),
+        ("reactivated_account", "fake-acct-2", "reactivate", "management.account_id"),
+    ],
+)
+def test_AC_INT_33_a_broken_disconnection_fails(
+    stack: IntegrationsStack,
+    capsys: pytest.CaptureFixture[str],
+    broken: str,
+    value: object,
+    step: str,
+    detail: str,
+) -> None:
+    setattr(stack, broken, value)
+
+    assert_fails(stack, capsys, step, detail)
+
+
+FAILED_TEST = {"connection_test": {"result": "connection_error"}}
+TAMPERED = [
+    ("GET", "-providers/", {"capabilities": []}, "catalog", "does not declare"),
+    ("POST", INTEGRATIONS, FAILED_TEST, "create", "connection_test.result"),
+    ("POST", INTEGRATIONS, {"status": "inactive"}, "create", "status is"),
+    ("POST", INTEGRATIONS, {"connection_status": "unverified"}, "create", "connection_status"),
+    ("POST", INTEGRATIONS, {"management": {"account_id": None}}, "create", "is unknown"),
+    (
+        "POST",
+        "/test-connection/",
+        {"connection_status": "unverified"},
+        "test-connection",
+        "connection_status",
+    ),
+    ("POST", "/branch-links/", {"store_origin": "manual"}, "link", "store_origin"),
+    ("POST", "/branch-links/", {"store_ref": ""}, "link", "no Store"),
+    ("POST", "/cash-registers/", {"origin": "manual"}, "cash-register", "origin"),
+    ("POST", "/cash-registers/", {"is_active": False}, "cash-register", "is_active"),
+    ("POST", "/cash-registers/", {"provider_ref": ""}, "cash-register", "no POS"),
+    ("POST", "/cash-registers/", {"code": "other"}, "import-taken", "code is 'other'"),
+    ("POST", "/reactivate/", {"code": "other"}, "reactivate-empty", "code is 'other'"),
+    ("POST", "/reactivate/", FAILED_TEST, "reactivate", "connection_test.result"),
+    ("POST", "/reactivate/", {"status": "inactive"}, "reactivate", "status is"),
+]
+
+
+@pytest.mark.parametrize(("method", "ending", "changes", "step", "detail"), TAMPERED)
+def test_AC_INT_01_33_35_an_answer_with_a_wrong_field_fails(
+    stack: IntegrationsStack,
+    capsys: pytest.CaptureFixture[str],
+    method: str,
+    ending: str,
+    changes: dict[str, Any],
+    step: str,
+    detail: str,
+) -> None:
+    stack.tampered = {(method, ending): changes}
+
+    assert_fails(stack, capsys, step, detail)
 
 
 @pytest.mark.parametrize(

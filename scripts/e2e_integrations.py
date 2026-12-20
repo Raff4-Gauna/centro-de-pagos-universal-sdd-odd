@@ -24,7 +24,8 @@ who logs in in a browser of their own and does the rest through the BFF, as the 
 a register (``ensure_pos``), so the backend tests of T-INT-39 and T-INT-40 cover it. The audit
 events and the stored rows are left to the backend tests too. The fake provider keeps its Stores
 and POS in the memory of one process: with more than one gunicorn worker the register may land in
-a process without the link's Store (``provider_not_found``); run the backend with one worker.
+a process without the link's Store (``provider_not_found``): run the backend with one worker and
+several threads, as ``infra/README.md`` ("El proveedor `fake`") says.
 
 The token of the run is random (``fake-e2e-<run>-<hex>``): its account is new every run, so the
 script runs again on the same stack. No response may carry it. Nothing secret is printed: no
@@ -80,7 +81,8 @@ class Session:
 
     def send(self, step: str, method: str, path: str, body: object = None) -> Response:
         response = call(self.browser, method, path, org=self.org, body=body)
-        if self.token in response.body:
+        headers = (text for header in response.headers for text in header)
+        if any(self.token in text for text in (response.body, *headers)):
             raise E2EError(step, "a response carries the token")  # RN-INT-04
         return response
 
