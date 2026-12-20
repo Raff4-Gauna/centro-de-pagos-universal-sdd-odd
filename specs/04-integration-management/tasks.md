@@ -145,7 +145,7 @@ Donde el diseño y el código de `main`, o el orden real, difieren, manda esta t
 | T-INT-51 | Frontend: tarjetas de integraciones en Inicio | — (RF-INT-03, spec §14 "Inicio") | UI | `frontend/src/modules/integrations/components/IntegrationStatusCards.tsx`, `frontend/src/app/(dashboard)/inicio/page.tsx` | T-INT-22 | frontend-dev | S | No | ✅ | #270 · 897c742 |
 | T-INT-52 | Humo E2E por HTTP con `FakeAdapter` | AC-INT-01 (humo), AC-INT-33 (humo), AC-INT-35 (humo) | E2E | `scripts/e2e_integrations.py`, `scripts/tests/test_e2e_integrations.py` | T-INT-34, T-INT-40, T-INT-42 | backend-dev | M | Sí | ✅ | #278 · c1c472f |
 | T-INT-53 | Lock del cobro nuevo por `id` del juego y `credentials_invalid` no utilizable | AC-INT-18 (credenciales inválidas), AC-INT-45 (reactivación entre el lock y la llamada) | Selector/Servicio | `selectors/{usability,locks}.py`, `services/provider_gateway.py` | T-INT-34, T-INT-35, T-INT-36 | backend-dev | M | Sí | ✅ | #260 · fed2c9e |
-| T-INT-54 | `no-store` en las respuestas con la clave de webhooks | — (RF-INT-14, Q-449 a)) | API | `apps/integrations/api/base.py`, `tests/integrations/api/test_webhook_key_no_store.py` | T-INT-13, T-INT-22 | backend-dev | S | Sí | 🟡 | — |
+| T-INT-54 | `no-store` en las respuestas con la clave de webhooks | — (RF-INT-14, Q-449 a)) | API | `apps/integrations/api/base.py`, `tests/integrations/api/test_webhook_key_no_store.py` | T-INT-13, T-INT-22 | backend-dev | S | Sí | ✅ | #279 · 56b3016 |
 | T-INT-55 | Frontend: editar el nombre y la configuración de una integración | — (RF-INT-04, Q-450 a)) | UI | `frontend/src/modules/integrations/components/EditIntegrationDialog.tsx` | T-INT-30, T-INT-44, T-INT-46, T-INT-48 | frontend-dev | M | Sí | ☐ | — |
 
 ## Cobertura AC → tareas
@@ -1529,6 +1529,11 @@ por worklog (Carril O). Las líneas son las del momento de la revisión.
   desconectar, que siga desconectada tras el `400`, la integración en la lista, la cuenta de "probar conexión" y el conteo
   de Cajas tras el import rechazado; hace falta una falla del stack simulado por cada uno. `Session.send` busca el token en
   el cuerpo y no en las cabeceras. El humo no cubre la parte de AC-INT-33 sobre cobros `pending` (SPEC-06).
+- **De #279 (T-INT-54), revisión:** "todas las respuestas" de `design.md §6.1` son las de la vista: las que Django da sin llegar
+  a ella (`404` de un id que no es UUID o de una subruta inexistente, `301` por la barra final) no llevan `no-store`; no pueden
+  traer el identificador. Precisar la frase en la próxima edición del diseño. Falta un test de un error previo a la acción
+  (`401` o `403`) en `test_webhook_key_no_store.py`; la revisión lo comprobó a mano. Q-451 a) (un proceso con hilos para el
+  proveedor falso) va a `infra/README.md` por Carril O, antes de la validación manual de 04.
 
 ## Conciliación con git (generada, no editar a mano)
 
@@ -1591,6 +1596,6 @@ por worklog (Carril O). Las líneas son las del momento de la revisión.
 | T-INT-51 | #270 | 897c742 | ✅ |
 | T-INT-52 | #278 | c1c472f | ✅ |
 | T-INT-53 | #260 | fed2c9e | ✅ |
-| T-INT-54 | — | — | 🟡 |
+| T-INT-54 | #279 | 56b3016 | ✅ |
 | T-INT-55 | — | — | ☐ |
 <!-- check_spec_state:end -->
