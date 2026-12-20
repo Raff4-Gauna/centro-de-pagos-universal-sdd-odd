@@ -6,13 +6,16 @@ import Dialog from "@mui/material/Dialog";
 import DialogActions from "@mui/material/DialogActions";
 import DialogContent from "@mui/material/DialogContent";
 import DialogTitle from "@mui/material/DialogTitle";
+import MuiLink from "@mui/material/Link";
 import Typography from "@mui/material/Typography";
+import NextLink from "next/link";
 import { type FormEvent, useEffect, useId, useMemo, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 
 import { type ConnectedIntegration, useCreateIntegration } from "../hooks/useIntegrationMutations";
 import type { Provider } from "../hooks/useProviderCatalog";
 import { untestedConnectionText } from "../lib/connection-messages";
+import { integrationPath } from "../lib/integration-paths";
 import {
   type ConnectionOutput,
   connectionResolver,
@@ -52,13 +55,14 @@ export const CREATE_INTEGRATION_TEXTS = {
   connectedText: (name: string) => `"${name}" se guardó y la prueba de conexión salió bien.`,
   untested: "Integración guardada sin poder probar la conexión",
   untestedText: (name: string) =>
-    `"${name}" se guardó, pero no admite cobros hasta que una prueba de conexión salga bien. No la cargues de nuevo: probá la conexión más tarde.`,
+    `"${name}" se guardó, pero no admite cobros hasta que una prueba de conexión salga bien. No la cargues de nuevo: probá la conexión más tarde desde su detalle.`,
+  openDetail: "Ver la integración",
 } as const;
 
 const TEXTS = CREATE_INTEGRATION_TEXTS;
 
 function ConnectionOutcome({ created }: Readonly<{ created: ConnectedIntegration }>) {
-  const { name, connected, reason } = created;
+  const { id, name, connected, reason } = created;
   return (
     <>
       <FocusedHeading>{connected ? TEXTS.connected : TEXTS.untested}</FocusedHeading>
@@ -67,6 +71,11 @@ function ConnectionOutcome({ created }: Readonly<{ created: ConnectedIntegration
           ? TEXTS.connectedText(name)
           : `${untestedConnectionText(reason)} ${TEXTS.untestedText(name)}`}
       </Alert>
+      {connected ? null : (
+        <MuiLink component={NextLink} href={integrationPath(id)}>
+          {TEXTS.openDetail}
+        </MuiLink>
+      )}
     </>
   );
 }

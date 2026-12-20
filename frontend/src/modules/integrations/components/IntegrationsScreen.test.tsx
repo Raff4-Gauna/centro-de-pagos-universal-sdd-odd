@@ -277,7 +277,6 @@ describe("IntegrationsScreen (RF-INT-03, spec §14, design.md §3.9)", () => {
     render(page());
 
     expect(await cardOf("Vigente")).toBeVisible();
-    expect(screen.queryByRole("link")).toBeNull();
   });
 
   it.each([
@@ -299,6 +298,7 @@ describe("IntegrationsScreen (RF-INT-03, spec §14, design.md §3.9)", () => {
   it("test_RF_INT_03_card_shows_only_the_list_data_and_no_dead_action", async () => {
     network.respond = backend([
       integration({
+        id: "integration-of-the-card",
         name: "Vigente",
         connection_status: "credentials_invalid",
         provider_available: false,
@@ -330,8 +330,10 @@ describe("IntegrationsScreen (RF-INT-03, spec §14, design.md §3.9)", () => {
     ]) {
       expect(document.body.innerHTML).not.toContain(hidden);
     }
-    // The detail (T-INT-46) is what a card will link to.
-    expect(within(card).queryByRole("link")).toBeNull();
+    expect(within(card).getByRole("link", { name: "Vigente" })).toHaveAttribute(
+      "href",
+      "/configuracion/integraciones/integration-of-the-card",
+    );
     expect(within(card).queryByRole("button")).toBeNull();
   });
 

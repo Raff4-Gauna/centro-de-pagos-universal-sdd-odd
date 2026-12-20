@@ -5,8 +5,9 @@ import type { components } from "@/types/api";
 // contract types, never from a hand-written DTO. The client turns every failed response into one
 // `ApiError`, and only keeps what the UI may show: the fixed `title`, the plain-text `detail` of a
 // 4xx (never of a 5xx), the field errors, the `reason` that refines a few codes (a closed value,
-// never the input: `invitation_invalid`, SPEC-02 design.md §6) and the request id to quote to
-// support. The raw body, the response headers and any network error stay out of it.
+// never the input: `invitation_invalid`, SPEC-02 design.md §6), the request id to quote to
+// support and the seconds of `Retry-After` (the BFF relays it). The raw body, the response headers
+// and any network error stay out of it.
 
 export type Problem = components["schemas"]["Problem"];
 export type ProblemFieldError = components["schemas"]["ProblemFieldError"];
@@ -14,6 +15,13 @@ export type ProblemFieldError = components["schemas"]["ProblemFieldError"];
 export const PROBLEM_CONTENT_TYPE = "application/problem+json";
 
 const REQUEST_ID_HEADER = "x-request-id";
+const RETRY_AFTER_HEADER = "retry-after";
+
+// `Retry-After` in seconds; an HTTP date or anything else is not read (null).
+function retryAfterOf(response: Response): number | null {
+  const value = response.headers.get(RETRY_AFTER_HEADER)?.trim() ?? "";
+  return /^[0-9]{1,9}$/.test(value) ? Number(value) : null;
+}
 
 // Codes the browser assigns when there is no problem+json to read. They never come from the
 // backend (its codes have no `client.` prefix), so a screen can tell them apart.
@@ -33,6 +41,7 @@ export type ApiErrorInit = Readonly<{
   requestId: string | null;
   fieldErrors?: readonly ProblemFieldError[];
   reason?: string;
+  retryAfter?: number | null;
 }>;
 
 export class ApiError extends Error {
@@ -45,6 +54,8 @@ export class ApiError extends Error {
   readonly fieldErrors: readonly ProblemFieldError[];
   // Only on the codes that refine themselves; a screen maps it to its own fixed text.
   readonly reason: string | undefined;
+  // Seconds to wait before trying again (`429`, `503`); null if the answer does not say.
+  readonly retryAfter: number | null;
 
   constructor(init: ApiErrorInit) {
     // The message is the fixed title of the code: safe to log or show, it carries no input.
@@ -57,6 +68,7 @@ export class ApiError extends Error {
     this.requestId = init.requestId;
     this.fieldErrors = init.fieldErrors ?? [];
     this.reason = init.reason;
+    this.retryAfter = init.retryAfter ?? null;
   }
 }
 
@@ -134,6 +146,7 @@ export async function apiErrorFromResponse(response: Response): Promise<ApiError
       code: CLIENT_ERROR_CODES.unexpectedResponse,
       title: UNEXPECTED_RESPONSE_TITLE,
       requestId: headerRequestId,
+      retryAfter: retryAfterOf(response),
     });
   }
   return new ApiError({
@@ -144,6 +157,7 @@ export async function apiErrorFromResponse(response: Response): Promise<ApiError
     requestId: problem.request_id ?? headerRequestId,
     fieldErrors: problem.errors,
     reason: problem.reason,
+    retryAfter: retryAfterOf(response),
   });
 }
 
