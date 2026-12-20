@@ -1429,6 +1429,12 @@ por worklog (Carril O). Las líneas son las del momento de la revisión.
 - **De #283 (T-INT-48), revisión:** ningún test fija que el mensaje de éxito use el modo con que se abrió el diálogo
   (`setSaved({ mode: opened, result })` en `CredentialsDialog.tsx`); solo se vería al reintentar con éxito después de un
   resultado incierto que cambió el estado.
+- **De T-INT-50:** correcciones de otras tareas, en un commit aparte: el resultado incierto de "Conectar proveedor"
+  (T-INT-45) se muestra como aviso (`warning`), no como error; `isUncertain` queda una sola vez, en `lib/uncertain.ts`
+  (estaba en `create-integration-refusal.ts`, en `integration-action-errors.ts` y escrita a mano en
+  `connection-messages.ts`). **Seguimiento del contrato (backend):** la descripción de regenerar el identificador de
+  webhooks en `openapi.yaml` todavía dice "pegar la URL nueva"; con Q-448 a) corresponde "actualizar la URL de notificaciones
+  con el identificador nuevo".
 - **De T-INT-49:** para T-INT-50. Archivos fuera de la ficha, consecuencia directa: `components/BranchLinkCard.tsx` (un
   vínculo) y `BranchLinkStoreField.tsx` (modos y referencia), por C-14; `components/ConfirmActionDialog.tsx` (confirmación
   genérica); `lib/branch-link-form.ts` y `lib/branch-link-errors.ts`; `tenancy/hooks/useBranch.ts` y

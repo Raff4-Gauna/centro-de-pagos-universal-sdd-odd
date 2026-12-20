@@ -1,8 +1,9 @@
 import { ApiError, type ProblemFieldError } from "@/lib/problem";
 
 import { connectionReasonText } from "./connection-messages";
-import { type ActionField, type ActionRefusal, isUncertain } from "./integration-action-errors";
+import { type ActionField, type ActionRefusal } from "./integration-action-errors";
 import { type FieldSpec, SCHEMA_FIELD_ERRORS } from "./schema-to-zod";
+import { isUncertain } from "./uncertain";
 
 // What a failed request about a link says (RF-INT-10, RN-INT-23, design.md §4.6, §6.1, §6.2): making
 // it, deactivating or reactivating it, and listing the provider's stores. As in

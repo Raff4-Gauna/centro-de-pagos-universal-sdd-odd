@@ -15,7 +15,7 @@ import { useId, useState } from "react";
 import { type ApiError } from "@/lib/problem";
 
 import { useRegenerateWebhookKey } from "../hooks/useIntegration";
-import { isUncertain } from "../lib/create-integration-refusal";
+import { isUncertain } from "../lib/uncertain";
 
 // The webhook routing key of the integration (RF-INT-14, RN-INT-27, AC-INT-41, design.md §3.9,
 // §6.1). Only the owner's and admin's detail brings it (`management.webhook_route_key`); it is

@@ -2,6 +2,7 @@ import { ApiError, type ProblemFieldError } from "@/lib/problem";
 
 import { connectionReasonText, refusedConnectionText } from "./connection-messages";
 import { type FieldSpec, SCHEMA_FIELD_ERRORS } from "./schema-to-zod";
+import { isUncertain } from "./uncertain";
 
 // What a failed action on one integration says (RF-INT-04, RF-INT-06, design.md §6.1, §6.2):
 // replacing its credentials, reactivating it (with a new set if it is disconnected), deactivating
@@ -83,13 +84,6 @@ function refusal(
   fields: readonly ActionField[] = [],
 ): ActionRefusal {
   return { message, fields, final, uncertain: false };
-}
-
-export function isUncertain(error: unknown): boolean {
-  return (
-    !(error instanceof ApiError) ||
-    (error.code !== "organization_busy" && (error.status < 400 || error.status >= 500))
-  );
 }
 
 function fieldOf(specs: readonly FieldSpec[], { field, code }: ProblemFieldError) {
