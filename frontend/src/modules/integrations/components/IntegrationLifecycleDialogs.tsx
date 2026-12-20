@@ -34,7 +34,8 @@ export const LIFECYCLE_TEXTS = {
   deactivateBody:
     "Deja de admitir cobros nuevos. Conserva sus credenciales, la cuenta, los vínculos y las cajas, y se puede reactivar cuando quieras.",
   reactivateTitle: "¿Reactivar la integración?",
-  reactivateBody: "Vuelve a admitir cobros con las credenciales que tenía guardadas.",
+  reactivateBody:
+    "Vuelve a estar activa con las credenciales que tenía guardadas. Que admita cobros depende también de su conexión y de su cuenta.",
   disconnectTitle: "¿Desconectar la integración?",
   disconnectBody:
     "Se borran sus credenciales y deja de admitir cobros. Conserva la cuenta, los vínculos, las cajas y el historial. Para volver a usarla hay que reactivarla cargando credenciales nuevas de la misma cuenta.",

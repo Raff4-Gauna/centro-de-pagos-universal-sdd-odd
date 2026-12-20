@@ -107,8 +107,8 @@ const clientIn = (dialog: HTMLElement) =>
   within(dialog).getByLabelText<HTMLInputElement>(/Número de cliente/);
 
 async function fill(dialog: HTMLElement, client = "cliente-2") {
-  await userEvent.type(await secretIn(dialog), SECRET);
-  await userEvent.type(clientIn(dialog), client);
+  await userEvent.type(await secretIn(dialog), SECRET, { delay: null });
+  await userEvent.type(clientIn(dialog), client, { delay: null });
 }
 
 async function save(dialog: HTMLElement, name: string = TEXTS.save) {

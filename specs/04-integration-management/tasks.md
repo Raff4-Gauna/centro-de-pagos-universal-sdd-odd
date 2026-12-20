@@ -1417,7 +1417,10 @@ por worklog (Carril O). Las líneas son las del momento de la revisión.
   y `name: taken` vacían el formulario y solo dejan cerrar; sin red, con un `5xx` (salvo `organization_busy`) o con un `2xx` fuera
   del contrato es "no pudimos confirmar", nunca fallo ni éxito, y un `conflict`/`invalid_transition` después de eso dice que quizás
   ya se hizo y no ofrece repetir; los diálogos no se cierran en vuelo; "Reactivar" de una desconectada va por el formulario de
-  credenciales y el de una inactiva por la confirmación sin cuerpo. **Fuera de la ficha, sin hacer:** RF-INT-04 también pide
+  credenciales y el de una inactiva por la confirmación sin cuerpo. Correcciones de la revisión previa: el diálogo de
+  credenciales conserva el modo con que se abrió (una reactivación incierta que sí se guardó lo volvía "Reemplazar", y al
+  revés); `CredentialsDialogState.test.tsx` (nuevo, por C-14) cubre los dos casos y que el formulario se vacía al cerrar o
+  salir; la confirmación de "Reactivar" ya no promete que vuelve a admitir cobros. **Fuera de la ficha, sin hacer:** RF-INT-04 también pide
   "Editar" (`PATCH` de nombre y configuración, T-INT-30) y ninguna tarea de frontend lo lista; se propone sumarlo a una ficha.
   Falta verla en un navegador real y con un lector de pantalla.
 - **De #256 (T-INT-36):** `operation` la declara quien llama: una sesión abierta con otra operación (p. ej.

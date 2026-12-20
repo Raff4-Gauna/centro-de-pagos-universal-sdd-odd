@@ -259,13 +259,15 @@ export function CredentialsDialog({
   );
 }
 
-// The button the detail shows, its dialog and what saving said.
+// The button the detail shows, its dialog and what saving said. The dialog keeps the mode it was
+// opened with: the integration is read again behind it, and after an uncertain answer its status
+// may be another one. Following it would turn "Reactivar" into a replacement, or the other way.
 export function CredentialsAction({
   organizationId,
   integration,
 }: Readonly<{ organizationId: string; integration: Integration }>) {
   const alertRef = useRef<HTMLDivElement>(null);
-  const [open, setOpen] = useState(false);
+  const [opened, setOpened] = useState<CredentialsMode | null>(null);
   const [saved, setSaved] = useState<Saved | null>(null);
   const disconnected = integration.status === "disconnected";
   const needed = disconnected ? REACTIVATE_ACTION : REPLACE_ACTION;
@@ -285,7 +287,7 @@ export function CredentialsAction({
           variant="outlined"
           onClick={() => {
             setSaved(null);
-            setOpen(true);
+            setOpened(mode);
           }}
         >
           {disconnected ? TEXTS.reactivate : TEXTS.replace}
@@ -301,18 +303,18 @@ export function CredentialsAction({
           {saved.result.connected ? done : TEXTS.untested(saved.result.reason)}
         </Alert>
       )}
-      {open ? (
+      {opened === null ? null : (
         <CredentialsDialog
           organizationId={organizationId}
           integration={integration}
-          mode={mode}
-          onClose={() => setOpen(false)}
+          mode={opened}
+          onClose={() => setOpened(null)}
           onSaved={(result) => {
-            setOpen(false);
-            setSaved({ mode, result });
+            setOpened(null);
+            setSaved({ mode: opened, result });
           }}
         />
-      ) : null}
+      )}
     </>
   );
 }

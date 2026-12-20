@@ -122,6 +122,9 @@ describe("IntegrationLifecycleDialogs (RF-INT-06, design.md §3.9, §6.1)", () =
     await open(detailBackend({ shown: INACTIVE, routes: { [`POST ${REACTIVATE}`]: reactivated } }));
     expect(screen.queryByRole("button", { name: TEXTS.deactivate })).toBeNull();
     const dialog = await ask(TEXTS.reactivate, TEXTS.reactivateTitle);
+    // Its credentials may be invalid or its account unconfirmed (RN-INT-26): no promise.
+    expect(dialog).toHaveTextContent(TEXTS.reactivateBody);
+    expect(dialog).not.toHaveTextContent(/vuelve a admitir cobros/i);
     await userEvent.click(confirmIn(dialog));
 
     expect(await screen.findByText(TEXTS.reactivated)).toBeVisible();
