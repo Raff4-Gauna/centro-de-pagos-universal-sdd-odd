@@ -16,6 +16,7 @@ import { useActiveOrganization } from "@/modules/tenancy/context/ActiveOrgProvid
 import { connectionReasonText } from "../lib/connection-messages";
 import { CATALOG, pathOf, READERS } from "./create-integration.test-helpers";
 import { DETAIL, detail, detailBackend, ID } from "./integration-detail.test-helpers";
+import { CREDENTIALS_TEXTS } from "./CredentialsDialog";
 import { DETAIL_TEXTS } from "./IntegrationDetailScreen";
 import { SECTION_TEXTS } from "./IntegrationDetailSections";
 import { management } from "./integrations.test-helpers";
@@ -183,9 +184,11 @@ describe("IntegrationDetailScreen (RF-INT-03, spec §14, design.md §3.9)", () =
     expect(await screen.findByText(SECTION_TEXTS.noCredentials)).toBeVisible();
     expect(fieldOf(SECTION_TEXTS.disconnectedAt)).toHaveTextContent("04/12/2026, 09:00");
     expect(fieldOf(SECTION_TEXTS.checkedAt)).toHaveTextContent(SECTION_TEXTS.neverChecked);
-    // Nothing of T-INT-48 yet, so no dead button: only copying the webhook key, which is not an
-    // action; without `integration.regenerate_webhook_key` it is not regenerated.
+    // No test, no lifecycle button: it comes back only with new credentials (CredentialsDialog).
+    // Copying the webhook key is not an action; without `integration.regenerate_webhook_key` it
+    // is not regenerated.
     expect(screen.getAllByRole("button").map(({ textContent }) => textContent)).toEqual([
+      CREDENTIALS_TEXTS.reactivate,
       WEBHOOK_KEY_TEXTS.copy,
     ]);
   });

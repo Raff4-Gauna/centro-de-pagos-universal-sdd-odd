@@ -138,8 +138,8 @@ Donde el diseño y el código de `main`, o el orden real, difieren, manda esta t
 | T-INT-44 | Frontend: `SchemaFields` y `schema-to-zod` | — (RF-INT-01, RN-INT-07) | UI | `frontend/src/modules/integrations/{lib/schema-to-zod.ts,components/SchemaFields.tsx}` | T-INT-21 | frontend-dev | M | Sí | ✅ | #262 · 8b27e3a |
 | T-INT-45 | Frontend: alta de integración | — (RF-INT-02, spec §14 "Alta") | UI | `frontend/src/modules/integrations/{components/CreateIntegrationDialog.tsx,hooks/useProviderCatalog.ts,hooks/useIntegrationMutations.ts}` | T-INT-25, T-INT-43, T-INT-44, T-TEN-41 | frontend-dev | L | Sí | ✅ | #277 · 07cdbf6 |
 | T-INT-46 | Frontend: detalle y "Probar conexión" | — (RF-INT-03, RF-INT-05) | UI | `frontend/src/app/(dashboard)/configuracion/integraciones/[id]/page.tsx`, `frontend/src/modules/integrations/{components/IntegrationDetailScreen.tsx,components/ConnectionTestButton.tsx,lib/connection-messages.ts}` | T-INT-29, T-INT-43 | frontend-dev | L | Sí | ✅ | #281 · a6eee83 |
-| T-INT-47 | Frontend: identificador de webhooks (Copiar, Regenerar) | — (RF-INT-14) | UI | `frontend/src/modules/integrations/components/WebhookKeyPanel.tsx` | T-INT-13, T-INT-46 | frontend-dev | S | Sí | 🟡 | — |
-| T-INT-48 | Frontend: reemplazar credenciales y ciclo de vida | — (RF-INT-04, RF-INT-06) | UI | `frontend/src/modules/integrations/components/{CredentialsDialog,IntegrationLifecycleDialogs}.tsx` | T-INT-32, T-INT-34, T-INT-44, T-INT-46 | frontend-dev | L | Sí | ☐ | — |
+| T-INT-47 | Frontend: identificador de webhooks (Copiar, Regenerar) | — (RF-INT-14) | UI | `frontend/src/modules/integrations/components/WebhookKeyPanel.tsx` | T-INT-13, T-INT-46 | frontend-dev | S | Sí | ✅ | #282 · 9f58694 |
+| T-INT-48 | Frontend: reemplazar credenciales y ciclo de vida | — (RF-INT-04, RF-INT-06) | UI | `frontend/src/modules/integrations/components/{CredentialsDialog,IntegrationLifecycleDialogs}.tsx` | T-INT-32, T-INT-34, T-INT-44, T-INT-46 | frontend-dev | L | Sí | 🟡 | — |
 | T-INT-49 | Frontend: detalle de sucursal con sus vínculos | — (RF-INT-10, spec §14 "Sucursales y cajas") | UI | `frontend/src/app/(dashboard)/configuracion/sucursales/[id]/page.tsx`, `frontend/src/modules/integrations/components/{BranchDetailScreen,BranchLinksPanel,BranchLinkDialog}.tsx`, `frontend/src/modules/tenancy/components/{BranchesTable,BranchDetailLink}.tsx` | T-INT-17, T-INT-38, T-INT-44, T-TEN-41 | frontend-dev | L | No | ☐ | — |
 | T-INT-50 | Frontend: Cajas de la sucursal | — (RF-INT-09, spec §14 "Sucursales y cajas") | UI | `frontend/src/modules/integrations/{components/CashRegistersTable.tsx,components/CashRegisterDialog.tsx,hooks/useCashRegisters.ts}` | T-INT-19, T-INT-40, T-INT-49, T-TEN-41 | frontend-dev | L | No | ☐ | — |
 | T-INT-51 | Frontend: tarjetas de integraciones en Inicio | — (RF-INT-03, spec §14 "Inicio") | UI | `frontend/src/modules/integrations/components/IntegrationStatusCards.tsx`, `frontend/src/app/(dashboard)/inicio/page.tsx` | T-INT-22 | frontend-dev | S | No | ✅ | #270 · 897c742 |
@@ -947,6 +947,7 @@ suspendida, resultado de la prueba, cuenta ya conectada) → en cada tarea de UI
 ### T-INT-48 — Frontend: reemplazar credenciales y ciclo de vida
 - **AC:** — (RF-INT-04, RF-INT-06). **Zona roja:** sí (credenciales). **Depende:** T-INT-32, T-INT-34, T-INT-44, T-INT-46.
 - **Archivos:** `frontend/src/modules/integrations/components/{CredentialsDialog,IntegrationLifecycleDialogs}.tsx`, tests.
+  Desvíos: ver "De T-INT-48" en "Seguimientos técnicos".
 - **Cambios:** reemplazar o reactivar una desconectada con el mismo formulario; "Desconectar" deshabilitado con el
   motivo si `management.disconnect_blocked_reason`; acciones según `allowed_actions`.
 - **Pruebas:** `CredentialsDialog.test.tsx` (sin precarga, `reset()`), `IntegrationLifecycleDialogs.test.tsx`.
@@ -1403,6 +1404,27 @@ por worklog (Carril O). Las líneas son las del momento de la revisión.
   `useRegenerateWebhookKey`); "Identificador copiado" se quita al abrir la confirmación y si cambia la clave. **Q-448 a), decidida por el dueño
   (2026-12-18):** la pantalla muestra solo el identificador, sin URL. **Q-449 a)** (`Cache-Control: no-store` en las
   respuestas que traen la clave): lo aplica T-INT-54. Falta verla en un navegador real y con un lector de pantalla.
+- **De T-INT-48:** archivos fuera de la ficha, consecuencia directa: `hooks/useIntegrationLifecycle.ts` (las cuatro rutas y
+  `useIntegrationAction`: una vez por pulsación, `networkMode: "always"`, `gcTime: 0` y `reset()`, y se releen las integraciones
+  y los `allowed_actions` de la empresa), `lib/integration-action-errors.ts` y su test (textos fijos por `code`/`reason`/campo;
+  el test de la lib se escribió después de la lib, los de los diálogos antes), `IntegrationDetailScreen.tsx` (los engancha junto a
+  "Probar conexión"), `IntegrationDetailScreen.test.tsx` (una desconectada ofrece "Reactivar con credenciales nuevas") e
+  `integration-detail.test-helpers.ts` (las rutas nuevas). **Secreto en el DOM:** con el
+  `SchemaFields` de T-INT-45 el input de un secreto no es controlado y el valor no queda en ningún atributo mientras el diálogo
+  está abierto (`test_RN_INT_04_the_secret_is_in_no_attribute_while_the_dialog_is_open`). Reglas de UI inferidas, a fijar en
+  `design.md §3.9`: el formulario arranca vacío, sin el campo público que muestra el detalle; sin el proveedor en el catálogo no se
+  piden credenciales; un error corregible deja los valores en el formulario abierto; `403`, suspendida, `404`, `invalid_transition`
+  y `name: taken` vacían el formulario y solo dejan cerrar; sin red, con un `5xx` (salvo `organization_busy`) o con un `2xx` fuera
+  del contrato es "no pudimos confirmar", nunca fallo ni éxito, y un `conflict`/`invalid_transition` después de eso dice que quizás
+  ya se hizo y no ofrece repetir; los diálogos no se cierran en vuelo; "Reactivar" de una desconectada va por el formulario de
+  credenciales y el de una inactiva por la confirmación sin cuerpo. Correcciones de la revisión previa: el diálogo de
+  credenciales conserva el modo con que se abrió (una reactivación incierta que sí se guardó lo volvía "Reemplazar", y al
+  revés); `CredentialsDialogState.test.tsx` (nuevo, por C-14) cubre los dos casos y que el formulario se vacía al cerrar o
+  salir; la confirmación de "Reactivar" ya no promete que vuelve a admitir cobros. **Fuera de la ficha, sin hacer:** RF-INT-04 también pide
+  "Editar" (`PATCH` de nombre y configuración, T-INT-30); lo hace T-INT-55 (Q-450 a)).
+  Falta verla en un navegador real y con un lector de pantalla.
+- **De #282 (T-INT-47), revisión:** ningún test fija que el aviso del panel salga solo ante un resultado incierto: marcarlo con
+  cualquier error (`onError` de `useRegenerateWebhookKey`) deja la suite verde.
 - **De #256 (T-INT-36):** `operation` la declara quien llama: una sesión abierta con otra operación (p. ej.
   `GET_CHARGE`) entrega el adaptador completo y nada impide llamar a `create_charge()` sin `NewChargeLock`. Viene de la
   interfaz de §3.7; SPEC-06 tiene que cerrarlo (un solo punto que cree el cobro, o un adaptador acotado a la operación).
@@ -1603,8 +1625,8 @@ por worklog (Carril O). Las líneas son las del momento de la revisión.
 | T-INT-44 | #262 | 8b27e3a | ✅ |
 | T-INT-45 | #277 | 07cdbf6 | ✅ |
 | T-INT-46 | #281 | a6eee83 | ✅ |
-| T-INT-47 | — | — | 🟡 |
-| T-INT-48 | — | — | ☐ |
+| T-INT-47 | #282 | 9f58694 | ✅ |
+| T-INT-48 | — | — | 🟡 |
 | T-INT-49 | — | — | ☐ |
 | T-INT-50 | — | — | ☐ |
 | T-INT-51 | #270 | 897c742 | ✅ |

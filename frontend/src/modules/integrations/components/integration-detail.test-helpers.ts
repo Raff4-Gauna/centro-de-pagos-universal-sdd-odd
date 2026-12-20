@@ -21,6 +21,10 @@ export const ID = crypto.randomUUID();
 export const DETAIL = `${LIST}${ID}/`;
 export const TEST = `${DETAIL}test-connection/`;
 export const REGENERATE = `${DETAIL}webhook-key/regenerate/`;
+export const CREDENTIALS = `${DETAIL}credentials/`;
+export const DEACTIVATE = `${DETAIL}deactivate/`;
+export const REACTIVATE = `${DETAIL}reactivate/`;
+export const DISCONNECT = `${DETAIL}disconnect/`;
 
 export const PROVIDER: Provider = {
   ...ALFA,
@@ -66,6 +70,8 @@ type Answers = Readonly<{
   shown?: Integration | Respond;
   test?: Respond;
   regenerate?: Respond;
+  // Any other route, by `"<METHOD> <path>"`.
+  routes?: Readonly<Record<string, Respond>>;
   allowed?: OrganizationAction[];
   catalog?: Respond;
 }>;
@@ -74,11 +80,16 @@ export function detailBackend({
   shown = detail(),
   test,
   regenerate,
+  routes = {},
   allowed = MANAGERS,
   catalog,
 }: Answers) {
   return (request: Request): Response | Promise<Response> => {
-    switch (`${request.method} ${pathOf(request)}`) {
+    const route = `${request.method} ${pathOf(request)}`;
+    if (Object.hasOwn(routes, route)) {
+      return routes[route]!(request);
+    }
+    switch (route) {
       case `GET ${CURRENT}`:
         return json(currentOrganization(allowed));
       case `GET ${CATALOG}`:
@@ -95,4 +106,14 @@ export function detailBackend({
         return problem(404, "not_found", "No encontrado");
     }
   };
+}
+
+// The `200` of replacing credentials or reactivating a disconnected one: the integration and the
+// test that ran on saving (`IntegrationCreated`, `IntegrationReactivated`).
+export function savedAnswer(
+  result: "connected" | "connection_error" = "connected",
+  reason: string | null = null,
+  changes: Partial<Integration> = {},
+): Response {
+  return json({ ...detail(changes), connection_test: { result, reason } });
 }
