@@ -14,7 +14,7 @@ import { apiErrorFromResponse, type ApiError } from "@/lib/problem";
 import { currentOrganizationQueryKey } from "@/modules/tenancy/hooks/useCurrentOrganizationDetails";
 import type { components } from "@/types/api";
 
-import { isUncertain } from "../lib/create-integration-refusal";
+import { isUncertain } from "../lib/uncertain";
 import type { Integration } from "./useIntegrations";
 
 // One integration of the active company (RF-INT-03, design.md §6.1, §6.5) and its connection test
