@@ -28,6 +28,7 @@ import {
   registerValues,
 } from "../lib/cash-register-form";
 import type { ActionRefusal } from "../lib/integration-action-errors";
+import { nameKey } from "../lib/uncertain";
 import { ImportField, ModeField, TypedField } from "./ProviderReferenceFields";
 
 // "Crear caja" and "Editar caja" (RF-INT-09, RN-INT-12, design.md §3.9, §4.6) of one link: its name
@@ -51,6 +52,8 @@ export const CASH_REGISTER_DIALOG_TEXTS = {
   search: "Buscar puntos de venta",
   noPos:
     "El local de este vínculo no tiene puntos de venta en el proveedor. Podés crear uno nuevo.",
+  noStore:
+    "Este vínculo no tiene un local en el proveedor, así que no hay puntos de venta para importar. Cerrá esta ventana y revisá el vínculo.",
   sending: "Guardando la caja. Puede tardar unos segundos.",
   cancel: "Cancelar",
   close: "Cerrar",
@@ -62,12 +65,12 @@ const TEXTS = CASH_REGISTER_DIALOG_TEXTS;
 
 function ImportPosField({
   organizationId,
-  linkId,
+  link,
   control,
   disabled,
 }: Readonly<{
   organizationId: string;
-  linkId: string;
+  link: BranchLink;
   control: Control<RegisterValues, unknown, RegisterOutput>;
   disabled: boolean;
 }>) {
@@ -78,8 +81,8 @@ function ImportPosField({
       label={TEXTS.pos}
       disabled={disabled}
       searchLabel={TEXTS.search}
-      noneText={TEXTS.noPos}
-      lookup={useProviderPos(organizationId, linkId)}
+      noneText={link.store_ref === "" ? TEXTS.noStore : TEXTS.noPos}
+      lookup={useProviderPos(organizationId, link.id)}
       errorText={posLookupErrorText}
     />
   );
@@ -91,6 +94,12 @@ type Sent =
 
 const save = (target: Parameters<typeof createCashRegister>[0], sent: Sent) =>
   sent.kind === "create" ? createCashRegister(target, sent.body) : renameCashRegister(target, sent);
+
+// What a register is told by if an earlier try saved it: its name or its point of sale.
+const sentKeys = ({ name, provider_ref: ref }: RegisterOutput) => [
+  `name:${nameKey(name)}`,
+  ...(ref ? [`ref:${ref}`] : []),
+];
 
 export type CashRegisterDialogProps = Readonly<{
   organizationId: string;
@@ -113,7 +122,8 @@ export function CashRegisterDialog({
   const titleId = useId();
   const alertRef = useRef<HTMLDivElement>(null);
   const [refusal, setRefusal] = useState<ActionRefusal | null>(null);
-  const [uncertainSeen, setUncertainSeen] = useState(false);
+  // What was sent with an unknown outcome: one of them may already be saved.
+  const [uncertainSent, setUncertainSent] = useState<ReadonlySet<string>>(new Set());
   const { pending, start } = useBranchLinkAction(organizationId, link.integration_id, save);
   const { control, handleSubmit, resetField, setError, setFocus } = useForm<
     RegisterValues,
@@ -153,12 +163,13 @@ export function CashRegisterDialog({
       onSaved();
       return;
     }
+    const keys = sentKeys(values);
     const refused = registerRefusalOf(outcome.error, kind, {
       mode: values.mode,
-      afterUncertain: uncertainSeen,
+      afterUncertain: keys.some((key) => uncertainSent.has(key)),
     });
     if (refused.uncertain) {
-      setUncertainSeen(true);
+      setUncertainSent((seen) => new Set([...seen, ...keys]));
     }
     for (const { name, message } of refused.fields) {
       setError(name as Path<RegisterValues>, { type: "server", message });
@@ -213,7 +224,7 @@ export function CashRegisterDialog({
               {mode === "import" ? (
                 <ImportPosField
                   organizationId={organizationId}
-                  linkId={link.id}
+                  link={link}
                   control={control}
                   disabled={pending}
                 />

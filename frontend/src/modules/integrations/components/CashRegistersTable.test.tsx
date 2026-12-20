@@ -116,13 +116,15 @@ describe("CashRegistersTable (RF-INT-09, RN-INT-25, design.md §3.9)", () => {
     expect(searchParams.get("branch_id")).toBe(CENTRO.id);
   });
 
-  it("test_RN_INT_26_if_it_admits_charges_is_what_the_backend_says", async () => {
+  it("test_RN_INT_26_if_it_is_enabled_is_what_the_backend_says", async () => {
     // Everything on the screen looks active: only `is_usable` tells.
     const registers = [cashRegister(), cashRegister({ name: "Caja 2", is_usable: false })];
     await open(branchBackend({ links: [branchLink()], registers }));
     expect(await rowOf("Caja 1")).toHaveTextContent(TEXTS.usable);
     expect(await rowOf("Caja 1")).not.toHaveTextContent(TEXTS.notUsable);
     expect(await rowOf("Caja 2")).toHaveTextContent(TEXTS.notUsable);
+    // `is_usable` does not look at the credentials, the account nor the provider.
+    expect(`${TEXTS.usable} ${TEXTS.notUsable}`).not.toMatch(/cobro/);
   });
 
   it("test_RN_INT_14_a_deactivated_link_shows_no_registers", async () => {

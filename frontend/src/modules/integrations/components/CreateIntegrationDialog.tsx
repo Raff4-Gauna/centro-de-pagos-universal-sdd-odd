@@ -24,7 +24,7 @@ import {
   EMPTY_CONNECTION,
 } from "../lib/create-integration-form";
 import { type CreateStep, type Refusal, refusalOf } from "../lib/create-integration-refusal";
-import { isUncertain } from "../lib/uncertain";
+import { isUncertain, nameKey } from "../lib/uncertain";
 import { DetailsStep, FieldsStep, FocusedHeading, ProviderStep } from "./CreateIntegrationSteps";
 
 // "Conectar proveedor" (RF-INT-02, spec §14 "Alta", design.md §3.9, §4.1): provider → name and
@@ -75,9 +75,6 @@ function ConnectionOutcome({ created }: Readonly<{ created: ConnectedIntegration
     </>
   );
 }
-
-// The backend compares the names without spaces at both ends nor case (`domain/names.py`).
-const nameKey = (name: string) => name.trim().toLowerCase();
 
 export type CreateIntegrationDialogProps = Readonly<{
   organizationId: string;

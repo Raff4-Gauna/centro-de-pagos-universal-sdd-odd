@@ -9,3 +9,7 @@ export function isUncertain(error: unknown): boolean {
     (error.code !== "organization_busy" && (error.status < 400 || error.status >= 500))
   );
 }
+
+// The backend compares the names without spaces at both ends nor case (`domain/names.py`): it tells
+// whether what is sent again is what was sent with an unknown outcome.
+export const nameKey = (name: string) => name.trim().toLowerCase();

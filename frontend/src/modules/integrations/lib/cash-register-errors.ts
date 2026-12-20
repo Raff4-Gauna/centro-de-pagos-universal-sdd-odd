@@ -33,8 +33,7 @@ export const REGISTER_ERROR_TEXTS = {
   },
   nameTaken: `${NAME_USED} en esta sucursal y esta integración. Elegí otro.`,
   nameTakenReactivating: `${NAME_USED}: cambiale el nombre a una de las dos y volvé a reactivarla. No cambió nada.`,
-  nameInvalid:
-    "Ese nombre no se acepta. Usá hasta 120 caracteres, con alguna letra o algún número.",
+  nameInvalid: "Ese nombre no se acepta. Usá hasta 120 caracteres, con algún carácter visible.",
   reference: "Esa referencia no se acepta. Revisala o elegí otra.",
   invalid: "Hay datos que no se aceptan. Revisalos y volvé a intentarlo.",
   provider_unavailable:

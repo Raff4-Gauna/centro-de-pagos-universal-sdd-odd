@@ -1445,6 +1445,13 @@ por worklog (Carril O). Las líneas son las del momento de la revisión.
   otra Caja (también inactiva o renombrada), y los distingue solo en el `detail`, que no se muestra: el texto dice los dos
   casos. Un `reason` en ese `409` permitiría uno exacto (seguimiento del backend). `too_many_resources`: el texto común ("podés
   crear uno nuevo") se usa solo al buscar; como rechazo del alta hay uno propio, porque podría ser eso mismo lo que se intentó.
+  Correcciones de la revisión previa: la Caja dice "Habilitada" o "No habilitada" (con las cosas que tienen que estar activas), no
+  "Admite cobros nuevos": `is_usable` no mira credenciales inválidas, cuenta sin confirmar ni proveedor no disponible.
+  **Seguimiento del contrato (backend):** la descripción de `is_usable` en `openapi.yaml` ("Si admite cobros nuevos") tiene la
+  misma imprecisión. Sobre un vínculo sin local (Q-442 a), Q-446 a)) buscar puntos de venta ya no ofrece crear uno. Un
+  `conflict` después de un resultado incierto se toma como "puede que ya esté creada" solo si repite el nombre o el punto
+  de venta enviado; `nameKey` pasó de `CreateIntegrationDialog.tsx` a `lib/uncertain.ts`. El texto del nombre inválido ya no
+  inventa una regla. Tests nuevos en `CashRegisterDialogState.test.tsx`.
   Falta verla en un navegador real y con un lector de pantalla.
   Correcciones de otras tareas, en un commit aparte: el resultado incierto de "Conectar proveedor"
   (T-INT-45) se muestra como aviso (`warning`), no como error; `isUncertain` queda una sola vez, en `lib/uncertain.ts`

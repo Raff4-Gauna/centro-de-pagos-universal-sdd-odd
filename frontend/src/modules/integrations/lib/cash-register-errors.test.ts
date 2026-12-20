@@ -71,6 +71,11 @@ describe("registerRefusalOf (RF-INT-09, design.md §6.2)", () => {
     expect(refused).toMatchObject({ fields: [{ name, message }], final: false });
   });
 
+  it("test_Q_441_the_name_rule_is_the_backends", () => {
+    expect(TEXTS.nameInvalid).toContain("algún carácter visible");
+    expect(TEXTS.nameInvalid).not.toMatch(/letra|número/);
+  });
+
   it("test_RF_INT_09_a_field_the_form_does_not_have_is_said_above", () => {
     const refused = creating(invalid("other", "unknown_field"));
     expect(refused).toMatchObject({ message: TEXTS.invalid, fields: [] });

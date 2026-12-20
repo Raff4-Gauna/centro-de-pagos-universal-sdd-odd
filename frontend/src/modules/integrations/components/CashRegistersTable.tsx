@@ -32,7 +32,9 @@ import { ConfirmActionDialog } from "./ConfirmActionDialog";
 // The cash registers of one active link (RF-INT-09, RN-INT-14, RN-INT-25, spec §14, design.md §3.9,
 // §6.5), active or not. Every role reads them. "Crear caja" shows only with `cash_register.create`
 // in the company's `allowed_actions` (Q-447 a), and the actions of each register are its own, never
-// by role. If it admits new charges is the backend's `is_usable`. What a new one needs active
+// by role. Whether it is enabled is the backend's `is_usable`: the register, its branch, its link and
+// its integration are active. It says nothing of the credentials, the account nor the provider, so it
+// is not shown as "admits charges". What a new one needs active
 // (Q-431 b) disables the button and says why; the backend decides again.
 //
 // A link that stops being active takes the table away, not the open dialog: the answer that says so
@@ -45,8 +47,9 @@ export const CASH_REGISTERS_TEXTS = {
   actions: "Acciones",
   active: "Activa",
   inactive: "Inactiva",
-  usable: "Admite cobros nuevos",
-  notUsable: "No admite cobros nuevos",
+  usable: "Habilitada",
+  notUsable:
+    "No habilitada: tienen que estar activos la caja, la sucursal, el vínculo y la integración.",
   origins: {
     created: "Creada desde el Hub",
     imported: "Importada del proveedor",
