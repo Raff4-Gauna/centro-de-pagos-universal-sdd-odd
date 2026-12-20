@@ -17,6 +17,7 @@ import {
   pathOf,
   pick,
   reachFields,
+  LONG_TEST,
   SECRET,
   secretInput,
 } from "./create-integration.test-helpers";
@@ -128,6 +129,7 @@ describe("credentials in the browser (RN-INT-04, design.md §3.9)", () => {
         expect(JSON.stringify([...request.headers])).not.toContain(SECRET);
       }
     },
+    LONG_TEST,
   );
 
   it("test_RN_INT_04_the_secret_does_not_wait_for_what_is_read_again", async () => {

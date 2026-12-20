@@ -137,8 +137,8 @@ Donde el diseño y el código de `main`, o el orden real, difieren, manda esta t
 | T-INT-43 | Frontend: lista de integraciones y entrada de Configuración | — (RF-INT-03, spec §14) | UI | `frontend/src/app/(dashboard)/configuracion/integraciones/page.tsx`, `frontend/src/modules/integrations/{components/IntegrationsScreen,components/IntegrationCard,hooks/useIntegrations}.tsx`, `frontend/src/modules/settings/settings-sections.ts` | T-INT-22, T-TEN-41 | frontend-dev | M | No | ✅ | #275 · a583403 |
 | T-INT-44 | Frontend: `SchemaFields` y `schema-to-zod` | — (RF-INT-01, RN-INT-07) | UI | `frontend/src/modules/integrations/{lib/schema-to-zod.ts,components/SchemaFields.tsx}` | T-INT-21 | frontend-dev | M | Sí | ✅ | #262 · 8b27e3a |
 | T-INT-45 | Frontend: alta de integración | — (RF-INT-02, spec §14 "Alta") | UI | `frontend/src/modules/integrations/{components/CreateIntegrationDialog.tsx,hooks/useProviderCatalog.ts,hooks/useIntegrationMutations.ts}` | T-INT-25, T-INT-43, T-INT-44, T-TEN-41 | frontend-dev | L | Sí | ✅ | #277 · 07cdbf6 |
-| T-INT-46 | Frontend: detalle y "Probar conexión" | — (RF-INT-03, RF-INT-05) | UI | `frontend/src/app/(dashboard)/configuracion/integraciones/[id]/page.tsx`, `frontend/src/modules/integrations/{components/IntegrationDetailScreen.tsx,components/ConnectionTestButton.tsx,lib/connection-messages.ts}` | T-INT-29, T-INT-43 | frontend-dev | L | Sí | 🟡 | — |
-| T-INT-47 | Frontend: identificador de webhooks (Copiar, Regenerar) | — (RF-INT-14) | UI | `frontend/src/modules/integrations/components/WebhookKeyPanel.tsx` | T-INT-13, T-INT-46 | frontend-dev | S | Sí | ☐ | — |
+| T-INT-46 | Frontend: detalle y "Probar conexión" | — (RF-INT-03, RF-INT-05) | UI | `frontend/src/app/(dashboard)/configuracion/integraciones/[id]/page.tsx`, `frontend/src/modules/integrations/{components/IntegrationDetailScreen.tsx,components/ConnectionTestButton.tsx,lib/connection-messages.ts}` | T-INT-29, T-INT-43 | frontend-dev | L | Sí | ✅ | #281 · a6eee83 |
+| T-INT-47 | Frontend: identificador de webhooks (Copiar, Regenerar) | — (RF-INT-14) | UI | `frontend/src/modules/integrations/components/WebhookKeyPanel.tsx` | T-INT-13, T-INT-46 | frontend-dev | S | Sí | 🟡 | — |
 | T-INT-48 | Frontend: reemplazar credenciales y ciclo de vida | — (RF-INT-04, RF-INT-06) | UI | `frontend/src/modules/integrations/components/{CredentialsDialog,IntegrationLifecycleDialogs}.tsx` | T-INT-32, T-INT-34, T-INT-44, T-INT-46 | frontend-dev | L | Sí | ☐ | — |
 | T-INT-49 | Frontend: detalle de sucursal con sus vínculos | — (RF-INT-10, spec §14 "Sucursales y cajas") | UI | `frontend/src/app/(dashboard)/configuracion/sucursales/[id]/page.tsx`, `frontend/src/modules/integrations/components/{BranchDetailScreen,BranchLinksPanel,BranchLinkDialog}.tsx`, `frontend/src/modules/tenancy/components/{BranchesTable,BranchDetailLink}.tsx` | T-INT-17, T-INT-38, T-INT-44, T-TEN-41 | frontend-dev | L | No | ☐ | — |
 | T-INT-50 | Frontend: Cajas de la sucursal | — (RF-INT-09, spec §14 "Sucursales y cajas") | UI | `frontend/src/modules/integrations/{components/CashRegistersTable.tsx,components/CashRegisterDialog.tsx,hooks/useCashRegisters.ts}` | T-INT-19, T-INT-40, T-INT-49, T-TEN-41 | frontend-dev | L | No | ☐ | — |
@@ -941,6 +941,7 @@ suspendida, resultado de la prueba, cuenta ya conectada) → en cada tarea de UI
 ### T-INT-47 — Frontend: identificador de webhooks (Copiar, Regenerar)
 - **AC:** — (RF-INT-14). **Zona roja:** sí (identificador de ruteo, Q-415). **Depende:** T-INT-13, T-INT-46.
 - **Archivos:** `frontend/src/modules/integrations/components/WebhookKeyPanel.tsx`, test.
+  Desvíos: ver "De T-INT-47" en "Seguimientos técnicos".
 - **Pruebas:** `WebhookKeyPanel.test.tsx` (confirmación que avisa pegar la URL nueva; el valor no va a logs ni a la URL).
 
 ### T-INT-48 — Frontend: reemplazar credenciales y ciclo de vida
@@ -1389,6 +1390,19 @@ por worklog (Carril O). Las líneas son las del momento de la revisión.
   de nuevo", que se leía como volver a cargarla. `pytest scripts/tests`
   da 1 fallo ajeno a esta tarea en este Windows (`test_AC_PLT_26_pip_audit_is_isolated_from_planted_modules`, lectura de una
   ruta con "ó"). Falta verla en un navegador real y con un lector de pantalla.
+- **De T-INT-47:** archivos fuera de la ficha, consecuencia directa: `hooks/useIntegration.ts` (`useRegenerateWebhookKey`:
+  una vez por pulsación, `networkMode: "always"`, `gcTime: 0` y `reset()`; la clave nueva entra solo en el detalle en caché
+  y se releen las integraciones y los `allowed_actions` de la empresa), `IntegrationDetailScreen.tsx` (lo engancha después
+  de los campos; "Regenerar" solo con `integration.regenerate_webhook_key` en el `allowed_actions` de la integración),
+  `IntegrationDetailScreen.test.tsx` (el detalle ya muestra el identificador y "Copiar", que lee y no es una acción: queda
+  aun suspendida o desconectada) e `integration-detail.test-helpers.ts` (respuesta de la ruta de regenerar). Reglas de UI
+  inferidas, a fijar en `design.md §3.9`: la confirmación avisa que el identificador actual deja de funcionar en el momento
+  y que hay que actualizar la URL de notificaciones del panel del proveedor con el nuevo; no se cierra mientras se regenera; sin red o con un `5xx`
+  (salvo `organization_busy`) es "no sabemos si se regeneró" (aviso, no error: el identificador que se ve puede estar viejo);
+  después de cerrar la confirmación el aviso sigue en el panel hasta que el detalle se relea bien (`doubtful` de
+  `useRegenerateWebhookKey`); "Identificador copiado" se quita al abrir la confirmación y si cambia la clave. **Q-448 a), decidida por el dueño
+  (2026-12-18):** la pantalla muestra solo el identificador, sin URL. **Q-449 a)** (`Cache-Control: no-store` en las
+  respuestas que traen la clave): lo aplica T-INT-54. Falta verla en un navegador real y con un lector de pantalla.
 - **De #256 (T-INT-36):** `operation` la declara quien llama: una sesión abierta con otra operación (p. ej.
   `GET_CHARGE`) entrega el adaptador completo y nada impide llamar a `create_charge()` sin `NewChargeLock`. Viene de la
   interfaz de §3.7; SPEC-06 tiene que cerrarlo (un solo punto que cree el cobro, o un adaptador acotado a la operación).
@@ -1588,8 +1602,8 @@ por worklog (Carril O). Las líneas son las del momento de la revisión.
 | T-INT-43 | #275 | a583403 | ✅ |
 | T-INT-44 | #262 | 8b27e3a | ✅ |
 | T-INT-45 | #277 | 07cdbf6 | ✅ |
-| T-INT-46 | — | — | 🟡 |
-| T-INT-47 | — | — | ☐ |
+| T-INT-46 | #281 | a6eee83 | ✅ |
+| T-INT-47 | — | — | 🟡 |
 | T-INT-48 | — | — | ☐ |
 | T-INT-49 | — | — | ☐ |
 | T-INT-50 | — | — | ☐ |

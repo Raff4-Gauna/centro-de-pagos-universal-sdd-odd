@@ -19,9 +19,11 @@ import { DETAIL, detail, detailBackend, ID } from "./integration-detail.test-hel
 import { DETAIL_TEXTS } from "./IntegrationDetailScreen";
 import { SECTION_TEXTS } from "./IntegrationDetailSections";
 import { management } from "./integrations.test-helpers";
+import { WEBHOOK_KEY_TEXTS } from "./WebhookKeyPanel";
 
 // The detail from its real page and the real api-client against a fake BFF: what is asked, and
-// what each answer of the contract shows. The test on demand: ConnectionTestButton.test.tsx.
+// what each answer of the contract shows. The test on demand: ConnectionTestButton.test.tsx; the
+// webhook key: WebhookKeyPanel.test.tsx.
 type Respond = (request: Request) => Response | Promise<Response>;
 const network = vi.hoisted(() => ({
   respond: (() => new Response(null, { status: 500 })) as Respond,
@@ -103,7 +105,10 @@ describe("IntegrationDetailScreen (RF-INT-03, spec §14, design.md §3.9)", () =
     expect(fieldOf("Token de acceso")).toHaveTextContent(
       "Configurado · actualizado el 02/12/2026, 09:00",
     );
-    expect(document.querySelector("input")).toBeNull();
+    // The only field is the webhook key's, read-only.
+    const key = screen.getByRole("textbox", { name: WEBHOOK_KEY_TEXTS.field });
+    expect(Array.from(document.querySelectorAll("input"))).toEqual([key]);
+    expect(key).toHaveAttribute("readonly");
   });
 
   it("test_RN_INT_04_a_value_the_schema_calls_secret_is_never_shown", async () => {
@@ -178,9 +183,11 @@ describe("IntegrationDetailScreen (RF-INT-03, spec §14, design.md §3.9)", () =
     expect(await screen.findByText(SECTION_TEXTS.noCredentials)).toBeVisible();
     expect(fieldOf(SECTION_TEXTS.disconnectedAt)).toHaveTextContent("04/12/2026, 09:00");
     expect(fieldOf(SECTION_TEXTS.checkedAt)).toHaveTextContent(SECTION_TEXTS.neverChecked);
-    // Nothing of T-INT-47 and T-INT-48 yet: no dead button, and the webhook key is not shown.
-    expect(screen.queryByRole("button")).toBeNull();
-    expect(document.body.innerHTML).not.toContain("fake-route-key");
+    // Nothing of T-INT-48 yet, so no dead button: only copying the webhook key, which is not an
+    // action; without `integration.regenerate_webhook_key` it is not regenerated.
+    expect(screen.getAllByRole("button").map(({ textContent }) => textContent)).toEqual([
+      WEBHOOK_KEY_TEXTS.copy,
+    ]);
   });
 
   it("test_RN_INT_20_without_the_section_action_nothing_is_asked", async () => {
@@ -243,7 +250,10 @@ describe("IntegrationDetailScreen (RF-INT-03, spec §14, design.md §3.9)", () =
   it("test_RN_INT_15_suspended_is_read_only", async () => {
     await open(detailBackend({ allowed: READERS, shown: detail({ allowed_actions: [] }) }));
     expect(await title()).toBeVisible();
-    expect(screen.queryByRole("button")).toBeNull();
+    // Copying the webhook key reads, so it stays.
+    expect(screen.getAllByRole("button").map(({ textContent }) => textContent)).toEqual([
+      WEBHOOK_KEY_TEXTS.copy,
+    ]);
   });
 
   it("test_RN_INT_09_changing_company_does_not_show_the_previous_one", async () => {

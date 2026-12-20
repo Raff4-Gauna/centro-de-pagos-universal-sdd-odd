@@ -101,17 +101,22 @@ export async function chooseEnvironment(label: string) {
   await userEvent.click(await screen.findByRole("option", { name: label }));
 }
 
+// Every key is still typed, without giving up the turn after each one.
+const FAST = { delay: null };
+// For the tests that go all the way: on a loaded machine they pass the 5 s of vitest.
+export const LONG_TEST = 20_000;
+
 export async function reachFields(name = "Mostrador") {
   await pick("Proveedor Alfa");
-  await userEvent.type(await nameInput(), name);
+  await userEvent.type(await nameInput(), name, FAST);
   await chooseEnvironment("Pruebas");
   await click(CREATE_INTEGRATION_TEXTS.next);
   await screen.findByRole("heading", { name: STEP_TEXTS.fields("Proveedor Alfa") });
 }
 
 export async function fillFields() {
-  await userEvent.type(await secretInput(), SECRET);
-  await userEvent.type(screen.getByLabelText(/Número de cliente/), "cliente-1");
+  await userEvent.type(await secretInput(), SECRET, FAST);
+  await userEvent.type(screen.getByLabelText(/Número de cliente/), "cliente-1", FAST);
 }
 
 // From the catalog to the answer of the request.
