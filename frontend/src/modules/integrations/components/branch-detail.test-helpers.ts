@@ -12,6 +12,7 @@ import type { Branch } from "@/modules/tenancy/hooks/useBranches";
 import type { OrganizationAction } from "@/modules/tenancy/hooks/useCurrentOrganizationDetails";
 
 import type { BranchLink } from "../hooks/useBranchLinks";
+import type { CashRegister } from "../hooks/useCashRegisters";
 import type { Integration } from "../hooks/useIntegrations";
 import { BRANCH_LINK_DIALOG_TEXTS as DIALOG } from "./BranchLinkDialog";
 import { BRANCH_LINKS_TEXTS as PANEL } from "./BranchLinksPanel";
@@ -31,11 +32,13 @@ type Respond = (request: Request) => Response | Promise<Response>;
 
 export const BRANCH = `/api/branches/${CENTRO.id}/`;
 export const LINKS = "/api/branch-links/";
+export const REGISTERS = "/api/cash-registers/";
 export const CREATORS: OrganizationAction[] = [
   ...READ_ACTIONS,
   "integration_provider.list",
   "branch_link.create",
 ];
+export const REGISTER_CREATORS: OrganizationAction[] = [...CREATORS, "cash_register.create"];
 
 function summary(changes: Partial<Integration>): Integration {
   const shown = { ...integration({ id: crypto.randomUUID(), ...changes }) };
@@ -73,23 +76,45 @@ export function branchLink(changes: Partial<BranchLink> = {}): BranchLink {
   };
 }
 
+export function cashRegister(changes: Partial<CashRegister> = {}): CashRegister {
+  return {
+    id: crypto.randomUUID(),
+    branch_id: CENTRO.id,
+    integration_id: MANAGED.id,
+    name: "Caja 1",
+    provider_ref: "pos-11",
+    origin: "created",
+    is_active: true,
+    is_usable: true,
+    deactivated_at: null,
+    created_at: "2026-12-12T12:00:00Z",
+    allowed_actions: ["cash_register.update", "cash_register.deactivate"],
+    ...changes,
+  };
+}
+
 type Answers = Readonly<{
   branch?: Branch | Respond;
   links?: readonly BranchLink[] | Respond;
+  registers?: readonly CashRegister[] | Respond;
   integrations?: readonly Integration[] | Respond;
   allowed?: OrganizationAction[];
   // Any other route, by `"<METHOD> <path>"`.
   routes?: Readonly<Record<string, Respond>>;
 }>;
 
-// One link per page: a screen that reads only the first page fails.
-function linkPage(request: Request, links: readonly BranchLink[]): Response {
+// One per page: a screen that reads only the first page fails.
+function branchPage(
+  request: Request,
+  route: string,
+  all: readonly Readonly<{ branch_id: string }>[],
+): Response {
   const query = new URL(request.url).searchParams;
   const page = Number(query.get("page") ?? "1");
-  const shown = links.filter(({ branch_id }) => branch_id === query.get("branch_id"));
+  const shown = all.filter(({ branch_id }) => branch_id === query.get("branch_id"));
   return json({
     count: shown.length,
-    next: page < shown.length ? `${LINKS}?page=${page + 1}` : null,
+    next: page < shown.length ? `${route}?page=${page + 1}` : null,
     previous: null,
     results: shown.slice(page - 1, page),
   });
@@ -98,6 +123,7 @@ function linkPage(request: Request, links: readonly BranchLink[]): Response {
 export function branchBackend({
   branch = CENTRO,
   links = [],
+  registers = [],
   integrations = [MANAGED, PLAIN],
   allowed = CREATORS,
   routes = {},
@@ -117,7 +143,11 @@ export function branchBackend({
       case `GET ${BRANCH}`:
         return typeof branch === "function" ? branch(request) : json(branch);
       case `GET ${LINKS}`:
-        return typeof links === "function" ? links(request) : linkPage(request, links);
+        return typeof links === "function" ? links(request) : branchPage(request, LINKS, links);
+      case `GET ${REGISTERS}`:
+        return typeof registers === "function"
+          ? registers(request)
+          : branchPage(request, REGISTERS, registers);
       case `GET ${LIST}`:
         return typeof integrations === "function"
           ? integrations(request)

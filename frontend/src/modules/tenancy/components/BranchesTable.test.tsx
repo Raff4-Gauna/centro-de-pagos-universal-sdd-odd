@@ -275,12 +275,11 @@ describe("Sucursales (RF-TEN-06, spec §14, design.md §3.9)", () => {
     }
   });
 
-  it("test_Q_220_keeps_the_place_of_the_cash_registers", () => {
+  it("test_Q_220_the_registers_are_in_each_branch_and_none_is_said_to_be_missing", async () => {
     network.respond = backend([CENTRO]);
     renderPage();
 
-    expect(screen.getByRole("region", { name: BRANCHES_TEXTS.registersTitle })).toHaveTextContent(
-      BRANCHES_TEXTS.registersText,
-    );
+    expect(await screen.findByRole("link", { name: CENTRO.name })).toBeVisible();
+    expect(document.body).not.toHaveTextContent(/todavía no est/);
   });
 });

@@ -141,7 +141,7 @@ Donde el diseño y el código de `main`, o el orden real, difieren, manda esta t
 | T-INT-47 | Frontend: identificador de webhooks (Copiar, Regenerar) | — (RF-INT-14) | UI | `frontend/src/modules/integrations/components/WebhookKeyPanel.tsx` | T-INT-13, T-INT-46 | frontend-dev | S | Sí | ✅ | #282 · 9f58694 |
 | T-INT-48 | Frontend: reemplazar credenciales y ciclo de vida | — (RF-INT-04, RF-INT-06) | UI | `frontend/src/modules/integrations/components/{CredentialsDialog,IntegrationLifecycleDialogs}.tsx` | T-INT-32, T-INT-34, T-INT-44, T-INT-46 | frontend-dev | L | Sí | ✅ | #283 · 47d8af6 |
 | T-INT-49 | Frontend: detalle de sucursal con sus vínculos | — (RF-INT-10, spec §14 "Sucursales y cajas") | UI | `frontend/src/app/(dashboard)/configuracion/sucursales/[id]/page.tsx`, `frontend/src/modules/integrations/components/{BranchDetailScreen,BranchLinksPanel,BranchLinkDialog}.tsx`, `frontend/src/modules/tenancy/components/{BranchesTable,BranchDetailLink}.tsx` | T-INT-17, T-INT-38, T-INT-44, T-TEN-41 | frontend-dev | L | No | 🟡 | — |
-| T-INT-50 | Frontend: Cajas de la sucursal | — (RF-INT-09, spec §14 "Sucursales y cajas") | UI | `frontend/src/modules/integrations/{components/CashRegistersTable.tsx,components/CashRegisterDialog.tsx,hooks/useCashRegisters.ts}` | T-INT-19, T-INT-40, T-INT-49, T-TEN-41 | frontend-dev | L | No | ☐ | — |
+| T-INT-50 | Frontend: Cajas de la sucursal | — (RF-INT-09, spec §14 "Sucursales y cajas") | UI | `frontend/src/modules/integrations/{components/CashRegistersTable.tsx,components/CashRegisterDialog.tsx,hooks/useCashRegisters.ts}` | T-INT-19, T-INT-40, T-INT-49, T-TEN-41 | frontend-dev | L | No | 🟡 | — |
 | T-INT-51 | Frontend: tarjetas de integraciones en Inicio | — (RF-INT-03, spec §14 "Inicio") | UI | `frontend/src/modules/integrations/components/IntegrationStatusCards.tsx`, `frontend/src/app/(dashboard)/inicio/page.tsx` | T-INT-22 | frontend-dev | S | No | ✅ | #270 · 897c742 |
 | T-INT-52 | Humo E2E por HTTP con `FakeAdapter` | AC-INT-01 (humo), AC-INT-33 (humo), AC-INT-35 (humo) | E2E | `scripts/e2e_integrations.py`, `scripts/tests/test_e2e_integrations.py` | T-INT-34, T-INT-40, T-INT-42 | backend-dev | M | Sí | ✅ | #278 · c1c472f |
 | T-INT-53 | Lock del cobro nuevo por `id` del juego y `credentials_invalid` no utilizable | AC-INT-18 (credenciales inválidas), AC-INT-45 (reactivación entre el lock y la llamada) | Selector/Servicio | `selectors/{usability,locks}.py`, `services/provider_gateway.py` | T-INT-34, T-INT-35, T-INT-36 | backend-dev | M | Sí | ✅ | #260 · fed2c9e |
@@ -976,6 +976,7 @@ suspendida, resultado de la prueba, cuenta ya conectada) → en cada tarea de UI
   crear la Caja se muestra solo con `cash_register.create` en el `allowed_actions`
   de la organización activa (`T-TEN-41`, Q-447 a)), nunca por rol; las acciones de cada Caja salen del suyo.
 - **Pruebas:** `CashRegisterDialog.test.tsx`, `CashRegistersTable.test.tsx` (sin `cash_register.create` no hay botón).
+  Desvíos: ver "De T-INT-50" en "Seguimientos técnicos".
 
 ### T-INT-51 — Frontend: tarjetas de integraciones en Inicio
 - **AC:** — (RF-INT-03, spec §14 "Inicio"). **Zona roja:** no. **Depende:** T-INT-22.
@@ -1429,7 +1430,23 @@ por worklog (Carril O). Las líneas son las del momento de la revisión.
 - **De #283 (T-INT-48), revisión:** ningún test fija que el mensaje de éxito use el modo con que se abrió el diálogo
   (`setSaved({ mode: opened, result })` en `CredentialsDialog.tsx`); solo se vería al reintentar con éxito después de un
   resultado incierto que cambió el estado.
-- **De T-INT-50:** correcciones de otras tareas, en un commit aparte: el resultado incierto de "Conectar proveedor"
+- **De T-INT-50:** archivos fuera de la ficha, consecuencia directa: `lib/cash-register-form.ts` y
+  `lib/cash-register-errors.ts` (con su test); `components/ProviderReferenceFields.tsx` (modo, referencia a mano e
+  importar: salió de `BranchLinkStoreField.tsx`, que ahora lo usa, igual que la Caja); `hooks/useProviderLookups.ts`
+  (`useProviderPos`); `BranchLinkCard.tsx`, `BranchLinksPanel.tsx` y `BranchDetailScreen.tsx` (enganchan `CashRegistersTable`
+  y pasan `cash_register.create`); `tenancy/components/BranchesTable.tsx` y su test (sin el aviso de que las cajas no
+  están disponibles); `branch-detail.test-helpers.ts`. El diff pasa de las ~300 líneas. Los tests se corrieron en rojo antes del
+  código. Las escrituras usan `useBranchLinkAction`. Reglas de UI inferidas, a fijar en `design.md §3.9`: las Cajas de la
+  sucursal se piden una sola vez y cada vínculo activo muestra las suyas, activas o no; "Crear caja" queda deshabilitado con
+  el motivo si la sucursal o la integración no están activas o el proveedor no está disponible; ningún modo viene elegido
+  cuando hay más de uno; editar cambia solo el nombre; reactivar con el nombre ocupado dice que hay que cambiar uno de los
+  dos; si el vínculo deja de estar activo con un diálogo abierto, la tabla se va y el diálogo queda con su mensaje.
+  **`409 conflict` al crear:** el contrato usa el mismo código para el nombre ocupado y para un punto de venta que ya está en
+  otra Caja (también inactiva o renombrada), y los distingue solo en el `detail`, que no se muestra: el texto dice los dos
+  casos. Un `reason` en ese `409` permitiría uno exacto (seguimiento del backend). `too_many_resources`: el texto común ("podés
+  crear uno nuevo") se usa solo al buscar; como rechazo del alta hay uno propio, porque podría ser eso mismo lo que se intentó.
+  Falta verla en un navegador real y con un lector de pantalla.
+  Correcciones de otras tareas, en un commit aparte: el resultado incierto de "Conectar proveedor"
   (T-INT-45) se muestra como aviso (`warning`), no como error; `isUncertain` queda una sola vez, en `lib/uncertain.ts`
   (estaba en `create-integration-refusal.ts`, en `integration-action-errors.ts` y escrita a mano en
   `connection-messages.ts`). **Seguimiento del contrato (backend):** la descripción de regenerar el identificador de
@@ -1659,7 +1676,7 @@ por worklog (Carril O). Las líneas son las del momento de la revisión.
 | T-INT-47 | #282 | 9f58694 | ✅ |
 | T-INT-48 | #283 | 47d8af6 | ✅ |
 | T-INT-49 | — | — | 🟡 |
-| T-INT-50 | — | — | ☐ |
+| T-INT-50 | — | — | 🟡 |
 | T-INT-51 | #270 | 897c742 | ✅ |
 | T-INT-52 | #278 | c1c472f | ✅ |
 | T-INT-53 | #260 | fed2c9e | ✅ |
