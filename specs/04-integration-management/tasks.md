@@ -138,7 +138,7 @@ Donde el diseño y el código de `main`, o el orden real, difieren, manda esta t
 | T-INT-44 | Frontend: `SchemaFields` y `schema-to-zod` | — (RF-INT-01, RN-INT-07) | UI | `frontend/src/modules/integrations/{lib/schema-to-zod.ts,components/SchemaFields.tsx}` | T-INT-21 | frontend-dev | M | Sí | ✅ | #262 · 8b27e3a |
 | T-INT-45 | Frontend: alta de integración | — (RF-INT-02, spec §14 "Alta") | UI | `frontend/src/modules/integrations/{components/CreateIntegrationDialog.tsx,hooks/useProviderCatalog.ts,hooks/useIntegrationMutations.ts}` | T-INT-25, T-INT-43, T-INT-44, T-TEN-41 | frontend-dev | L | Sí | ✅ | #277 · 07cdbf6 |
 | T-INT-46 | Frontend: detalle y "Probar conexión" | — (RF-INT-03, RF-INT-05) | UI | `frontend/src/app/(dashboard)/configuracion/integraciones/[id]/page.tsx`, `frontend/src/modules/integrations/{components/IntegrationDetailScreen.tsx,components/ConnectionTestButton.tsx,lib/connection-messages.ts}` | T-INT-29, T-INT-43 | frontend-dev | L | Sí | ✅ | #281 · a6eee83 |
-| T-INT-47 | Frontend: identificador de webhooks (Copiar, Regenerar) | — (RF-INT-14) | UI | `frontend/src/modules/integrations/components/WebhookKeyPanel.tsx` | T-INT-13, T-INT-46 | frontend-dev | S | Sí | 🟡 | — |
+| T-INT-47 | Frontend: identificador de webhooks (Copiar, Regenerar) | — (RF-INT-14) | UI | `frontend/src/modules/integrations/components/WebhookKeyPanel.tsx` | T-INT-13, T-INT-46 | frontend-dev | S | Sí | ✅ | #282 · 9f58694 |
 | T-INT-48 | Frontend: reemplazar credenciales y ciclo de vida | — (RF-INT-04, RF-INT-06) | UI | `frontend/src/modules/integrations/components/{CredentialsDialog,IntegrationLifecycleDialogs}.tsx` | T-INT-32, T-INT-34, T-INT-44, T-INT-46 | frontend-dev | L | Sí | 🟡 | — |
 | T-INT-49 | Frontend: detalle de sucursal con sus vínculos | — (RF-INT-10, spec §14 "Sucursales y cajas") | UI | `frontend/src/app/(dashboard)/configuracion/sucursales/[id]/page.tsx`, `frontend/src/modules/integrations/components/{BranchDetailScreen,BranchLinksPanel,BranchLinkDialog}.tsx`, `frontend/src/modules/tenancy/components/{BranchesTable,BranchDetailLink}.tsx` | T-INT-17, T-INT-38, T-INT-44, T-TEN-41 | frontend-dev | L | No | ☐ | — |
 | T-INT-50 | Frontend: Cajas de la sucursal | — (RF-INT-09, spec §14 "Sucursales y cajas") | UI | `frontend/src/modules/integrations/{components/CashRegistersTable.tsx,components/CashRegisterDialog.tsx,hooks/useCashRegisters.ts}` | T-INT-19, T-INT-40, T-INT-49, T-TEN-41 | frontend-dev | L | No | ☐ | — |
@@ -1421,8 +1421,10 @@ por worklog (Carril O). Las líneas son las del momento de la revisión.
   credenciales conserva el modo con que se abrió (una reactivación incierta que sí se guardó lo volvía "Reemplazar", y al
   revés); `CredentialsDialogState.test.tsx` (nuevo, por C-14) cubre los dos casos y que el formulario se vacía al cerrar o
   salir; la confirmación de "Reactivar" ya no promete que vuelve a admitir cobros. **Fuera de la ficha, sin hacer:** RF-INT-04 también pide
-  "Editar" (`PATCH` de nombre y configuración, T-INT-30) y ninguna tarea de frontend lo lista; se propone sumarlo a una ficha.
+  "Editar" (`PATCH` de nombre y configuración, T-INT-30); lo hace T-INT-55 (Q-450 a)).
   Falta verla en un navegador real y con un lector de pantalla.
+- **De #282 (T-INT-47), revisión:** ningún test fija que el aviso del panel salga solo ante un resultado incierto: marcarlo con
+  cualquier error (`onError` de `useRegenerateWebhookKey`) deja la suite verde.
 - **De #256 (T-INT-36):** `operation` la declara quien llama: una sesión abierta con otra operación (p. ej.
   `GET_CHARGE`) entrega el adaptador completo y nada impide llamar a `create_charge()` sin `NewChargeLock`. Viene de la
   interfaz de §3.7; SPEC-06 tiene que cerrarlo (un solo punto que cree el cobro, o un adaptador acotado a la operación).
@@ -1623,7 +1625,7 @@ por worklog (Carril O). Las líneas son las del momento de la revisión.
 | T-INT-44 | #262 | 8b27e3a | ✅ |
 | T-INT-45 | #277 | 07cdbf6 | ✅ |
 | T-INT-46 | #281 | a6eee83 | ✅ |
-| T-INT-47 | — | — | 🟡 |
+| T-INT-47 | #282 | 9f58694 | ✅ |
 | T-INT-48 | — | — | 🟡 |
 | T-INT-49 | — | — | ☐ |
 | T-INT-50 | — | — | ☐ |
