@@ -239,6 +239,44 @@ python scripts/e2e_tenancy.py --operator ops@example.test --frontend-url http://
   invitación y qué tiene que mostrar entonces `/invitacion` es una pregunta abierta (Q-243 propuesta).
 - Deja empresas, personas y una sucursal en la BD (descartable, `down -v`); la empresa C queda suspendida.
 
+### El proveedor `fake` y el E2E de integraciones (`scripts/e2e_integrations.py`, T-INT-52)
+`settings.dev` registra un proveedor de pagos falso, sin red ni dinero, para probar a mano las pantallas de
+integraciones. El Compose lo deja apagado con un valor fijo (`FEATURE_INTEGRATIONS_PROVIDER_FAKE: "false"`): ponerlo en
+el `.env` no tiene efecto. Se prende con un override propio **fuera del repo**, por ejemplo `fake-provider.yml`:
+```yaml
+services:
+  backend:
+    environment:
+      FEATURE_INTEGRATIONS_PROVIDER_FAKE: "true"
+      GUNICORN_CMD_ARGS: "--workers 1 --threads 8"
+```
+```
+docker compose -f infra/docker-compose.yml -f <ruta>/fake-provider.yml --env-file .env up -d --build --wait
+```
+**Un proceso y varios hilos (Q-451 a)).** El `fake` guarda sus Stores y puntos de venta en la memoria del proceso, y
+`backend/config/gunicorn.conf.py` fija 2 workers: si el vínculo se crea en uno y la Caja cae en el otro, ese no conoce el
+Store y la Caja da `409 provider_rejected` (`reason: provider_not_found`), o se crea pero no figura entre los puntos de
+venta del proveedor, al azar. Los hilos hacen falta porque el login
+con `IDENTITY_OIDC_PROVIDER=fake` hace que el backend se llame a sí mismo: con un solo worker sin hilos termina en
+`/login?error=google_unavailable`. Producción no cambia: no registra el `fake`.
+- Se usa `GUNICORN_CMD_ARGS` porque gunicorn la aplica después del archivo de configuración. `WEB_CONCURRENCY` no sirve:
+  solo cambia el valor por defecto, y `gunicorn.conf.py` lo pisa.
+- Para confirmarlo, `logs backend` tiene que mostrar `Using worker: gthread` y un solo `Booting worker`.
+- Esa memoria se pierde al reiniciar `backend`, también cuando `--reload` recarga por un cambio de código. Los vínculos y
+  Cajas siguen en la BD, pero el `fake` ya no conoce sus Stores: crear otra Caja en ese vínculo da el mismo `409`. Hay que
+  empezar con una integración y un vínculo nuevos.
+- Para volver a lo normal, el mismo `up` sin el override.
+
+**El E2E** recorre por el BFF alta, prueba, vínculo, Caja, desconexión y reactivación (AC-INT-01, AC-INT-35, AC-INT-33),
+con un `admin` invitado por el owner de una empresa nueva. Pide las variables del login y de tenancy (arriba), el llavero
+y el override:
+```
+python scripts/e2e_integrations.py --operator ops@example.test --frontend-url http://localhost:3000 --manage "docker compose -f infra/docker-compose.yml --env-file .env exec -T backend python manage.py"
+```
+Los argumentos, la salida y los códigos son los del de tenancy; con otro puerto del `backend`, `--provider-url`. Cada corrida
+usa una empresa y una cuenta nuevas, así que se repite sobre el mismo stack; deja la empresa en la BD. **No corre en CI**,
+por la misma razón que los otros dos.
+
 ## Repo público: protección de `main` (T-PLT-40, `design.md §3.7`)
 
 El repo ya es público (Q-054 resuelta: gitleaks sobre todo el historial, 0 hallazgos). Sigue pendiente **rotar los

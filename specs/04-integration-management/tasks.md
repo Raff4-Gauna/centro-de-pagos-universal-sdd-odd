@@ -1639,14 +1639,13 @@ por worklog (Carril O). Las líneas son las del momento de la revisión.
   `FakeAdapter` vive en la memoria de un proceso:** con los 2 workers de `config/gunicorn.conf.py` el Store del vínculo
   puede quedar en un worker y la Caja ir al otro; en una prueba con 2 workers la Caja dio `409` (lo que da
   `provider_not_found`). Se corrió con `--workers 1 --threads 8` (hilos, porque el login llama al proveedor OIDC falso
-  del mismo backend). Afecta también la validación manual de la UI en dev (§14): a decidir por el dueño
-  (documentarlo, o un mundo compartido). **No corre en CI**, por la misma razón que los otros E2E (settings de dev; Q-063);
-  la sección de `infra/README.md` que explique cómo correrlo queda pendiente (no está en los archivos de la tarea).
-- **De #278 (T-INT-52), revisión:** chequeos de `scripts/e2e_integrations.py` que se pueden borrar sin que falle un test: la
-  cuenta que se conserva al desconectar y al reactivar, los vínculos sin cambios, `status` y `connection_status` al
-  desconectar, que siga desconectada tras el `400`, la integración en la lista, la cuenta de "probar conexión" y el conteo
-  de Cajas tras el import rechazado; hace falta una falla del stack simulado por cada uno. `Session.send` busca el token en
-  el cuerpo y no en las cabeceras. El humo no cubre la parte de AC-INT-33 sobre cobros `pending` (SPEC-06).
+  del mismo backend). Afecta también la validación manual de la UI en dev (§14): el dueño decidió
+  documentar un proceso con varios hilos (Q-451 a), 2026-12-19), en `infra/README.md` ("El proveedor `fake`"), que también
+  explica cómo correr el humo. **No corre en CI**, por la misma razón que los otros E2E (settings de dev; Q-063).
+- **De #278 (T-INT-52), revisión:** los chequeos de `scripts/e2e_integrations.py` sin un test que los probara y el token
+  sin buscar en las cabeceras de la respuesta quedaron cerrados por Carril O
+  (`context/worklog/2026-12-19-fake-provider-dev.md`). El humo no cubre la parte de AC-INT-33 sobre cobros `pending`
+  (SPEC-06).
 - **De #279 (T-INT-54), revisión:** "todas las respuestas" de `design.md §6.1` son las de la vista: las que Django da sin llegar
   a ella (`404` de un id que no es UUID o de una subruta inexistente, `301` por la barra final) no llevan `no-store`; no pueden
   traer el identificador. Precisar la frase en la próxima edición del diseño. Falta un test de un error previo a la acción
