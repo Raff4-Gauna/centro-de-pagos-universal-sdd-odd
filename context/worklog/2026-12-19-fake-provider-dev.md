@@ -21,15 +21,16 @@
   simulado pasó a `scripts/tests/e2e_integrations_fakes.py`.
 
 ## Resultado
-Hecho. El test de las cabeceras falló antes del cambio. Mutaciones: quitando de a uno cada chequeo del script, los 31
-casos hacen fallar algún test. En un stack descartable (Compose de dev, `settings.dev`, imagen `runtime` del frontend)
+Hecho. El test de las cabeceras falló antes del cambio. Mutaciones: quitar de a uno cada uno de los 34 chequeos del
+script, incluidos los de respuestas mal formadas, hace fallar algún test; también 6 cambios que quitan solo una parte de
+un chequeo compuesto (40 en total). En un stack descartable (Compose de dev, `settings.dev`, imagen `runtime` del frontend)
 con el override: `e2e passed` dos veces seguidas. El mismo stack con 2 workers y la misma clave del JWT, 5 corridas: ninguna
 pasó; una dio en la Caja `409 provider_rejected` con `reason: provider_not_found`, tres no encontraron el POS en
 `provider-pos` y una se cortó por tiempo.
 Con un worker sin hilos el login falla (`google_unavailable`).
 
-**Tamaño:** supera las ~150 líneas y los ~5 archivos de referencia del Carril O, sobre todo por mover el stack simulado a
-su módulo y por un test por chequeo. No cambia reglas, contratos ni la app, así que siguió en Carril O.
+**Tamaño:** supera el tope del Carril O (~5 archivos, ~150 líneas) y toca `scripts/` (zona roja); el dueño aceptó la
+excepción el 2026-12-21.
 El PR también marca T-INT-54 como mergeada y anota los seguimientos de su revisión.
 
 ## Preguntas nuevas (Q-xxx)

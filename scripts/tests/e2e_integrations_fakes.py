@@ -59,8 +59,9 @@ class IntegrationsStack(FakeStack):
     disconnect_drops_links: bool = False
     refused_reactivation_activates: bool = False
     reactivated_account: str = ACCOUNT
-    # (method, end of the path) -> the fields changed in that answer, without changing the stack.
-    tampered: dict[tuple[str, str], dict[str, Any]] = field(default_factory=dict)
+    # (method, end of the path) -> the fields changed in that answer, or its whole body as text,
+    # without changing the stack.
+    tampered: dict[tuple[str, str], dict[str, Any] | str] = field(default_factory=dict)
     token: str | None = None
     integration: dict[str, Any] = field(default_factory=dict)
     links: list[dict[str, Any]] = field(default_factory=list)
@@ -78,8 +79,9 @@ class IntegrationsStack(FakeStack):
             answer = self.integrations_api(method, path, email, data or {})
             for (verb, ending), changes in self.tampered.items():
                 if method == verb and path.endswith(ending):
-                    body = json.dumps(merged(json.loads(answer.body), changes))
-                    answer = replace(answer, body=body)
+                    if not isinstance(changes, str):
+                        changes = json.dumps(merged(json.loads(answer.body), changes))
+                    answer = replace(answer, body=changes)
             return answer
         return super().api(method, path, email, org, data)
 

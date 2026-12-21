@@ -290,6 +290,32 @@ def test_AC_INT_01_33_35_an_answer_with_a_wrong_field_fails(
     assert_fails(stack, capsys, step, detail)
 
 
+MALFORMED: list[tuple[str, dict[str, Any] | str, str, str]] = [
+    ("POST", "7", "create", "the answer is not JSON"),
+    ("POST", "", "create", "the answer is not JSON"),
+    ("POST", "{}", "create", "the answer has no connection_test.result"),
+    ("POST", {"connection_test": None}, "create", "the answer has no connection_test.result"),
+    ("GET", "[]", "list", "not one page of results"),
+    ("GET", {"results": None}, "list", "not one page of results"),
+    ("GET", {"next": f"{APP}{INTEGRATIONS}?page=2"}, "list", "not one page of results"),
+    ("GET", {"results": ["x"]}, "list", "a row is not an object"),
+]
+
+
+@pytest.mark.parametrize(("method", "answer", "step", "detail"), MALFORMED)
+def test_AC_INT_01_a_malformed_answer_fails(
+    stack: IntegrationsStack,
+    capsys: pytest.CaptureFixture[str],
+    method: str,
+    answer: dict[str, Any] | str,
+    step: str,
+    detail: str,
+) -> None:
+    stack.tampered = {(method, INTEGRATIONS): answer}
+
+    assert_fails(stack, capsys, step, detail)
+
+
 @pytest.mark.parametrize(
     "argv",
     [

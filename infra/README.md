@@ -264,7 +264,9 @@ con `IDENTITY_OIDC_PROVIDER=fake` hace que el backend se llame a sí mismo: con 
 - Para confirmarlo, `logs backend` tiene que mostrar `Using worker: gthread` y un solo `Booting worker`.
 - Esa memoria se pierde al reiniciar `backend`, también cuando `--reload` recarga por un cambio de código. Los vínculos y
   Cajas siguen en la BD, pero el `fake` ya no conoce sus Stores: crear otra Caja en ese vínculo da el mismo `409`. Hay que
-  empezar con una integración y un vínculo nuevos.
+  empezar con una integración y un vínculo nuevos, y **con otro token de prueba**: la cuenta del `fake` sale del token, y
+  con el mismo (en el mismo ambiente) el alta da `409 account_already_connected` mientras la integración anterior no esté
+  desconectada; desactivarla no alcanza. El token es `fake-` más 4 a 64 letras, números o guiones (`fake-prueba-2`).
 - Para volver a lo normal, el mismo `up` sin el override.
 
 **El E2E** recorre por el BFF alta, prueba, vínculo, Caja, desconexión y reactivación (AC-INT-01, AC-INT-35, AC-INT-33),
