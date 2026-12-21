@@ -231,6 +231,7 @@ describe("CreateIntegrationDialog (RF-INT-02, spec §14, design.md §3.9)", () =
     expect(within(dialog).getByRole("alert").textContent).toBe(
       REFUSAL_TEXTS.account_already_connected,
     );
+    expect(within(dialog).getByRole("alert")).toHaveClass("MuiAlert-colorError");
     expect(dialog).not.toHaveTextContent(/raw-/);
     expect(button(TEXTS.connect)).toBeEnabled();
   });
@@ -270,6 +271,7 @@ describe("CreateIntegrationDialog (RF-INT-02, spec §14, design.md §3.9)", () =
       const dialog = await openDialog(connectBackend({ create }));
       await connect();
       expect(within(dialog).getByRole("alert").textContent).toBe(REFUSAL_TEXTS.uncertain);
+      expect(within(dialog).getByRole("alert")).toHaveClass("MuiAlert-colorWarning");
 
       await click(TEXTS.back);
       const input = await nameInput();
@@ -343,6 +345,7 @@ describe("CreateIntegrationDialog (RF-INT-02, spec §14, design.md §3.9)", () =
     await connect();
 
     expect(within(dialog).getByRole("alert").textContent).toBe(REFUSAL_TEXTS.uncertain);
+    expect(within(dialog).getByRole("alert")).toHaveClass("MuiAlert-colorWarning");
     expect(within(dialog).queryByText(TEXTS.connected)).toBeNull();
     await waitFor(() => expect(reads(LIST)).toHaveLength(2));
   });

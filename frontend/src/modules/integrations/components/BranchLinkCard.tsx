@@ -4,7 +4,7 @@ import Button from "@mui/material/Button";
 import Chip from "@mui/material/Chip";
 import Paper from "@mui/material/Paper";
 import Typography from "@mui/material/Typography";
-import { useId } from "react";
+import { type ReactNode, useId } from "react";
 
 import type { BranchLink, BranchLinkAction } from "../hooks/useBranchLinks";
 import type { Integration } from "../hooks/useIntegrations";
@@ -16,9 +16,8 @@ import { SCHEMA_FIELDS_TEXTS } from "./SchemaFields";
 // One link of the branch (RF-INT-10, design.md §3.9, §6.5), what every role reads: the integration,
 // where the reference to the provider's store came from, and the data the adapter declares, named
 // by its schema or, if the person's role does not read the catalog, as the backend names it. The
-// button is the one the link's own `allowed_actions` bring (RN-INT-25).
-//
-// T-INT-50: the registers of an active link (`CashRegistersTable`) go at the end of this card.
+// button is the one the link's own `allowed_actions` bring (RN-INT-25). `children`, its cash
+// registers, go at the end.
 export const LINK_CARD_TEXTS = {
   status: "Vínculo",
   active: "Activo",
@@ -51,9 +50,16 @@ export type BranchLinkCardProps = Readonly<{
   integration: Integration | undefined;
   specs: readonly FieldSpec[];
   onAction: (action: BranchLinkAction) => void;
+  children?: ReactNode;
 }>;
 
-export function BranchLinkCard({ link, integration, specs, onAction }: BranchLinkCardProps) {
+export function BranchLinkCard({
+  link,
+  integration,
+  specs,
+  onAction,
+  children,
+}: BranchLinkCardProps) {
   const nameId = useId();
   const actions = (["deactivate", "reactivate"] as const).filter((action) =>
     link.allowed_actions.includes(`branch_link.${action}`),
@@ -111,6 +117,7 @@ export function BranchLinkCard({ link, integration, specs, onAction }: BranchLin
           {TEXTS[action]}
         </Button>
       ))}
+      {children}
     </Paper>
   );
 }

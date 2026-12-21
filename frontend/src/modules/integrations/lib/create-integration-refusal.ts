@@ -6,6 +6,7 @@ import type { Provider } from "../hooks/useProviderCatalog";
 import { refusedConnectionText } from "./connection-messages";
 import { CONNECTION_FORM_ERRORS, type ConnectionValues } from "./create-integration-form";
 import { SCHEMA_FIELD_ERRORS } from "./schema-to-zod";
+import { isUncertain } from "./uncertain";
 
 // What "Conectar proveedor" does with a failed request (design.md §6.2): which step shows it, the
 // message of each field and the one above them. Every text is the UI's own, chosen by `code`,
@@ -24,6 +25,8 @@ export type Refusal = Readonly<{
   fields: readonly Readonly<{ name: ConnectionField; message: string }>[];
   message: string | null;
   final: boolean;
+  // It may have been saved: a warning, not a failure.
+  uncertain?: true;
 }>;
 
 export const REFUSAL_TEXTS = {
@@ -126,21 +129,11 @@ function general(message: string, final = false): Refusal {
   return { step: "fields", fields: [], message, final };
 }
 
-// The request may have arrived even if its answer did not: no network, a 5xx (the BFF's timeout
-// among them) or an answer that is not the contract's. `organization_busy` is the one 5xx that
-// assures nothing was written.
-export function isUncertain(error: unknown): boolean {
-  return (
-    !(error instanceof ApiError) ||
-    (error.code !== "organization_busy" && (error.status < 400 || error.status >= 500))
-  );
-}
-
 // `afterUncertain`: a send of this dialog with the same name had an unknown outcome. Then a
 // `conflict` is most likely that one, saved: asking for another name would invite a duplicate.
 export function refusalOf(error: unknown, provider: Provider, afterUncertain = false): Refusal {
   if (!(error instanceof ApiError) || isUncertain(error)) {
-    return general(REFUSAL_TEXTS.uncertain);
+    return { ...general(REFUSAL_TEXTS.uncertain), uncertain: true };
   }
   switch (error.code) {
     case "validation_error":

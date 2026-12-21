@@ -4,9 +4,10 @@ import { ApiError } from "@/lib/problem";
 
 import type { Provider } from "../hooks/useProviderCatalog";
 import { CONNECTION_FORM_ERRORS } from "./create-integration-form";
-import { isUncertain, REFUSAL_TEXTS, refusalOf } from "./create-integration-refusal";
+import { REFUSAL_TEXTS, refusalOf } from "./create-integration-refusal";
 import { fieldSpec } from "./schema.test-helpers";
 import { SCHEMA_FIELD_ERRORS } from "./schema-to-zod";
+import { isUncertain } from "./uncertain";
 
 const PROVIDER: Provider = {
   provider_code: "alfa",
@@ -133,6 +134,7 @@ describe("refusalOf (design.md §6.2)", () => {
     [500, "internal_error", REFUSAL_TEXTS.uncertain, false],
   ])("test_RF_INT_02_%s_%s_final_or_not", (status, code, message, final) => {
     const refusal = refusalOf(apiError(status, code), PROVIDER);
-    expect(refusal).toEqual({ step: "fields", fields: [], message, final });
+    expect(refusal).toMatchObject({ step: "fields", fields: [], message, final });
+    expect(refusal.uncertain === true).toBe(message === REFUSAL_TEXTS.uncertain);
   });
 });

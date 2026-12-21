@@ -41,8 +41,8 @@ import { BranchStatusDialog } from "./BranchStatusDialog";
 // deactivating and reactivating show only if the company's `allowed_actions` bring them (owner
 // and admin, never while the company is suspended): the UI hides, the backend decides. Until the
 // actions are known none is shown. States: loading (skeleton rows), error ("Reintentar"), no
-// permission (`403`), empty (per filter). The cash registers of each branch belong to the module
-// that owns them (Q-220): this screen only keeps their place.
+// permission (`403`), empty (per filter). The cash registers of a branch are in its
+// detail, which the name opens (Q-220).
 export const BRANCHES_TEXTS = {
   title: "Sucursales",
   filterLabel: "Mostrar",
@@ -66,8 +66,6 @@ export const BRANCHES_TEXTS = {
   emptyInactive: "No hay sucursales inactivas",
   forbidden: "No tenés permiso para ver las sucursales",
   actionsUnknown: "No se pudo saber qué acciones podés hacer en esta empresa.",
-  registersTitle: "Cajas",
-  registersText: "Las cajas de cada sucursal todavía no están disponibles.",
 } as const;
 
 export const BRANCHES_SKELETON_ROWS = 5;
@@ -249,7 +247,6 @@ export function BranchesScreen() {
   const { organizationId } = useActiveOrganization();
   const details = useCurrentOrganizationDetails(organizationId);
   const [filter, setFilter] = useState<BranchFilter>("all");
-  const registersId = useId();
   const [opened, setOpened] = useState<OpenDialog | null>(null);
   const dialog = opened !== null && opened.organizationId === organizationId ? opened : null;
   const open = (next: Dialog) => {
@@ -317,14 +314,6 @@ export function BranchesScreen() {
         actions={actions}
         onOpen={open}
       />
-      <section aria-labelledby={registersId} className="tw-flex tw-flex-col tw-gap-1">
-        <Typography id={registersId} component="h2" variant="h6">
-          {BRANCHES_TEXTS.registersTitle}
-        </Typography>
-        <Typography variant="body2" color="text.secondary">
-          {BRANCHES_TEXTS.registersText}
-        </Typography>
-      </section>
       {dialog?.kind === "form" ? (
         <BranchFormDialog
           organizationId={dialog.organizationId}

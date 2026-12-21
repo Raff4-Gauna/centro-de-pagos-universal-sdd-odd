@@ -1,5 +1,7 @@
 import { ApiError } from "@/lib/problem";
 
+import { isUncertain } from "./uncertain";
+
 // What the person reads about a connection or an operation with the provider, from the normalized
 // `reason` of the backend (design.md §3.9, §4.2, §6.2, RN-INT-10, RN-INT-22): what happened and
 // what to do, without technical details and without naming a provider. The reason itself is never
@@ -102,10 +104,7 @@ function waitText(seconds: number | null): string {
 // A failed `POST …/test-connection/` (design.md §4.4, §6.1, §6.3). Without an answer, or with a
 // 5xx other than `organization_busy`, the test may have run: the result is unknown, not failed.
 export function testErrorText(error: unknown): string {
-  if (
-    !(error instanceof ApiError) ||
-    (error.code !== "organization_busy" && (error.status < 400 || error.status >= 500))
-  ) {
+  if (!(error instanceof ApiError) || isUncertain(error)) {
     return UNKNOWN_RESULT;
   }
   if (error.status === 429) {

@@ -21,6 +21,7 @@ import { useProviderCatalog } from "../hooks/useProviderCatalog";
 import { linkRefusalOf } from "../lib/branch-link-errors";
 import { BranchLinkCard, LINK_CARD_TEXTS } from "./BranchLinkCard";
 import { BranchLinkDialog } from "./BranchLinkDialog";
+import { CashRegistersTable } from "./CashRegistersTable";
 import { ConfirmActionDialog } from "./ConfirmActionDialog";
 import { IntegrationCardGrid, IntegrationCardsSkeleton } from "./IntegrationCard";
 
@@ -54,6 +55,16 @@ const CONFIRMATIONS = {
   reactivate: { title: TEXTS.reactivateTitle, body: TEXTS.reactivateBody, color: "primary" },
 } as const;
 
+export type BranchLinksPanelProps = Readonly<{
+  organizationId: string;
+  branch: Branch;
+  // `branch_link.create`, `cash_register.create` and `integration_provider.list` are in the
+  // company's `allowed_actions`.
+  canCreate: boolean;
+  canCreateRegister: boolean;
+  canReadCatalog: boolean;
+}>;
+
 type Asked = Readonly<{ link: BranchLink; action: BranchLinkAction }>;
 
 function LinkActionDialog({
@@ -84,11 +95,16 @@ type Loaded = Readonly<{ links: readonly BranchLink[]; integrations: readonly In
 
 function LinkCards({
   organizationId,
+  branch,
+  canCreateRegister,
+  canReadCatalog,
   links,
   integrations,
   onAsk,
-}: Loaded & Readonly<{ organizationId: string | null; onAsk: (asked: Asked) => void }>) {
-  const catalog = useProviderCatalog(organizationId);
+}: Loaded &
+  Omit<BranchLinksPanelProps, "canCreate"> &
+  Readonly<{ onAsk: (asked: Asked) => void }>) {
+  const catalog = useProviderCatalog(canReadCatalog ? organizationId : null);
   if (links.length === 0) {
     return <EmptyState title={TEXTS.empty} />;
   }
@@ -106,25 +122,26 @@ function LinkCards({
             integration={integration}
             specs={provider?.fields.branch_link ?? []}
             onAction={(action) => onAsk({ link, action })}
-          />
+          >
+            <CashRegistersTable
+              organizationId={organizationId}
+              link={link}
+              branchActive={branch.is_active}
+              integration={integration}
+              canCreate={canCreateRegister}
+            />
+          </BranchLinkCard>
         );
       })}
     </IntegrationCardGrid>
   );
 }
 
-export type BranchLinksPanelProps = Readonly<{
-  organizationId: string;
-  branch: Branch;
-  // `branch_link.create` and `integration_provider.list` are in the company's `allowed_actions`.
-  canCreate: boolean;
-  canReadCatalog: boolean;
-}>;
-
 export function BranchLinksPanel({
   organizationId,
   branch,
   canCreate,
+  canCreateRegister,
   canReadCatalog,
 }: BranchLinksPanelProps) {
   const titleId = useId();
@@ -198,7 +215,10 @@ export function BranchLinksPanel({
       ) : (
         <LinkCards
           {...loaded}
-          organizationId={canReadCatalog ? organizationId : null}
+          organizationId={organizationId}
+          branch={branch}
+          canCreateRegister={canCreateRegister}
+          canReadCatalog={canReadCatalog}
           onAsk={(next) => {
             setDone(null);
             setAsked(next);

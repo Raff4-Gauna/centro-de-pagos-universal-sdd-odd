@@ -7,7 +7,7 @@ import { useEffect, useRef } from "react";
 
 import { useTestConnection } from "../hooks/useIntegration";
 import { connectionReasonText, testErrorText } from "../lib/connection-messages";
-import { isUncertain } from "../lib/create-integration-refusal";
+import { isUncertain } from "../lib/uncertain";
 
 // "Probar conexión" (RF-INT-05, RN-INT-10, design.md §3.9, §4.4): a `LoadingButton` and the result
 // in an `Alert`, with the text of lib/connection-messages.ts, never the `reason` nor the body of

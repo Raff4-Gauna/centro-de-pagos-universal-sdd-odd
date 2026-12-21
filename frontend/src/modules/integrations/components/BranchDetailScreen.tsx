@@ -44,6 +44,7 @@ export const BRANCH_DETAIL_TEXTS = {
 
 const TEXTS = BRANCH_DETAIL_TEXTS;
 const CREATE_ACTION = "branch_link.create";
+const CREATE_REGISTER_ACTION = "cash_register.create";
 const CATALOG_ACTION = "integration_provider.list";
 
 function Frame({ title, children }: Readonly<{ title: string; children: ReactNode }>) {
@@ -148,6 +149,7 @@ function DetailBody({
         organizationId={organizationId}
         branch={branch}
         canCreate={allowed.has(CREATE_ACTION)}
+        canCreateRegister={allowed.has(CREATE_REGISTER_ACTION)}
         canReadCatalog={allowed.has(CATALOG_ACTION)}
       />
     </Frame>
