@@ -31,7 +31,7 @@ Con un worker sin hilos el login falla (`google_unavailable`).
 
 **Tamaño:** supera el tope del Carril O (~5 archivos, ~150 líneas) y toca `scripts/` (zona roja); el dueño aceptó la
 excepción el 2026-12-21.
-El PR también marca T-INT-54 como mergeada y anota los seguimientos de su revisión.
+El PR también marca T-INT-55 como mergeada.
 
 ## Preguntas nuevas (Q-xxx)
 Ninguna.
