@@ -1447,7 +1447,7 @@ por worklog (Carril O). Las líneas son las del momento de la revisión.
   aceptarlo con una casilla; vale también para los que trae la relectura previa al `PATCH`. Cambiar solo el nombre no
   avisa ni los toca. El catálogo se vuelve a leer al abrir el diálogo (`useProviderCatalog`, opción `fresh`). Ningún texto
   afirma que no se guardó nada, porque un intento anterior incierto pudo guardarse. `schema-to-zod.ts` manda un `decimal` sin ceros a
-  la izquierda, como lo guarda el backend; queda afuera un decimal menor que 0,000001, que el backend guarda con exponente.
+  la izquierda, como lo guarda el backend.
   El formulario pasó a `components/EditIntegrationForm.tsx`; tests nuevos en `EditIntegrationDialogState.test.tsx` y
   `hooks/useIntegrationLifecycle.test.tsx` (sin red, la acción falla en el momento y no se manda después).
   **Pregunta para el dueño, pendiente antes de SPEC-05:** Q-452 (datos guardados cuando un adaptador cambia su esquema). El

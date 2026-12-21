@@ -55,7 +55,7 @@ export const EDIT_TEXTS = {
     "Este intento no se guardó: la integración cambió mientras la editabas. Los campos que no tocaste ya muestran lo guardado ahora. Revisá los datos y, si están bien, guardá de nuevo.",
   clash: "Si guardás, vas a reemplazar:",
   discard:
-    "La integración tiene datos guardados que el proveedor ya no pide. Guardar la configuración los borra. Para conservarlos, cambiá solo el nombre. Datos que se borran:",
+    "La integración tiene datos guardados que este formulario no conoce. Guardar la configuración los borra. Para conservarlos, cambiá solo el nombre, o cerrá y volvé a abrir la edición por si el proveedor sumó campos. Datos que se borran:",
   discardAccept: (keys: readonly string[]) => `Entiendo que se borran: ${keys.join(", ")}`,
 } as const;
 

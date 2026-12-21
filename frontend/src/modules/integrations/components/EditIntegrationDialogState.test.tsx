@@ -175,6 +175,29 @@ describe("EditIntegrationDialog over unknown data (RF-INT-04)", { timeout: LONG_
     expect(patches()).toHaveLength(1);
   });
 
+  it("test_RF_INT_04_such_data_is_asked_for_even_if_the_detail_could_not_be_read_again", async () => {
+    const state = server(withConfiguration(OLD));
+    const dialog = await openDialog();
+    await within(dialog).findByLabelText(/Nombre/);
+    write(legendIn(dialog), "Sucursal");
+    await save(dialog);
+    await accept(dialog);
+    state.saved = withConfiguration({ ...OLD, new_key: "valor-nuevo" });
+    const answers = network.respond;
+    let reads = 0;
+    // 1: before saving. 2: the detail behind, which fails. 3: before saving again.
+    network.respond = (request) =>
+      request.method === "GET" && pathOf(request) === DETAIL && ++reads === 2
+        ? problem(503, "service_unavailable", "x")
+        : answers(request);
+    await save(dialog);
+    await within(dialog).findByText(TEXTS.moved);
+    await vi.waitFor(() => expect(reads).toBe(2));
+    await save(dialog);
+    expect(await within(dialog).findByRole("checkbox", { name: /new_key/ })).not.toBeChecked();
+    expect(patches()).toHaveLength(0);
+  });
+
   it("test_RF_INT_04_the_catalog_is_read_again_on_opening", async () => {
     const { fields } = PROVIDER;
     const added = fieldSpec({ name: "old_key", label: "Campo nuevo", required: false });
