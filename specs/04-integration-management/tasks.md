@@ -139,7 +139,7 @@ Donde el diseño y el código de `main`, o el orden real, difieren, manda esta t
 | T-INT-45 | Frontend: alta de integración | — (RF-INT-02, spec §14 "Alta") | UI | `frontend/src/modules/integrations/{components/CreateIntegrationDialog.tsx,hooks/useProviderCatalog.ts,hooks/useIntegrationMutations.ts}` | T-INT-25, T-INT-43, T-INT-44, T-TEN-41 | frontend-dev | L | Sí | ✅ | #277 · 07cdbf6 |
 | T-INT-46 | Frontend: detalle y "Probar conexión" | — (RF-INT-03, RF-INT-05) | UI | `frontend/src/app/(dashboard)/configuracion/integraciones/[id]/page.tsx`, `frontend/src/modules/integrations/{components/IntegrationDetailScreen.tsx,components/ConnectionTestButton.tsx,lib/connection-messages.ts}` | T-INT-29, T-INT-43 | frontend-dev | L | Sí | ✅ | #281 · a6eee83 |
 | T-INT-47 | Frontend: identificador de webhooks (Copiar, Regenerar) | — (RF-INT-14) | UI | `frontend/src/modules/integrations/components/WebhookKeyPanel.tsx` | T-INT-13, T-INT-46 | frontend-dev | S | Sí | ✅ | #282 · 9f58694 |
-| T-INT-48 | Frontend: reemplazar credenciales y ciclo de vida | — (RF-INT-04, RF-INT-06) | UI | `frontend/src/modules/integrations/components/{CredentialsDialog,IntegrationLifecycleDialogs}.tsx` | T-INT-32, T-INT-34, T-INT-44, T-INT-46 | frontend-dev | L | Sí | 🟡 | — |
+| T-INT-48 | Frontend: reemplazar credenciales y ciclo de vida | — (RF-INT-04, RF-INT-06) | UI | `frontend/src/modules/integrations/components/{CredentialsDialog,IntegrationLifecycleDialogs}.tsx` | T-INT-32, T-INT-34, T-INT-44, T-INT-46 | frontend-dev | L | Sí | ✅ | #283 · 47d8af6 |
 | T-INT-49 | Frontend: detalle de sucursal con sus vínculos | — (RF-INT-10, spec §14 "Sucursales y cajas") | UI | `frontend/src/app/(dashboard)/configuracion/sucursales/[id]/page.tsx`, `frontend/src/modules/integrations/components/{BranchDetailScreen,BranchLinksPanel,BranchLinkDialog}.tsx`, `frontend/src/modules/tenancy/components/{BranchesTable,BranchDetailLink}.tsx` | T-INT-17, T-INT-38, T-INT-44, T-TEN-41 | frontend-dev | L | No | 🟡 | — |
 | T-INT-50 | Frontend: Cajas de la sucursal | — (RF-INT-09, spec §14 "Sucursales y cajas") | UI | `frontend/src/modules/integrations/{components/CashRegistersTable.tsx,components/CashRegisterDialog.tsx,hooks/useCashRegisters.ts}` | T-INT-19, T-INT-40, T-INT-49, T-TEN-41 | frontend-dev | L | No | ☐ | — |
 | T-INT-51 | Frontend: tarjetas de integraciones en Inicio | — (RF-INT-03, spec §14 "Inicio") | UI | `frontend/src/modules/integrations/components/IntegrationStatusCards.tsx`, `frontend/src/app/(dashboard)/inicio/page.tsx` | T-INT-22 | frontend-dev | S | No | ✅ | #270 · 897c742 |
@@ -1426,6 +1426,9 @@ por worklog (Carril O). Las líneas son las del momento de la revisión.
   Falta verla en un navegador real y con un lector de pantalla.
 - **De #282 (T-INT-47), revisión:** ningún test fija que el aviso del panel salga solo ante un resultado incierto: marcarlo con
   cualquier error (`onError` de `useRegenerateWebhookKey`) deja la suite verde.
+- **De #283 (T-INT-48), revisión:** ningún test fija que el mensaje de éxito use el modo con que se abrió el diálogo
+  (`setSaved({ mode: opened, result })` en `CredentialsDialog.tsx`); solo se vería al reintentar con éxito después de un
+  resultado incierto que cambió el estado.
 - **De T-INT-49:** para T-INT-50. Archivos fuera de la ficha, consecuencia directa: `components/BranchLinkCard.tsx` (un
   vínculo) y `BranchLinkStoreField.tsx` (modos y referencia), por C-14; `components/ConfirmActionDialog.tsx` (confirmación
   genérica); `lib/branch-link-form.ts` y `lib/branch-link-errors.ts`; `tenancy/hooks/useBranch.ts` y
@@ -1648,7 +1651,7 @@ por worklog (Carril O). Las líneas son las del momento de la revisión.
 | T-INT-45 | #277 | 07cdbf6 | ✅ |
 | T-INT-46 | #281 | a6eee83 | ✅ |
 | T-INT-47 | #282 | 9f58694 | ✅ |
-| T-INT-48 | — | — | 🟡 |
+| T-INT-48 | #283 | 47d8af6 | ✅ |
 | T-INT-49 | — | — | 🟡 |
 | T-INT-50 | — | — | ☐ |
 | T-INT-51 | #270 | 897c742 | ✅ |
