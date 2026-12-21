@@ -1450,8 +1450,9 @@ por worklog (Carril O). Las líneas son las del momento de la revisión.
   la izquierda, como lo guarda el backend; queda afuera un decimal menor que 0,000001, que el backend guarda con exponente.
   El formulario pasó a `components/EditIntegrationForm.tsx`; tests nuevos en `EditIntegrationDialogState.test.tsx` y
   `hooks/useIntegrationLifecycle.test.tsx` (sin red, la acción falla en el momento y no se manda después).
-  **Pregunta para el dueño, pendiente antes de SPEC-05:** qué hacer con los datos guardados de `configuration` cuando un
-  adaptador cambia su esquema: migrarlos, conservarlos o descartarlos.
+  **Pregunta para el dueño, pendiente antes de SPEC-05:** Q-452 (datos guardados cuando un adaptador cambia su esquema). El
+  detalle (`rowsOf` en `IntegrationDetailSections.tsx`, de T-INT-46) muestra hoy el valor de esos datos con el nombre técnico:
+  se guardaron como no secretos, pero sin esquema no se puede confirmar; resolverlo junto con Q-452.
 - **De T-INT-50:** archivos fuera de la ficha, consecuencia directa: `lib/cash-register-form.ts` y
   `lib/cash-register-errors.ts` (con su test); `components/ProviderReferenceFields.tsx` (modo, referencia a mano e
   importar: salió de `BranchLinkStoreField.tsx`, que ahora lo usa, igual que la Caja); `hooks/useProviderLookups.ts`

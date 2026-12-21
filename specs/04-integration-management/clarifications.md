@@ -78,6 +78,7 @@
 | Q-449 | **(nueva, `/implement T-INT-13`, revisión de #189)** ¿Las respuestas del backend que devuelven `webhook_route_key` (el detalle y "Regenerar") llevan `Cache-Control: no-store`? | El identificador no es una credencial, pero solo lo ven `owner` y `admin`; sin la cabecera, un navegador o un proxy puede guardar una copia. | a) Sí; b) no por ahora | **a)** | No | ✅ DECIDIDO por el dueño (2026-12-18): **a)**. Spec 1.0.7 (design §6.1), código en `T-INT-54`. | RN-INT-27, RF-INT-14, design §6.1 |
 | Q-450 | **(nueva, `/implement T-INT-48`)** RF-INT-04 pide editar los datos no secretos de una integración. El backend lo hace (`PATCH`, `T-INT-30`), pero ninguna tarea de frontend lo incluye. | Sin pantalla, solo se puede editar por API y RF-INT-04 queda incompleto para la persona usuaria. | a) Sumar una tarea de frontend ("Editar" en el detalle); b) dejarlo para después, anotado | **a)** | Sí, para cerrar 04 | ✅ DECIDIDO por el dueño (2026-12-19): **a)**. Lo hace `T-INT-55`. | RF-INT-04, RN-INT-08 |
 | Q-451 | **(nueva, `/implement T-INT-52`)** El `FakeAdapter` guarda sus Stores y POS en la memoria de un proceso y dev corre 2 workers: una Caja puede ir a un worker que no conoce la Store. ¿Cómo se evita? | Afecta el humo E2E y la validación manual de la UI en dev; producción no usa el fake. | a) Documentar dev con 1 proceso y varios hilos cuando se usa el fake; b) mundo compartido en Redis; c) aceptarlo | **a)** | Sí, para la validación manual de 04 | ✅ DECIDIDO por el dueño (2026-12-19): **a)**. Va en `infra/README.md` (Carril O); la app no cambia. | spec §14 |
+| Q-452 | **(nueva, `/implement T-INT-55`)** ¿Qué se hace con los datos ya guardados de una integración cuando una versión nueva del adaptador quita o renombra un campo de su esquema? | Reenviar un campo que el esquema no declara da `unknown_field` y omitirlo lo borra. Con el `fake`, de esquema fijo, no pasa; con un proveedor real puede perderse un dato. | a) Migrarlos: quien cambia el esquema entrega la migración de los datos; b) conservarlos aunque el esquema no los declare (cambia el `PATCH`); c) descartarlos al editar, con aviso | **a)** | No (decidir antes de SPEC-05) | Abierta. Mientras tanto, "Editar" avisa qué campo se borra y pide aceptarlo (`T-INT-55`). | RF-INT-04, SPEC-05 |
 
 ## 2. Matriz de permisos
 Confirmada por Q-010, Q-404, Q-408 y Q-412 (2026-11-27). Lo único abierto es la columna del ERP (Q-420, bloquea
@@ -173,5 +174,7 @@ de un solo byte repetido). No cambian la spec.
 que aplica `T-INT-47` sin cambiar la spec, y Q-449 a), aplicada en `design.md §6.1` (spec 1.0.7) y en `T-INT-54`.
 **Surgidas en `/implement` y decididas por el dueño (2026-12-19):** Q-450 a), que suma `T-INT-55`, y Q-451 a), que se documenta
 en `infra/README.md`. No cambian la spec.
+**Surgida en `/implement T-INT-55` y abierta, sin bloqueo para 04:** Q-452 (datos guardados cuando un adaptador cambia su
+esquema); hay que decidirla antes de SPEC-05.
 **Recomendaciones aceptadas:** las de Q-401 a Q-412, Q-415, Q-418, Q-421, Q-423 a Q-430 y Q-432 (con la opción de
 cada una arriba). **No aceptada:** Q-431, recomendada a) y decidida **b)** por el dueño.
