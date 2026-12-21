@@ -41,10 +41,15 @@ export function providerCatalogQueryOptions(organizationId: string, client: ApiC
   });
 }
 
-// Disabled with `null`: a role that does not read the catalog never asks for it.
-export function useProviderCatalog(organizationId: string | null) {
+// Disabled with `null`: a role that does not read the catalog never asks for it. `fresh`: read again
+// on mounting, however recent the one in the cache is (`isFetchedAfterMount` says it arrived).
+export function useProviderCatalog(
+  organizationId: string | null,
+  { fresh = false }: Readonly<{ fresh?: boolean }> = {},
+) {
   return useQuery({
     ...providerCatalogQueryOptions(organizationId ?? ""),
     enabled: organizationId !== null,
+    ...(fresh ? { refetchOnMount: "always" as const } : {}),
   });
 }

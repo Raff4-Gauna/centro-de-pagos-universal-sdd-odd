@@ -200,4 +200,14 @@ describe("secrets (RN-INT-04)", () => {
     });
     expect(initialSchemaValues(fields)).toEqual({ token: "", items: "", active: "", other: "" });
   });
+
+  it.each([
+    ["007", "7"],
+    ["-00.50", "-0.50"],
+    ["0", "0"],
+    ["100", "100"],
+  ])("test_RN_INT_07_a_decimal_%s_goes_as_the_backend_keeps_it", (raw, value) => {
+    const spec = fieldSpec({ name: "fee", type: "decimal", decimal_places: 2 });
+    expect(schemaToZod([spec]).parse({ fee: raw })).toEqual({ fee: value });
+  });
 });

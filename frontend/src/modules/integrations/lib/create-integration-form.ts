@@ -59,15 +59,18 @@ export function connectionValuesFor(provider: Provider, name: string): Connectio
   };
 }
 
+// The name of an integration, when it is connected and when it is edited.
+export const nameSchema = z
+  .string()
+  .trim()
+  .min(1, CONNECTION_FORM_ERRORS.nameRequired)
+  // Code points, as Python's `len`.
+  .refine((name) => [...name].length <= NAME_MAX_LENGTH, CONNECTION_FORM_ERRORS.nameTooLong);
+
 export function connectionSchema(provider: Provider | null) {
   const environments: readonly string[] = provider?.environments ?? [];
   return z.object({
-    name: z
-      .string()
-      .trim()
-      .min(1, CONNECTION_FORM_ERRORS.nameRequired)
-      // Code points, as Python's `len`.
-      .refine((name) => [...name].length <= NAME_MAX_LENGTH, CONNECTION_FORM_ERRORS.nameTooLong),
+    name: nameSchema,
     environment: z.string().refine((value): value is Environment => environments.includes(value), {
       error: CONNECTION_FORM_ERRORS.environment,
     }),

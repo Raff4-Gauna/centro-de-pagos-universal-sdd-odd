@@ -159,7 +159,8 @@ function readDecimal(field: FieldSpec, raw: string): Reading {
     return { error: SCHEMA_FIELD_ERRORS.places(field.label, places) };
   }
   const error = limitError(field, raw);
-  return error === null ? { value: raw } : { error };
+  // As the backend keeps it: without the zeros on the left.
+  return error === null ? { value: raw.replace(/^(-?)0+(?=[0-9])/, "$1") } : { error };
 }
 
 function readerOf(field: FieldSpec): (raw: string) => Reading {

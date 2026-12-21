@@ -141,12 +141,12 @@ Donde el diseño y el código de `main`, o el orden real, difieren, manda esta t
 | T-INT-47 | Frontend: identificador de webhooks (Copiar, Regenerar) | — (RF-INT-14) | UI | `frontend/src/modules/integrations/components/WebhookKeyPanel.tsx` | T-INT-13, T-INT-46 | frontend-dev | S | Sí | ✅ | #282 · 9f58694 |
 | T-INT-48 | Frontend: reemplazar credenciales y ciclo de vida | — (RF-INT-04, RF-INT-06) | UI | `frontend/src/modules/integrations/components/{CredentialsDialog,IntegrationLifecycleDialogs}.tsx` | T-INT-32, T-INT-34, T-INT-44, T-INT-46 | frontend-dev | L | Sí | ✅ | #283 · 47d8af6 |
 | T-INT-49 | Frontend: detalle de sucursal con sus vínculos | — (RF-INT-10, spec §14 "Sucursales y cajas") | UI | `frontend/src/app/(dashboard)/configuracion/sucursales/[id]/page.tsx`, `frontend/src/modules/integrations/components/{BranchDetailScreen,BranchLinksPanel,BranchLinkDialog}.tsx`, `frontend/src/modules/tenancy/components/{BranchesTable,BranchDetailLink}.tsx` | T-INT-17, T-INT-38, T-INT-44, T-TEN-41 | frontend-dev | L | No | ✅ | #284 · 0f8b6ad |
-| T-INT-50 | Frontend: Cajas de la sucursal | — (RF-INT-09, spec §14 "Sucursales y cajas") | UI | `frontend/src/modules/integrations/{components/CashRegistersTable.tsx,components/CashRegisterDialog.tsx,hooks/useCashRegisters.ts}` | T-INT-19, T-INT-40, T-INT-49, T-TEN-41 | frontend-dev | L | No | 🟡 | — |
+| T-INT-50 | Frontend: Cajas de la sucursal | — (RF-INT-09, spec §14 "Sucursales y cajas") | UI | `frontend/src/modules/integrations/{components/CashRegistersTable.tsx,components/CashRegisterDialog.tsx,hooks/useCashRegisters.ts}` | T-INT-19, T-INT-40, T-INT-49, T-TEN-41 | frontend-dev | L | No | ✅ | #285 · a37a1a8 |
 | T-INT-51 | Frontend: tarjetas de integraciones en Inicio | — (RF-INT-03, spec §14 "Inicio") | UI | `frontend/src/modules/integrations/components/IntegrationStatusCards.tsx`, `frontend/src/app/(dashboard)/inicio/page.tsx` | T-INT-22 | frontend-dev | S | No | ✅ | #270 · 897c742 |
 | T-INT-52 | Humo E2E por HTTP con `FakeAdapter` | AC-INT-01 (humo), AC-INT-33 (humo), AC-INT-35 (humo) | E2E | `scripts/e2e_integrations.py`, `scripts/tests/test_e2e_integrations.py` | T-INT-34, T-INT-40, T-INT-42 | backend-dev | M | Sí | ✅ | #278 · c1c472f |
 | T-INT-53 | Lock del cobro nuevo por `id` del juego y `credentials_invalid` no utilizable | AC-INT-18 (credenciales inválidas), AC-INT-45 (reactivación entre el lock y la llamada) | Selector/Servicio | `selectors/{usability,locks}.py`, `services/provider_gateway.py` | T-INT-34, T-INT-35, T-INT-36 | backend-dev | M | Sí | ✅ | #260 · fed2c9e |
 | T-INT-54 | `no-store` en las respuestas con la clave de webhooks | — (RF-INT-14, Q-449 a)) | API | `apps/integrations/api/base.py`, `tests/integrations/api/test_webhook_key_no_store.py` | T-INT-13, T-INT-22 | backend-dev | S | Sí | ✅ | #279 · 56b3016 |
-| T-INT-55 | Frontend: editar el nombre y la configuración de una integración | — (RF-INT-04, Q-450 a)) | UI | `frontend/src/modules/integrations/components/EditIntegrationDialog.tsx` | T-INT-30, T-INT-44, T-INT-46, T-INT-48 | frontend-dev | M | Sí | ☐ | — |
+| T-INT-55 | Frontend: editar el nombre y la configuración de una integración | — (RF-INT-04, Q-450 a)) | UI | `frontend/src/modules/integrations/components/EditIntegrationDialog.tsx` | T-INT-30, T-INT-44, T-INT-46, T-INT-48 | frontend-dev | M | Sí | 🟡 | — |
 
 ## Cobertura AC → tareas
 | AC | Tareas |
@@ -1023,7 +1023,7 @@ suspendida, resultado de la prueba, cuenta ya conectada) → en cada tarea de UI
   design §6.1), nunca por rol. Edita solo lo que acepta ese `PATCH` (nombre y configuración no secreta, con `SchemaFields`),
   precargado con lo guardado. No muestra ni pide credenciales. Errores y resultado incierto, como en T-INT-48.
 - **Pruebas:** `EditIntegrationDialog.test.tsx`: `configuration` se manda completa (design §6.1), sin la acción no hay botón, nombre repetido, un solo
-  envío por doble clic, no se cierra en vuelo.
+  envío por doble clic, no se cierra en vuelo. Desvíos: ver "De T-INT-55" en "Seguimientos técnicos".
 
 ## Seguimientos técnicos (de las revisiones, sin tarea)
 
@@ -1430,6 +1430,29 @@ por worklog (Carril O). Las líneas son las del momento de la revisión.
 - **De #283 (T-INT-48), revisión:** ningún test fija que el mensaje de éxito use el modo con que se abrió el diálogo
   (`setSaved({ mode: opened, result })` en `CredentialsDialog.tsx`); solo se vería al reintentar con éxito después de un
   resultado incierto que cambió el estado.
+- **De T-INT-55:** archivos fuera de la ficha, consecuencia directa: `lib/edit-integration-form.ts` y
+  `lib/edit-integration-errors.ts` (con sus tests); `lib/create-integration-form.ts` (la regla del nombre, exportada para no
+  repetirla); `IntegrationDetailSections.tsx` (exporta cómo se muestra un valor guardado); `IntegrationDetailScreen.test.tsx`
+  (el botón nuevo en una lista de botones). El diff pasa de las ~300 líneas. La lógica se escribió antes que los
+  tests; estos se corrieron en rojo antes de enganchar "Editar" en el detalle. Reglas de UI inferidas, a fijar en `design.md §3.9`:
+  se manda solo lo que cambió (`name`, `configuration` o los dos); `configuration` va siempre completa y, si no se tocó, no se
+  valida ni se manda, para que un valor viejo que el esquema ya no acepta no impida renombrar. Sin el proveedor en el catálogo, o si el
+  esquema marca como secreto un campo de la configuración, solo se cambia el nombre.
+  **Edición simultánea:** el contrato no trae versión ni `ETag`. La pantalla vuelve a leer la integración justo antes del
+  `PATCH` y, si lo que iba a pisar ya no es lo que mostró al abrir, no manda nada, avisa con los valores de ahora y pide
+  guardar de nuevo. Queda sin cubrir el instante entre esa lectura y el `PATCH`; cerrarlo exige un control de versión en
+  el backend (seguimiento del contrato). Falta verla en un navegador real y con un lector de pantalla.
+  **Corrección de la revisión previa:** un dato guardado que el esquema no declara se borraba sin aviso al cambiar la
+  configuración (reenviarlo daría `unknown_field`). Ahora, antes de mandar, la pantalla nombra esos datos (nunca su valor) y pide
+  aceptarlo con una casilla; vale también para los que trae la relectura previa al `PATCH`. Cambiar solo el nombre no
+  avisa ni los toca. El catálogo se vuelve a leer al abrir el diálogo (`useProviderCatalog`, opción `fresh`). Ningún texto
+  afirma que no se guardó nada, porque un intento anterior incierto pudo guardarse. `schema-to-zod.ts` manda un `decimal` sin ceros a
+  la izquierda, como lo guarda el backend.
+  El formulario pasó a `components/EditIntegrationForm.tsx`; tests nuevos en `EditIntegrationDialogState.test.tsx` y
+  `hooks/useIntegrationLifecycle.test.tsx` (sin red, la acción falla en el momento y no se manda después).
+  **Pregunta para el dueño, pendiente antes de SPEC-05:** Q-452 (datos guardados cuando un adaptador cambia su esquema). El
+  detalle (`rowsOf` en `IntegrationDetailSections.tsx`, de T-INT-46) muestra hoy el valor de esos datos con el nombre técnico:
+  se guardaron como no secretos, pero sin esquema no se puede confirmar; resolverlo junto con Q-452.
 - **De T-INT-50:** archivos fuera de la ficha, consecuencia directa: `lib/cash-register-form.ts` y
   `lib/cash-register-errors.ts` (con su test); `components/ProviderReferenceFields.tsx` (modo, referencia a mano e
   importar: salió de `BranchLinkStoreField.tsx`, que ahora lo usa, igual que la Caja); `hooks/useProviderLookups.ts`
@@ -1460,6 +1483,9 @@ por worklog (Carril O). Las líneas son las del momento de la revisión.
   `connection-messages.ts`). **Seguimiento del contrato (backend):** la descripción de regenerar el identificador de
   webhooks en `openapi.yaml` todavía dice "pegar la URL nueva"; con Q-448 a) corresponde "actualizar la URL de notificaciones
   con el identificador nuevo".
+- **De #285 (T-INT-50), revisión:** ningún test cubre más de un intento incierto al crear una Caja: si solo se recuerda el
+  último (`setUncertainSent` en `CashRegisterDialog.tsx`), la suite queda verde. Falta un caso con dos envíos inciertos de
+  nombres distintos y un `conflict` al volver al primero.
 - **De T-INT-49:** para T-INT-50. Archivos fuera de la ficha, consecuencia directa: `components/BranchLinkCard.tsx` (un
   vínculo) y `BranchLinkStoreField.tsx` (modos y referencia), por C-14; `components/ConfirmActionDialog.tsx` (confirmación
   genérica); `lib/branch-link-form.ts` y `lib/branch-link-errors.ts`; `tenancy/hooks/useBranch.ts` y
@@ -1684,10 +1710,10 @@ por worklog (Carril O). Las líneas son las del momento de la revisión.
 | T-INT-47 | #282 | 9f58694 | ✅ |
 | T-INT-48 | #283 | 47d8af6 | ✅ |
 | T-INT-49 | #284 | 0f8b6ad | ✅ |
-| T-INT-50 | — | — | 🟡 |
+| T-INT-50 | #285 | a37a1a8 | ✅ |
 | T-INT-51 | #270 | 897c742 | ✅ |
 | T-INT-52 | #278 | c1c472f | ✅ |
 | T-INT-53 | #260 | fed2c9e | ✅ |
 | T-INT-54 | #279 | 56b3016 | ✅ |
-| T-INT-55 | — | — | ☐ |
+| T-INT-55 | — | — | 🟡 |
 <!-- check_spec_state:end -->
