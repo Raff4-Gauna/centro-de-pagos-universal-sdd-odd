@@ -146,7 +146,7 @@ Donde el diseño y el código de `main`, o el orden real, difieren, manda esta t
 | T-INT-52 | Humo E2E por HTTP con `FakeAdapter` | AC-INT-01 (humo), AC-INT-33 (humo), AC-INT-35 (humo) | E2E | `scripts/e2e_integrations.py`, `scripts/tests/test_e2e_integrations.py` | T-INT-34, T-INT-40, T-INT-42 | backend-dev | M | Sí | ✅ | #278 · c1c472f |
 | T-INT-53 | Lock del cobro nuevo por `id` del juego y `credentials_invalid` no utilizable | AC-INT-18 (credenciales inválidas), AC-INT-45 (reactivación entre el lock y la llamada) | Selector/Servicio | `selectors/{usability,locks}.py`, `services/provider_gateway.py` | T-INT-34, T-INT-35, T-INT-36 | backend-dev | M | Sí | ✅ | #260 · fed2c9e |
 | T-INT-54 | `no-store` en las respuestas con la clave de webhooks | — (RF-INT-14, Q-449 a)) | API | `apps/integrations/api/base.py`, `tests/integrations/api/test_webhook_key_no_store.py` | T-INT-13, T-INT-22 | backend-dev | S | Sí | ✅ | #279 · 56b3016 |
-| T-INT-55 | Frontend: editar el nombre y la configuración de una integración | — (RF-INT-04, Q-450 a)) | UI | `frontend/src/modules/integrations/components/EditIntegrationDialog.tsx` | T-INT-30, T-INT-44, T-INT-46, T-INT-48 | frontend-dev | M | Sí | 🟡 | — |
+| T-INT-55 | Frontend: editar el nombre y la configuración de una integración | — (RF-INT-04, Q-450 a)) | UI | `frontend/src/modules/integrations/components/EditIntegrationDialog.tsx` | T-INT-30, T-INT-44, T-INT-46, T-INT-48 | frontend-dev | M | Sí | ✅ | #286 · 779f494 |
 
 ## Cobertura AC → tareas
 | AC | Tareas |
@@ -1639,19 +1639,18 @@ por worklog (Carril O). Las líneas son las del momento de la revisión.
   `FakeAdapter` vive en la memoria de un proceso:** con los 2 workers de `config/gunicorn.conf.py` el Store del vínculo
   puede quedar en un worker y la Caja ir al otro; en una prueba con 2 workers la Caja dio `409` (lo que da
   `provider_not_found`). Se corrió con `--workers 1 --threads 8` (hilos, porque el login llama al proveedor OIDC falso
-  del mismo backend). Afecta también la validación manual de la UI en dev (§14): a decidir por el dueño
-  (documentarlo, o un mundo compartido). **No corre en CI**, por la misma razón que los otros E2E (settings de dev; Q-063);
-  la sección de `infra/README.md` que explique cómo correrlo queda pendiente (no está en los archivos de la tarea).
-- **De #278 (T-INT-52), revisión:** chequeos de `scripts/e2e_integrations.py` que se pueden borrar sin que falle un test: la
-  cuenta que se conserva al desconectar y al reactivar, los vínculos sin cambios, `status` y `connection_status` al
-  desconectar, que siga desconectada tras el `400`, la integración en la lista, la cuenta de "probar conexión" y el conteo
-  de Cajas tras el import rechazado; hace falta una falla del stack simulado por cada uno. `Session.send` busca el token en
-  el cuerpo y no en las cabeceras. El humo no cubre la parte de AC-INT-33 sobre cobros `pending` (SPEC-06).
+  del mismo backend). Afecta también la validación manual de la UI en dev (§14): el dueño decidió
+  documentar un proceso con varios hilos (Q-451 a), 2026-12-19), en `infra/README.md` ("El proveedor `fake`"), que también
+  explica cómo correr el humo. **No corre en CI**, por la misma razón que los otros E2E (settings de dev; Q-063).
+- **De #278 (T-INT-52), revisión:** los chequeos de `scripts/e2e_integrations.py` sin un test que los probara y el token
+  sin buscar en las cabeceras de la respuesta quedaron cerrados por Carril O
+  (`context/worklog/2026-12-19-fake-provider-dev.md`). El humo no cubre la parte de AC-INT-33 sobre cobros `pending`
+  (SPEC-06).
 - **De #279 (T-INT-54), revisión:** "todas las respuestas" de `design.md §6.1` son las de la vista: las que Django da sin llegar
   a ella (`404` de un id que no es UUID o de una subruta inexistente, `301` por la barra final) no llevan `no-store`; no pueden
   traer el identificador. Precisar la frase en la próxima edición del diseño. Falta un test de un error previo a la acción
   (`401` o `403`) en `test_webhook_key_no_store.py`; la revisión lo comprobó a mano. Q-451 a) (un proceso con hilos para el
-  proveedor falso) va a `infra/README.md` por Carril O, antes de la validación manual de 04.
+  proveedor falso) ya está en `infra/README.md` (Carril O, `context/worklog/2026-12-19-fake-provider-dev.md`).
 
 ## Conciliación con git (generada, no editar a mano)
 
@@ -1715,5 +1714,5 @@ por worklog (Carril O). Las líneas son las del momento de la revisión.
 | T-INT-52 | #278 | c1c472f | ✅ |
 | T-INT-53 | #260 | fed2c9e | ✅ |
 | T-INT-54 | #279 | 56b3016 | ✅ |
-| T-INT-55 | — | — | 🟡 |
+| T-INT-55 | #286 | 779f494 | ✅ |
 <!-- check_spec_state:end -->
