@@ -13,6 +13,7 @@ describe("wouldOverwrite and rebase (RF-INT-04)", () => {
     ["nothing changed", base, false],
     ["only the name, which is not sent", { ...base, name: "Otro" }, false],
     ["another value", { ...base, configuration: { legend: "theirs", note: "b" } }, true],
+    ["a field was added", { ...base, configuration: { legend: "a", note: "b", extra: 1 } }, true],
     ["a field was removed", { ...base, configuration: { legend: "a" } }, true],
     ["it is already saved as it is sent", { ...base, ...mine }, false],
   ])("test_RF_INT_04_%s", (_case, now, expected) => {

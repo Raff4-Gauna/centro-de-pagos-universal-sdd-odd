@@ -30,6 +30,12 @@ export function editValues({ name, configuration }: Saved, specs: readonly Field
   return { name, configuration: initialSchemaValues(specs, configuration) } satisfies EditValues;
 }
 
+// The saved data the schema does not declare: saving the configuration erases it, because sending it
+// back is refused (`unknown_field`).
+export function undeclaredKeys(saved: Saved, specs: readonly FieldSpec[]): string[] {
+  return Object.keys(saved.configuration).filter((key) => !specs.some(({ name }) => name === key));
+}
+
 const sameText = (one: unknown, other: unknown) => (one ?? "") === (other ?? "");
 
 export function editResolver(

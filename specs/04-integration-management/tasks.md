@@ -1436,13 +1436,22 @@ por worklog (Carril O). Las líneas son las del momento de la revisión.
   (el botón nuevo en una lista de botones). El diff pasa de las ~300 líneas. La lógica se escribió antes que los
   tests; estos se corrieron en rojo antes de enganchar "Editar" en el detalle. Reglas de UI inferidas, a fijar en `design.md §3.9`:
   se manda solo lo que cambió (`name`, `configuration` o los dos); `configuration` va siempre completa y, si no se tocó, no se
-  valida ni se manda, para que un valor viejo que el esquema ya no acepta no impida renombrar. Un dato guardado que el esquema
-  ya no declara se pierde al guardar la configuración (reenviarlo daría `unknown_field`). Sin el proveedor en el catálogo, o si el
+  valida ni se manda, para que un valor viejo que el esquema ya no acepta no impida renombrar. Sin el proveedor en el catálogo, o si el
   esquema marca como secreto un campo de la configuración, solo se cambia el nombre.
   **Edición simultánea:** el contrato no trae versión ni `ETag`. La pantalla vuelve a leer la integración justo antes del
   `PATCH` y, si lo que iba a pisar ya no es lo que mostró al abrir, no manda nada, avisa con los valores de ahora y pide
   guardar de nuevo. Queda sin cubrir el instante entre esa lectura y el `PATCH`; cerrarlo exige un control de versión en
   el backend (seguimiento del contrato). Falta verla en un navegador real y con un lector de pantalla.
+  **Corrección de la revisión previa:** un dato guardado que el esquema no declara se borraba sin aviso al cambiar la
+  configuración (reenviarlo daría `unknown_field`). Ahora, antes de mandar, la pantalla nombra esos datos (nunca su valor) y pide
+  aceptarlo con una casilla; vale también para los que trae la relectura previa al `PATCH`. Cambiar solo el nombre no
+  avisa ni los toca. El catálogo se vuelve a leer al abrir el diálogo (`useProviderCatalog`, opción `fresh`). Ningún texto
+  afirma que no se guardó nada, porque un intento anterior incierto pudo guardarse. `schema-to-zod.ts` manda un `decimal` sin ceros a
+  la izquierda, como lo guarda el backend; queda afuera un decimal menor que 0,000001, que el backend guarda con exponente.
+  El formulario pasó a `components/EditIntegrationForm.tsx`; tests nuevos en `EditIntegrationDialogState.test.tsx` y
+  `hooks/useIntegrationLifecycle.test.tsx` (sin red, la acción falla en el momento y no se manda después).
+  **Pregunta para el dueño, pendiente antes de SPEC-05:** qué hacer con los datos guardados de `configuration` cuando un
+  adaptador cambia su esquema: migrarlos, conservarlos o descartarlos.
 - **De T-INT-50:** archivos fuera de la ficha, consecuencia directa: `lib/cash-register-form.ts` y
   `lib/cash-register-errors.ts` (con su test); `components/ProviderReferenceFields.tsx` (modo, referencia a mano e
   importar: salió de `BranchLinkStoreField.tsx`, que ahora lo usa, igual que la Caja); `hooks/useProviderLookups.ts`

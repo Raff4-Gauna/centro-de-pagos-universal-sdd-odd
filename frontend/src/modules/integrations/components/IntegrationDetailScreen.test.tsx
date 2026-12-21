@@ -17,7 +17,7 @@ import { connectionReasonText } from "../lib/connection-messages";
 import { CATALOG, pathOf, READERS } from "./create-integration.test-helpers";
 import { DETAIL, detail, detailBackend, ID } from "./integration-detail.test-helpers";
 import { CREDENTIALS_TEXTS } from "./CredentialsDialog";
-import { EDIT_TEXTS } from "./EditIntegrationDialog";
+import { EDIT_TEXTS } from "./EditIntegrationForm";
 import { DETAIL_TEXTS } from "./IntegrationDetailScreen";
 import { SECTION_TEXTS } from "./IntegrationDetailSections";
 import { management } from "./integrations.test-helpers";

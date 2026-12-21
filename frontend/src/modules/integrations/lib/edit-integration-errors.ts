@@ -14,13 +14,16 @@ import { isUncertain } from "./uncertain";
 // of the answer, and an uncertain one is neither done nor failed. Here `name` is the form's path.
 // A `409 conflict` is always the name of another active integration, also after an uncertain try:
 // saving the same name again on this one does not clash with itself.
+// None says that nothing was saved: an earlier try of the same dialog may have been.
 export const EDIT_ERROR_TEXTS = {
+  forbidden: "No tenés permiso para cambiar esta integración.",
   uncertain:
     "No pudimos confirmar si los cambios se guardaron. Antes de volver a intentarlo, revisá en el detalle los valores actuales.",
-  notSaved: "No se guardó nada. Revisá los datos marcados.",
-  invalid: "No se guardó nada: hay datos que no se aceptan. Revisalos y volvé a intentarlo.",
+  notSaved: "Este intento no se guardó. Revisá los datos marcados.",
+  invalid:
+    "Este intento no se guardó: hay datos que no se aceptan. Revisalos y volvé a intentarlo.",
   unread:
-    "No pudimos leer los datos actuales de la integración, así que no se guardó nada. Volvé a intentarlo.",
+    "No pudimos leer los datos actuales de la integración, así que este intento no se guardó. Volvé a intentarlo.",
 } as const;
 
 const TEXTS = EDIT_ERROR_TEXTS;
@@ -68,6 +71,9 @@ export function editRefusalOf(error: unknown, specs: readonly FieldSpec[]): Acti
   if (code === "conflict") {
     const taken = { name: "name", message: CONNECTION_FORM_ERRORS.nameTaken };
     return refused(TEXTS.notSaved, [taken]);
+  }
+  if (code === "forbidden") {
+    return { ...refused(TEXTS.forbidden), final: true };
   }
   if (code !== "validation_error") {
     return actionRefusalOf(error, "lifecycle", {});
