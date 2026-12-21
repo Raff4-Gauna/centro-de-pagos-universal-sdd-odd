@@ -264,6 +264,17 @@ describe("Sucursales (RF-TEN-06, spec §14, design.md §3.9)", () => {
     expect(network.requests).toHaveLength(0);
   });
 
+  it("test_RF_INT_10_every_branch_links_to_its_detail_for_every_role", async () => {
+    network.respond = backend([CENTRO, NORTE], READ_ACTIONS);
+    renderPage();
+    for (const { id, name } of [CENTRO, NORTE]) {
+      expect(await screen.findByRole("link", { name })).toHaveAttribute(
+        "href",
+        `/configuracion/sucursales/${id}`,
+      );
+    }
+  });
+
   it("test_Q_220_keeps_the_place_of_the_cash_registers", () => {
     network.respond = backend([CENTRO]);
     renderPage();

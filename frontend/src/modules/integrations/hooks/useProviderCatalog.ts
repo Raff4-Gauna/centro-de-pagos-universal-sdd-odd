@@ -41,6 +41,10 @@ export function providerCatalogQueryOptions(organizationId: string, client: ApiC
   });
 }
 
-export function useProviderCatalog(organizationId: string) {
-  return useQuery(providerCatalogQueryOptions(organizationId));
+// Disabled with `null`: a role that does not read the catalog never asks for it.
+export function useProviderCatalog(organizationId: string | null) {
+  return useQuery({
+    ...providerCatalogQueryOptions(organizationId ?? ""),
+    enabled: organizationId !== null,
+  });
 }

@@ -9,6 +9,7 @@ import { ACME, activeOrganizationResult } from "@/modules/tenancy/components/ten
 import { useActiveOrganization } from "@/modules/tenancy/context/ActiveOrgProvider";
 
 import { ACTION_ERROR_TEXTS as ERRORS } from "../lib/integration-action-errors";
+import { CONFIRM_TEXTS as CONFIRM } from "./ConfirmActionDialog";
 import { pathOf } from "./create-integration.test-helpers";
 import {
   DEACTIVATE,
@@ -80,7 +81,7 @@ async function ask(button: string, title: string) {
 }
 
 const confirmIn = (dialog: HTMLElement) =>
-  within(dialog).getByRole("button", { name: TEXTS.confirm });
+  within(dialog).getByRole("button", { name: CONFIRM.confirm });
 
 beforeEach(() => {
   vi.mocked(useActiveOrganization).mockReturnValue(activeOrganizationResult(ACME.id));
@@ -111,7 +112,7 @@ describe("IntegrationLifecycleDialogs (RF-INT-06, design.md §3.9, §6.1)", () =
   it("test_RF_INT_06_cancel_sends_nothing", async () => {
     await open(detailBackend({ shown: ACTIVE }));
     const dialog = await ask(TEXTS.deactivate, TEXTS.deactivateTitle);
-    await userEvent.click(within(dialog).getByRole("button", { name: TEXTS.cancel }));
+    await userEvent.click(within(dialog).getByRole("button", { name: CONFIRM.cancel }));
 
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(network.requests.filter(({ method }) => method === "POST")).toHaveLength(0);
@@ -182,7 +183,7 @@ describe("IntegrationLifecycleDialogs (RF-INT-06, design.md §3.9, §6.1)", () =
     fireEvent.click(confirm);
 
     await waitFor(() => expect(confirm).toBeDisabled());
-    expect(within(dialog).getByRole("button", { name: TEXTS.cancel })).toBeDisabled();
+    expect(within(dialog).getByRole("button", { name: CONFIRM.cancel })).toBeDisabled();
     // Escape from inside the modal, where the focus is.
     expect(dialog.contains(document.activeElement)).toBe(true);
     fireEvent.keyDown(document.activeElement!, { key: "Escape" });
@@ -236,6 +237,6 @@ describe("IntegrationLifecycleDialogs (RF-INT-06, design.md §3.9, §6.1)", () =
     await userEvent.click(confirmIn(dialog));
 
     expect(await within(dialog).findByText(ERRORS.maybeDone.lifecycle)).toBeVisible();
-    expect(within(dialog).queryByRole("button", { name: TEXTS.confirm })).toBeNull();
+    expect(within(dialog).queryByRole("button", { name: CONFIRM.confirm })).toBeNull();
   });
 });

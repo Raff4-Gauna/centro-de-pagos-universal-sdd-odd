@@ -49,6 +49,7 @@ class FakeStack:
                 "/(dashboard)/configuracion/perfil/page": "/configuracion/perfil",
                 "/(dashboard)/configuracion/seguridad/page": "/configuracion/seguridad",
                 "/(dashboard)/configuracion/sucursales/page": "/configuracion/sucursales",
+                "/(dashboard)/configuracion/sucursales/[id]/page": "/configuracion/sucursales/[id]",
                 "/(dashboard)/sin-organizacion/page": "/sin-organizacion",
                 "/(auth)/login/page": "/login",
             }
@@ -87,6 +88,9 @@ class FakeStack:
             ),
             f"{FRONTEND}/configuracion/sucursales": HttpResponse(
                 302, {"location": "/login?return_to=%2Fconfiguracion%2Fsucursales"}, ""
+            ),
+            f"{FRONTEND}/configuracion/sucursales/sample": HttpResponse(
+                302, {"location": "/login?return_to=%2Fconfiguracion%2Fsucursales%2Fsample"}, ""
             ),
             f"{FRONTEND}/sin-organizacion": HttpResponse(
                 302, {"location": "/login?return_to=%2Fsin-organizacion"}, ""

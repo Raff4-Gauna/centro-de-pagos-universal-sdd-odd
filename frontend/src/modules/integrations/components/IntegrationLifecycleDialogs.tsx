@@ -2,11 +2,6 @@
 
 import Alert from "@mui/material/Alert";
 import Button from "@mui/material/Button";
-import Dialog from "@mui/material/Dialog";
-import DialogActions from "@mui/material/DialogActions";
-import DialogContent from "@mui/material/DialogContent";
-import DialogContentText from "@mui/material/DialogContentText";
-import DialogTitle from "@mui/material/DialogTitle";
 import Typography from "@mui/material/Typography";
 import { useEffect, useId, useRef, useState } from "react";
 
@@ -16,7 +11,8 @@ import {
   type LifecycleAction,
   useIntegrationAction,
 } from "../hooks/useIntegrationLifecycle";
-import { type ActionRefusal, actionRefusalOf } from "../lib/integration-action-errors";
+import { actionRefusalOf } from "../lib/integration-action-errors";
+import { ConfirmActionDialog } from "./ConfirmActionDialog";
 
 // "Desactivar", "Reactivar" (an inactive one, which comes back with its credentials) and
 // "Desconectar" (RF-INT-06, RN-INT-14, RN-INT-18, RN-INT-24, design.md §3.9, §4.5, §6.1), each
@@ -40,9 +36,6 @@ export const LIFECYCLE_TEXTS = {
   disconnectBody:
     "Se borran sus credenciales y deja de admitir cobros. Conserva la cuenta, los vínculos, las cajas y el historial. Para volver a usarla hay que reactivarla cargando credenciales nuevas de la misma cuenta.",
   pendingCharges: "No se puede desconectar mientras tenga cobros pendientes.",
-  cancel: "Cancelar",
-  close: "Cerrar",
-  confirm: "Confirmar",
   deactivated: "Integración desactivada.",
   reactivated: "Integración reactivada.",
   disconnected: "Integración desconectada: se borraron sus credenciales.",
@@ -76,81 +69,31 @@ const ACTIONS: Readonly<Record<LifecycleAction, Shown & { label: string }>> = {
   },
 };
 
-type ConfirmProps = Readonly<{
+function LifecycleDialog({
+  organizationId,
+  integrationId,
+  shown: { action, title, body },
+  onClose,
+  onDone,
+}: Readonly<{
   organizationId: string;
   integrationId: string;
   shown: Shown;
   onClose: () => void;
   onDone: () => void;
-}>;
-
-function ConfirmDialog({ organizationId, integrationId, shown, onClose, onDone }: ConfirmProps) {
-  const titleId = useId();
-  const bodyId = useId();
-  const alertRef = useRef<HTMLDivElement>(null);
-  const run = useIntegrationAction(organizationId, integrationId, changeLifecycle);
-  const [refusal, setRefusal] = useState<ActionRefusal | null>(null);
-  const [uncertainSeen, setUncertainSeen] = useState(false);
-  const final = refusal?.final === true;
-
-  useEffect(() => {
-    if (refusal !== null) {
-      alertRef.current?.focus();
-    }
-  }, [refusal]);
-
-  async function confirm() {
-    const outcome = await run.start(shown.action);
-    if (outcome === undefined) {
-      return;
-    }
-    if (outcome.ok) {
-      onDone();
-      return;
-    }
-    const refused = actionRefusalOf(outcome.error, "lifecycle", {
-      afterUncertain: uncertainSeen,
-    });
-    if (refused.uncertain) {
-      setUncertainSeen(true);
-    }
-    setRefusal(refused);
-  }
-
+}>) {
+  const change = useIntegrationAction(organizationId, integrationId, changeLifecycle);
   return (
-    <Dialog
-      open
-      onClose={run.pending ? undefined : onClose}
-      aria-labelledby={titleId}
-      aria-describedby={bodyId}
-      fullWidth
-      maxWidth="sm"
-    >
-      <DialogTitle id={titleId}>{shown.title}</DialogTitle>
-      <DialogContent className="tw-flex tw-flex-col tw-gap-4">
-        <DialogContentText id={bodyId}>{shown.body}</DialogContentText>
-        {refusal === null ? null : (
-          <Alert ref={alertRef} severity={refusal.uncertain ? "warning" : "error"} tabIndex={-1}>
-            {refusal.message}
-          </Alert>
-        )}
-      </DialogContent>
-      <DialogActions>
-        <Button onClick={onClose} disabled={run.pending}>
-          {final ? TEXTS.close : TEXTS.cancel}
-        </Button>
-        {final ? null : (
-          <Button
-            variant="contained"
-            color={shown.action === "reactivate" ? "primary" : "warning"}
-            loading={run.pending}
-            onClick={() => void confirm()}
-          >
-            {TEXTS.confirm}
-          </Button>
-        )}
-      </DialogActions>
-    </Dialog>
+    <ConfirmActionDialog
+      title={title}
+      body={body}
+      color={action === "reactivate" ? "primary" : "warning"}
+      pending={change.pending}
+      run={() => change.start(action)}
+      refusalOf={(error, afterUncertain) => actionRefusalOf(error, "lifecycle", { afterUncertain })}
+      onClose={onClose}
+      onDone={onDone}
+    />
   );
 }
 
@@ -213,7 +156,7 @@ export function IntegrationLifecycleActions({
         </Alert>
       )}
       {asking === null ? null : (
-        <ConfirmDialog
+        <LifecycleDialog
           organizationId={organizationId}
           integrationId={integration.id}
           shown={asking}

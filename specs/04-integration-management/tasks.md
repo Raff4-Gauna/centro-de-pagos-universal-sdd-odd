@@ -139,8 +139,8 @@ Donde el diseño y el código de `main`, o el orden real, difieren, manda esta t
 | T-INT-45 | Frontend: alta de integración | — (RF-INT-02, spec §14 "Alta") | UI | `frontend/src/modules/integrations/{components/CreateIntegrationDialog.tsx,hooks/useProviderCatalog.ts,hooks/useIntegrationMutations.ts}` | T-INT-25, T-INT-43, T-INT-44, T-TEN-41 | frontend-dev | L | Sí | ✅ | #277 · 07cdbf6 |
 | T-INT-46 | Frontend: detalle y "Probar conexión" | — (RF-INT-03, RF-INT-05) | UI | `frontend/src/app/(dashboard)/configuracion/integraciones/[id]/page.tsx`, `frontend/src/modules/integrations/{components/IntegrationDetailScreen.tsx,components/ConnectionTestButton.tsx,lib/connection-messages.ts}` | T-INT-29, T-INT-43 | frontend-dev | L | Sí | ✅ | #281 · a6eee83 |
 | T-INT-47 | Frontend: identificador de webhooks (Copiar, Regenerar) | — (RF-INT-14) | UI | `frontend/src/modules/integrations/components/WebhookKeyPanel.tsx` | T-INT-13, T-INT-46 | frontend-dev | S | Sí | ✅ | #282 · 9f58694 |
-| T-INT-48 | Frontend: reemplazar credenciales y ciclo de vida | — (RF-INT-04, RF-INT-06) | UI | `frontend/src/modules/integrations/components/{CredentialsDialog,IntegrationLifecycleDialogs}.tsx` | T-INT-32, T-INT-34, T-INT-44, T-INT-46 | frontend-dev | L | Sí | 🟡 | — |
-| T-INT-49 | Frontend: detalle de sucursal con sus vínculos | — (RF-INT-10, spec §14 "Sucursales y cajas") | UI | `frontend/src/app/(dashboard)/configuracion/sucursales/[id]/page.tsx`, `frontend/src/modules/integrations/components/{BranchDetailScreen,BranchLinksPanel,BranchLinkDialog}.tsx`, `frontend/src/modules/tenancy/components/{BranchesTable,BranchDetailLink}.tsx` | T-INT-17, T-INT-38, T-INT-44, T-TEN-41 | frontend-dev | L | No | ☐ | — |
+| T-INT-48 | Frontend: reemplazar credenciales y ciclo de vida | — (RF-INT-04, RF-INT-06) | UI | `frontend/src/modules/integrations/components/{CredentialsDialog,IntegrationLifecycleDialogs}.tsx` | T-INT-32, T-INT-34, T-INT-44, T-INT-46 | frontend-dev | L | Sí | ✅ | #283 · 47d8af6 |
+| T-INT-49 | Frontend: detalle de sucursal con sus vínculos | — (RF-INT-10, spec §14 "Sucursales y cajas") | UI | `frontend/src/app/(dashboard)/configuracion/sucursales/[id]/page.tsx`, `frontend/src/modules/integrations/components/{BranchDetailScreen,BranchLinksPanel,BranchLinkDialog}.tsx`, `frontend/src/modules/tenancy/components/{BranchesTable,BranchDetailLink}.tsx` | T-INT-17, T-INT-38, T-INT-44, T-TEN-41 | frontend-dev | L | No | 🟡 | — |
 | T-INT-50 | Frontend: Cajas de la sucursal | — (RF-INT-09, spec §14 "Sucursales y cajas") | UI | `frontend/src/modules/integrations/{components/CashRegistersTable.tsx,components/CashRegisterDialog.tsx,hooks/useCashRegisters.ts}` | T-INT-19, T-INT-40, T-INT-49, T-TEN-41 | frontend-dev | L | No | ☐ | — |
 | T-INT-51 | Frontend: tarjetas de integraciones en Inicio | — (RF-INT-03, spec §14 "Inicio") | UI | `frontend/src/modules/integrations/components/IntegrationStatusCards.tsx`, `frontend/src/app/(dashboard)/inicio/page.tsx` | T-INT-22 | frontend-dev | S | No | ✅ | #270 · 897c742 |
 | T-INT-52 | Humo E2E por HTTP con `FakeAdapter` | AC-INT-01 (humo), AC-INT-33 (humo), AC-INT-35 (humo) | E2E | `scripts/e2e_integrations.py`, `scripts/tests/test_e2e_integrations.py` | T-INT-34, T-INT-40, T-INT-42 | backend-dev | M | Sí | ✅ | #278 · c1c472f |
@@ -960,6 +960,7 @@ suspendida, resultado de la prueba, cuenta ya conectada) → en cada tarea de UI
   `frontend/src/modules/integrations/hooks/{useBranchLinks,useProviderLookups}.ts`,
   `frontend/src/modules/tenancy/components/BranchDetailLink.tsx` (nuevo) y `BranchesTable.tsx` (solo lo importa; ver
   C-14), `frontend/src/modules/settings/settings-sections.ts` ("Sucursales y cajas" → módulos `02` y `04`), tests.
+  Desvíos: ver "De T-INT-49" en "Seguimientos técnicos".
 - **Cambios:** el botón para crear el vínculo se muestra solo con `branch_link.create` en el `allowed_actions`
   de la organización activa (`T-TEN-41`, Q-447 a)), nunca por rol; las acciones de cada vínculo salen del suyo.
 - **Pruebas:** `BranchLinkDialog.test.tsx` (modos según capacidades; `SchemaFields` de `branch_link`),
@@ -1425,6 +1426,30 @@ por worklog (Carril O). Las líneas son las del momento de la revisión.
   Falta verla en un navegador real y con un lector de pantalla.
 - **De #282 (T-INT-47), revisión:** ningún test fija que el aviso del panel salga solo ante un resultado incierto: marcarlo con
   cualquier error (`onError` de `useRegenerateWebhookKey`) deja la suite verde.
+- **De #283 (T-INT-48), revisión:** ningún test fija que el mensaje de éxito use el modo con que se abrió el diálogo
+  (`setSaved({ mode: opened, result })` en `CredentialsDialog.tsx`); solo se vería al reintentar con éxito después de un
+  resultado incierto que cambió el estado.
+- **De T-INT-49:** para T-INT-50. Archivos fuera de la ficha, consecuencia directa: `components/BranchLinkCard.tsx` (un
+  vínculo) y `BranchLinkStoreField.tsx` (modos y referencia), por C-14; `components/ConfirmActionDialog.tsx` (confirmación
+  genérica); `lib/branch-link-form.ts` y `lib/branch-link-errors.ts`; `tenancy/hooks/useBranch.ts` y
+  `tenancy/lib/branch-paths.ts`; `hooks/useProviderCatalog.ts` (no se pide con empresa `null`: operator y viewer no leen el
+  catálogo); por la página nueva, `scripts/smoke_pages.py` con sus tests; más tests. El test de `branch-link-errors` y los de los
+  componentes se corrieron en rojo antes del código. Dónde se enganchan las Cajas: `CashRegistersTable` al final de
+  `BranchLinkCard`, solo en un vínculo activo (anotado ahí, sin botón); al hacerlo hay que quitar el aviso "Las cajas de cada
+  sucursal todavía no están disponibles" de `BranchesTable.tsx`. `useProviderLookups` pide `provider-stores` solo al apretar
+  "Buscar locales", sin reintento, y `provider-pos` se suma ahí. Reutilizables: `ConfirmActionDialog` (lo usan los vínculos y
+  el ciclo de vida de una integración: `IntegrationLifecycleDialogs.tsx`, de T-INT-48, dejó su copia, y su test cambió solo de
+  dónde salen los textos) y `lookupErrorText`. `too_many_resources` usa el texto común de `connection-messages.ts`.
+  `settings/settings-sections.ts` ("Sucursales y cajas" → módulos `02` y `04`, en la ficha) arrastra el cambio de
+  `SettingsSectionList.test.tsx`, que no está en ella. Reglas de UI inferidas, a fijar en `design.md §3.9`: se ofrecen solo las
+  integraciones activas, con proveedor disponible y sin vínculo con la sucursal (un vínculo desactivado se reactiva); ningún modo
+  viene elegido; con la sucursal inactiva "Vincular integración" queda deshabilitado con el motivo; `503 provider_unavailable`
+  dice que no se guardó (lo asegura el contrato) y no es un resultado incierto; `resource_inactive`, modo no admitido y nombre de
+  sucursal vacío para el proveedor (Q-441 a)) solo dejan cerrar; a operator y viewer los datos del vínculo se les muestran con el
+  nombre del campo, sin etiqueta, porque su rol no lee el catálogo. Correcciones de la revisión previa: que un intento quedó
+  sin respuesta se recuerda por integración en el diálogo (se perdía al elegir otra y volver); la confirmación de reactivar un
+  vínculo ya no dice que la sucursal "vuelve a usar" la integración; `ConfirmActionDialog.test.tsx` (nuevo) cubre severidad y
+  foco. Falta verla en un navegador real y con un lector de pantalla.
 - **De #256 (T-INT-36):** `operation` la declara quien llama: una sesión abierta con otra operación (p. ej.
   `GET_CHARGE`) entrega el adaptador completo y nada impide llamar a `create_charge()` sin `NewChargeLock`. Viene de la
   interfaz de §3.7; SPEC-06 tiene que cerrarlo (un solo punto que cree el cobro, o un adaptador acotado a la operación).
@@ -1626,8 +1651,8 @@ por worklog (Carril O). Las líneas son las del momento de la revisión.
 | T-INT-45 | #277 | 07cdbf6 | ✅ |
 | T-INT-46 | #281 | a6eee83 | ✅ |
 | T-INT-47 | #282 | 9f58694 | ✅ |
-| T-INT-48 | — | — | 🟡 |
-| T-INT-49 | — | — | ☐ |
+| T-INT-48 | #283 | 47d8af6 | ✅ |
+| T-INT-49 | — | — | 🟡 |
 | T-INT-50 | — | — | ☐ |
 | T-INT-51 | #270 | 897c742 | ✅ |
 | T-INT-52 | #278 | c1c472f | ✅ |
