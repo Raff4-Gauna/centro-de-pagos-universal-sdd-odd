@@ -1448,7 +1448,8 @@ por worklog (Carril O). Las líneas son las del momento de la revisión.
   Correcciones de la revisión previa: la Caja dice "Habilitada" o "No habilitada" (con las cosas que tienen que estar activas), no
   "Admite cobros nuevos": `is_usable` no mira credenciales inválidas, cuenta sin confirmar ni proveedor no disponible.
   **Seguimiento del contrato (backend):** la descripción de `is_usable` en `openapi.yaml` ("Si admite cobros nuevos") tiene la
-  misma imprecisión. Sobre un vínculo sin local (Q-442 a), Q-446 a)) buscar puntos de venta ya no ofrece crear uno. Un
+  misma imprecisión. Sobre un vínculo sin local, si el proveedor gestiona puntos de venta, "Crear caja" queda deshabilitado con el motivo: el
+  backend siempre rechaza crear e importar ahí (Q-442 a)). Un
   `conflict` después de un resultado incierto se toma como "puede que ya esté creada" solo si repite el nombre o el punto
   de venta enviado; `nameKey` pasó de `CreateIntegrationDialog.tsx` a `lib/uncertain.ts`. El texto del nombre inválido ya no
   inventa una regla. Tests nuevos en `CashRegisterDialogState.test.tsx`.

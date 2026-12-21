@@ -174,6 +174,18 @@ describe("CashRegistersTable (RF-INT-09, RN-INT-25, design.md §3.9)", () => {
     expect(button).toHaveAccessibleDescription(reason);
   });
 
+  it("test_Q_442_without_a_store_it_cannot_be_created_and_says_why", async () => {
+    // The link by hand of a provider that does not manage points of sale needs no store.
+    const links = [branchLink({ store_ref: "", store_origin: "none" }), PLAIN_LINK];
+    await open(branchBackend({ links, allowed: REGISTER_CREATORS }));
+    const managed = within(await section(await cardOf(MANAGED.name)));
+    const button = await managed.findByRole("button", { name: TEXTS.create });
+    expect(button).toBeDisabled();
+    expect(button).toHaveAccessibleDescription(TEXTS.noStore);
+    const plain = within(await section(await cardOf(PLAIN.name)));
+    expect(plain.getByRole("button", { name: TEXTS.create })).toBeEnabled();
+  });
+
   it("test_RN_INT_25_the_actions_are_the_registers_own", async () => {
     const registers = [cashRegister({ allowed_actions: ["cash_register.update"] }), INACTIVE];
     await open(branchBackend({ links: [branchLink()], registers }));

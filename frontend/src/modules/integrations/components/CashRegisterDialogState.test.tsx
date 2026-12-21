@@ -22,8 +22,8 @@ import {
 import { CASH_REGISTER_DIALOG_TEXTS as TEXTS } from "./CashRegisterDialog";
 import { CASH_REGISTERS_TEXTS as TABLE } from "./CashRegistersTable";
 
-// What "Crear caja" keeps and says when things change while it is open, and over a link without a
-// store (RF-INT-09, Q-442 a), Q-446 a)), inside the real detail of the branch, against a fake BFF.
+// What "Crear caja" keeps and says when things change while it is open (RF-INT-09),
+// inside the real detail of the branch, against a fake BFF.
 type Respond = (request: Request) => Response | Promise<Response>;
 const network = vi.hoisted(() => ({
   respond: (() => new Response(null, { status: 500 })) as Respond,
@@ -101,16 +101,6 @@ describe("CashRegisterDialog over a changing link (RF-INT-09, design.md §4.6)",
     expect(await screen.findByText(TABLE.integrationInactive)).toBeInTheDocument();
     expect(within(dialog).getByRole("radio", { name: TEXTS.modes.create })).toBeChecked();
     expect(within(dialog).getByRole("radio", { name: TEXTS.modes.import })).toBeInTheDocument();
-  });
-
-  it("test_Q_446_without_a_store_it_does_not_offer_to_create_one", async () => {
-    const link = { ...LINK, store_ref: "", store_origin: "none" as const };
-    const dialog = await openDialog({ [`GET ${POS}`]: () => json([]) }, link);
-    await pickMode(dialog, TEXTS.modes.import);
-    await press(dialog, TEXTS.search);
-    expect(await within(dialog).findByText(TEXTS.noStore)).toBeVisible();
-    expect(within(dialog).queryByText(TEXTS.noPos)).toBeNull();
-    expect(TEXTS.noStore).not.toMatch(/crear/i);
   });
 
   it.each([

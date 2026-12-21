@@ -52,8 +52,6 @@ export const CASH_REGISTER_DIALOG_TEXTS = {
   search: "Buscar puntos de venta",
   noPos:
     "El local de este vínculo no tiene puntos de venta en el proveedor. Podés crear uno nuevo.",
-  noStore:
-    "Este vínculo no tiene un local en el proveedor, así que no hay puntos de venta para importar. Cerrá esta ventana y revisá el vínculo.",
   sending: "Guardando la caja. Puede tardar unos segundos.",
   cancel: "Cancelar",
   close: "Cerrar",
@@ -65,12 +63,12 @@ const TEXTS = CASH_REGISTER_DIALOG_TEXTS;
 
 function ImportPosField({
   organizationId,
-  link,
+  linkId,
   control,
   disabled,
 }: Readonly<{
   organizationId: string;
-  link: BranchLink;
+  linkId: string;
   control: Control<RegisterValues, unknown, RegisterOutput>;
   disabled: boolean;
 }>) {
@@ -81,8 +79,8 @@ function ImportPosField({
       label={TEXTS.pos}
       disabled={disabled}
       searchLabel={TEXTS.search}
-      noneText={link.store_ref === "" ? TEXTS.noStore : TEXTS.noPos}
-      lookup={useProviderPos(organizationId, link.id)}
+      noneText={TEXTS.noPos}
+      lookup={useProviderPos(organizationId, linkId)}
       errorText={posLookupErrorText}
     />
   );
@@ -224,7 +222,7 @@ export function CashRegisterDialog({
               {mode === "import" ? (
                 <ImportPosField
                   organizationId={organizationId}
-                  link={link}
+                  linkId={link.id}
                   control={control}
                   disabled={pending}
                 />

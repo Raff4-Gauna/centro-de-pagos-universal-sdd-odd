@@ -35,7 +35,7 @@ import { ConfirmActionDialog } from "./ConfirmActionDialog";
 // by role. Whether it is enabled is the backend's `is_usable`: the register, its branch, its link and
 // its integration are active. It says nothing of the credentials, the account nor the provider, so it
 // is not shown as "admits charges". What a new one needs active
-// (Q-431 b) disables the button and says why; the backend decides again.
+// (Q-431 b), and its store at the provider (Q-442 a), disables the button and says why; the backend decides again.
 //
 // A link that stops being active takes the table away, not the open dialog: the answer that says so
 // is being shown there.
@@ -61,6 +61,8 @@ export const CASH_REGISTERS_TEXTS = {
   branchInactive: "La sucursal está inactiva: reactivala para crear cajas.",
   integrationInactive: "La integración no está activa: no se le pueden crear cajas.",
   providerGone: "El proveedor de esta integración no está disponible: no se pueden crear cajas.",
+  noStore:
+    "Este vínculo no tiene un local en el proveedor: no se le pueden crear ni importar cajas.",
   edit: "Editar",
   deactivate: "Desactivar",
   reactivate: "Reactivar",
@@ -215,14 +217,22 @@ function RegisterActionDialog({
 }
 
 // Why a register cannot be created now; `null` if it can.
-function blockedReason(branchActive: boolean, integration: Integration): string | null {
+function blockedReason(
+  branchActive: boolean,
+  integration: Integration,
+  { store_ref: store }: BranchLink,
+): string | null {
   if (!branchActive) {
     return TEXTS.branchInactive;
   }
   if (integration.status !== "active") {
     return TEXTS.integrationInactive;
   }
-  return integration.provider_available ? null : TEXTS.providerGone;
+  if (!integration.provider_available) {
+    return TEXTS.providerGone;
+  }
+  // Creating and importing need the store at the provider; by hand, no (Q-442 a).
+  return store === "" && !registerModes(integration).includes("manual") ? TEXTS.noStore : null;
 }
 
 export type CashRegistersTableProps = Readonly<{
@@ -250,7 +260,7 @@ function RegistersSection({
   const reasonId = useId();
   const doneRef = useRef<HTMLDivElement>(null);
   const query = useCashRegisters(organizationId, link.branch_id);
-  const blocked = integration === undefined ? null : blockedReason(branchActive, integration);
+  const blocked = integration === undefined ? null : blockedReason(branchActive, integration, link);
 
   useEffect(() => {
     if (done !== null) {
