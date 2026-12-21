@@ -141,7 +141,7 @@ Donde el diseño y el código de `main`, o el orden real, difieren, manda esta t
 | T-INT-47 | Frontend: identificador de webhooks (Copiar, Regenerar) | — (RF-INT-14) | UI | `frontend/src/modules/integrations/components/WebhookKeyPanel.tsx` | T-INT-13, T-INT-46 | frontend-dev | S | Sí | ✅ | #282 · 9f58694 |
 | T-INT-48 | Frontend: reemplazar credenciales y ciclo de vida | — (RF-INT-04, RF-INT-06) | UI | `frontend/src/modules/integrations/components/{CredentialsDialog,IntegrationLifecycleDialogs}.tsx` | T-INT-32, T-INT-34, T-INT-44, T-INT-46 | frontend-dev | L | Sí | ✅ | #283 · 47d8af6 |
 | T-INT-49 | Frontend: detalle de sucursal con sus vínculos | — (RF-INT-10, spec §14 "Sucursales y cajas") | UI | `frontend/src/app/(dashboard)/configuracion/sucursales/[id]/page.tsx`, `frontend/src/modules/integrations/components/{BranchDetailScreen,BranchLinksPanel,BranchLinkDialog}.tsx`, `frontend/src/modules/tenancy/components/{BranchesTable,BranchDetailLink}.tsx` | T-INT-17, T-INT-38, T-INT-44, T-TEN-41 | frontend-dev | L | No | ✅ | #284 · 0f8b6ad |
-| T-INT-50 | Frontend: Cajas de la sucursal | — (RF-INT-09, spec §14 "Sucursales y cajas") | UI | `frontend/src/modules/integrations/{components/CashRegistersTable.tsx,components/CashRegisterDialog.tsx,hooks/useCashRegisters.ts}` | T-INT-19, T-INT-40, T-INT-49, T-TEN-41 | frontend-dev | L | No | 🟡 | — |
+| T-INT-50 | Frontend: Cajas de la sucursal | — (RF-INT-09, spec §14 "Sucursales y cajas") | UI | `frontend/src/modules/integrations/{components/CashRegistersTable.tsx,components/CashRegisterDialog.tsx,hooks/useCashRegisters.ts}` | T-INT-19, T-INT-40, T-INT-49, T-TEN-41 | frontend-dev | L | No | ✅ | #285 · a37a1a8 |
 | T-INT-51 | Frontend: tarjetas de integraciones en Inicio | — (RF-INT-03, spec §14 "Inicio") | UI | `frontend/src/modules/integrations/components/IntegrationStatusCards.tsx`, `frontend/src/app/(dashboard)/inicio/page.tsx` | T-INT-22 | frontend-dev | S | No | ✅ | #270 · 897c742 |
 | T-INT-52 | Humo E2E por HTTP con `FakeAdapter` | AC-INT-01 (humo), AC-INT-33 (humo), AC-INT-35 (humo) | E2E | `scripts/e2e_integrations.py`, `scripts/tests/test_e2e_integrations.py` | T-INT-34, T-INT-40, T-INT-42 | backend-dev | M | Sí | ✅ | #278 · c1c472f |
 | T-INT-53 | Lock del cobro nuevo por `id` del juego y `credentials_invalid` no utilizable | AC-INT-18 (credenciales inválidas), AC-INT-45 (reactivación entre el lock y la llamada) | Selector/Servicio | `selectors/{usability,locks}.py`, `services/provider_gateway.py` | T-INT-34, T-INT-35, T-INT-36 | backend-dev | M | Sí | ✅ | #260 · fed2c9e |
@@ -1483,6 +1483,9 @@ por worklog (Carril O). Las líneas son las del momento de la revisión.
   `connection-messages.ts`). **Seguimiento del contrato (backend):** la descripción de regenerar el identificador de
   webhooks en `openapi.yaml` todavía dice "pegar la URL nueva"; con Q-448 a) corresponde "actualizar la URL de notificaciones
   con el identificador nuevo".
+- **De #285 (T-INT-50), revisión:** ningún test cubre más de un intento incierto al crear una Caja: si solo se recuerda el
+  último (`setUncertainSent` en `CashRegisterDialog.tsx`), la suite queda verde. Falta un caso con dos envíos inciertos de
+  nombres distintos y un `conflict` al volver al primero.
 - **De T-INT-49:** para T-INT-50. Archivos fuera de la ficha, consecuencia directa: `components/BranchLinkCard.tsx` (un
   vínculo) y `BranchLinkStoreField.tsx` (modos y referencia), por C-14; `components/ConfirmActionDialog.tsx` (confirmación
   genérica); `lib/branch-link-form.ts` y `lib/branch-link-errors.ts`; `tenancy/hooks/useBranch.ts` y
@@ -1707,7 +1710,7 @@ por worklog (Carril O). Las líneas son las del momento de la revisión.
 | T-INT-47 | #282 | 9f58694 | ✅ |
 | T-INT-48 | #283 | 47d8af6 | ✅ |
 | T-INT-49 | #284 | 0f8b6ad | ✅ |
-| T-INT-50 | — | — | 🟡 |
+| T-INT-50 | #285 | a37a1a8 | ✅ |
 | T-INT-51 | #270 | 897c742 | ✅ |
 | T-INT-52 | #278 | c1c472f | ✅ |
 | T-INT-53 | #260 | fed2c9e | ✅ |
