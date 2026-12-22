@@ -17,6 +17,7 @@ import {
   detailBackend,
   ID,
   REACTIVATE,
+  savedAnswer,
 } from "./integration-detail.test-helpers";
 import { IntegrationDetailScreen } from "./IntegrationDetailScreen";
 import { management } from "./integrations.test-helpers";
@@ -169,6 +170,40 @@ describe("CredentialsDialog while the integration changes (RF-INT-04, RF-INT-06)
     expect(sent("PUT", CREDENTIALS)).toHaveLength(2);
     expect(sent("POST", REACTIVATE)).toHaveLength(0);
   });
+
+  it.each([
+    // An uncertain reactivation that was saved: the integration behind is active again.
+    ["reactivation", `POST ${REACTIVATE}`, DISCONNECTED, REPLACING, TEXTS.reactivated],
+    // An uncertain replace while somebody disconnected it.
+    ["replace", PUT, REPLACING, DISCONNECTED, TEXTS.replaced],
+  ] as const)(
+    "test_RF_INT_04_RF_INT_06_a_%s_saved_on_retry_speaks_of_the_mode_it_was_opened_with",
+    async (_case, route, before, after, done) => {
+      const succeed = () => savedAnswer("connected", null, { status: "active" });
+      const first = () => {
+        network.respond = detailBackend({ shown: after, routes: { [route]: succeed } });
+        return lost();
+      };
+      await open(detailBackend({ shown: before, routes: { [route]: first } }));
+      const reactivating = before === DISCONNECTED;
+      const dialog = await openDialog(
+        reactivating ? TEXTS.reactivate : TEXTS.replace,
+        reactivating ? TEXTS.reactivateTitle : TEXTS.replaceTitle,
+      );
+      const button = reactivating ? TEXTS.reactivateSave : TEXTS.save;
+      await fill(dialog);
+      await save(dialog, button);
+      await within(dialog).findByText(ERRORS.uncertain[reactivating ? "reactivate" : "replace"]);
+      // The screen behind already shows the other status.
+      const other = reactivating ? TEXTS.replace : TEXTS.reactivate;
+      await screen.findByRole("button", { name: other, hidden: true });
+
+      await save(dialog, button);
+      await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+      expect(await screen.findByText(done)).toBeVisible();
+      expect(screen.queryByText(reactivating ? TEXTS.replaced : TEXTS.reactivated)).toBeNull();
+    },
+  );
 
   it.each(["closing_it", "leaving_the_screen"])(
     "test_RN_INT_04_%s_empties_the_form_with_the_secret",
