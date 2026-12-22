@@ -3,8 +3,9 @@
 Every route whose documented answer may carry ``webhook_route_key`` (RF-INT-14) has a case here:
 ``test_Q_449_every_route_with_the_key_has_a_case`` reads them from the generated contract, so a new
 one without its case fails. The header goes with the route, not with the role: ``operator`` and
-``viewer``, who get the summary without the key, get it too, and so does an error. Values are
-synthetic.
+``viewer``, who get the summary without the key, get it too, and so does an error: the ``404``
+of the action and the refusals before it (``401`` without a session, ``403`` of a ``viewer``
+writing). Values are synthetic.
 """
 
 from __future__ import annotations
@@ -110,6 +111,37 @@ def test_Q_449_error_of_a_route_with_the_key_is_no_store(
     response = call(client, org_a, Role.ADMIN, CASES["retrieve"], uuid.uuid4())
 
     assert response.status_code == 404
+    assert response["Cache-Control"] == "no-store"
+
+
+@pytest.mark.parametrize("case", CASES.values(), ids=CASES.keys())
+def test_Q_449_unauthenticated_401_is_no_store(
+    client: Client, org_a: Organization, case: Case
+) -> None:
+    """A refusal before the action (authentication) carries the header too (review of #279)."""
+    sent: dict[str, Any] = {}
+    if case.body is not None:
+        sent = {"data": json.dumps(case.body), "content_type": "application/json"}
+
+    response = client.generic(case.method, case.path.format(id=target_of(org_a, case)), **sent)
+
+    assert response.status_code == 401, response.content
+    assert KEY_FIELD not in response.content.decode()
+    assert response["Cache-Control"] == "no-store"
+
+
+WRITES = [name for name, case in CASES.items() if case.method != "GET"]
+
+
+@pytest.mark.parametrize("name", WRITES)
+def test_Q_449_forbidden_403_is_no_store(client: Client, org_a: Organization, name: str) -> None:
+    """A ``viewer`` writing is refused by the route's permission, before the action (#279)."""
+    case = CASES[name]
+
+    response = call(client, org_a, Role.VIEWER, case, target_of(org_a, case))
+
+    assert response.status_code == 403, response.content
+    assert KEY_FIELD not in response.content.decode()
     assert response["Cache-Control"] == "no-store"
 
 
