@@ -202,3 +202,29 @@ def test_RF_INT_15_operator_outside_allowlist_is_rejected(
     if value.strip():
         assert value not in err
         assert value not in log_text(logs)
+
+
+@pytest.mark.parametrize("mode", [(), ("--dry-run",)], ids=["run", "dry-run"])
+def test_RF_INT_15_run_and_dry_run_without_operator_exit_2(
+    rotated: dict[str, list[CredentialSet]],
+    recorded: RecordingSink,
+    monkeypatch: pytest.MonkeyPatch,
+    mode: tuple[str, ...],
+) -> None:
+    """Only ``--check`` runs without ``--operator`` (ADR-0003 §5.4); the others refuse first."""
+
+    def never(*args: Any, **kwargs: Any) -> Any:
+        raise AssertionError("without --operator nothing is re-encrypted")
+
+    monkeypatch.setattr(command, "reencrypt_credentials", never)
+    before = snapshot()
+
+    with capture_logs() as logs:
+        code, out, err = run(*mode, operator=None)
+
+    assert code == 2
+    assert out == ""
+    assert "--operator" in err
+    assert snapshot() == before
+    assert recorded.events == []
+    assert_no_secret(out, err, log_text(logs))
