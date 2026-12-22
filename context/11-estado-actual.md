@@ -17,7 +17,7 @@ fase: 03 y 04 verificados Con hallazgos (sin bloqueantes); 00, 01 y 02 con verif
 
 | Módulo | Spec | Tareas | Código | Nota |
 |---|---|---|---|---|
-| 00-platform | Approved 1.0.23 | 42 ✅ (42) | 42 de 42 tareas | Verificación **Con hallazgos** (falta AC-PLT-01); ruleset activo |
+| 00-platform | Approved 1.0.24 | 42 ✅ (42) | 42 de 42 tareas | Verificación **Con hallazgos** (falta AC-PLT-01); ruleset activo |
 | 01-identity-access | Approved 1.0.2 | 33 ✅ (33) | 33 de 33 tareas | Verificación conjunta **Con hallazgos** (#153): 38 ✔; Q-130 y Q-131 decididas; se cierra con 02 (Q-108) |
 | 02-tenancy-rbac | Approved 1.0.6 | 41 ✅ (41) | 41 de 41 tareas | Verificación conjunta **Con hallazgos** (#153): 40 ✔ (AC-TEN-17 cerrado por T-TEN-40, #155); T-TEN-41 (#273, Q-434 a)) suma las acciones de integraciones a `allowed_actions`; falta la validación manual de la UI; Q-229 abierta, no bloquea |
 | 03-integrations-engine | Approved 1.0.8 | 33 ✅ (33) | 33 de 33 tareas | Todas mergeadas (#201 a #238). Verificación completa (#239, sobre `2664944`): **Con hallazgos, sin bloqueantes** (34 ✔, gate de cobertura 98,57 %/97,61 %); revisión transversal del `reviewer` hecha. Falta el OK del dueño para *Verified* (O-30) |
@@ -103,7 +103,8 @@ repetir esa verificación.
 
 - **Hecho (2026-12-12 a 2026-12-22, SPEC-04 completo):** `T-INT-20..55` mergeadas (#241 a #286), cada una con `reviewer`
   APROBADO sobre el head, `zona-roja` re-ejecutado y pipeline completo en verde; `T-TEN-41` en 02 (#273, Q-434 a)).
-  Documentos con decisiones del dueño: #259 y #268 (Q-437 a Q-451; spec 04 hasta 1.0.7, spec 02 1.0.5 y 1.0.6). Carril O:
+  Decisiones del dueño Q-437 a Q-451: #259 y #268 llevaron la spec 04 a 1.0.3 y 1.0.4; la 1.0.5 entró con #272, la
+  1.0.6 con #274 y la 1.0.7 con #279; la spec 02 pasó a 1.0.5 con #273 y a 1.0.6 con #284. Carril O:
   #280 (`1270974`, proveedor falso para desarrollo y prueba HTTP de punta a punta), #290 (`e9809c3`, `parse5` 8.1.1 por
   GHSA-wp8c-jm64-5g84, que hacía fallar `deps-audit`). Verificación de 04: #289 (`34bad94`), **Con hallazgos, sin
   bloqueantes**.
