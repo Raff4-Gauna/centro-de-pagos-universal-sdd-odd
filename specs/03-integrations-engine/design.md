@@ -1,10 +1,15 @@
 ---
 spec: SPEC-03
 estado: Aprobado         # Draft | Aprobado — aprobado por el dueño el 2026-12-04
-actualizado: 2026-12-08
+actualizado: 2026-12-22
 ---
 # Diseño — Módulo de Motor de Integraciones
 
+> **1.0.9 (2026-12-22, pendiente del OK del dueño):** tope total por operación y `timeout` explícito de gunicorn
+> (RNF-ENG-01 precisado, AC-ENG-35/36; hallazgo H-1 de la verificación de SPEC-04). Nueva §3.13; tocan §1, §2.2,
+> §2.3, §3.1, §3.5, §4.3, §8, §9 y §11. Decisión no obvia: **ADR-0014** (*Propuesto*). Valores: **Q-334** (abierta).
+> Tareas: `T-ENG-34..36`.
+>
 > Parte de `spec.sdd.md` **1.0.8 (*Approved*, OK del dueño del 2026-12-04; 1.0.1 a 1.0.7 solo tocan este diseño; 1.0.8 precisa RF-ENG-03 y RN-ENG-11)** y de
 > `clarifications.md` (Q-301…Q-333, todas decididas por el dueño: Q-301…Q-327 el 2026-12-04, Q-328 el 2026-12-05, Q-329 y Q-330 el 2026-12-07, Q-331 a Q-333 el 2026-12-08). Este diseño no define reglas de negocio: donde la spec delega un detalle ("se fija en `design.md`") se decide acá.
 > Decisiones no obvias: **ADR-0012** (contrato con métodos plantilla y controles del motor) y **ADR-0013** (cliente
@@ -39,6 +44,9 @@ actualizado: 2026-12-08
    clasificación de errores que distingue lectura de escritura (un timeout o un 5xx en una escritura es
    `ProviderUnknown`), `Retry-After` en `ProviderRateLimited`, un log por pedido sin cuerpo ni credenciales, y nunca
    el cuerpo crudo en una excepción. Un test de arquitectura impide que un adaptador abra red por otro camino.
+   *(1.0.9, ADR-0014)* Además, cada operación del contrato tiene un **tope total** (`HttpTimeouts.operation`, ≤
+   `MAX_OPERATION_TIME`) que corta el pedido en curso aunque el proveedor siga goteando bytes; gunicorn fija su
+   `timeout` por encima de ese máximo (§3.13).
 5. **Pruebas reutilizables**: una suite de contrato que corre contra **todo** adaptador registrado (Fake hoy, MP en
    SPEC-05) a través de un *harness* por adaptador; si un adaptador registrado no tiene harness, la suite falla.
 
@@ -84,7 +92,7 @@ actualizado: 2026-12-08
 | RF-ENG-07 | `engine/dto/connection.py::ConnectionStatus` · conversión de errores en `BaseAdapter.test_connection` (§3.4) |
 | RF-ENG-08 | `engine/dto/charges.py::RefundResult`, `RefundStatus` |
 | RF-ENG-09 | `engine/dto/events.py::ProviderEvent`, `EventKind` |
-| RNF-ENG-01 | `engine/values.py::HttpTimeouts` (cuatro valores obligatorios, finitos, > 0; sin `httpx`) · `engine/http/client.py` lo traduce a `httpx.Timeout` y no se construye sin él |
+| RNF-ENG-01 | `engine/values.py::HttpTimeouts` (cuatro valores por fase y, desde 1.0.9, `operation`; obligatorios, finitos, > 0; `operation` ≤ `MAX_OPERATION_TIME`; sin `httpx`) · `engine/http/client.py` lo traduce a `httpx.Timeout` y no se construye sin él · *(1.0.9)* `engine/deadline.py` (tope de la operación, abierto por `adapter_core.run_hook`) y el cliente que lo aplica (§3.13) · `backend/config/gunicorn.conf.py::timeout` (SPEC-00) con su test contra `MAX_OPERATION_TIME` |
 | RNF-ENG-02 | Log `integrations.provider_request` (por pedido HTTP) e `integrations.provider_operation` (por operación del contrato), §3.11 |
 | RNF-ENG-03 | Gate nuevo en `scripts/coverage_thresholds.toml` (`integrations-engine`: `apps/integrations/engine/**` y `apps/integrations/providers/fake/**`, 90 % de líneas y ramas) |
 
@@ -124,6 +132,8 @@ actualizado: 2026-12-08
 | AC-ENG-32 | `http/errors.py` (pedido que escribe vs. lectura; `connection_failed`) | `eng/http/test_write_ambiguity.py` (`httpx.MockTransport`) |
 | AC-ENG-33 | `values.provider_amount` + `operations.py` (paso 6) + Fake con datos inválidos | `eng/test_operations.py` · `eng/fake/test_fake_invalid_provider_data.py` |
 | AC-ENG-34 | `dto/charges.py` (`external_reference`, `description`) + `adapter.create_charge` + variante del Fake que exige `pos_ref` | `eng/test_money_values.py` · `eng/fake/test_fake_charges.py` |
+| AC-ENG-35 | `deadline.py` + `adapter_core.run_hook` + `http/client.py` (§3.13) | `eng/http/test_operation_deadline.py` (`httpx.MockTransport` con cuerpo asíncrono que gotea; adaptador de `stubs.py` con red) |
+| AC-ENG-36 | `values.py::HttpTimeouts` + `registry.py` · `backend/config/gunicorn.conf.py` (SPEC-00) | `eng/test_http_timeouts.py` · `eng/test_registry_validation.py` · `eng/test_AC_ENG_36_server_timeout.py` |
 
 ## 3. Componentes y capas
 
@@ -161,6 +171,8 @@ apps/integrations/
 │   ├── adapter_pos.py               mixin con los cuatro métodos de POS_MANAGEMENT               ~110
 │   ├── operations.py                run_operation (log, duración, envoltura), postcondiciones    ~180
 │   ├── events.py                    EventAccountCheck, check_event_account (RN-ENG-17)           ~50
+│   ├── deadline.py                  tope de la operación: ContextVar, operation_deadline(),      ~50
+│   │                                remaining() (1.0.9, §3.13; sin httpx)
 │   ├── registry.py                  ProviderRegistry, validación de una clase de adaptador       ~220
 │   ├── loading.py                   load_providers() desde settings (único archivo con Django)  ~90
 │   └── http/
@@ -353,6 +365,10 @@ de cuerpo crudo, `extra` ni `raw` (RN-ENG-18). Campos nuevos, siempre con valor 
   Vive acá y no en `engine/http/` para que `BaseAdapter` (T-ENG-11) y el registry (T-ENG-14/T-ENG-15) lo declaren y
   validen sin depender de `httpx` ni de la tarea del cliente (T-ENG-25), que solo lo traduce a `httpx.Timeout`
   (`HttpTimeouts` llega en T-ENG-03; numeración de `tasks.md`).
+  *(1.0.9, ADR-0014, T-ENG-34)* Suma un quinto campo obligatorio, `operation: timedelta`: el tope total de **una
+  operación del contrato**, con todos sus pedidos. > 0 y ≤ `MAX_OPERATION_TIME` (constante de este módulo, valor de
+  Q-334); si no, `EngineConfigurationError` con el mensaje `http_timeouts.operation: …`, así que el registry rechaza el
+  adaptador al iniciar (AC-ENG-36). No se exige `operation ≥` ninguna fase: las fases se recortan al tiempo restante.
 
 | DTO | Campos | Invariantes |
 |---|---|---|
@@ -584,6 +600,70 @@ Contra `specs/04-integration-management/design.md §3.6`. **C** = se confirma ig
 | 20 | En `test`, el Fake se registra con un fixture que registra su flag | `backend/tests/fakes/engine.py::registry_override(FakeAdapter)`; el flag `INTEGRATIONS_PROVIDER_FAKE` lo agrega a `REGISTRY` la tarea del loader (§3.8) | C |
 | 21 | En `dev`, detrás de `INTEGRATIONS_PROVIDER_FAKE` | `dev.py` registra el Fake en `INTEGRATIONS_PROVIDERS`; el flag lo agrega el motor | C |
 
+### 3.13 Tope total por operación y `timeout` del servidor (1.0.9, RNF-ENG-01, ADR-0014)
+**Problema (H-1 de SPEC-04):** los timeouts de `httpx` son por fase; un proveedor que manda un byte antes de que venza
+`read` no se corta nunca (la sonda de 04 `verification.md §5.6` tardó 6,03 s con 1 s por fase y dio `conectada`). Una
+operación puede además hacer varios pedidos. Y gunicorn no fija `timeout` (rige el default de 30 s).
+
+**Declaración (`engine/values.py`, T-ENG-34).** `HttpTimeouts.operation` (§3.5) y `MAX_OPERATION_TIME: timedelta`
+(Q-334; recomendación 30 s). El Fake sigue con `http_timeouts=None` (no hace red, no tiene tope).
+
+**Alcance (`engine/deadline.py`, T-ENG-34).** Sin `httpx` ni Django:
+```python
+def operation_deadline(timeouts: HttpTimeouts | None) -> AbstractContextManager[None]
+    # abre el tope: límite = time.monotonic() + timeouts.operation; con None no abre nada;
+    # si ya hay uno abierto queda el más cercano; al salir restaura el anterior (ContextVar.reset)
+def remaining() -> float | None   # segundos hasta el límite (puede ser <= 0); None si no hay tope abierto
+```
+`adapter_core.run_hook` envuelve `run_operation` en `operation_deadline(type(adapter).http_timeouts)`: el método
+plantilla es del motor (ADR-0012), así que **toda** operación de todo adaptador queda cubierta sin que el adaptador
+haga nada. El `ContextVar` aísla hilos (gunicorn *gthread*) y no cruza a Celery (no se serializa).
+
+**Aplicación (`engine/http/client.py`, T-ENG-35).** En `request(...)`, después de validar el pedido y antes de enviar:
+1. `restante = remaining()`; si es `None` (cliente usado fuera de una operación), `restante = timeouts.operation`.
+2. Si `restante ≤ 0`: el pedido **no sale**; se loguea (`provider_request`, `http_status=None`) y se lanza
+   `ProviderUnavailable(connection_failed)`, sea lectura o escritura. Es la misma regla de "no salió" (Q-326 a)):
+   `connection_failed` sigue siendo el único `reason` que prueba que un pedido que escribe no llegó al proveedor.
+3. Si no: `httpx.Timeout` con cada fase recortada a `min(fase, restante)`, y el pedido corre en un
+   `httpx.AsyncClient` (mismas opciones: `follow_redirects=False`, `trust_env=False`, TLS verificado, tope de 1 MiB)
+   dentro de `asyncio.timeout(restante)`, en un *event loop* nuevo (`asyncio.new_event_loop()` →
+   `run_until_complete` → `loop.close()`, **sin** `asyncio.run`, que espera al *executor* por defecto y un DNS colgado
+   estiraría el tope). La interfaz pública sigue síncrona.
+4. Si el hilo ya tiene un *loop* corriendo (`asyncio.get_running_loop()` no falla): `AdapterContractError` antes de
+   enviar (el motor es solo para código síncrono; hoy nadie lo llama desde *async*).
+
+**Clasificación** (sin `ErrorReason` nuevo; `http/errors.py` no cambia de tabla, solo recibe un caso más):
+
+| Qué vence | ¿Salió? | Lectura | Pedido que escribe |
+|---|---|---|---|
+| El tope, antes de empezar el pedido (paso 2) | no | `ProviderUnavailable(connection_failed)` | `ProviderUnavailable(connection_failed)` |
+| `connect` (también recortado; cubre TCP y TLS) → `httpx.ConnectTimeout` | no | `ProviderUnavailable(connection_failed)` | `ProviderUnavailable(connection_failed)` (regla vigente) |
+| El tope (`TimeoutError` de `asyncio.timeout`) o una fase recortada, con el pedido en curso | puede | `ProviderUnavailable(timeout)` | `ProviderUnknown(timeout)`, no `retryable` (RN-ENG-11) |
+
+Ante la duda el pedido se trata como enviado: nunca se afirma "no salió" sin la evidencia de las dos primeras filas.
+El log `provider_request` sale con el `reason` de la tabla y la duración real; el de la operación, igual que hoy.
+
+**Hook de test.** `replace_transport` pasa a recibir `httpx.AsyncBaseTransport | None` (`httpx.MockTransport`
+implementa las dos interfaces: los tests existentes no cambian). Un cuerpo que gotea se simula con
+`httpx.Response(200, content=<generador asíncrono con asyncio.sleep>)`; un transporte propio de test (p. ej. el que
+grabe pedidos en la suite de contrato de SPEC-05) implementa `handle_async_request`.
+
+**Servidor (`backend/config/gunicorn.conf.py`, SPEC-00; T-ENG-36).** `timeout = <entero de Q-334>` explícito, con un
+comentario que cita RNF-ENG-01 y este apartado. El archivo **no** importa el motor (cargaría `apps.integrations` en el
+*master* y rompería la regla de recarga que documenta su docstring): el valor es un literal y un test lo ata, ejecutando
+el archivo como `test_RN_PLT_05_gunicorn_logging.py` (`runpy`), con
+`timeout ≥ (MAX_OPERATION_TIME + SERVER_MARGIN).total_seconds()`, donde `SERVER_MARGIN` (Q-334, recomendación 15 s)
+vive en el test junto a su justificación (trabajo propio de la request de 04, `04 design.md §6.3`). Con `workers`
+*sync* (producción) gunicorn mata al worker que se pase; con *gthread* (override de dev, `infra/README.md`) el `timeout`
+no corta pedidos en curso y la cota real es el tope del motor. Un `--timeout` en `GUNICORN_CMD_ARGS` queda fuera del
+test (se documenta en el comentario).
+
+**Celery.** Hoy ninguna tarea llama al motor. Las de SPEC-06/07 que lo hagan fijan su `time_limit` por encima de
+`MAX_OPERATION_TIME` (§11.4); el tope del motor ya garantiza que la llamada termina.
+
+**Fuera de alcance:** un tope por request HTTP entera de 04 (hoy cada request de 04 invoca una sola operación del
+motor por `provider_session`, 04 §3.7; si una llegara a invocar varias, su presupuesto es asunto de 04); el timeout del servidor de Next.js hacia el backend.
+
 ## 4. Flujos principales
 
 ### 4.1 `create_charge` (camino feliz y errores)
@@ -630,6 +710,8 @@ primero si la clave pudo expirar; con `ProviderRef`, `get_charge`. Si `find_char
 `_test_connection` lee la cuenta (GET) → `ConnectionStatus(CONNECTED, account_id)`. Si el proveedor responde 401 →
 el adaptador lanza `ProviderAuthError` → el motor devuelve `AUTH_INVALID(provider_auth_error)`. Timeout → el cliente
 lanza `ProviderUnavailable(timeout)` (lectura) → `UNREACHABLE(timeout)`. 400/404 → se lanza (`Raised` en 04).
+*(1.0.9)* Un proveedor que gotea la respuesta sin pasar `read` se corta al vencer `HttpTimeouts.operation` → mismo
+`UNREACHABLE(timeout)`; así la prueba de 04 responde dentro del tope del adaptador (RNF-INT-08, §3.13).
 
 ### 4.4 `ensure_pos` con recurso existente
 `_ensure_pos` busca por `external_key` (GET, `mutating=False`): existe y cuelga del mismo Store → devuelve su ref sin
@@ -684,12 +766,17 @@ contrato público.
 - Descartados: `requests` (sin timeouts obligatorios ni transporte de prueba nativo), reintentos de `httpx`/`tenacity`
   (RN-ENG-07), SDK oficial de Mercado Pago para red (RN-ENG-20; si S-001 muestra un validador de firma puro, va por ADR
   propio en SPEC-05).
+- *(1.0.9, ADR-0014)* El cliente usa `httpx.AsyncClient` dentro de su interfaz síncrona para imponer el tope total
+  (§3.13). Sin dependencia nueva: `anyio` ya llega con `httpx`, y `asyncio` es de la stdlib. Descartados: hilo vigía
+  con `shutdown()` del socket (detalles internos de `httpcore`), recortar fases sin cortar el pedido en curso (no acota
+  headers que gotean), tope por pedido (no acota la operación) y `signal.alarm` (solo en el hilo principal).
 
 ## 9. Estrategia de pruebas
 | Nivel | Qué cubre | AC |
 |---|---|---|
 | Unitarias (motor, sin BD) | Tabla de RN-ENG-13 celda por celda; valores de `Capability`; invariantes de `values.py` y de cada DTO (montos de AC-ENG-17, *naive*, desplazamiento ≠ 0); `FieldSpec`/`FieldSchema` (cada combinación prohibida); `Credentials` (pickle, JSON, `copy`, `repr`, logs capturados); jerarquía y `retryable` de cada error; `run_operation` (envoltura solo en mutantes, alerta, sin mensaje); postcondiciones de `cancel_charge` y `list_*`; registry (cada rechazo); loader con settings sobrescritos (flag faltante, ruta inválida, duplicado); `check_event_account` (cuatro casos); topes de compatibilidad con columnas de 04 | AC-ENG-01, 02, 05, 07, 09, 10, 12, 15, 16, 17, 19, 25, 27, 29 |
 | Cliente HTTP (`httpx.MockTransport`) | Construcción sin timeouts; un solo pedido ante 503/429/timeout; tabla de estados por lectura/escritura; `Retry-After` (segundos y fecha); `ConnectError` → `connection_failed`; cuerpo > 1 MiB o JSON inválido; log `provider_request` sin URL/query/headers/cuerpo | AC-ENG-04, 08, 25 (timeout de lectura), 26 |
+| Tope total (1.0.9, §3.13) | Cuerpo que gotea (generador asíncrono, cada trozo antes de `read`) en lectura y escritura: termina en ≤ T + tolerancia con la clase de la tabla; segundo pedido con el tope agotado no llega al transporte; `connect` recortado → `connection_failed`; cliente fuera de una operación usa `operation`; *loop* ya corriendo → `AdapterContractError` sin enviar; `ContextVar` restaurado al salir y el más cercano gana; `HttpTimeouts.operation` fuera de rango y registry que lo rechaza; `timeout` de gunicorn contra `MAX_OPERATION_TIME` + margen | AC-ENG-35, 36 |
 | Fake (comportamiento) | Cada simulación de RF-ENG-05; registro de operaciones | AC-ENG-06, 10, 13, 14, 18, 19, 20, 21, 22, 23, 24, 30 |
 | Contrato (adaptadores) | `contract/test_contract.py` parametrizado por **cada** código de `settings.INTEGRATIONS_PROVIDERS` ∪ `{fake}`; `harnesses.py` tiene un harness por código y la suite falla si falta uno (RN-ENG-21). Casos: esquema declarado y válido; `test_connection` dos veces sin mutaciones (Fake: `world.operations`; real: pedidos registrados por un transporte que graba, todos `mutating=False`); `provider_idempotency_value` determinista; `list_stores` sin efectos; `ensure_*` con recurso existente; firma con un byte alterado; marcador de cuerpo crudo ausente. Un caso cuya capacidad el adaptador no declara se marca `skip` con motivo (spec §12), nunca pasa en silencio | AC-ENG-09, 11, 12, 13, 22, 23, 31 |
 | Arquitectura | Frontera del motor; red en `providers/`; AC-PLT-14 y AC-PLT-31 existentes | AC-ENG-03, 07, 28 |
@@ -722,6 +809,8 @@ test llevan el AC (`test_AC_ENG_16_refund_without_capability_never_calls_hook`).
 | `FakeWorld` global con estado entre tests | `reset()` en fixture `autouse`; tests del Fake sin `xdist` compartido (el repo no usa `xdist`) |
 | Tope de 500 recursos insuficiente o excesivo para MP | `list_limit` por adaptador; el valor de MP lo fija SPEC-05 con S-001 |
 | Un `httpx.Client` por pedido (sin pool) | Volumen del MVP bajo; si las métricas lo piden, un cliente por operación sin cambiar el contrato (ADR-0013) |
+| Proveedor que gotea y supera la suma de fases y el `timeout` de gunicorn (H-1 de SPEC-04) | Tope total por operación con `httpx.AsyncClient` bajo la interfaz síncrona; `timeout` explícito de gunicorn atado por test a `MAX_OPERATION_TIME` (§3.13, ADR-0014, Q-334) |
+| Un *event loop* por pedido; un DNS colgado deja su hilo vivo después del tope | `loop.close()` sin esperar al *executor*; el pedido termina a tiempo. Si las métricas lo piden, un *loop* por hilo sin cambiar el contrato (ADR-0014) |
 
 ### 11.2 Huecos (lo que este diseño no puede cerrar)
 | # | Hueco | Depende de | Qué cambia cuando se resuelva |
@@ -744,6 +833,10 @@ test llevan el AC (`test_AC_ENG_16_refund_without_capability_never_calls_hook`).
 | Q-325 | a): `CreateChargeRequest` suma `pos_ref: ProviderRef \| None` y `description: str \| None` (≤ 150, sin control; sin PII es de SPEC-06, C-10) con valor por defecto; un adaptador que exige `pos_ref` para un método lanza `ProviderValidationError(pos_ref_required)` sin red; `external_reference` se valida `^[A-Za-z0-9_-]{1,64}$` en el motor | b)/c): se quitan uno o los dos campos del DTO y del Fake; la validación de `external_reference` queda solo en cada adaptador |
 | Q-327 | a): un `ContractValueError` que sale del gancho (monto con más de 2 decimales exactos, ≤ 0, > 12 dígitos, moneda mal formada, fecha sin zona, reportados por el proveedor) → `ProviderUnknown(invalid_provider_response)`, no `retryable`, con alerta, en lecturas y escrituras | b) `ProviderValidationError(invalid_provider_response)`; c) propagar como bug en lecturas (hoy RN-ENG-05) → una rama de `run_operation` |
 | Q-326 | a): en un pedido `mutating`, todo 5xx y todo timeout después de enviar → `ProviderUnknown`; un error de conexión antes de enviar → `ProviderUnavailable(connection_failed)`; AC-ENG-04 (503 → `ProviderUnavailable`) aplica a lecturas y a códigos que el adaptador documente como "no procesado" | b): 503 siempre `ProviderUnavailable`, otros 5xx `ProviderUnknown` → una fila de la tabla de `http/errors.py` |
+
+**Abierta por 1.0.9 (no decidida):** **Q-334**, valores de `MAX_OPERATION_TIME`, del margen y del `timeout` de
+gunicorn. Recomendación a): 30 s, 15 s y 45 s; b) 20/10/30; c) 60/15/75. Bloquea `T-ENG-34` y `T-ENG-36`; el diseño
+de §3.13 no depende del número.
 
 ### 11.4 Cambios en otras specs
 **Estado (2026-12-04):** SPEC-04 (1.0.2, `design.md`), SPEC-05 (0.2.0), SPEC-06 (0.2.0) y `context/02-glossary.md`
@@ -783,6 +876,18 @@ H-03). La lista de abajo queda como registro de qué se pidió.
 - **`context/12-solid-y-diseno.md §5`:** menciona `SupportsRefund`… como protocolos; el diseño los resuelve con la
   tabla de ganchos (§3.3). Ajuste de texto opcional, sin cambio de regla.
 
+**Pedidos por 1.0.9 (tope total, §3.13):**
+- **SPEC-05:** el adaptador de MP declara `HttpTimeouts.operation` (≤ `MAX_OPERATION_TIME`, Q-334) además de sus fases
+  (RNF-MP-01); si su `list_*` pagina, el tope cubre todas las páginas. Su transporte de test que graba pedidos
+  implementa la interfaz asíncrona.
+- **SPEC-06/07:** toda tarea Celery que llame al motor fija `time_limit` (y `soft_time_limit`, si lo usa) por encima de
+  `MAX_OPERATION_TIME`; se escribe al redactar/diseñar esas tareas.
+- **SPEC-00:** `backend/config/gunicorn.conf.py` gana `timeout` (T-ENG-36, archivo de 00 por consecuencia directa) y
+  `specs/00-platform/design.md` (línea "Servidor" de §3.2.3) suma la referencia, con entrada en el Historial de 00 sin
+  cambio de regla.
+- **SPEC-04:** ninguna edición de su spec; `verification.md §8` (H-1) remite a estas tareas, y `design.md §6.3` ya
+  exige que el `timeout` de gunicorn supere el presupuesto: lo cumple el test de T-ENG-36.
+
 ### 11.5 Esquema de tareas sugerido (para `task-planner`; ≤ ~300 líneas de diff cada una)
 
 > **Numeración definitiva en `specs/03-integrations-engine/tasks.md`.** Esta tabla es el esquema que recibió el
@@ -802,6 +907,9 @@ H-03). La lista de abajo queda como registro de qué se pidió.
 | E-09 | `http/` (cliente, clasificación, log; usa `HttpTimeouts` de E-01) | AC-ENG-04, 08 (cliente sin timeouts), 25 (timeout), 26, 32 | — (SPEC-05) |
 | E-10 | Suite de contrato + harness del Fake | AC-ENG-09 (suite), 11, 31 | apoyo de AC-INT-14 |
 | E-11 | Reglas de arquitectura (`engine`, red en `providers/`), comentario de `ADAPTER_IMPORT_ALLOWLIST`, gate de cobertura 90 % | AC-ENG-03, 07, 28; RNF-ENG-03 | — |
+*(1.0.9)* Tope total (§3.13): `T-ENG-34` (declaración, máximo y alcance por operación) → `T-ENG-35` (cliente) ·
+`T-ENG-36` (gunicorn, desde `T-ENG-34`). Fichas en `tasks.md`.
+
 Orden: 01 → {02, 03, 04} → 05 → 06 → 07 → 08 → 10; 09 y 11 en paralelo desde 05. Con 01–07 hechas, 04 puede pasar a
 ☐ `T-INT-20..36`; con 08, `T-INT-37..40`; el resto de 04 depende de sus propias tareas.
 

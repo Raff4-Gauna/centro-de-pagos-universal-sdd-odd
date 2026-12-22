@@ -61,3 +61,6 @@ Opción **1**. El motor define (el cliente en `engine/http/`):
 ## Notas posteriores a la aceptación
 - 2026-12-04: `HttpTimeouts` se ubica en `engine/values.py` como cuatro `timedelta` (no en `engine/http/`); el cliente
   solo lo traduce a `httpx.Timeout`. Aclaración de ubicación, sin cambio de decisión (PR #199).
+- 2026-12-22: el costo "los timeouts por fase no son un tope total" se resuelve en **ADR-0014** (Propuesto): tope por
+  operación (`HttpTimeouts.operation`) y `httpx.AsyncClient` dentro del cliente síncrono. La clasificación de este ADR
+  no cambia (hallazgo H-1 de la verificación de SPEC-04).

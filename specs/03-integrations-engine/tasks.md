@@ -1,6 +1,6 @@
 ---
 spec: SPEC-03
-actualizado: 2026-12-08
+actualizado: 2026-12-22
 ---
 # Tareas — Módulo de Motor de Integraciones (contrato, registry, cliente HTTP y `FakeAdapter`)
 
@@ -14,6 +14,9 @@ Reglas: rebanada vertical · ≤ ~300 líneas de diff · mergeable sola · cita 
 > **Fuera de 03:** las variantes de Mercado Pago que dependen de S-001 (`design.md §11.2`, H-01 a H-03) son de SPEC-05;
 > el descarte con alerta de RN-ENG-17 (H-11) es de SPEC-07. Ninguna tarea de esta lista las da por cubiertas.
 > **Desbloqueo de SPEC-04 (Q-433 a)):** ver "Qué desbloquea en 04" al final del detalle.
+> **Ampliación 1.0.9 (2026-12-22):** `T-ENG-34..36`, tope total por operación y `timeout` de gunicorn (RNF-ENG-01
+> precisado, AC-ENG-35/36, `design.md §3.13`, ADR-0014 *Propuesto*; hallazgo H-1 de la verificación de SPEC-04).
+> Requieren el OK del dueño sobre la spec 1.0.9 y ADR-0014; `T-ENG-34` y `T-ENG-36` además Q-334 (valores).
 
 ## Convenciones de esta lista
 - **Rutas:** relativas a `backend/` salvo que empiecen con `backend/tests/`, `scripts/` o `specs/`. El motor vive en
@@ -93,7 +96,7 @@ Donde el diseño y esta lista difieren, manda esta tabla (no cambia reglas ni la
 
 ## Resumen
 
-> 33 tareas (30 del plan original; `T-ENG-31`, separada de `T-ENG-12`; `T-ENG-32`, de `T-ENG-13`; `T-ENG-33`, de `T-ENG-20`); ninguna bloqueada. La columna **Evidencia** es
+> 36 tareas (30 del plan original; `T-ENG-31`, separada de `T-ENG-12`; `T-ENG-32`, de `T-ENG-13`; `T-ENG-33`, de `T-ENG-20`; `T-ENG-34..36`, de la spec 1.0.9). `T-ENG-34` y `T-ENG-36` esperan Q-334; las tres, el OK de 1.0.9 y ADR-0014. La columna **Evidencia** es
 > obligatoria para `✅` y para `⛔` y la verifica `scripts/check_spec_state.py`.
 
 | ID | Título | AC | Capa | Archivos esperados (ver detalle) | Depende de | Agente | Tamaño | Zona roja | Estado | Evidencia |
@@ -131,6 +134,9 @@ Donde el diseño y esta lista difieren, manda esta tabla (no cambia reglas ni la
 | T-ENG-28 | Regla de arquitectura: frontera del motor | AC-ENG-03, AC-ENG-07 (regla) | Arquitectura | `backend/tests/architecture/{engine_rules,test_AC_ENG_03_engine_boundary,allowlists}.py` | T-ENG-16 | backend-dev | M | Sí | ✅ | #237 · 790439f |
 | T-ENG-29 | Regla de arquitectura: red solo por el cliente del motor | AC-ENG-28 | Arquitectura | `backend/tests/architecture/{network_rules,test_AC_ENG_28_provider_network,allowlists}.py` | T-ENG-17 | backend-dev | L | Sí | ✅ | #238 · 2664944 |
 | T-ENG-30 | Gate de cobertura del motor (90 %) | — (RNF-ENG-03) | CI | `scripts/coverage_thresholds.toml`, `scripts/tests/test_AC_PLT_22_check_coverage.py` | T-ENG-23, T-ENG-26, T-ENG-27 | backend-dev | S | Sí | ✅ | #236 · 3199f47 |
+| T-ENG-34 | Tope total: `HttpTimeouts.operation`, máximo del motor y alcance por operación | AC-ENG-36 (rechazo al registrar), AC-ENG-08 (`HttpTimeouts` con cinco valores) | Dominio | `engine/{values,deadline,adapter_core,__init__}.py` | — | backend-dev | M | Sí | ☐ | — |
+| T-ENG-35 | Cliente HTTP con tope total (`AsyncClient` bajo la interfaz síncrona) | AC-ENG-35 | HTTP | `engine/http/client.py`, `backend/tests/fakes/engine.py` | T-ENG-34 | backend-dev | L | Sí | ☐ | — |
+| T-ENG-36 | `timeout` explícito de gunicorn atado al máximo del motor | AC-ENG-36 (gunicorn) | Config | `backend/config/gunicorn.conf.py` (SPEC-00), `specs/00-platform/{design,spec.sdd}.md` | T-ENG-34 | backend-dev | S | Sí | ☐ | — |
 
 ## Cobertura AC → tareas
 | AC | Tareas |
@@ -142,7 +148,7 @@ Donde el diseño y esta lista difieren, manda esta tabla (no cambia reglas ni la
 | AC-ENG-05 | T-ENG-07 |
 | AC-ENG-06 | T-ENG-19 |
 | AC-ENG-07 | T-ENG-04, T-ENG-28 |
-| AC-ENG-08 | T-ENG-03, T-ENG-25 |
+| AC-ENG-08 | T-ENG-03, T-ENG-25, T-ENG-34 |
 | AC-ENG-09 | T-ENG-08, T-ENG-09, T-ENG-18, T-ENG-21, T-ENG-27 |
 | AC-ENG-10 | T-ENG-06, T-ENG-11, T-ENG-17 |
 | AC-ENG-11 | T-ENG-17, T-ENG-27 |
@@ -169,6 +175,8 @@ Donde el diseño y esta lista difieren, manda esta tabla (no cambia reglas ni la
 | AC-ENG-32 | T-ENG-24, T-ENG-26 |
 | AC-ENG-33 | T-ENG-03, T-ENG-10, T-ENG-20 |
 | AC-ENG-34 | T-ENG-04, T-ENG-19 |
+| AC-ENG-35 | T-ENG-35 |
+| AC-ENG-36 | T-ENG-34 (registry), T-ENG-36 (gunicorn) |
 
 **RN → tareas:** RN-ENG-01 → T-ENG-14, T-ENG-16 · RN-ENG-02 → T-ENG-01, T-ENG-11, T-ENG-12, T-ENG-31, T-ENG-13, T-ENG-32,
 T-ENG-15, T-ENG-18 · RN-ENG-03 → T-ENG-07, T-ENG-29 · RN-ENG-04 → T-ENG-03, T-ENG-04, T-ENG-05, T-ENG-28 · RN-ENG-05 → T-ENG-02,
@@ -189,7 +197,8 @@ T-ENG-13, T-ENG-32 · RF-ENG-04 → T-ENG-05 · RF-ENG-05 → T-ENG-17 a T-ENG-2
 (`validate_fields`), T-ENG-15 (`branch_link` sin `POS_MANAGEMENT`) · RF-ENG-07 → T-ENG-06, T-ENG-11, T-ENG-17 ·
 RF-ENG-08 → T-ENG-05, T-ENG-33 · RF-ENG-09 → T-ENG-06, T-ENG-22.
 
-**RNF → tareas:** RNF-ENG-01 → T-ENG-03, T-ENG-15 (`http_timeouts` declarado), T-ENG-25 · RNF-ENG-02 → T-ENG-10,
+**RNF → tareas:** RNF-ENG-01 → T-ENG-03, T-ENG-15 (`http_timeouts` declarado), T-ENG-25, T-ENG-34, T-ENG-35, T-ENG-36
+(tope total y `timeout` de gunicorn, 1.0.9) · RNF-ENG-02 → T-ENG-10,
 T-ENG-26 · RNF-ENG-03 → T-ENG-30.
 
 **Huecos:** ningún AC, RF ni RNF sin tarea. Salvedades:
@@ -207,6 +216,7 @@ T-ENG-26 · RNF-ENG-03 → T-ENG-30.
 | 2 | T-ENG-11 → T-ENG-12 → T-ENG-31 → T-ENG-13 → T-ENG-32 · T-ENG-11 → T-ENG-14 → T-ENG-25 → T-ENG-26 | `adapter.py` y `operations.py` en serie; `T-ENG-25` después de `T-ENG-14` porque las dos editan `backend/tests/fakes/engine.py` |
 | 3 | T-ENG-15 → T-ENG-16 → T-ENG-17 → T-ENG-18 → T-ENG-19 → T-ENG-20 → T-ENG-33 → T-ENG-21 → T-ENG-22 → T-ENG-23 · T-ENG-28 (desde T-ENG-16) · T-ENG-29 (desde T-ENG-17) | El Fake en serie (comparte `adapter.py` y `world.py`) |
 | 4 | T-ENG-27 → T-ENG-30 | El gate de cobertura va al final: mide todo `engine/**` y `providers/fake/**` |
+| 5 (1.0.9) | T-ENG-34 → {T-ENG-35, T-ENG-36} | Tope total. `T-ENG-35` y `T-ENG-36` no comparten archivos: pueden ir en paralelo. Antes de SPEC-05 |
 
 ---
 
@@ -654,6 +664,75 @@ T-ENG-26 · RNF-ENG-03 → T-ENG-30.
   `coverage` de CI en verde con el gate nuevo.
 - **DoD extra:** sin tocar `.github/workflows/` (el job ya lee el TOML); si el gate no pasa, se agregan tests en la
   tarea que corresponda, nunca se baja el umbral.
+
+### T-ENG-34 — Tope total: `HttpTimeouts.operation`, máximo del motor y alcance por operación
+- **AC:** AC-ENG-36 (primera parte: un adaptador con `operation` mayor que `MAX_OPERATION_TIME`, o ≤ 0, se rechaza al
+  registrar), AC-ENG-08 (`HttpTimeouts` exige ahora cinco valores > 0). RNF-ENG-01 (1.0.9); ADR-0014; design §3.5,
+  §3.13 ("Declaración" y "Alcance"). **Zona roja:** sí. **Depende:** — (todo lo que toca está en `main`). **DoR:**
+  falta Q-334 (valor de `MAX_OPERATION_TIME`), el OK del dueño sobre la spec 1.0.9 y ADR-0014 aceptado.
+- **Archivos:** `engine/values.py` (`HttpTimeouts.operation`, `MAX_OPERATION_TIME`; mensaje
+  `http_timeouts.operation: …`), `engine/deadline.py` (nuevo: `operation_deadline(timeouts)`, `remaining()`, un
+  `ContextVar` con el límite en `time.monotonic()`; gana el límite más cercano; se restaura al salir),
+  `engine/adapter_core.py` (`run_hook` envuelve `run_operation` en `operation_deadline(type(adapter).http_timeouts)`),
+  `engine/__init__.py` (`MAX_OPERATION_TIME` en `__all__`). Tests: `backend/tests/integrations/engine/test_http_timeouts.py`
+  (quinto campo y su rango), `…/engine/test_registry_validation.py` (rechazo al registrar),
+  `…/engine/test_operation_deadline_scope.py` (nuevo), y los que construyen `HttpTimeouts` con cuatro valores:
+  `…/engine/http/helpers.py` y `backend/tests/logging/test_RN_ENG_18_http_library_loggers.py` (suman `operation`).
+- **Pruebas:** `test_AC_ENG_08_http_timeouts_require_five_positive_values` (el test vigente, ampliado),
+  `test_AC_ENG_36_operation_over_engine_max_rejected`, `test_AC_ENG_36_registry_rejects_adapter_with_operation_over_max`,
+  `test_RNF_ENG_01_template_method_opens_operation_deadline` (dentro del gancho de un adaptador de `stubs.py` con
+  `http_timeouts`, `remaining()` ≈ `operation`), `test_RNF_ENG_01_no_deadline_without_http_timeouts` (Fake/`None`),
+  `test_RNF_ENG_01_nested_deadline_keeps_nearest_and_restores`, `test_RNF_ENG_01_deadline_restored_after_hook_raises`.
+- **Fuera:** el cliente no consume todavía el tope (`T-ENG-35`); gunicorn (`T-ENG-36`); el `operation` de Mercado Pago
+  (SPEC-05).
+- **DoD extra:** `engine/deadline.py` sin `httpx` ni Django (la regla de frontera de `T-ENG-28` lo cubre); tests sin
+  `sleep` real (el reloj se compara con tolerancia o se inyecta).
+
+### T-ENG-35 — Cliente HTTP con tope total (`AsyncClient` bajo la interfaz síncrona)
+- **AC:** AC-ENG-35. RNF-ENG-01 (1.0.9), RN-ENG-05, RN-ENG-07, RN-ENG-11, RN-ENG-18; Q-326 a); ADR-0013 y ADR-0014;
+  design §3.13 ("Aplicación", "Clasificación", "Hook de test"). **Zona roja:** sí. **Depende:** T-ENG-34. **DoR:**
+  falta el OK del dueño sobre la spec 1.0.9 y ADR-0014 aceptado (no espera Q-334: los tests usan su propio tope).
+- **Archivos:** `engine/http/client.py` (antes de cada pedido, `remaining()` o `operation`; con `≤ 0`, no sale, log y
+  `ProviderUnavailable(connection_failed)`; fases recortadas; `httpx.AsyncClient` en un *loop* nuevo con
+  `asyncio.timeout(restante)` y `loop.close()`; `TimeoutError` del tope → timeout después de enviar; *loop* ya corriendo
+  → `AdapterContractError` sin enviar; `aiter_bytes` con el tope de 1 MiB; `replace_transport(httpx.AsyncBaseTransport
+  | None)`), `engine/http/errors.py` (solo si hace falta un ayudante para "no salió"; la tabla no cambia),
+  `backend/tests/fakes/engine.py` (`http_transport` con el tipo nuevo), `backend/tests/integrations/engine/stubs.py`
+  (adaptador de prueba con `http_timeouts` que hace dos pedidos en una operación, si no existe),
+  `backend/tests/integrations/engine/http/test_operation_deadline.py` (nuevo).
+- **Pruebas:** `test_AC_ENG_35_dripping_read_ends_at_operation_deadline` (cuerpo asíncrono que manda un byte cada
+  0,05 s con `read` de 1 s y tope de 0,3 s: termina en ≤ 0,3 s + tolerancia fija con `ProviderUnavailable(timeout)`),
+  `test_AC_ENG_35_dripping_write_is_unknown_with_one_request`, `test_AC_ENG_35_exhausted_deadline_request_never_sent`
+  (por un método plantilla: el segundo pedido no llega al transporte, `connection_failed`),
+  `test_AC_ENG_35_dripping_headers_also_cut` (el transporte demora la respuesta misma),
+  `test_RNF_ENG_01_clamped_connect_timeout_is_connection_failed`,
+  `test_RNF_ENG_01_client_outside_operation_uses_operation_timeout`,
+  `test_RNF_ENG_01_running_event_loop_is_adapter_contract_error`, `test_RNF_ENG_02_deadline_request_is_logged` (log
+  `provider_request` con `reason` y sin URL). Los tests vigentes de `…/engine/http/` y del contrato pasan **sin cambios**
+  (salvo el tipo del *hook*): es la prueba de que la clasificación no cambió.
+- **Fuera:** `MAX_OPERATION_TIME` y gunicorn; reutilizar conexiones o un *loop* por hilo (ADR-0014, si las métricas lo
+  piden); el transporte que graba de SPEC-05.
+- **DoD extra:** `client.py` ≤ ~300 líneas (si pasa, el envío asíncrono va a `engine/http/transport.py`, avisando en
+  "Ajustes al diseño"); ninguna espera real mayor que ~1 s en toda la suite nueva; `mypy` estricto en verde.
+
+### T-ENG-36 — `timeout` explícito de gunicorn atado al máximo del motor
+- **AC:** AC-ENG-36 (segunda parte). RNF-ENG-01 (1.0.9); RNF-INT-08 y 04 `design.md §6.3` (el `timeout` de gunicorn
+  supera el presupuesto de la prueba de conexión); ADR-0014; design §3.13 ("Servidor"). **Zona roja:** sí. **Depende:**
+  T-ENG-34 (`MAX_OPERATION_TIME`). **DoR:** falta Q-334 (valores del `timeout` y del margen) y el OK del dueño sobre la
+  spec 1.0.9.
+- **Archivos fuera de 03 (consecuencia directa, declarados):** `backend/config/gunicorn.conf.py` (SPEC-00:
+  `timeout = <entero>` con un comentario que cita RNF-ENG-01 y §3.13, y advierte que un `--timeout` en
+  `GUNICORN_CMD_ARGS` lo pisa y no debe bajarlo del mínimo, porque el test no lo ve; **no** importa el motor), `specs/00-platform/design.md` (línea "Servidor" de §3.2.3: suma
+  `timeout` y la referencia) y `specs/00-platform/spec.sdd.md` (entrada de Historial, sin cambio de regla). Test:
+  `backend/tests/integrations/engine/test_AC_ENG_36_server_timeout.py` (nuevo; lee el archivo como
+  `backend/tests/logging/test_RN_PLT_05_gunicorn_logging.py`, con `runpy` y el entorno de `tests.conftest.django_env`,
+  y define `SERVER_MARGIN` con su justificación).
+- **Pruebas:** `test_AC_ENG_36_gunicorn_timeout_is_explicit` (la variable está en el archivo, no viene del default),
+  `test_AC_ENG_36_gunicorn_timeout_covers_engine_max_plus_margin`.
+- **Fuera:** `time_limit` de Celery (SPEC-06/07, design §11.4); timeouts de Next.js o de un proxy delante del backend;
+  cambiar `workers` o el tipo de worker.
+- **DoD extra:** `test_RN_PLT_05_gunicorn_logging.py` sigue en verde; la fila de AC-ENG-36 en
+  `specs/03-integrations-engine/verification.md` la agrega la verificación de estas tres tareas, no esta ficha.
 
 ## Qué desbloquea en 04
 Mapeo con el que se reemplazó "SPEC-03 (sin *Approved*)" en `specs/04-integration-management/tasks.md` (aplicado en
