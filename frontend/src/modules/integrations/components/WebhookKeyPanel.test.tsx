@@ -190,6 +190,30 @@ describe("WebhookKeyPanel (RF-INT-14, RN-INT-27, design.md §3.9)", () => {
     expect(within(panel).queryByText(TEXTS.doubtful)).toBeNull();
   });
 
+  it.each([
+    ["forbidden", () => problem(403, "forbidden", "raw-title")],
+    ["suspended", () => problem(409, "organization_suspended", "raw-title")],
+    ["busy", () => problem(503, "organization_busy", "Organización ocupada")],
+  ])("test_RN_INT_27_a_refusal_%s_casts_no_doubt_on_the_key", async (_case, refuse) => {
+    // A known refusal says the key did not change: only an unknown outcome warns about it, even
+    // when the detail cannot be read again afterwards.
+    const user = userEvent.setup();
+    const refusing = () => {
+      const shown = () => problem(503, "service_unavailable", "Servicio no disponible");
+      network.respond = detailBackend({ shown });
+      return refuse();
+    };
+    const { panel } = await open(detailBackend({ shown: MANAGING, regenerate: refusing }));
+    const dialog = await confirmRegenerate(panel);
+    expect(await within(dialog).findByRole("alert")).toHaveClass("MuiAlert-colorError");
+    await user.click(within(dialog).getByRole("button", { name: TEXTS.cancel }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+
+    await screen.findByRole("button", { name: "Reintentar" });
+    expect(within(panel).getByRole("textbox", { name: TEXTS.field })).toHaveValue(OLD_KEY);
+    expect(within(panel).queryByText(TEXTS.doubtful)).toBeNull();
+  });
+
   it("test_Q_448_the_texts_speak_of_the_identifier_and_where_it_goes", () => {
     // Only the identifier is shown: no text may promise a URL to copy from here.
     for (const text of [TEXTS.confirmBody, TEXTS.regenerated]) {

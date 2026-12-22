@@ -120,6 +120,25 @@ describe("CashRegisterDialog over a changing link (RF-INT-09, design.md §4.6)",
     expect(await within(dialog).findByText(text)).toBeVisible();
   });
 
+  it("test_RF_INT_09_every_unknown_outcome_is_remembered_not_only_the_last", async () => {
+    let calls = 0;
+    const dialog = await readyToCreate(() =>
+      ++calls <= 2
+        ? Promise.reject(new TypeError("raw-network"))
+        : problem(409, "conflict", "raw-title"),
+    );
+    await submit(dialog);
+    await within(dialog).findByText(ERRORS.uncertain.create);
+    fireEvent.change(nameIn(dialog), { target: { value: "Caja 2" } });
+    await submit(dialog);
+    await within(dialog).findByText(ERRORS.uncertain.create);
+    // Back to the first name: that first try may be the one that was saved.
+    fireEvent.change(nameIn(dialog), { target: { value: "Caja 1" } });
+    await submit(dialog);
+    expect(await within(dialog).findByText(ERRORS.maybeDone.create)).toBeVisible();
+    expect(calls).toBe(3);
+  });
+
   it("test_RF_INT_09_the_same_pos_after_an_unknown_outcome_may_be_the_first_try", async () => {
     let calls = 0;
     const dialog = await readyToImport(mostrador, () =>
