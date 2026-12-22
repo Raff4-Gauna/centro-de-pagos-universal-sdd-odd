@@ -383,7 +383,7 @@ Logger `apps.integrations` (structlog JSON, `request_id`/`task_id` y `organizati
 | `integrations.cash_register_not_saved` | los mismos campos: modo `create`, el proveedor creó el POS y la Caja no se guardó (§4.6, §11.1) |
 
 `integrations.context_resolved` lleva `result` ∈ {`resolved`, `not_found`, `without_credentials`, `provider_not_registered`
-(WARNING, Q-422 a)), `cipher_key_missing`, `decrypt_failed`} (ERROR los dos últimos). `integrations.connection_test`
+(hoy WARNING; Q-422 a) pide log de error, H-3), `cipher_key_missing`, `decrypt_failed`} (ERROR los dos últimos). `integrations.connection_test`
 usa `result=stale` cuando una prueba a pedido se descarta (§4.4) y `result=error` (WARNING) si la llamada lanzó una
 excepción fuera de la taxonomía. El rechazo de `provider_session` por `IntegrationNotUsable` no se loguea (§3.7).
 Reglas de nombres (`context/08 §6`): nunca `state`, `code`, ni claves con `token`, `secret`, `credential`,
@@ -492,7 +492,8 @@ respuesta es `409 conflict` ("las credenciales cambiaron, probá de nuevo") → 
 `connection_checked_at`, `account_unconfirmed` y, si corresponde, `account_id` (savepoint; colisión → §4.2) →
 evento de cambio de estado solo si cambió (Q-419 a)) → se cierra el `atomic` → recién ahí, si el resultado fue
 `account_mismatch` o `account_already_connected`, se lanza el `409` (el estado ya quedó confirmado, §4.2).
-Respuesta `200 {connection_status, connection_reason, connection_checked_at, account_id, account_unconfirmed}`.
+Respuesta `200 {connection_status, connection_reason, connection_checked_at, account_id}` (`ConnectionTestResult` del
+contrato; `account_unconfirmed` no viaja en esta respuesta, H-15).
 
 ### 4.5 Desconectar frente a un cobro nuevo (RN-INT-24)
 - **Desconectar**: `atomic` → `ensure_writable` → `select_for_update()` (**`FOR UPDATE`**) de la integración →
