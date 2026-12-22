@@ -1,7 +1,7 @@
 ---
 spec: SPEC-04
 estado: Aprobado         # Draft | Aprobado — aprobado por el dueño el 2026-11-27
-actualizado: 2026-12-16
+actualizado: 2026-12-22
 ---
 # Diseño — Módulo de Gestión de Integraciones (integraciones, credenciales, vínculos y Cajas)
 
@@ -116,9 +116,9 @@ actualizado: 2026-12-16
 apps/integrations/
 ├── engine/                 (SPEC-03, `design.md §3.1` de 03) __init__.py (__all__) · capabilities.py · values.py
 │                           errors.py · dto/ (refs · charges · connection · events · pos) · fields.py · context.py
-│                           adapter.py · operations.py · events.py · registry.py · loading.py
-│                           http/ (client · errors · logging)
-├── providers/fake/         (SPEC-03: adapter.py · world.py · webhooks.py · variants.py)
+│                           adapter.py · adapter_core.py · adapter_pos.py · operations.py · events.py
+│                           registry.py · loading.py · http/ (client · errors · logging)
+├── providers/fake/         (SPEC-03: adapter.py · pos.py · world.py · webhooks.py · variants.py)
 ├── providers/<x>/          (SPEC-05, 13, 14)
 ├── models/                 integration.py · credential_set.py · branch_link.py · cash_register.py · __init__.py
 ├── domain/                 permissions.py · audit_events.py · lifecycle.py · connection.py · field_validation.py
@@ -129,10 +129,13 @@ apps/integrations/
 ├── services/               create_integration.py · update_integration.py · replace_credentials.py
 │                           test_connection.py · integration_lifecycle.py · webhook_key.py · resolve_context.py
 │                           provider_gateway.py · auth_failure.py · branch_links.py · cash_registers.py
-│                           provider_lookup.py · reencrypt.py · ports.py · audit.py · writes.py
-├── api/                    urls.py · integrations.py · integration_actions.py · providers.py · branch_links.py
+│                           create_branch_link.py · create_cash_register.py · provider_resources.py (lo común
+│                           de las dos altas) · provider_lookup.py · reencrypt.py · ports.py · audit.py · writes.py
+├── api/                    urls.py · base.py (vista base, `Cache-Control`, §6.1) · integrations.py
+│                           integration_actions.py · integration_lifecycle.py · providers.py · branch_links.py
 │                           cash_registers.py · throttling.py · representation.py
-│                           serializers/ (integrations.py · catalog.py · branch_links.py · cash_registers.py)
+│                           serializers/ (integrations.py · catalog.py · branch_links.py · cash_registers.py
+│                           · provider_lookup.py)
 ├── management/commands/    integrations_reencrypt_credentials.py · integrations_generate_key.py
 ├── checks.py               `require_keyring()` desde `ready()` (llavero, Q-435, Q-436), después de
 │                           `load_providers()` del motor; system checks (fake fuera de prod, puerto de cobros).
@@ -146,6 +149,8 @@ Estimaciones (`C-14`, ~400): los más grandes son `domain/connection.py` (~180),
 (~220), `api/integrations.py` (~220) y `domain/field_validation.py` (~170). `writes.py` (~90) concentra lo que
 comparten alta, reemplazo y reactivación (cifrar y escribir el juego, aplicar el resultado de la prueba, traducir
 `IntegrityError`) para que ninguno crezca. Si uno pasa de ~300 en la implementación, se parte por caso de uso.
+Así se partieron las altas de vínculo y de Caja (`create_branch_link.py`, `create_cash_register.py`, con lo común en
+`provider_resources.py`) y el ciclo de vida de la API (`integration_lifecycle.py`).
 
 ### 3.3 Capas
 - **`api/`**: `TenantViewSet` de SPEC-02 con `action_specs` por acción; serializers de entrada estrictos (campo
@@ -264,11 +269,11 @@ en la 1.0.2, Q-433 a)). Importada solo de `apps.integrations.engine` (su `__init
 ### 3.7 Interfaz ofrecida a otros módulos (Python)
 | Para | Función | Contrato |
 |---|---|---|
-| 06 | `selectors.usability.get_usable_integration(ctx, integration_id, capability)` | `UsableIntegration` o `IntegrationNotUsable(reason ∈ {inactive, unknown_account, account_unconfirmed, credentials_invalid, capability_not_supported, provider_unavailable})`, en el orden de §4.5; otra organización → `NotFound` (RN-INT-26, Q-422 a)) |
-| 06 | `selectors.usability.get_usable_cash_register(ctx, cash_register_id, integration_id)` | Caja activa, de esa integración, `Branch` activa y vínculo activo; si no, `CashRegisterNotUsable(reason)` |
-| 06 | `selectors.locks.lock_integration_for_new_charge(ctx, integration_id) -> NewChargeLock(integration_id, credential_set_id, credential_version)` | dentro de la transacción del cobro nuevo: `SELECT … FOR KEY SHARE` de la fila, re-chequeo de "utilizable" y lectura del `id` y la `version` del juego vigente (§4.5, Q-439 a)); SPEC-06 guarda el `NewChargeLock` y lo pasa a `provider_session` |
+| 06 | `selectors.usability.get_usable_integration(ctx, integration_id, capability)` | `UsableIntegration` o `IntegrationNotUsable(reason ∈ {inactive, unknown_account, account_unconfirmed, credentials_invalid, provider_unavailable, capability_not_supported})`, en ese orden (§4.5; gana la primera que falla; una desconectada es `inactive`); otra organización → `NotFound` (RN-INT-26, Q-422 a)). Lee sin lock |
+| 06 | `selectors.usability.get_usable_cash_register(ctx, cash_register_id, integration_id)` | Caja activa, de esa integración, `Branch` activa, vínculo activo e integración `active` (AC-INT-46); si no, `CashRegisterNotUsable(reason ∈ {inactive, other_integration, branch_inactive, branch_link_inactive, integration_inactive})`, en ese orden; otra organización → `NotFound`. Lee sin lock (SPEC-06 vuelve a chequear la Caja en su transacción). El resto de "utilizable" de la integración es de `get_usable_integration`: SPEC-06 pregunta las dos. `is_usable` de la API (§6.5) es esta misma regla con la integración de la Caja |
+| 06 | `selectors.locks.lock_integration_for_new_charge(ctx, integration_id) -> NewChargeLock(integration_id, credential_set_id, credential_version)` | dentro de la transacción del cobro nuevo (fuera de una, error): `SELECT … FOR KEY SHARE` de la fila (sin fila → `NotFound`), re-chequeo de "utilizable" y lectura del `id` y la `version` del juego vigente (§4.5, Q-439 a)); sin juego, `IntegrationNotUsable(inactive)`. No recibe la capacidad (exige al menos una de `PAYMENT_CAPABILITIES`) ni mira si la organización está suspendida (SPEC-06 llama antes a `ensure_writable`). SPEC-06 guarda el `NewChargeLock` y lo pasa a `provider_session` |
 | 06 | `services.ports.PendingChargesPort.has_pending_charges(ctx, integration_id) -> bool` | lo **implementa** SPEC-06 y se registra en `settings.INTEGRATIONS_PENDING_CHARGES_PORT`; hasta entonces, `NoChargesModule` (no hay cobros) y `checks.py` falla si `apps.charges` está instalada sin puerto propio |
-| 05/06/07 | `services.provider_gateway.provider_session(ctx, integration_id, *, operation, new_charge: NewChargeLock \| None = None)` | context manager que entrega el adaptador ya construido; ante `ProviderAuthError` llama `report_provider_auth_error` y re-lanza; nunca dentro de una transacción. Para una operación que **crea un cobro nuevo** (`operation ∈ NEW_CHARGE_OPERATIONS`, hoy `create_charge`) `new_charge` es obligatorio (sin él, `TypeError`) y la sesión, al resolver, exige que el juego vigente siga siendo el de `new_charge` (`credential_set_id` y `credential_version`) y que la integración siga utilizable (incluido `account_unconfirmed=false`); si no, `IntegrationNotUsable(reason ∈ {credentials_changed, account_unconfirmed, credentials_invalid, inactive, …})` **antes** de llamar al proveedor (§4.7). Las operaciones sobre cobros existentes no lo pasan y no miran "utilizable" (RN-INT-15) |
+| 05/06/07 | `services.provider_gateway.provider_session(ctx, integration_id, *, operation, new_charge: NewChargeLock \| None = None)` | context manager que entrega el adaptador ya construido; ante `ProviderAuthError` llama `report_provider_auth_error` y re-lanza; nunca dentro de una transacción. Para una operación que **crea un cobro nuevo** (`operation ∈ NEW_CHARGE_OPERATIONS`, hoy `create_charge`) `new_charge` es obligatorio (sin él, `TypeError`) y la sesión, al resolver, exige que el juego vigente siga siendo el de `new_charge` (`credential_set_id` y `credential_version`) y que la integración siga utilizable (incluido `account_unconfirmed=false`); si no, `IntegrationNotUsable(reason ∈ {credentials_changed, account_unconfirmed, credentials_invalid, inactive, …})` **antes** de llamar al proveedor (§4.7). El juego se compara primero (`credentials_changed`, el único `reason` que solo da la sesión); sin juego (desconectada) el `reason` es `inactive`; la capacidad se re-chequea como en el lock. Este rechazo no se loguea en 04 (SPEC-06 registra el `reason`). Las operaciones sobre cobros existentes no lo pasan y no miran "utilizable" (RN-INT-15); si lo reciben, `TypeError`. Sin `new_charge` o con otro tipo en una que crea un cobro, `TypeError`; con el lock de otra integración, `ValueError` (errores de programación de quien llama, sin llamar al proveedor). Una operación nueva que cree un cobro se suma a `NEW_CHARGE_OPERATIONS` |
 | 07 | `services.resolve_context.resolve_integration_context(ctx, integration_id)` | `IntegrationContext` (para `verify_webhook`); no lo bloquea la suspensión ni la inactividad (RN-INT-15) |
 | 07 | `selectors.webhook_routing.find_by_webhook_route_key(key) -> RoutedIntegration(organization_id, integration_id) \| None` | lectura global de una fila por igualdad, antes de conocer el tenant |
 
@@ -284,25 +289,81 @@ por estado de conexión sale de los logs (§3.10).
 ### 3.9 Interfaz de usuario (frontend)
 | Ruta | Quién | Contenido |
 |---|---|---|
-| `/configuracion/integraciones` | owner/admin (entrada de menú oculta para el resto; acceso directo → "sin permiso") | `IntegrationsScreen`: tarjetas `IntegrationCard` (proveedor, nombre, ambiente, `StatusChip` de actividad, `ConnectionStatusChip`, fecha de verificación); filtro activas/inactivas/desconectadas; vacío "Todavía no conectaste ningún proveedor" con "Conectar"; `CreateIntegrationDialog` (paso 1 proveedor del catálogo, paso 2 nombre + ambiente, paso 3 `SchemaFields` de credenciales y configuración) |
-| `/configuracion/integraciones/[id]` | owner/admin | `IntegrationDetailScreen`: datos no secretos e `account_id` completos; secretos como "Configurado · actualizado el …"; `ConnectionTestButton` (`LoadingButton`, resultado en `Alert` con texto de `lib/connection-messages.ts`); `CredentialsDialog` (reemplazar o reactivar una desconectada); `IntegrationLifecycleDialogs` (desactivar/reactivar/desconectar; "Desconectar" deshabilitado con el motivo si `management.disconnect_blocked_reason`); `WebhookKeyPanel` (Copiar, Regenerar con confirmación) |
-| `/configuracion/sucursales/[id]` | todos (gestión owner/admin) | `BranchDetailScreen`: datos de la `Branch` (de SPEC-02) + `BranchLinksPanel` (vínculos con integraciones; `BranchLinkDialog` con modo según capacidades y `SchemaFields` de `branch_link`) + `CashRegistersTable` por vínculo (`CashRegisterDialog`: "crear en el proveedor" / "importar existente" con la lista de `provider-pos` / "ligar a mano") |
-| `/inicio` | todos | `IntegrationStatusCards` con el resumen (RN-INT-20): estado de conexión + capacidades; "último evento" lo agrega SPEC-07 |
+| `/configuracion/integraciones` | owner/admin (entrada de menú oculta para el resto; acceso directo → "sin permiso") | `IntegrationsScreen`: tarjetas `IntegrationCard` (proveedor, nombre con enlace al detalle, ambiente, `ActivityChip`, `ConnectionStatusChip`, fecha de la última verificación o "Sin verificaciones"); filtro "Todas / Activas / Inactivas / Desconectadas" que arranca en "Todas" (`?status=`); vacío "Todavía no conectaste ningún proveedor" solo con "Todas" (con "Conectar"), los otros "No hay integraciones activas/inactivas/desconectadas"; "Conectar proveedor" junto al filtro; `CreateIntegrationDialog` (paso 1 proveedor del catálogo, paso 2 nombre + ambiente, paso 3 `SchemaFields` de credenciales y configuración) |
+| `/configuracion/integraciones/[id]` | owner/admin | `IntegrationDetailScreen`: datos no secretos e `account_id` completos (`IntegrationDetailSections`); secretos como "Configurado · actualizado el …"; `ConnectionTestButton` (`LoadingButton`, resultado en `Alert` con texto de `lib/connection-messages.ts`); `EditIntegrationDialog` (nombre y configuración, T-INT-55); `CredentialsDialog` (reemplazar o reactivar una desconectada); `IntegrationLifecycleDialogs` (desactivar/reactivar/desconectar con `ConfirmActionDialog`; "Desconectar" deshabilitado con el motivo si `management.disconnect_blocked_reason`); `WebhookKeyPanel` (solo el identificador, sin URL, Q-448 a); Copiar, Regenerar con confirmación) |
+| `/configuracion/sucursales/[id]` | todos (gestión owner/admin) | `BranchDetailScreen`: datos de la `Branch` (de SPEC-02) + `BranchLinksPanel` (una `BranchLinkCard` por vínculo; `BranchLinkDialog` con modo según capacidades, `ProviderReferenceFields` y `SchemaFields` de `branch_link`) + `CashRegistersTable` por vínculo activo (`CashRegisterDialog`: "crear en el proveedor" / "importar existente" con la lista de `provider-pos` / "ligar a mano") |
+| `/inicio` | todos | `IntegrationStatusCards` con el resumen (RN-INT-20) de las integraciones activas e inactivas, no las desconectadas (Q-445 a); si todas lo están, el vacío): estado de conexión + capacidades, sin `management` ni acciones; "último evento" lo agrega SPEC-07 |
 
 - Módulo `frontend/src/modules/integrations/`: `components/` (los de la tabla), `hooks/` (`useProviderCatalog`,
-  `useIntegrations`, `useIntegration`, `useIntegrationMutations`, `useBranchLinks`, `useCashRegisters`,
-  `useProviderLookups`), `lib/schema-to-zod.ts` (un `FieldSpec[]` → esquema zod: requerido, `pattern`,
+  `useIntegrations`, `useIntegration`, `useIntegrationMutations`, `useIntegrationLifecycle`, `useEditIntegration`,
+  `useBranchLinks`, `useCashRegisters`, `useProviderLookups`), `lib/schema-to-zod.ts` (un `FieldSpec[]` → esquema zod: requerido, `pattern`,
   `max_length`, `choices`, el tipo `decimal` con `decimal_places` y `min_value`/`max_value` en `integer` y `decimal`,
-  §3.6; los `Decimal` del catálogo llegan como string; el backend revalida igual) y `lib/connection-messages.ts` (`reason` → texto accionable,
-  sin detalles técnicos). Query keys `['org', orgId, 'integrations', …]` (se limpian al cambiar de empresa, SPEC-02).
+  §3.6; los `Decimal` del catálogo llegan como string; el backend revalida igual), `lib/connection-messages.ts` (`reason` → texto accionable,
+  sin detalles técnicos), `lib/uncertain.ts` (resultado incierto) y los textos de error por pantalla (`create-integration-refusal`,
+  `integration-action-errors`, `edit-integration-errors`, `branch-link-errors`, `cash-register-errors`). Query keys
+  `['org', orgId, 'integrations', …]` (se limpian al cambiar de empresa, SPEC-02); la lista lleva el filtro en la clave y
+  una mutación invalida el prefijo `['org', orgId, 'integrations']` y relee los `allowed_actions` de la empresa.
 - **Secretos en el navegador:** los campos `secret` se renderizan `type="password"`, `autoComplete="new-password"`,
-  sin valor inicial ni precarga; el formulario hace `reset()` al cerrar o terminar; la mutación de alta/reemplazo
-  usa `gcTime: 0` y `mutation.reset()` en `onSettled` para que el valor no quede en el `MutationCache`; nunca van en
-  query keys, URL, `sessionStorage` ni logs.
+  sin valor inicial ni precarga, y su input **no es controlado**: el valor vive en el formulario y nunca en un atributo
+  del DOM (React copia a `outerHTML` el `value` de un input controlado). Ante un error que se puede corregir los secretos
+  quedan en el formulario abierto, solo en memoria; se vacían al conectar o guardar, al cerrar, al salir de la pantalla,
+  al cambiar de proveedor y ante un error sin reintento posible (`403`, suspendida, sin membership, sesión vencida). Las
+  mutaciones que llevan credenciales usan `gcTime: 0`, `reset()` al terminar (el valor no queda en el `MutationCache`) y
+  `networkMode: "always"` (sin red fallan en el momento, en vez de quedar en pausa con las credenciales y mandarse
+  solas al volver); nunca van en query keys, URL, `sessionStorage` ni logs.
+- **Permisos en pantalla:** la lista y el detalle se piden solo si los `allowed_actions` de la empresa traen
+  `integration_provider.list` (Q-434 a)): `GET /api/integrations/` responde el resumen a todos los roles; si esas acciones
+  no cargan, error con "Reintentar", no "sin permiso". "Conectar proveedor", "Vincular integración" y "Crear caja" salen
+  de `integration.create`, `branch_link.create` y `cash_register.create` en la empresa (Q-447 a)), nunca de un permiso
+  de lectura (que también llega suspendida); cada acción sobre un recurso sale de su propio `allowed_actions` (§6.5).
+  "Copiar" el identificador es lectura y queda aun suspendida o desconectada.
+- **Resultado incierto** (`lib/uncertain.ts`): sin red, con un `5xx` salvo `organization_busy`, o con un `2xx` fuera del
+  contrato, la pantalla no dice que falló ni que se guardó ("no pudimos confirmar", como aviso `warning`, no error) y pide
+  mirar la lista o el detalle. Un `409 conflict` o `invalid_transition` posterior que repite lo enviado (mismo nombre sin
+  distinguir mayúsculas, o mismo punto de venta) se lee como "puede que ya esté hecho" y no ofrece repetir; los intentos
+  inciertos se recuerdan por diálogo (en el vínculo, por integración). `503 provider_unavailable` del alta de vínculo o
+  Caja dice que no se guardó (lo asegura el contrato). Ningún texto del backend se muestra, salvo el `title` de un código
+  sin texto propio; un `reason` desconocido del motor se lee como "una respuesta que no pudimos interpretar". Los
+  diálogos no se cierran mientras la acción está en vuelo. Las fechas van en hora de Buenos Aires (`formatDateTime`).
+- **Alta** (`CreateIntegrationDialog`): un solo ambiente viene elegido; "guardada sin poder probar" enlaza al detalle;
+  el texto del resultado incierto aclara que cerrar no cambia lo que se haya guardado, pero descarta lo cargado.
+- **Detalle:** un id que no es UUID no se pide ("no existe"); una respuesta sin `management` es "sin permiso". Los nombres
+  de los campos salen del catálogo y, sin él (Q-422 a)), se muestran como los nombra el backend; un valor que el esquema
+  marca `secret` no se muestra aunque venga en `public_fields`. La prueba no gana el foco si la persona lo movió; el `429`
+  dice cuántos segundos esperar si `Retry-After` los trae; sin red o con `5xx` el resultado es "no sabemos", no un fallo.
+- **Regenerar el identificador:** "Regenerar" solo con `integration.regenerate_webhook_key`; la confirmación avisa que
+  el actual deja de funcionar en el momento y que hay que actualizar con el nuevo la URL de notificaciones del panel del
+  proveedor; no se cierra mientras regenera; el resultado incierto queda como aviso en el panel hasta que el detalle se
+  relea bien; "Identificador copiado" se quita al abrir la confirmación y si cambia la clave.
+- **Credenciales y ciclo de vida:** "Reactivar" de una desconectada va por el formulario de credenciales y el de una
+  inactiva por una confirmación sin cuerpo; el formulario arranca vacío (sin el campo público que muestra el detalle) y
+  conserva el modo con que se abrió; sin el proveedor en el catálogo no pide credenciales. `403`, suspendida, `404`,
+  `invalid_transition` y `name: taken` vacían el formulario y solo dejan cerrar.
+- **Editar** (T-INT-55): manda solo lo que cambió (`name`, `configuration` o los dos); `configuration` va completa y, si
+  no se tocó, no se valida ni se manda. Sin el proveedor en el catálogo, o si el esquema marca secreto un campo de la
+  configuración, solo cambia el nombre. El catálogo se relee al abrir. Antes del `PATCH` relee la integración: si lo que
+  iba a pisar ya no es lo que mostró, no manda nada y muestra los valores de ahora (el instante entre esa lectura y el
+  `PATCH` queda sin cubrir: el contrato no tiene versión). Datos guardados que el esquema no declara se nombran (nunca su
+  valor) y hay que aceptar con una casilla que se borran; cambiar solo el nombre no los toca.
+- **Vínculos:** se ofrecen solo integraciones activas, con proveedor disponible y sin vínculo con la sucursal (uno
+  desactivado se reactiva); ningún modo viene elegido cuando hay más de uno; con la sucursal inactiva "Vincular
+  integración" queda deshabilitado con el motivo; `resource_inactive`, modo no admitido y nombre vacío para el
+  proveedor (Q-441 a)) solo dejan cerrar. `provider-stores`/`provider-pos` se piden al apretar "Buscar", sin reintento.
+  A operator y viewer (no leen el catálogo) los datos del vínculo se les muestran con el nombre técnico del campo.
+- **Cajas:** se piden una vez por sucursal y cada vínculo activo muestra las suyas, activas o no ("Habilitada" / "No
+  habilitada" según `is_usable`, que no mira credenciales, cuenta ni proveedor). "Crear caja" queda deshabilitado con el
+  motivo si la sucursal o la integración no están activas, el proveedor no está disponible o el vínculo no tiene Store y
+  el proveedor no admite la referencia a mano (Q-442 a)). Editar cambia solo el nombre (el texto aclara que el punto de
+  venta no cambia); reactivar con el nombre ocupado pide cambiar uno de los dos. El `409 conflict` del alta dice los
+  dos casos (nombre o punto de venta ya usado), porque el contrato los distingue solo en el `detail`. Si el vínculo deja
+  de estar activo con un diálogo abierto, la tabla se va y el diálogo queda con su mensaje.
+- **Campos del esquema** (`SchemaFields`): un `boolean` es una lista Sí/No (más "Sin especificar" si es opcional); las
+  `choices` se muestran con su valor; un decimal con coma se rechaza con un aviso, sin convertirlo; una `pattern` que
+  JavaScript no lee igual, y los topes de 32 campos y 16 KiB, los decide el backend.
 - `BranchesTable` (módulo `tenancy`, SPEC-02) suma un enlace por fila a `/configuracion/sucursales/[id]`, en el
   lugar reservado para las cajas (SPEC-02 `design.md §3.9`). No cambia la spec 02.
-- Esquemas de carga y errores (`context/07 §2`): `PageSkeleton`, filas `Skeleton`, `EmptyState`, `Alert` con
-  "Reintentar"; `409 organization_suspended` → solo lectura; `403` → "sin permiso"; `account_already_connected` →
+- Esquemas de carga y errores (`context/07 §2`): `PageSkeleton` en el `loading.tsx` de Configuración, tarjetas y
+  filas `Skeleton` con el título visible, `EmptyState`, `Alert` con "Reintentar"; `409 organization_suspended` → solo lectura; `403` → "sin permiso"; `account_already_connected` →
   "Esa cuenta ya está conectada en el Hub" (sin decir dónde). La UI nunca decide permisos: usa `allowed_actions`.
 
 ### 3.10 Observabilidad (`C-16`, RNF-INT-04)
@@ -316,6 +377,15 @@ Logger `apps.integrations` (structlog JSON, `request_id`/`task_id` y `organizati
 | `integrations.cipher_key_missing` | `integration_id`, `cipher_key_id` (no secreto) |
 | `integrations.reencrypt_batch` | `rows`, `skipped`, `failed`, `from_key_ids`, `to_key_id`, `duration_ms` (sin `organization_id` por fila) |
 | `integrations.reencrypt_failed` | `integration_id`, `cipher_key_id` (juego que no descifra; no se escribe y el comando sale con código ≠ 0, ADR-0003 §5) |
+| `integrations.reencrypt_audit_failed` | `rows`, `to_key_id` (ERROR, sin valores): una corrida interrumpida no pudo emitir `integration.credentials_reencrypted` de lo ya re-cifrado; se re-lanza el error original (ADR-0003 §6) |
+| `integrations.platform_operator_refused` | `command`, `os_user` (WARNING): `--operator` fuera de la allowlist en el comando de re-cifrado (código 2); cada módulo nombra su evento con `apps.common.platform_operators.checked_operator` |
+| `integrations.branch_link_not_saved` | `integration_id`, `branch_id`, `provider_code`, `reason` (WARNING; el `code` del error, o `error`): modo `create`, el proveedor creó el Store y la fila no se guardó (§4.6, §11.1) |
+| `integrations.cash_register_not_saved` | los mismos campos: modo `create`, el proveedor creó el POS y la Caja no se guardó (§4.6, §11.1) |
+
+`integrations.context_resolved` lleva `result` ∈ {`resolved`, `not_found`, `without_credentials`, `provider_not_registered`
+(WARNING, Q-422 a)), `cipher_key_missing`, `decrypt_failed`} (ERROR los dos últimos). `integrations.connection_test`
+usa `result=stale` cuando una prueba a pedido se descarta (§4.4) y `result=error` (WARNING) si la llamada lanzó una
+excepción fuera de la taxonomía. El rechazo de `provider_session` por `IntegrationNotUsable` no se loguea (§3.7).
 Reglas de nombres (`context/08 §6`): nunca `state`, `code`, ni claves con `token`, `secret`, `credential`,
 `session`, `signature`, `auth` (la redacción los tapa y se pierde el dato): se usa `*_status`, `reason`,
 `cipher_key_id`. Nunca se loguea el `webhook_route_key` (las rutas van por plantilla, Q-041), ni `configuration`,
@@ -454,7 +524,8 @@ Respuesta `200 {connection_status, connection_reason, connection_checked_at, acc
 
 ### 4.6 Vínculo y Caja con efecto en el proveedor (RN-INT-12, RN-INT-23, Q-424, Q-428)
 - **Claves estables** (`domain/external_keys.py`): `store_key(integration_id, branch_id)` y `pos_key(integration_id,
-  branch_id, normalize_name(name))` = `"hub" + sha256(...)[:32]` (hex, sin datos legibles). El adaptador las usa como
+  branch_id, name_key(name))` = `"hub" + sha256(...)[:32]` (hex, sin datos legibles). `name_key` es el nombre recortado y
+  en minúsculas, como lo compara la unicidad de la Caja: " Caja 1 " y "caja 1" piden el mismo POS. El adaptador las usa como
   identificador externo de "crear si no existe" (RN-MP-13): un doble clic o un reintento tras timeout pide el mismo
   recurso y no lo duplica.
 - **Crear vínculo** (`store_mode`): `create` → `ensure_store(EnsureStore(store_key, branch.name, data))`; `import`
@@ -485,7 +556,21 @@ Respuesta `200 {connection_status, connection_reason, connection_checked_at, acc
   `list_pos(link.store_ref)` (el motor recibe la `store_ref` del vínculo; 04 no filtra, §3.6) y la `provider_ref`
   tiene que estar; `manual` → `provider_ref`
   obligatoria, sin adaptador. Misma regla de capacidad (`manual` con `POS_MANAGEMENT` → `not_available` en `mode`).
-- Orden: validar → chequeo de actividad (lectura; integración, `Branch`, vínculo) → pre-chequeo de unicidad
+- **Orden de las respuestas** (lo que hace el código; el primero que falla responde):
+  - vínculo: organización suspendida (`409 organization_suspended`, antes de llamar al proveedor; la ruta ya la rechaza)
+    → integración y `Branch` de la organización (`404`) → modo y capacidad (`409 capability_not_supported` en el acto;
+    `not_available` en `store_mode`) → datos del cuerpo, juntos en un `400 validation_error` (`store_ref` en
+    `create`/`none` → `unknown_field`; faltante en `import`/`manual` → `required`; nombre vacío para el proveedor →
+    `branch_id`: `invalid`; `data.<campo>` contra el esquema) → actividad (`409 resource_inactive`) → unicidad (`409
+    conflict`: el par y después la referencia) → proveedor (en `import`, una `store_ref` que no lista → `400` `invalid`);
+  - Caja: lo mismo hasta la capacidad (`mode`) → referencia y nombre (`provider_ref` en `create` → `unknown_field`;
+    nombre vacío para el proveedor → `name`: `invalid`) → actividad → vínculo (`409 branch_link_required`) → Store del
+    vínculo (`400` `mode`: `not_available`, Q-442 a)) → unicidad (`409 conflict`: nombre entre las activas del vínculo y
+    después `provider_ref` en la integración) → proveedor (en `import`, una `provider_ref` que no lista → `400` `invalid`).
+  Los dos `409 conflict` de cada alta se distinguen solo por el `detail`; el de `provider_ref` cubre también el POS de
+  una Caja inactiva o renombrada. `PATCH` de una Caja valida el cuerpo antes de `ensure_writable` y del lock (en el
+  servicio, un `400` aunque la organización esté suspendida; por la API la ruta rechaza antes la suspendida).
+- Pasos: validar → chequeo de actividad (lectura; integración, `Branch`, vínculo) → pre-chequeo de unicidad
   (lectura) → llamada al proveedor dentro de `provider_session` (fuera de transacción) → `atomic`: `ensure_writable`
   → `select_for_update(no_key=True)` de la integración → `lock_branch(ctx, id)` de SPEC-02 → (Caja)
   `select_for_update(no_key=True)` del vínculo → **re-chequeo de actividad de los tres bajo lock** (así no se cruza
@@ -494,7 +579,8 @@ Respuesta `200 {connection_status, connection_reason, connection_checked_at, acc
   evento. Orden fijo de locks: organización → integración → `Branch` → vínculo. Si el re-chequeo falla después de
   haber creado el recurso en el proveedor, queda como en el punto siguiente (se reusa por la clave estable).
 - Si el `INSERT` falla después de crear el recurso en el proveedor, el recurso queda creado y un reintento con los
-  mismos datos lo reusa por la clave estable. Una Caja renombrada no cambia su POS (no hay `update_pos` en el
+  mismos datos lo reusa por la clave estable; en modo `create` se loguea `integrations.branch_link_not_saved` o
+  `integrations.cash_register_not_saved` (§3.10). Una Caja renombrada no cambia su POS (no hay `update_pos` en el
   contrato): crear otra Caja con el nombre viejo reusa ese POS y choca con `cash_register_unique_provider_ref` →
   `409 conflict` (`provider_ref`) que el texto de la UI explica.
 - Errores del proveedor: `ProviderUnavailable`/`RateLimited`/`Unknown` → `503 provider_unavailable` (nada local;
@@ -613,8 +699,14 @@ inactivo y una integración inactiva que conserva sus credenciales. `provider-po
 vacía responde `200 []` sin llamar al proveedor (Q-446 a)): va después de `409 capability_not_supported` y antes de
 mirar si la integración está desconectada, y también gasta cuota.
 
-**`Cache-Control: no-store` (Q-449 a)).** Lo llevan todas las respuestas de `/api/integrations/` y de
-`/api/integrations/{id}/…`, también los errores. `webhook_route_key` va en "Regenerar" y en toda respuesta con
+**`connection_test`** del alta, del reemplazo y de la reactivación de una desconectada es `{result, reason}` con el
+`connection_status` y el `connection_reason` que la prueba dejó guardados: `result` es `connected` o
+`connection_error` (un rechazo no guarda y es `400 connection_test_failed`).
+
+**`Cache-Control: no-store` (Q-449 a)).** Lo llevan todas las respuestas que da la vista de `/api/integrations/` y de
+`/api/integrations/{id}/…`, también los errores (`401`, `403`, `404` de la integración, `409`…). No lo llevan las que
+Django da sin llegar a la vista (`404` de un id que no es UUID o de una subruta inexistente, `301` por la barra
+final): no pueden traer el identificador. `webhook_route_key` va en "Regenerar" y en toda respuesta con
 `Integration` (§6.5): la lista, el alta, el detalle, `PATCH`, `credentials/`, `deactivate/`, `reactivate/` y
 `disconnect/`. La cabecera es de la ruta y no del rol: la recibe también quien solo lee el resumen. La pone la vista base
 del módulo, así que `test-connection/`, `capabilities/` y `provider-stores/`, que no devuelven el identificador, también la
@@ -635,14 +727,17 @@ organization_required` y `404 organization_not_found` (SPEC-02).
 | `branch_link_required` | 409 | `missing`, `inactive` | Caja sin vínculo activo (RN-INT-12) |
 | `capability_not_supported` | 409 | — | modo `create`/`import` o lista sin `POS_MANAGEMENT` (si SPEC-03 lo agrega antes, se reutiliza) |
 | `provider_rejected` | 409 | `auth_invalid`, `provider_validation`, `provider_rejected`, `provider_not_found`, `too_many_resources`, `pos_store_mismatch` | el proveedor rechazó una operación de vínculo, Caja o lista; `too_many_resources`: `list_stores`/`list_pos` superó el tope del adaptador; `pos_store_mismatch`: `ensure_pos` encontró el POS en otro Store (§3.6) |
-| `provider_unavailable` | 503 | — | proveedor caído, 429 o resultado ambiguo (incluye los `reason` del motor `existence_ambiguous`, `connection_failed`, `response_unreadable` e `invalid_provider_response`, que no se exponen); nada local; con `Retry-After` |
+| `provider_unavailable` | 503 | — | proveedor caído, 429 o resultado ambiguo (incluye los `reason` del motor `existence_ambiguous`, `connection_failed`, `response_unreadable` e `invalid_provider_response`, que no se exponen); nada local; con `Retry-After: 2` |
 Reutilizados: `validation_error` (códigos por campo `unknown_field`, `read_only`, `required`, `taken`,
 `not_available`, `invalid`, `too_large`),
 `conflict`, `invalid_transition`, `forbidden`, `not_found`, `throttled`, los de organización. Reemplazar
 credenciales, reactivar sin juego o con nombre ocupado son `validation_error` con el campo, no códigos nuevos.
 **Sin repetir lo recibido (Q-443 a), RN-INT-04):** en las rutas que reciben credenciales (alta, reemplazo, reactivar),
 `unknown_field` no nombra el campo desconocido: va en `non_field_errors`, o en el nombre de la sección si estaba dentro
-de ella. Un `?status=` inválido en la lista responde `invalid` sin citar el valor.
+de ella. Un `?status=` inválido en la lista responde `invalid` sin citar el valor. `deactivate/`, `disconnect/`, el
+`PATCH`, los vínculos y las Cajas sí nombran la clave desconocida. **Orden** de los códigos en el alta de un vínculo o
+una Caja: §4.6; en las listas del proveedor: §6.1. En el alta de vínculo y de Caja, `409 conflict` sirve para el
+nombre o el par ya usados y para la referencia ya usada: se distinguen solo por el `detail` (no hay `reason`).
 
 ### 6.3 Tiempos y límite de la prueba (RNF-INT-08, Q-419 a))
 - Presupuesto de toda request que llama al proveedor: timeout total del adaptador (MP: 5 s conexión + 15 s lectura,
@@ -660,12 +755,16 @@ de ella. Un `?status=` inválido en la lista responde `invalid` sin citar el val
 `integration.credentials_replaced` (`version`), `integration.deactivated`, `integration.reactivated`
 (`with_new_credentials`), `integration.disconnected`, `integration.connection_status_changed` (`from_status`,
 `to_status`, `reason`, `origin`, `operation`), `integration.webhook_key_regenerated` (sin valores),
-`integration.credentials_reencrypted` (`count`, `from_key_ids`, `to_key_id`; actor operador),
-`cash_register.created` (`origin`), `cash_register.updated`, `cash_register.deactivated`,
+`integration.credentials_reencrypted` (`count`, `from_key_ids`, `to_key_id`, `os_user`; actor operador, como los
+comandos de SPEC-02, ADR-0003 §6),
+`cash_register.created` (`origin`), `cash_register.updated` (`changed_fields`: nombres, nunca valores),
+`cash_register.deactivated`,
 `cash_register.reactivated`, `branch_link.created` (`store_origin`), `branch_link.deactivated`,
 `branch_link.reactivated`, `transition.rejected` (`entity`, `entity_id`, `status`, `event`). Todos con
-`integration_id` / `cash_register_id` / `branch_link_id` en `metadata`. `AUDIT_TRIGGERS` + test de completitud
-(AC-INT-23).
+`integration_id` / `cash_register_id` / `branch_link_id` en `metadata` (`transition.rejected` también, además de
+`entity`/`entity_id`). `integration.updated` y `cash_register.updated` se emiten solo si algo cambió: un valor igual al
+guardado no cuenta. `integration.connection_status_changed` de una prueba a pedido lleva `origin=test` y
+`operation=manual`, y no se emite si solo cambia el `reason`. `AUDIT_TRIGGERS` + test de completitud (AC-INT-23).
 
 ### 6.5 Representaciones
 - **`Integration`** (todos los roles): `{id, name, provider_code, provider_display_name, environment, status,
@@ -674,11 +773,29 @@ de ella. Un `?status=` inválido en la lista responde `invalid` sin citar el val
   configuration{}, credentials: {public_fields{}, secret_fields: [{name, configured: true}], updated_at} | null,
   webhook_route_key, disconnect_blocked_reason: "pending_charges" | null, created_at, created_by_id,
   deactivated_at, disconnected_at}`. Para `operator`/`viewer` la clave `management` no existe (AC-INT-30). Un solo
-  esquema OpenAPI con `management` opcional: los tipos del frontend lo reflejan.
+  esquema OpenAPI con `management` opcional: los tipos del frontend lo reflejan. Con el proveedor fuera del registry
+  (Q-422 a)) la integración se sigue viendo: `provider_display_name` cae a `provider_code`, `capabilities` es `[]` y
+  `provider_available` es `false` (también con el flag apagado); `GET …/capabilities/` responde `200 {"capabilities": []}`.
+  `disconnect_blocked_reason` se pregunta al puerto de cobros una vez por integración de la página, solo para armar
+  `management`; una desconectada nunca está "bloqueada".
+- **`allowed_actions` de `Integration`**: las acciones que la matriz deja pasar ahora (rol y suspensión, RN-INT-08,
+  RN-INT-15) **y** que el estado admite (`decide_integration_event`): `integration.update` y
+  `integration.regenerate_webhook_key` en todo estado; `replace_credentials`, `test_connection` y `disconnect` en
+  activa o inactiva; `deactivate` en activa; `reactivate` en inactiva o desconectada (esta última con juego nuevo, que
+  pide la ruta). `disconnect` se ofrece aunque haya cobros pendientes: la UI lo deshabilita con
+  `disconnect_blocked_reason` y la ruta decide bajo su lock. Con el proveedor fuera del registry se siguen ofreciendo
+  (Q-422 abierta). Para operator y viewer, ninguna.
 - **`BranchLink`**: `{id, branch_id, integration_id, store_ref, store_origin, data{}, is_active, deactivated_at,
-  created_at, allowed_actions[]}` (todos los roles: no son credenciales).
+  created_at, allowed_actions[]}` (todos los roles: no son credenciales). `allowed_actions`: `branch_link.deactivate`
+  si está activo o `branch_link.reactivate` si está inactivo, filtradas por la matriz.
 - **`CashRegister`**: `{id, branch_id, integration_id, name, provider_ref, origin, is_active, is_usable,
-  deactivated_at, created_at, allowed_actions[]}`; `is_usable` lo calcula el backend con RN-INT-26 (la UI no decide).
+  deactivated_at, created_at, allowed_actions[]}`; `is_usable` lo calcula el backend con RN-INT-26 (la UI no decide):
+  es `get_usable_cash_register` con la integración de la Caja (§3.7) y no mira credenciales, cuenta ni proveedor.
+  `allowed_actions`: `cash_register.update` en los dos estados más `cash_register.deactivate` (activa) o
+  `cash_register.reactivate` (inactiva), filtradas por la matriz.
+- `allowed_actions` nombra solo lo que cambia el recurso: `integration.provider_lookup` (`provider-stores`,
+  `provider-pos`, un `READ`) no está en el de la integración ni en el del vínculo; quien puede crear un vínculo o una
+  Caja puede leer las listas.
 - Versión del contrato: cada tarea que agrega o cambia rutas regenera `openapi.yaml` y sube `API_VERSION` menor
   (ADR-0005); la primera parte de 0.19.0.
 

@@ -3,9 +3,9 @@ id: SPEC-04
 modulo: integration-management
 estado: Approved
 track: S
-version: 1.0.7
+version: 1.0.8
 depende_de: [SPEC-02, SPEC-03]
-actualizado: 2026-12-18
+actualizado: 2026-12-22
 ---
 
 # Módulo de Gestión de Integraciones
@@ -821,10 +821,11 @@ Se completa al generar `tasks.md`.
 | 1.0.5 | 2026-12-16 | Solo `design.md §6.1`. Q-446 a): `provider-pos` sobre un vínculo sin Store responde una lista vacía, sin llamar al proveedor. De paso se escribe lo que ya hace el código de `T-INT-38` y `T-INT-40` en las dos listas: el orden de los errores y que un vínculo inactivo, o una integración inactiva con credenciales, también lista. Sin cambios en RN, RF, RNF ni AC (27 RN, 15 RF, 10 RNF, 46 AC) | Decisión del dueño del 2026-12-16 sobre una pregunta surgida en `/implement T-INT-40`; orden de errores pedido en la revisión de T-INT-38 |
 | 1.0.6 | 2026-12-16 | Solo `design.md` §4.1 y §7: aclaran que el nombre de un campo desconocido no se repite en las rutas que reciben credenciales, como ya dice §6.2 por Q-443 a). Sin cambio de regla, ni de RN, RF, RNF ni AC (27 RN, 15 RF, 10 RNF, 46 AC) | Revisión de `T-INT-41` (#274) |
 | 1.0.7 | 2026-12-18 | Solo `design.md §6.1`. Q-449 a): las respuestas de `/api/integrations/…`, que pueden llevar el identificador de webhooks, responden `Cache-Control: no-store`. Sin cambios en RN, RF, RNF ni AC (27 RN, 15 RF, 10 RNF, 46 AC) | Decisión del dueño del 2026-12-18 sobre la duda de `T-INT-13` (#189); código en `T-INT-54` |
+| 1.0.8 | 2026-12-22 | Solo `design.md` (§3.2, §3.7, §3.9, §3.10, §4.6, §6.1, §6.2, §6.4 y §6.5): lo pone al día con el código (H-5 de `verification.md`). Archivos partidos por `C-14`; razones de `CashRegisterNotUsable` y errores de programación de `provider_session`; reglas de UI de `T-INT-43..55`; logs `reencrypt_audit_failed`, `platform_operator_refused`, `branch_link_not_saved` y `cash_register_not_saved`; orden de los errores del alta de vínculo y de Caja; `pos_key` con `name_key`; `connection_test` y alcance de `Cache-Control: no-store`; `os_user` y `changed_fields` en la auditoría; `allowed_actions` de cada representación. Sin cambios en RN, RF, RNF ni AC (27 RN, 15 RF, 10 RNF, 46 AC) | Decisión del dueño del 2026-12-22: H-5 se corrige antes de *Verified*; seguimientos de `tasks.md` y de la revisión de #279 |
 
 ---
 **Hecho:** *Approved* 1.0.0 (2026-11-27, por el dueño): `design.md` y ADR-0003 (*Aceptado*); SPEC-03 0.3.0 con
 Q-421 y Q-428. 1.0.1 (2026-12-03): solo `design.md §10` (puerto de cobros como ruta fija). 1.0.2 (2026-12-04): solo `design.md`,
-alineado con el diseño de SPEC-03 (Q-433 a)). 1.0.3 (2026-12-13): Q-437 a Q-440. 1.0.4 (2026-12-15): Q-441 a Q-445. 1.0.5 (2026-12-16): Q-446. 1.0.6 (2026-12-16): aclaración de Q-443 a). 1.0.7 (2026-12-18): Q-449 a). `tasks.md` listo (#166).
+alineado con el diseño de SPEC-03 (Q-433 a)). 1.0.3 (2026-12-13): Q-437 a Q-440. 1.0.4 (2026-12-15): Q-441 a Q-445. 1.0.5 (2026-12-16): Q-446. 1.0.6 (2026-12-16): aclaración de Q-443 a). 1.0.7 (2026-12-18): Q-449 a). 1.0.8 (2026-12-22): `design.md` al día con el código (H-5). `tasks.md` listo (#166).
 **Pendiente:** Q-420 con SPEC-11; supuestos abiertos de §16; SPEC-03 *Approved* para `T-INT-20..52` (Q-433).
 **Siguiente rol:** backend-dev en `T-INT-12..19` (no usan el motor).
