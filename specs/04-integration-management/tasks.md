@@ -1106,7 +1106,7 @@ por worklog (Carril O). Las líneas son las del momento de la revisión.
   exigen operador; un `--operator` fuera de la allowlist se rechaza en cualquier modo (código 2).
 - **T-INT-15:** el rechazo del operador loguea `integrations.platform_operator_refused` (cada módulo nombra su
   evento, como `apps.common.platform_operators`); sumarlo a `design.md §3.10` en la próxima edición con Historial.
-  Falta un test de que la corrida y `--dry-run` sin `--operator` terminan con código 2 (hoy lo cubre solo el código).
+  Cubierto el 2026-12-22 por #294: antes faltaba un test de que la corrida y `--dry-run` sin `--operator` terminan con código 2 (hoy lo cubre solo el código).
 - **T-INT-16:** `allowed_actions` de un vínculo = `branch_link.deactivate` si está activo o `branch_link.reactivate`
   si está inactivo, filtradas por la matriz (rol y suspensión); design §6.5 no las enumera. Confirmarlo en la próxima
   edición del diseño y revisar si suma `integration.provider_lookup` cuando exista `provider-pos` (T-INT-38).
@@ -1425,9 +1425,9 @@ por worklog (Carril O). Las líneas son las del momento de la revisión.
   salir; la confirmación de "Reactivar" ya no promete que vuelve a admitir cobros. **Fuera de la ficha, sin hacer:** RF-INT-04 también pide
   "Editar" (`PATCH` de nombre y configuración, T-INT-30); lo hace T-INT-55 (Q-450 a)).
   Falta verla en un navegador real y con un lector de pantalla.
-- **De #282 (T-INT-47), revisión:** ningún test fija que el aviso del panel salga solo ante un resultado incierto: marcarlo con
+- **De #282 (T-INT-47), revisión (cubierto el 2026-12-22 por #293):** ningún test fija que el aviso del panel salga solo ante un resultado incierto: marcarlo con
   cualquier error (`onError` de `useRegenerateWebhookKey`) deja la suite verde.
-- **De #283 (T-INT-48), revisión:** ningún test fija que el mensaje de éxito use el modo con que se abrió el diálogo
+- **De #283 (T-INT-48), revisión (cubierto el 2026-12-22 por #293):** ningún test fija que el mensaje de éxito use el modo con que se abrió el diálogo
   (`setSaved({ mode: opened, result })` en `CredentialsDialog.tsx`); solo se vería al reintentar con éxito después de un
   resultado incierto que cambió el estado.
 - **De T-INT-55:** archivos fuera de la ficha, consecuencia directa: `lib/edit-integration-form.ts` y
@@ -1483,7 +1483,7 @@ por worklog (Carril O). Las líneas son las del momento de la revisión.
   `connection-messages.ts`). **Seguimiento del contrato (backend):** la descripción de regenerar el identificador de
   webhooks en `openapi.yaml` todavía dice "pegar la URL nueva"; con Q-448 a) corresponde "actualizar la URL de notificaciones
   con el identificador nuevo".
-- **De #285 (T-INT-50), revisión:** ningún test cubre más de un intento incierto al crear una Caja: si solo se recuerda el
+- **De #285 (T-INT-50), revisión (cubierto el 2026-12-22 por #293):** ningún test cubre más de un intento incierto al crear una Caja: si solo se recuerda el
   último (`setUncertainSent` en `CashRegisterDialog.tsx`), la suite queda verde. Falta un caso con dos envíos inciertos de
   nombres distintos y un `conflict` al volver al primero.
 - **De T-INT-49:** para T-INT-50. Archivos fuera de la ficha, consecuencia directa: `components/BranchLinkCard.tsx` (un
@@ -1614,7 +1614,7 @@ por worklog (Carril O). Las líneas son las del momento de la revisión.
   **Límites:** `OTHER_SOURCES` (los otros servicios que emiten una acción ya cubierta) es una lista a mano; que un emisor nuevo
   figure ahí lo mira la revisión. Los rechazos por ruta corren con el `owner`; los de los demás roles siguen en los tests de
   cada ruta (AC-INT-11, AC-INT-21).
-- **De #276 (T-INT-42), revisión:** `regenerate_webhook_key` (`services/webhook_key.py:41`) no tiene test de servicio para la
+- **De #276 (T-INT-42), revisión (cubierto el 2026-12-22 por #294):** `regenerate_webhook_key` (`services/webhook_key.py:41`) no tiene test de servicio para la
   empresa suspendida: sacar `ensure_writable` sobrevive a `tests/integrations` y `tests/cross_tenant`. Por la API no hay hueco
   (la vista rechaza antes); viene de T-INT-13. `check_operator` (`tests/cross_tenant/harness.py:271-285`) mira solo la foto
   de A, sin eventos ni la foto de B; hoy esa ruta corta antes con 404.
@@ -1646,7 +1646,7 @@ por worklog (Carril O). Las líneas son las del momento de la revisión.
   sin buscar en las cabeceras de la respuesta quedaron cerrados por Carril O
   (`context/worklog/2026-12-19-fake-provider-dev.md`). El humo no cubre la parte de AC-INT-33 sobre cobros `pending`
   (SPEC-06).
-- **De #279 (T-INT-54), revisión:** "todas las respuestas" de `design.md §6.1` son las de la vista: las que Django da sin llegar
+- **De #279 (T-INT-54), revisión (cubierto el 2026-12-22 por #294):** "todas las respuestas" de `design.md §6.1` son las de la vista: las que Django da sin llegar
   a ella (`404` de un id que no es UUID o de una subruta inexistente, `301` por la barra final) no llevan `no-store`; no pueden
   traer el identificador. Precisar la frase en la próxima edición del diseño. Falta un test de un error previo a la acción
   (`401` o `403`) en `test_webhook_key_no_store.py`; la revisión lo comprobó a mano. Q-451 a) (un proceso con hilos para el
