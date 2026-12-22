@@ -17,10 +17,25 @@
   de arquitectura (red solo por el cliente del motor, T-ENG-29) siguen en verde.
 
 ## Qué se hizo
-(se completa al cerrar)
+- H-2 / AC-INT-14: `api/test_connection_test_hang.py`. Un adaptador de prueba que hereda del Fake hace su
+  `test_connection` con `EngineHttpClient` (timeouts de 0,3 s; `read` de 0,6 s) contra un socket local que escucha y nunca
+  se lee. La espera es el handshake TLS, que httpx cuenta en la fase `connect`: el motor lo da como `connection_failed` y la
+  API responde `200 connection_error` (AC-INT-14 pide ese resultado, no un motivo). El test mide entre el límite `connect` y
+  la suma de las fases más 3 s de margen; un temporizador cierra el socket a los 15 s para que un límite roto no cuelgue la
+  suite. Mutación: con `connect` de 60 s el test falla (14,1 s). No cubre el proveedor que gotea (H-1, sigue abierto).
+- De #276: `services/test_webhook_key_service.py`, el servicio con la organización suspendida después de resolver el
+  contexto da `OrganizationSuspended`, sin cambiar la clave ni emitir eventos. Mutación: sin `ensure_writable` falla.
+- T-INT-15: `test_RF_INT_15_run_and_dry_run_without_operator_exit_2` en `commands/test_reencrypt_command.py`.
+- De #279: `401` (sin sesión, las 10 rutas) y `403` (`viewer` en las 8 escrituras) con `no-store` en
+  `api/test_webhook_key_no_store.py`.
+- De #278: ya cubierto por #280 (`scripts/tests/test_e2e_integrations.py`, worklog `2026-12-19-fake-provider-dev.md`); no se
+  agregó nada.
+- `verification.md` de 04: AC-INT-14 pasa a ✔ (46 ✔), H-2 resuelto y lo cubierto del backend en H-6.
 
 ## Resultado
-(se completa al cerrar)
+Hecho. Sin cambios de código de producción y sin bugs nuevos. `pytest tests/integrations tests/architecture
+tests/cross_tenant`: 3144 passed. `pytest -c scripts/pytest.ini scripts/tests/test_e2e_integrations.py`: 53 passed.
+`ruff check`/`ruff format --check` (0.17.6) y `mypy` de los archivos tocados en verde; el mayor tiene 230 líneas.
 
 ## Preguntas nuevas (Q-xxx)
-Ninguna por ahora.
+Ninguna.
