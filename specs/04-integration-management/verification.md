@@ -3,7 +3,7 @@ spec: SPEC-04
 fecha: 2026-12-22
 resultado: Con hallazgos     # Aprobada | Con hallazgos | Rechazada
 alcance: completo (T-INT-01..55, las 55 tareas)
-verificado_por: qa-verifier (falta la revisión transversal del módulo por el reviewer, §7)
+verificado_por: qa-verifier; revisión transversal del módulo por el reviewer (§7)
 version_spec: 1.0.7
 commit_verificado: 779f494450106106aa2aecaa4788c0ffe6a7012a
 ---
@@ -250,8 +250,16 @@ con cada link. Desde Colaboradores de A, invitar a un `admin`, un `operator` y u
 
 ## 7. Revisión de código (reviewer)
 
-Cada PR de las 55 tareas tuvo veredicto APROBADO sobre su head (según `tasks.md`). **Falta la revisión transversal del
-diff completo del módulo** por el `reviewer`, como se hizo en #239 para 03. Este documento no la reemplaza.
+Cada PR de las 55 tareas tuvo veredicto APROBADO sobre su head (según `tasks.md`). **Revisión transversal del diff completo
+del módulo** (`reviewer`, en el PR #289, sobre el código de `779f494`): **cumple, sin bloqueantes.** Aislamiento por
+organización en servicios y rutas (las dos excepciones son de diseño: el comando de recifrado y la búsqueda por clave de
+webhooks, ya en §8.1); secretos fuera de reprs, logs, respuestas y caché del frontend; permisos solo por `allowed_actions`;
+auditoría de cada escritura; locks en cada carrera identificada; sin `float` en dinero ni ramas por proveedor fuera de
+`providers/`. Muestreó 10 AC de la matriz (02, 09, 16, 22, 29, 36, 41, 43, 44 y 46) y confirmó que sus tests prueban lo
+que dice la fila. Su primer veredicto fue RECHAZADO solo porque `deps-audit` fallaba en `main` por `parse5`
+(GHSA-wp8c-jm64-5g84), ajeno al módulo; lo corrigió el PR #290. Hallazgo nuevo, no bloqueante: `lookupErrorText`
+(`lib/branch-link-errors.ts`) y `posLookupErrorText` (`lib/cash-register-errors.ts`) son casi la misma función; unificarlas
+por Carril O (H-14).
 
 ## 8. Hallazgos
 
@@ -272,6 +280,7 @@ Ninguno bloquea `Verified` por sí solo; el dueño decide cuáles quiere antes.
 | H-11 | Baja | Q-452 abierta: el detalle muestra el valor de un dato guardado que el esquema ya no declara, con su nombre técnico | `IntegrationDetailSections.tsx` (`rowsOf`) | Decidir con Q-452, antes de SPEC-05 |
 | H-12 | Baja (herramienta) | `check_spec_state.py` cuenta 52 AC en 04: suma las referencias cruzadas (`AC-CHG-18`, `AC-ENG-03`, `AC-ENG-11`, `AC-TEN-03`, `AC-TEN-12`, `AC-TEN-37`) | `scripts/spec_state.py` (`AC_RE`) | Contar solo el prefijo del módulo (Carril O) |
 | H-13 | Info | Ninguna pantalla se vio en un navegador real ni con un lector de pantalla | UI | §6 |
+| H-14 | Baja | `lookupErrorText` y `posLookupErrorText` casi iguales (revisión transversal, §7) | `lib/branch-link-errors.ts`, `lib/cash-register-errors.ts` | Unificarlas (Carril O) |
 
 ### 8.1 Seguimientos técnicos de `tasks.md`, agrupados
 
@@ -304,6 +313,6 @@ dueño. No hay tareas a reabrir; las 55 filas pasan a 🧪 solo con su OK.
 
 **Falta para `Verified`:**
 1. La validación manual de §6 (dueño).
-2. La revisión del diff completo del módulo por el `reviewer` (§7).
+2. ~~La revisión del diff completo del módulo por el `reviewer`~~: hecha, sin bloqueantes (§7).
 3. Que el dueño decida qué hallazgos quiere antes (recomendado: H-5, H-2, H-6) y cuáles pasan como seguimiento (H-1 y H-3
    antes de SPEC-05).
