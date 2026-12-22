@@ -11,3 +11,5 @@ allowBuilds:
 overrides:
   # GHSA-ghv9-86vm-4v8m (critical), pulled by eslint; fixed in 7.1.0.
   cross-spawn: ^7.1.0
+  # GHSA-wp8c-jm64-5g84 (high), pulled by jsdom (tests only); fixed in 8.1.1 (worklog 2026-12-22-parse5-advisory).
+  parse5: ^8.1.1
