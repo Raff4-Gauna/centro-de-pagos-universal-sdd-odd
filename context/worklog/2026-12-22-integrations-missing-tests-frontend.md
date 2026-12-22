@@ -12,10 +12,21 @@
   `pnpm build` en verde.
 
 ## Qué se hizo
-(pendiente)
+- `WebhookKeyPanel.test.tsx`: `test_RN_INT_27_a_refusal_%s_casts_no_doubt_on_the_key` (403, 409 `organization_suspended`,
+  503 `organization_busy`). Tras cualquier resultado se vuelve a leer el detalle, y una relectura buena borra la duda; por
+  eso el test hace fallar esa relectura (como el test vecino de la duda): si no, marcar la duda con cualquier error no se nota.
+- `CredentialsDialogState.test.tsx`: `test_RF_INT_04_RF_INT_06_a_%s_saved_on_retry_speaks_of_the_mode_it_was_opened_with`
+  (reactivación y reemplazo): un primer intento incierto cambia el estado detrás, el reintento sale bien y el aviso es el
+  del modo con que se abrió.
+- `CashRegisterDialogState.test.tsx`: `test_RF_INT_09_every_unknown_outcome_is_remembered_not_only_the_last`: dos envíos
+  inciertos con nombres distintos y un `conflict` al volver al primero dice "quizás ya se creó".
+- Cada test se comprobó con la mutación que pedía la revisión (sin commitear): duda ante cualquier error en
+  `useRegenerateWebhookKey`, `setSaved({ mode, result })` en `CredentialsDialog.tsx` y `setUncertainSent(new Set(keys))` en
+  `CashRegisterDialog.tsx`; los tres fallan con la mutación y pasan con el código actual.
 
 ## Resultado
-(pendiente)
+Hecho. Sin cambios de código de producción ni bugs encontrados. Local: `pnpm test` 104 archivos / 1217 tests en verde
+(dos shards); `pnpm typecheck`, `pnpm lint`, `pnpm format:check` y `pnpm build` en verde.
 
 ## Preguntas nuevas (Q-xxx)
 Ninguna.
