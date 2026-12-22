@@ -1,0 +1,318 @@
+---
+spec: SPEC-04
+fecha: 2026-12-22
+resultado: Con hallazgos     # Aprobada | Con hallazgos | Rechazada
+alcance: completo (T-INT-01..55, las 55 tareas)
+verificado_por: qa-verifier; revisión transversal del módulo por el reviewer (§7)
+version_spec: 1.0.7
+commit_verificado: 779f494450106106aa2aecaa4788c0ffe6a7012a
+---
+
+# Verificación — Módulo de Gestión de Integraciones (SPEC-04)
+
+> **Verificación completa sobre `main` en `779f494`** (PR #286, `T-INT-55`, la última de las 55 tareas). Todas las
+> corridas de §2 son de esta verificación y sobre ese SHA; lo que se toma de CI o de revisiones anteriores lo dice. **No
+> habilita `Verified` por sí sola:** la decide el dueño (§9), después de la validación manual de §6 y de la revisión del
+> módulo completo (§7).
+
+**Conteo:** 46 AC (`AC-INT-01` a `AC-INT-46`): **45 ✔ · 1 ⚠ · 0 ✘**. El ⚠ es AC-INT-14: el test simula el timeout y no
+cuelga de verdad; lo comprobé con una sonda propia (§5.6), que además mostró que el límite es por fase y no total (H-1).
+`check_spec_state.py` informa "52 AC" para 04 porque cuenta también las referencias cruzadas de la spec (`AC-CHG-18`,
+`AC-ENG-03`, `AC-ENG-11`, `AC-TEN-03`, `AC-TEN-12`, `AC-TEN-37`), que no son criterios de este módulo (H-12).
+
+**Límites por otros módulos** (no son defectos de 04): lo que depende de cobros (SPEC-06) se prueba contra el puerto
+`PendingChargesPort` con un doble y contra `provider_session`/`lock_integration_for_new_charge`, que son el contrato que
+SPEC-06 va a consumir; la ruta de webhooks (SPEC-07) se prueba en la búsqueda `find_by_webhook_route_key`, que es lo que
+SPEC-07 va a llamar. Cada fila lo dice en "Límite".
+
+## 1. Matriz AC → test
+
+Rutas relativas a `backend/tests/integrations/`, salvo `xt/…` = `backend/tests/cross_tenant/` y `scripts/…`. ✔: el
+criterio completo cubierto por tests que leí (ejercen el criterio, no solo lo nombran) y que corrieron en verde sobre
+`779f494`. ⚠: solo una parte. ✘: sin test.
+
+| AC | Test(s) ejecutados y qué comprueban | Resultado | Límite / nota |
+|---|---|---|---|
+| AC-INT-01 | `services/test_create_integration.py::test_AC_INT_01_create_connected_sets_created_by_and_event` (fila de A, `created_by`, juego cifrado que abre con el llavero, evento `integration.created` con metadata sin valores, log sin secreto); `api/test_create_integration_api.py::test_AC_INT_01_post_returns_201_with_connection_test` (owner y admin, `201`, `connection_test`); E2E por HTTP (§5.7, paso `create`) | ✔ | — |
+| AC-INT-02 | `api/test_create_integration_api.py::test_AC_INT_02_organization_id_in_body_is_unknown_field`: `400 unknown_field`, ni A ni B tienen integración, sin prueba de conexión ni eventos | ✔ | Se rechaza el cuerpo en vez de ignorar el campo; el AC solo exige que B no gane nada |
+| AC-INT-03 | `services/test_create_integration.py::test_AC_INT_03_unregistered_provider_rejected` (`otro`, `7`, `None`, y `fake` fuera del registry → error en `provider_code`, nada guardado, sin llamadas) | ✔ | — |
+| AC-INT-04 | `test_AC_INT_04_missing_or_bad_environment_rejected`, `…_environment_the_adapter_does_not_declare_rejected`, `…_candidate_context_carries_the_environment` (`services/test_create_integration.py`); `services/test_resolve_context.py::test_AC_INT_04_context_carries_environment` | ✔ | — |
+| AC-INT-05 | `domain/test_field_validation.py` (5 tests: requerido, vacío, formato, ambos válidos, orden); `services/test_create_integration.py::test_AC_INT_05_invalid_fields_never_call_test_connection` y `…_field_issue_from_validate_fields_…` (sin `test_connection`, sin fila). "Ningún archivo del núcleo cambia por el Fake": lo comprobé con `grep` (fuera de `engine/` y `providers/` solo `checks.py` nombra `fake`, para rechazarlo en prod) y lo sostiene `tests/architecture/test_AC_ENG_03_engine_boundary.py` | ✔ | — |
+| AC-INT-06 | `api/test_representation_by_role.py::test_AC_INT_06_owner_sees_configured_and_date_never_secret` (owner y admin, detalle y lista: ni el valor ni ningún trozo, ni el cifrado) y `…_public_fields_and_account_full` | ✔ | — |
+| AC-INT-07 | `security/test_no_secret_leaks.py::test_AC_INT_07_secret_never_leaks` (12 caminos: alta, alta rechazada, reemplazo, reemplazo de otra cuenta, prueba `AUTH_INVALID`, resolución, resolución de otra org, juego que no descifra, `ProviderAuthError` real, desconexión, reactivación y su rechazo; cada camino prueba primero que el secreto pasó por él) y `…_adapter_error_that_quotes_the_secret`; más `test_no_secret_echo.py`, `test_no_secret_in_links.py`, `test_no_secret_in_registers.py`, `test_no_secret_in_repr.py`. Además, en mi stack del E2E: `pg_dump` sin el token ni su hex y ningún log con `fake-e2e-` (§5.7) | ✔ | La suite no cubre Celery ni el comando de re-cifrado (seguimiento de T-INT-41) |
+| AC-INT-08 | `test_AC_INT_08_ciphertext_at_rest.py::test_AC_INT_08_stored_set_has_no_plaintext_secret` (SQL directo) y `security/test_no_secret_leaks.py::test_AC_INT_08_no_plaintext_after_replace` (fila vieja, nueva y todas las tablas) | ✔ | — |
+| AC-INT-09 | `services/test_replace_concurrency.py::test_AC_INT_09_concurrent_resolution_sees_j1_or_j2_whole`: hilos y `transaction=True`, el reemplazo queda retenido entre su `UPDATE` y el commit; un lector continuo ve solo J1 o J2 enteros; evento sin valores | ✔ | — |
+| AC-INT-10 | `xt/test_integrations_routes.py::test_AC_INT_10_AC_INT_20_objects_of_another_organization_are_404` (cada ruta del módulo, ids de B en ruta, query o cuerpo → `404`, fotos de A y B iguales, sin eventos ni llamadas al proveedor); un test por ruta en `api/` (GET, PATCH, `credentials/`, `test-connection/`, ciclo de vida, `reactivate/` con juego, webhook, `provider-stores/`, capacidades) | ✔ | El listado sin B lo cubre `xt/test_routes.py` (marcas de B) y `api/test_integrations_read.py::test_AC_INT_10_get_other_org_404_and_list_excludes` |
+| AC-INT-11 | Un test por acción con operator (y viewer donde aplica): `api/test_catalog.py`, `test_connection_test_api.py`, `test_create_integration_api.py`, `test_lifecycle_api.py`, `test_provider_pos_api.py`, `test_provider_stores_api.py`, `test_reactivate_disconnected_api.py`, `test_replace_credentials_api.py`, `test_update_integration.py`, `test_webhook_key_regenerate.py`; la matriz en `domain/test_permission_matrix.py` | ✔ | — |
+| AC-INT-12 | `xt/test_integrations_routes.py::test_AC_INT_12_every_route_404_without_membership` (cada ruta, superusuario/staff sin membership → mismo `404 organization_not_found`, sin llamadas) y tres tests de `api/` | ✔ | `check_operator` mira solo la foto de A (seguimiento de #276) |
+| AC-INT-13 | `services/test_manual_connection_test.py::test_AC_INT_13_outcomes_update_status_and_event` (parametrizado: `CONNECTED`, `AUTH_INVALID`, `UNREACHABLE`, y las cuatro excepciones de Q-425 → estado, `reason`, fecha, cuenta, evento de → a, log), `…_same_status_writes_reason_without_event`, `…_inactive_integration_is_tested`; `api/test_connection_test_api.py::test_AC_INT_13_*` (3); `domain/test_decide_manual_test.py` | ✔ | — |
+| AC-INT-14 | `services/test_manual_connection_test.py::test_AC_INT_14_only_test_connection_invoked_and_no_mutation` y `api/test_connection_test_api.py::test_AC_INT_14_hanging_fake_answers_within_timeout`: solo `test_connection`, dos pruebas sin operación mutante, y el resultado `error de conexión` del guion `UNREACHABLE(timeout)` | ⚠ | **Falta** que un test cuelgue de verdad: el "Fake que no responde" es un resultado guionado, no mide el tiempo. Mi sonda (§5.6) con un servidor real: sin TLS 1,90 s y mudo 1,02 s (timeouts de 1 s) → `error de conexión` dentro del límite; pero un proveedor que **gotea** el cuerpo tardó 6,03 s con los mismos timeouts (H-1). "Sin efectos en el proveedor real": SPEC-03 AC-ENG-11, por diseño |
+| AC-INT-15 | `api/test_capabilities.py::test_AC_INT_15_capabilities_equal_adapter_declaration` (y cambia si cambia la declaración), `…_flag_off_keeps_the_declaration`, `…_unregistered_provider_has_none` | ✔ | Con el adaptador fuera del registry responde `[]` (lectura de Q-422 a), sin decisión del dueño) |
+| AC-INT-16 | `services/test_resolve_context.py::test_AC_INT_16_other_org_context_raises_and_decrypts_nothing` (`NotFound`, nada abierto, log `not_found`) | ✔ | — |
+| AC-INT-17 | `xt/test_integrations_routes.py::test_AC_INT_17_every_write_rejected_when_suspended` (cada escritura del módulo, sin efectos ni llamadas) y `…_only_the_reads_are_allowed_when_suspended`; lecturas de integraciones, Cajas, vínculos, catálogo, capacidades y listas del proveedor con la org suspendida; `services/test_resolve_context.py::test_AC_INT_17_system_task_resolves_for_suspended_org`; prueba de conexión rechazada antes de llamar al proveedor | ✔ | Prueba de conexión: supuesto a) de Q-417 (abierta) |
+| AC-INT-18 | `services/test_integration_usability.py::test_AC_INT_18_*` (inactiva no utilizable; `credentials_invalid` no utilizable y el lock la rechaza; `connection_error` con cuenta confirmada sí), `services/test_cash_register_usability.py::test_AC_INT_18_*` (Caja inactiva, `Branch` inactiva, vínculo inactivo), `test_resolve_context.py::test_AC_INT_18_system_task_resolves_inactive_integration`, `test_new_charge_credential_set.py::test_AC_INT_18_credentials_invalid_still_resolves_for_existing_charge` | ✔ | SPEC-06: el selector y el lock se llaman directo; ningún cobro real todavía |
+| AC-INT-19 | `services/test_create_cash_register.py::test_AC_INT_19_*`, `test_create_cash_register_activity.py::test_AC_INT_19_without_or_inactive_link_rejected`, `api/test_cash_registers_create_api.py::test_AC_INT_19_*` (`404` y `409`), constraints por SQL en `test_cash_register_constraints.py` | ✔ | — |
+| AC-INT-20 | `xt/test_integrations_routes.py::test_AC_INT_10_AC_INT_20_…` (todas las rutas de vínculos y Cajas) y tests por ruta en `api/test_branch_links_*.py`, `test_cash_registers_*.py`, `test_provider_pos_api.py` (incluye listados sin B) | ✔ | — |
+| AC-INT-21 | `api/test_branch_links_read.py::test_AC_INT_21_operator_and_viewer_can_read_links`, `test_cash_registers_read.py::test_AC_INT_21_viewer_can_read_cash_registers`, los `403` de crear/editar/desactivar con operator en `test_branch_links_create_api.py`, `test_branch_links_lifecycle.py`, `test_cash_registers_create_api.py`, `test_cash_registers_lifecycle.py`; owner/admin en los tests parametrizados por rol; matriz en `domain/test_permission_matrix.py` | ✔ | — |
+| AC-INT-22 | `api/test_AC_INT_22_no_oauth_routes.py` (recorre el URLconf público real; el detector se prueba con 5 rutas OAuth sintéticas) | ✔ | — |
+| AC-INT-23 | `test_audit_triggers.py::test_AC_INT_23_*` (cada acción del catálogo con su disparador, actor, organización, entidad, fecha UTC, metadata de §6.4, sin valores) y `xt/test_integrations_routes.py::test_AC_INT_23_every_write_route_emits_its_event` (cada escritura por HTTP emite su evento, de A, sin el token); `domain/test_audit_catalog.py` | ✔ | `OTHER_SOURCES` es una lista a mano (seguimiento de T-INT-42) |
+| AC-INT-24 | `xt/test_integrations_routes.py::test_AC_INT_24_every_route_has_case` (rutas encontradas = tabla de design §6.1 = casos del registro, sin exenciones) y `…_every_action_of_the_matrix_has_its_route` | ✔ | — |
+| AC-INT-25 | `api/test_lifecycle_api.py::test_AC_INT_25_*`, `services/test_lifecycle_deactivate_reactivate.py::test_AC_INT_25_*`, `services/test_disconnect.py::test_AC_INT_25_disconnect_disconnected_is_rejected`, `domain/test_lifecycle.py` (`409 invalid_transition`, sin cambios, `transition.rejected`) | ✔ | — |
+| AC-INT-26 | `api/test_catalog.py::test_AC_INT_26_*` (flag apagado oculta, sin registro no aparece aunque el flag esté encendido, `enabled_provider`); alta con flag apagado → `provider_code: not_available` en `test_AC_INT_03_…` | ✔ | — |
+| AC-INT-27 | `api/test_catalog.py::test_AC_INT_27_catalog_lists_fake_with_declared_fields` (owner y admin, entrada exacta con las claves de cada campo, sin valores de una integración existente) y `…_suspended_organization_still_reads_the_catalog` | ✔ | — |
+| AC-INT-28 | `services/test_create_account_reservation.py::test_AC_INT_28_same_name_conflict_and_other_org_ok` (Cuenta 2, `Cuenta 1` y `  cuenta 1 ` → `409 conflict` sin llamar al proveedor, B puede, inactiva libera el nombre, reactivarla después se rechaza, carrera resuelta por el constraint); API, PATCH, reactivar, dominio y constraints | ✔ | Reactivar con el nombre ocupado responde `400 validation_error`/`taken`, no `409` (desvío aceptado en #178) |
+| AC-INT-29 | `services/test_create_account_reservation.py::test_AC_INT_29_account_taken_elsewhere_rejected_without_details` (de B, de A, y de B inactiva con credenciales), `…_production_account_is_another_reservation`; `api/test_create_integration_api.py::test_AC_INT_29_conflict_body_is_constant`; índice en `test_integration_constraints.py` | ✔ | — |
+| AC-INT-30 | `api/test_representation_by_role.py::test_AC_INT_30_operator_viewer_get_summary_without_management` (claves exactas del resumen, sin valores, cuenta, clave de webhooks ni la marca), `api/test_capabilities.py::test_AC_INT_30_viewer_gets_capabilities_200` | ✔ | — |
+| AC-INT-31 | `services/test_create_account_reservation.py::test_AC_INT_31_create_outcomes` y `services/test_replace_credentials.py::test_AC_INT_31_replace_outcomes` (parametrizados con cada resultado y excepción); `…_field_issue_…`; `api/test_update_integration.py::test_AC_INT_31_edit_configuration_never_calls_test_connection`; `domain/test_decide_save.py` | ✔ | — |
+| AC-INT-32 | `services/test_provider_session.py::test_AC_INT_32_auth_error_marks_invalid_once_without_retry` (una sola llamada, estado, evento con origen `real_operation`, sin secretos; una segunda no emite), `…_success_does_not_change_status`, `…_other_errors_do_not_change_status` | ✔ | SPEC-05/06/07 llaman a `provider_session`; el `reason` guardado es `provider_auth_error` y el de la prueba manual `auth_invalid` (H-4) |
+| AC-INT-33 | `services/test_disconnect.py::test_AC_INT_33_*` (juego borrado, inactiva, `sin verificar`, cuenta conservada, vínculos y Cajas sin cambios, evento; con cobros `pending` `409` sin cambios), `services/test_reactivate_disconnected.py::test_AC_INT_33_*`, `api/test_lifecycle_api.py::test_AC_INT_33_*` (incluido `DELETE` → `405`), `api/test_reactivate_disconnected_api.py`; E2E por HTTP (§5.7, pasos `disconnect` a `reactivate`) | ✔ | **SPEC-06:** "cobro `pending`" es un doble de `PendingChargesPort`; hoy el puerto real es `NoChargesModule` |
+| AC-INT-34 | `services/test_create_branch_link.py::test_AC_INT_34_*` (alta con evento, falta un dato → error que lo nombra), `api/test_branch_links_create_api.py::test_AC_INT_34_*` (alta que leen todos, `404` de B), `api/test_branch_links_lifecycle.py::test_AC_INT_34_deactivate_link_emits_event`, `api/test_branch_links_read.py`, constraints por SQL | ✔ | — |
+| AC-INT-35 | `services/test_create_cash_register.py::test_AC_INT_35_*` (8: `ensure_pos` y su referencia, importar con `list_pos` sin `ensure_pos`, referencia de otro Store, manual sin capacidad sin llamadas, crear/importar sin capacidad `409`, manual con capacidad rechazada sin llamadas, nombre limpio para el proveedor, demasiados POS), `api/test_cash_registers_create_api.py::test_AC_INT_35_*`; E2E por HTTP (§5.7, `cash-register` a `import-taken`) | ✔ | — |
+| AC-INT-36 | `services/test_manual_test_accounts.py::test_AC_INT_36_*` (cuenta desconocida → `X`; tomada por B o por A → `409` constante, `error de conexión` con `account_already_connected`, `X` sin guardar), `services/test_integration_usability.py::test_AC_INT_36_unknown_account_not_usable` (selector antes y después); dominio | ✔ | SPEC-06: selector llamado directo |
+| AC-INT-37 | `services/test_replace_credentials.py::test_AC_INT_37_other_account_keeps_j1` y `…_same_account_accepted`; `domain/test_decide_save.py` | ✔ | — |
+| AC-INT-38 | `services/test_create_account_reservation.py::test_AC_INT_38_disconnect_frees_account_for_create` (inactiva sigue bloqueando el alta por servicio, desconectada la libera), `services/test_lifecycle_deactivate_reactivate.py`, `services/test_disconnect.py`, índice parcial | ✔ | — |
+| AC-INT-39 | `services/test_create_branch_link.py::test_AC_INT_39_*` (6) y `test_create_branch_link_conflicts.py::test_AC_INT_39_too_many_stores_to_import_rejected`; `api/test_branch_links_create_api.py::test_AC_INT_39_*` | ✔ | — |
+| AC-INT-40 | `services/test_cash_register_usability.py::test_AC_INT_40_link_deactivated_cash_register_stays_active_not_usable`, `services/test_create_cash_register_activity.py::test_AC_INT_40_no_new_cash_register_on_inactive_link` (todos los modos, sin llamadas), `api/test_cash_registers_read.py::test_AC_INT_40_*` | ✔ | **SPEC-06:** "los cobros `pending` de esa Caja siguen procesándose" no tiene cobros que probar; lo sostiene que `provider_session` de un cobro existente no mira "utilizable" (`test_session_new_charge.py::test_RN_INT_15_existing_charge_operation_ignores_usable`) |
+| AC-INT-41 | `api/test_representation_by_role.py::test_AC_INT_41_detail_has_key_summary_does_not`, `api/test_webhook_key_regenerate.py::test_AC_INT_41_*` (nueva distinta, la búsqueda de SPEC-07 por la vieja da `None` y por la nueva la encuentra, evento sin valores, ninguna en logs con el access log mirando, operator y viewer `403`), `test_webhook_routing.py`, unicidad en constraints. En mi stack: ninguna clave en los logs (§5.7) | ✔ | **SPEC-07:** se prueba la búsqueda, no la ruta (no existe todavía) |
+| AC-INT-42 | `services/test_reactivate_disconnected.py::test_AC_INT_42_*` (otra cuenta sigue desconectada sin juego y con `X`; `X` tomada por B → rechazo sin datos; `X` libre → activa, `conectada`, reservada), `api/test_reactivate_disconnected_api.py::test_AC_INT_42_*`; dominio | ✔ | — |
+| AC-INT-43 | `services/test_create_branch_link_conflicts.py::test_AC_INT_43_*` (incluye dos altas concurrentes), `api/test_branch_links_create_api.py::test_AC_INT_43_second_link_is_409_conflict_without_calls`, `api/test_branch_links_lifecycle.py::test_AC_INT_43_*` (mismo vínculo y Store, evento, activo → `invalid_transition` auditado), `services/test_cash_register_usability.py::test_AC_INT_43_reactivated_link_makes_register_usable_again`, constraints | ✔ | "No se llamó al adaptador" al reactivar: lo cubre que la ruta no usa la sesión del proveedor; ningún test pone un doble (seguimiento de #193) |
+| AC-INT-44 | `services/test_reencrypt.py::test_AC_INT_44_*` (10: todo a `K2`, contenido y `credentials_updated_at` iguales, un evento por org sin valores, retiro de `K1`, corridas interrumpidas, org suspendida), `commands/test_reencrypt_command.py::test_AC_INT_44_*` (`--check` informa los pendientes y no da por terminado), `services/test_resolve_context.py::test_AC_INT_44_*`, `services/test_replace_credentials.py::test_AC_INT_44_new_replace_sealed_with_active_key`, `domain/test_credential_cipher.py` | ✔ | — |
+| AC-INT-45 | `services/test_integration_usability.py::test_AC_INT_45_unconfirmed_not_usable_and_lock_rejects`, `services/test_manual_test_accounts.py::test_AC_INT_45_*` (otra cuenta persiste `error de conexión` y sigue sin confirmar; la misma confirma), `test_replace_credentials.py`/`test_reactivate_disconnected.py::test_AC_INT_45_unreachable_*`, `test_session_new_charge.py::test_AC_INT_45_replace_between_lock_and_call_fails_without_calls` y `…_existing_charge_operation_still_uses_current_set` (hilos), `test_new_charge_credential_set.py::test_AC_INT_45_reactivation_between_lock_and_call_fails_without_calls` (mismo número de versión, otro `id`), `test_reactivate_concurrency.py`; API | ✔ | SPEC-06: el "cobro" es una función de prueba que toma el lock y llama a `create_charge` del Fake |
+| AC-INT-46 | `services/test_create_branch_link_activity.py::test_AC_INT_46_*` (6, incluida la desactivación concurrente bajo lock), `services/test_create_cash_register_activity.py::test_AC_INT_46_*` (5), `services/test_cash_register_usability.py::test_AC_INT_46_*`, `api/test_branch_links_*`/`test_cash_registers_*::test_AC_INT_46_*` (reactivar con integración o `Branch` inactiva se acepta y no es utilizable hasta que vuelvan) | ✔ | — |
+
+## 2. Ejecución (2026-12-21, sobre `779f494`)
+
+Worktree en `log/2026-12-21-verify-04` sobre `origin/main` = `779f494`. Las corridas son mías salvo donde dice CI.
+
+| Qué | Comando | Resultado |
+|---|---|---|
+| Backend completo | `pytest --create-db -q -p no:cacheprovider --junitxml … --cov=apps --cov-report=json:…` (imagen `centro-pagos-backend:dev`, `config.settings.test`, Postgres y Redis de prueba) | **6124 passed**, 0 failed, 0 error, 0 skipped, 1396,6 s. De ellos 2771 en `tests/integrations` + `tests/cross_tenant`, y 865 con `AC_INT` en el nombre. Con todo el repo montado, los dos tests que leen `.github/` también pasaron |
+| Frontend | `corepack pnpm test --shard=1/2 --maxWorkers=4` y `--shard=2/2` | 52 + 52 archivos, **501 + 710 = 1211 tests**, todos verdes |
+| Tipos y lint frontend | `corepack pnpm typecheck` · `corepack pnpm lint` | sin errores · 0 advertencias |
+| Scripts | `pytest -c scripts/pytest.ini scripts/tests` | 956 passed, **1 failed** (`test_AC_PLT_26_pip_audit_is_isolated_from_planted_modules`, ruta con "ó" en este Windows, conocido), 22 deselected. `test_e2e_integrations.py`: 20 passed |
+| Lint Python | `ruff check .` · `ruff format --check .` | sin hallazgos · 782 archivos formateados (ruff 0.17.3 del host; el pin es 0.17.6) |
+| Migraciones | contra una base propia y descartable: `makemigrations --check --dry-run` · `lint_migrations` · `check_migrations_roundtrip --allow-data-loss` | `No changes detected` · 11 migraciones sin problemas · `Round trip passed for 3 app(s): identity, integrations, tenancy` |
+| Contrato | `manage.py export_openapi` sobre una copia del árbol + `diff` contra `specs/_contracts/openapi.yaml` | idéntico (versión 0.36.0) |
+| System checks | `manage.py check` | sin problemas |
+| E2E por HTTP | `scripts/e2e_integrations.py` contra un stack descartable propio (§5.7), dos veces | `e2e passed`, código 0 las dos (17 pasos) |
+| Sonda de timeouts | test temporal fuera del repo (§5.6) | 3 casos; ver §5.6 |
+| Estado | `python scripts/check_spec_state.py` (al final, con `tasks.md` actualizado) | `OK: sin drift`; 04: 55 tareas (55 ✅) |
+
+**Cobertura** (de mi corrida, `--cov=apps`; el gate de CI mide `apps/**` y `config/**`, así que los números no son los
+del job `coverage`): `apps/**` 98,97 % de líneas y 95,20 % de ramas; gate `integrations-engine`
+(`engine/**` + `providers/fake/**`) 98,63 % / 97,88 % (umbral 90/90); el resto de `apps/integrations/**` 99,09 % /
+95,60 %. No hay gate propio para la gestión de integraciones: rige el de `backend` (85/85). Los archivos más bajos:
+`integrations_reencrypt_credentials.py` 90,2 %, `selectors/catalog.py` 92,6 %, `api/throttling.py` 92,9 %.
+
+**De CI (no lo corrí yo):** el pipeline completo de #286 en verde sobre su head, según el merge del coordinador.
+
+## 3. RF, RN y RNF sin AC propio
+
+| Requisito | Qué lo cubre | Estado |
+|---|---|---|
+| RF-INT-01 | AC-INT-26/27; UI: `SchemaFields.test.tsx` (11), `schema-to-zod.test.ts`, `CreateIntegrationDialog.test.tsx` (`test_RF_INT_01_steps_show_only_what_the_provider_declares`) | ✔ |
+| RF-INT-02 | AC-INT-01..05, 28, 29, 31; UI: `CreateIntegrationDialog.test.tsx` (30), `CreateIntegrationSecrets.test.tsx`, `create-integration-form.test.ts`, `create-integration-refusal.test.ts` | ✔ |
+| RF-INT-03 | AC-INT-06, 30, 41; UI: `IntegrationsScreen.test.tsx`, `IntegrationDetailScreen.test.tsx`, `IntegrationStatusCards.test.tsx` (Inicio, Q-445) | ✔ |
+| RF-INT-04 | AC-INT-09, 31, 37; `api/test_update_integration.py`; UI: `EditIntegrationDialog*.test.tsx`, `edit-integration-*.test.ts`, `useEditIntegration.test.ts`, `CredentialsDialog*.test.tsx` | ✔ (edición simultánea: H-7) |
+| RF-INT-05 | AC-INT-13/14; throttle `6/min` en `api/test_connection_test_api.py` (`RNF_INT_08`); UI: `ConnectionTestButton.test.tsx` (17) | ✔ (tiempo: H-1) |
+| RF-INT-06 | AC-INT-25, 33, 42; UI: `IntegrationLifecycleDialogs.test.tsx`, `useIntegrationLifecycle.test.tsx` | ✔ |
+| RF-INT-07, 08 | AC-INT-15, 30 · AC-INT-04, 16, 17, 18, 44 | ✔ |
+| RF-INT-09, 10 | AC-INT-19, 34, 35, 39, 40, 43, 46; UI: `BranchDetailScreen`, `BranchLinksPanel`, `BranchLinkDialog`, `CashRegistersTable`, `CashRegisterDialog*` y sus `lib/*-errors.test.ts` | ✔ |
+| RF-INT-11 | AC-INT-18, 36, 40, 45 | ✔ (consumidor: SPEC-06) |
+| RF-INT-12, 13 | AC-INT-23 · AC-INT-32 | ✔ |
+| RF-INT-14 | AC-INT-41; `api/test_webhook_key_no_store.py` (Q-449 a)); UI: `WebhookKeyPanel.test.tsx` | ✔ |
+| RF-INT-15 | AC-INT-44 | ✔ |
+| RN-INT-01..27 | Cada una tiene AC (ver la columna RN de cada AC en la spec) y además tests con su ID en backend (de 1 a 27 tests por regla) y en frontend. RN-INT-16: AC-INT-22. RN-INT-04 (Q-443 a)): `security/test_no_secret_echo.py` | ✔ |
+| RNF-INT-01 | AC-INT-07/08 y `test_RNF_INT_01_search_finds_a_secret_in_any_form` (la búsqueda misma se prueba) | ✔ |
+| RNF-INT-02 | AC-INT-44; 23 tests `RNF_INT_02` (llavero, checks `E001`/`E002`, cifrado) | ✔ |
+| RNF-INT-03 | AC-INT-23 | ✔ |
+| RNF-INT-04 | Logs: `integrations.connection_test` y `context_resolved` con duración, sin secretos (AC-INT-01, 13, 16). **Métrica por estado:** no hay backend de métricas; el punto es el log `connection_status_changed` (design §3.10) | ✔ con límite (sin métricas en SPEC-00) |
+| RNF-INT-05 | AC-INT-24 | ✔ |
+| RNF-INT-06 | Constraints por SQL (`test_*_constraints.py`) y la ida y vuelta de §2 | ✔ |
+| RNF-INT-07 | AC-INT-26 | ✔ |
+| RNF-INT-08 | AC-INT-14 y la sonda de §5.6 | ⚠ (H-1) |
+| RNF-INT-09 | El contrato exportado es idéntico al versionado (§2); los tests de esquema de la plataforma corren en la suite | ✔ |
+| RNF-INT-10 | Modelo: solo `account_id` y lo que el esquema declara; ninguna PII de pagador (no hay cobros) | ✔ |
+| Spec §14 (UI) | Las 13 tareas de UI (`T-INT-43..51`, 55) con sus tests de componentes: estados de carga, vacío, error con "Reintentar", sin permiso, suspendida, resultado de la prueba y cuenta ya conectada. **Ninguna se vio en un navegador real ni con lector de pantalla**: lo cubre §6 | ✔ en tests · manual pendiente |
+
+## 4. Tareas contra el diseño (lo esencial)
+
+Las 55 tareas están ✅ con `reviewer` APROBADO sobre su head (según `tasks.md`). Desvíos relevantes, todos aceptados en su
+momento y anotados en "Seguimientos técnicos" de `tasks.md`:
+
+1. **Archivos fuera de la ficha** (consecuencia directa) en casi todas las tareas de API y de UI: `apps/common/api/schema.py`
+   (`API_VERSION`, hoy 0.36.0), `problems.py`, `tests/cross_tenant/conftest.py` (el Fake registrado para toda la suite),
+   y en frontend `lib/`, `hooks/` y `scripts/smoke_pages.py`. Varios diffs pasan de ~300 líneas (T-INT-45, 49, 50, 55).
+2. **Archivos partidos por C-14:** `services/create_branch_link.py`, `services/create_cash_register.py`,
+   `services/provider_resources.py`, `api/integration_lifecycle.py`. Quedan en el tope: `test_session_new_charge.py` y
+   `test_replace_credentials.py` (400), `test_cash_registers_lifecycle.py` (399).
+3. **Versión del juego en una reactivación:** nace con `version=1` (design no lo decía); se cerró comparando también el
+   `id` del juego en el reemplazo, la prueba, `report_provider_auth_error` y `NewChargeLock` (T-INT-34 y T-INT-53, Q-439 a)).
+4. **`provider_session`** lee la versión antes de resolver (T-INT-27), cerrado en T-INT-36 con `read_stored`.
+5. **Diseño atrasado respecto del código** (sin Historial todavía): reglas de UI inferidas de T-INT-43..55 para §3.9;
+   logs `reencrypt_audit_failed`, `platform_operator_refused`, `branch_link_not_saved`, `cash_register_not_saved` para
+   §3.10; `os_user` y `changed_fields` para §6.4; `allowed_actions` para §6.5; razones de `CashRegisterNotUsable` para §3.7;
+   órdenes de error de §4.6/§6.2. Ver H-5.
+
+## 5. Pruebas transversales
+
+1. **Aislamiento por organización:** ✔. `tests/cross_tenant` recorre cada ruta del módulo (25, igual a design §6.1)
+   con objetos de B (`404`, fotos iguales, sin eventos, sin llamadas al proveedor), superusuario sin membership (`404`) y
+   suspendida (rechazo de toda escritura). FK compuestas probadas por SQL directo. La unicidad de cuenta cruza
+   organizaciones por diseño (índice) y los rechazos no revelan dónde (AC-INT-29, 36, 42).
+2. **Secretos:** ✔. Suite de T-INT-41 (12 caminos + errores que citan el secreto + `500` inesperado) y, en mi stack,
+   `pg_dump` y logs sin el token ni las claves de webhooks. `Cache-Control: no-store` en `/api/integrations/…` (T-INT-54).
+3. **Idempotencia, duplicados y concurrencia:** ✔. Dos altas con el mismo nombre (constraint), dos vínculos concurrentes,
+   reemplazo frente a resolución, reemplazo y reactivación frente al lock de cobro nuevo, desactivación concurrente bajo
+   lock, `ensure_store`/`ensure_pos` "crear si no existe" (reintento tras reactivar reusa el Store). El E2E corre dos veces
+   seguidas sobre el mismo stack sin chocar.
+4. **Orden de eventos:** ✔. `test_AC_INT_33_reactivate_same_account_active` fija `integration.reactivated` antes de
+   `connection_status_changed`; un resultado de un juego viejo se descarta (RN-INT-10, `id` + versión).
+5. **Permisos por rol:** ✔. Matriz literal (`domain/test_permission_matrix.py`), `403` por ruta con operator/viewer, y
+   en UI `allowed_actions` decide (Q-447 a)).
+6. **Sonda de timeouts (mía, fuera del repo, borrada):** un adaptador de prueba que hereda del Fake y hace su
+   `test_connection` con `EngineHttpClient` (timeouts de 1 s en cada fase) contra un socket local, por
+   `POST …/test-connection/`. Sin TLS: 1,90 s, `error de conexión`/`connection_failed`. TLS que no responde: 1,02 s,
+   `timeout`. Servidor que manda un byte cada 0,5 s: **6,03 s**, `conectada`. Conclusión: el límite es por fase (httpx), no
+   total (H-1).
+7. **E2E por HTTP (AC-INT-01, 33, 35):** ✔. Stack descartable propio (`name: hub-ver04`, imágenes `runtime` de
+   `779f494`, `config.settings.dev`, `FEATURE_INTEGRATIONS_PROVIDER_FAKE=true`, `GUNICORN_CMD_ARGS="--workers 1 --threads
+   8"`, puertos propios, llavero y claves JWT generados para la corrida; el log confirmó `Using worker: gthread` y un
+   `Booting worker`). Comando: `python scripts/e2e_integrations.py --operator ops@example.test --frontend-url
+   http://localhost:3011 --provider-url http://127.0.0.1:8011 --manage "docker compose -f <archivo> exec -T backend python
+   manage.py"`. Salida, las dos veces: `e2e ok [org]`, `[owner]`, `[admin]`, `[catalog]`, `[create]`, `[list]`,
+   `[test-connection]`, `[branch]`, `[link]`, `[cash-register]`, `[provider-pos]`, `[import-taken]`, `[disconnect]`,
+   `[kept]`, `[no-delete]`, `[reactivate-empty]`, `[reactivate]`, `e2e passed`, código 0. Bajado con `down -v`.
+8. **Auditoría:** ✔ (AC-INT-23).
+9. **Migraciones ida y vuelta:** ✔ (§2).
+10. **Contrato OpenAPI contra rutas:** ✔. Export idéntico; AC-INT-24 compara las rutas reales con design §6.1. Dos
+    descripciones del contrato son inexactas (H-9).
+11. **Gate de cobertura:** no hay uno propio de 04; el de `backend` y el de `integrations-engine` se cumplen con margen (§2).
+
+## 6. Validación funcional manual (la hace el dueño)
+
+**Pendiente.** Ningún paso de esta sección se ejecutó en esta verificación. Lo único que corrí por HTTP es el E2E de §5.7.
+
+**Requisitos.** El stack de desarrollo con el proveedor `fake` encendido, como dice `infra/README.md` de `main` (PR #280,
+`1270974`), sección **"El proveedor `fake` y el E2E de integraciones"**: el override fuera del repo con
+`FEATURE_INTEGRATIONS_PROVIDER_FAKE: "true"` y `GUNICORN_CMD_ARGS: "--workers 1 --threads 8"`, y las variables del login
+con el proveedor OIDC falso ("E2E del login") y de tenancy (`PLATFORM_OPERATOR_EMAILS`, `FRONTEND_BASE_URL`). Confirmar en
+`logs backend` `Using worker: gthread` y un solo `Booting worker`.
+
+**Datos del `fake` que hacen falta.** El token es `fake-` + 4 a 64 letras, números o guiones; la cuenta sale del token
+(mismo token = misma cuenta). Un token que empieza con `fake-auth-invalid` es rechazado; uno que empieza con
+`fake-unreachable` simula un proveedor caído. Reiniciar `backend` borra los Stores y puntos de venta del `fake`: después de
+un reinicio, seguir con una integración y un token nuevos. Configuración: "Texto del resumen" (hasta 22), "Máximo de ítems"
+(1 a 100), "Monto sugerido" (0 a 100, 2 decimales). Vínculo: "Ubicación" obligatoria.
+
+**Preparación.** `tenancy_create_org` para "Empresa A" (owner `owner-a@…`) y "Empresa B" (owner `owner-b@…`), entrar
+con cada link. Desde Colaboradores de A, invitar a un `admin`, un `operator` y un `viewer` y entrar con cada uno.
+
+| # | Paso (como owner de A salvo que diga otro rol) | Resultado esperado |
+|---|---|---|
+| 1 | Inicio | Sección "Integraciones" con "Todavía no conectaste ningún proveedor" |
+| 2 | Configuración | La tarjeta "Integraciones" (Módulo 04) y "Sucursales y cajas" (Módulos 02 y 04) |
+| 3 | Configuración → Integraciones | Filtro "Todas / Activas / Inactivas / Desconectadas", botón "Conectar proveedor" y el vacío con "Conectar" |
+| 4 | "Conectar proveedor" → "Proveedor de prueba" → "Siguiente" | "Paso 2 de 3: nombre y ambiente"; sin nombre ni ambiente no avanza y lo dice bajo cada campo |
+| 5 | Nombre "Cuenta 1", ambiente "Pruebas" → "Siguiente" | "Paso 3 de 3": "Token de acceso" (tipo contraseña, vacío), "Clave de avisos" y los tres de configuración |
+| 6 | Token `mal` → conectar | Error de formato bajo el campo, sin llamar al proveedor |
+| 7 | Token `fake-auth-invalid-1` → conectar | "El proveedor rechazó las credenciales…"; no se guarda; el diálogo sigue abierto con lo cargado |
+| 8 | Token `fake-prueba-1`, "Monto sugerido" `12,5` → conectar | El decimal con coma se rechaza con aviso; con `12.50` conecta: aviso de conectada, la tarjeta "Cuenta 1" queda "Activa" y "Conectada" con fecha de verificación |
+| 9 | Repetir el alta con nombre `  cuenta 1 ` y otro token | Conflicto de nombre, nada nuevo en la lista |
+| 10 | Alta "Caída" con token `fake-unreachable-1` | Se guarda con "Error de conexión" y aviso "Integración guardada sin poder probar la conexión" con enlace al detalle |
+| 11 | En B (owner de B), alta con token `fake-prueba-1` | "Esa cuenta ya está conectada en el Hub…", sin decir de qué empresa; no se guarda |
+| 12 | Detalle de "Cuenta 1" (clic en el nombre) | Proveedor y ambiente, campos no secretos y "Cuenta del proveedor" completos; los secretos como "Configurado · actualizado el …", nunca el valor; "Identificador de webhooks" con "Copiar" y "Regenerar" |
+| 13 | "Probar conexión" | "La conexión funciona: el proveedor aceptó las credenciales."; la fecha de verificación cambia. Siete pulsaciones seguidas: la séptima dice cuántos segundos esperar (límite 6/min) |
+| 14 | "Copiar" | "Identificador copiado."; el portapapeles tiene el identificador (sin URL, Q-448 a)) |
+| 15 | "Regenerar" → confirmar "Regenerar identificador" | La confirmación avisa que el actual deja de funcionar; después, uno distinto y "Identificador regenerado. Actualizá con él la URL de notificaciones…" |
+| 16 | "Editar": nombre "Cuenta principal", "Texto del resumen" `Kiosco` → guardar | "Cambios guardados."; el ambiente no se ofrece ("El ambiente no se puede cambiar…"); no corre ninguna prueba (la fecha de verificación no cambia) |
+| 17 | "Editar" sin tocar nada | "No hay cambios para guardar." |
+| 18 | "Reemplazar credenciales" con token `fake-otra-1` | "Las credenciales son de otra cuenta…"; siguen las anteriores y "Conectada" |
+| 19 | "Reemplazar credenciales" con `fake-unreachable-2` | Se guarda con "Error de conexión" y "La cuenta está sin confirmar: no admite cobros nuevos…"; "Probar conexión" no la confirma |
+| 20 | "Reemplazar credenciales" con `fake-prueba-1` | "Credenciales reemplazadas. La prueba de conexión salió bien."; vuelve "Conectada" sin el aviso de cuenta sin confirmar |
+| 21 | "Desactivar" → confirmar | "Integración desactivada."; chip "Inactiva"; sigue en Inicio y en el filtro "Inactivas" |
+| 22 | "Reactivar" → confirmar | "Integración reactivada."; "Activa" |
+| 23 | "Desconectar" → confirmar | "Integración desconectada: se borraron sus credenciales."; chip "Desconectada"; credenciales "Sin credenciales…"; la cuenta se conserva; desaparece de Inicio (Q-445 a)) y aparece en "Desconectadas" |
+| 24 | "Reactivar con credenciales nuevas" con `fake-otra-2`, después con `fake-prueba-1` | Con otra cuenta sigue desconectada; con la misma, "Integración reactivada. La prueba de conexión salió bien." |
+| 25 | Configuración → Sucursales y cajas: crear "Centro", clic en su nombre | Detalle de la sucursal con "Integraciones vinculadas" y "Esta sucursal no está vinculada con ninguna integración" |
+| 26 | "Vincular integración": elegir "Cuenta principal", modo "Crear un local nuevo en el proveedor", sin "Ubicación" → "Vincular"; después con "Ubicación" `Calle 1` | Sin ubicación, error bajo el campo; con ella, "Integración vinculada con la sucursal." y la tarjeta del vínculo con "Creado desde el Hub". Como el `fake` gestiona puntos de venta, la referencia a mano no se acepta (Q-438 a)) |
+| 27 | En el vínculo, "Crear caja": "Caja 1", "Crear un punto de venta nuevo en el proveedor" | "Caja creada."; la caja "Habilitada", "Creada desde el Hub" |
+| 28 | "Crear caja": "Caja 2", "Importar un punto de venta que ya existe en el proveedor" → "Buscar puntos de venta" → elegir el de "Caja 1" | Conflicto: el punto de venta ya está en otra caja; no se crea |
+| 29 | Editar "Caja 1" → "Caja uno"; desactivar y reactivar | "Caja actualizada.", "Caja desactivada.", "Caja reactivada."; el texto aclara que el nombre cambia solo en el Hub |
+| 30 | "Desactivar vínculo" → confirmar; después "Reactivar vínculo" | La caja no se muestra mientras el vínculo está inactivo; al reactivar vuelve "Habilitada" con el mismo local ("El vínculo vuelve a estar activo, con el mismo local del proveedor.") |
+| 31 | Crear sucursal "Sur", vincular con modo "Importar un local que ya existe" → "Buscar locales" → el de "Centro" | Conflicto: el local ya está en otro vínculo; no se crea |
+| 32 | Desactivar "Cuenta principal" y abrir "Centro" | "Crear caja" deshabilitado con "La integración no está activa…"; la caja "No habilitada…". Reactivarla después |
+| 33 | Como **admin**: repetir 13, 16 y 27 | Igual que el owner |
+| 34 | Como **operator** y como **viewer**: Configuración, `/configuracion/integraciones` escrita a mano, Inicio, detalle de "Centro" | Sin la tarjeta "Integraciones"; la URL directa dice "No tenés permiso para ver esta sección"; Inicio muestra las tarjetas con estado y capacidades sin acciones; la sucursal se lee sin "Vincular integración" ni "Crear caja"; los datos del vínculo con el nombre técnico del campo |
+| 35 | Suspender A (`tenancy_set_org_status --status suspended`) y entrar como owner | Aviso de suspendida; la lista y el detalle se leen; no hay "Conectar proveedor", ni acciones del detalle, ni "Regenerar", ni "Vincular"/"Crear caja". Reactivar A al terminar |
+| 36 | Con un lector de pantalla (NVDA o Narrador): pasos 4 a 8, 12 y 27 | Cada paso anuncia su título; los errores quedan ligados a su campo; ningún secreto se lee en voz alta |
+| 37 | En las herramientas del navegador, con el diálogo de credenciales abierto y el token escrito | El valor no está en ningún atributo del DOM (`outerHTML`), ni en la URL ni en `sessionStorage` |
+
+## 7. Revisión de código (reviewer)
+
+Cada PR de las 55 tareas tuvo veredicto APROBADO sobre su head (según `tasks.md`). **Revisión transversal del diff completo
+del módulo** (`reviewer`, en el PR #289, sobre el código de `779f494`): **cumple, sin bloqueantes.** Aislamiento por
+organización en servicios y rutas (las dos excepciones son de diseño: el comando de recifrado y la búsqueda por clave de
+webhooks, ya en §8.1); secretos fuera de reprs, logs, respuestas y caché del frontend; permisos solo por `allowed_actions`;
+auditoría de cada escritura; locks en cada carrera identificada; sin `float` en dinero ni ramas por proveedor fuera de
+`providers/`. Muestreó 10 AC de la matriz (02, 09, 16, 22, 29, 36, 41, 43, 44 y 46) y confirmó que sus tests prueban lo
+que dice la fila. Su primer veredicto fue RECHAZADO solo porque `deps-audit` fallaba en `main` por `parse5`
+(GHSA-wp8c-jm64-5g84), ajeno al módulo; lo corrigió el PR #290. Hallazgo nuevo, no bloqueante: `lookupErrorText`
+(`lib/branch-link-errors.ts`) y `posLookupErrorText` (`lib/cash-register-errors.ts`) son casi la misma función; unificarlas
+por Carril O (H-14).
+
+## 8. Hallazgos
+
+Ninguno bloquea `Verified` por sí solo; el dueño decide cuáles quiere antes.
+
+| # | Sev. | Hallazgo | Dónde | Sugerencia |
+|---|---|---|---|---|
+| H-1 | Media | RNF-INT-08 "nunca queda esperando sin límite" no se cumple ante un proveedor que gotea: los timeouts son por fase (httpx). Con 1 s por fase, la prueba tardó 6,03 s (§5.6); con los 5 s + 15 s de MP puede pasar los 30 s por defecto de gunicorn, que no está fijado (seguimiento de T-INT-29) | `engine/http/client.py`, `config/gunicorn.conf.py` | Antes de SPEC-05: un deadline total en el cliente del motor (SPEC-03) y `timeout` explícito en gunicorn con un check contra el mayor `http_timeouts` |
+| H-2 | Baja | AC-INT-14 (⚠): ningún test cuelga de verdad; el "Fake que no responde" es un resultado guionado | `api/test_connection_test_api.py` | Un test con un transporte real que no responde (como la sonda de §5.6) que mida el tiempo |
+| H-3 | Media | Con el proveedor fuera del registry (Q-422, abierta), reemplazar, probar, `reactivate/` y editar `configuration` dan `500`; Q-422 a) pide error tipado y alerta. El log de `resolve_context` sale en `warning` | `services/resolve_context.py`, `api/` | Decidir Q-422 antes de SPEC-05 y mapear `ProviderNotRegistered` |
+| H-4 | Baja | `connection_reason` de `credentials_invalid` depende del origen: `auth_invalid` (prueba) y `provider_auth_error` (operación real) | `services/auth_failure.py` | Unificar y fijarlo en design §4.7/§6.4 |
+| H-5 | Media (proceso) | `design.md` atrasado respecto del código: reglas de UI de §3.9, logs de §3.10, `os_user`/`changed_fields` de §6.4, `allowed_actions` de §6.5, razones de `CashRegisterNotUsable` de §3.7, órdenes de error de §4.6/§6.2 y la precisión de `no-store` de §6.1 | `design.md` | Un PR de documentos con entrada en el Historial, antes de `Verified` |
+| H-6 | Baja | Huecos de tests anotados en revisiones: `regenerate_webhook_key` sin test de servicio con org suspendida (#276); el aviso del panel solo ante incierto (#282); el modo del mensaje de éxito (#283); dos intentos inciertos de Caja (#285); `--operator` ausente → código 2 (T-INT-15); chequeos del E2E que se pueden borrar sin que falle un test (#278); `401`/`403` en `test_webhook_key_no_store.py` (#279) | tests | Una tarea de tests (Carril O) |
+| H-7 | Baja | Edición simultánea sin control de versión: queda la ventana entre la relectura y el `PATCH` (T-INT-55) | contrato | Seguimiento del contrato (`ETag` o versión) |
+| H-8 | Baja | `409 conflict` sin `reason` para distinguir nombre ocupado de referencia ya usada (Caja y vínculo); la UI muestra un texto con los dos casos | `errors.py`, contrato | `reason` en el `409` |
+| H-9 | Baja | Descripciones del contrato: `is_usable` dice "Si admite cobros nuevos" (no mira credenciales inválidas, cuenta sin confirmar ni proveedor) y regenerar dice "pegar la URL nueva" (Q-448 a)) | `openapi.yaml` | Corregir en el próximo cambio del contrato |
+| H-10 | Media (otro módulo) | `POST`/`PATCH /api/branches/` de SPEC-02 da `500` con U+0000 o un sustituto suelto en `name` | `tenancy/services/branches.py:93` | Tarea en 02 |
+| H-11 | Baja | Q-452 abierta: el detalle muestra el valor de un dato guardado que el esquema ya no declara, con su nombre técnico | `IntegrationDetailSections.tsx` (`rowsOf`) | Decidir con Q-452, antes de SPEC-05 |
+| H-12 | Baja (herramienta) | `check_spec_state.py` cuenta 52 AC en 04: suma las referencias cruzadas (`AC-CHG-18`, `AC-ENG-03`, `AC-ENG-11`, `AC-TEN-03`, `AC-TEN-12`, `AC-TEN-37`) | `scripts/spec_state.py` (`AC_RE`) | Contar solo el prefijo del módulo (Carril O) |
+| H-13 | Info | Ninguna pantalla se vio en un navegador real ni con un lector de pantalla | UI | §6 |
+| H-14 | Baja | `lookupErrorText` y `posLookupErrorText` casi iguales (revisión transversal, §7) | `lib/branch-link-errors.ts`, `lib/cash-register-errors.ts` | Unificarlas (Carril O) |
+
+### 8.1 Seguimientos técnicos de `tasks.md`, agrupados
+
+- **Conviene resolver antes de `Verified`:** H-5 (diseño al día con Historial, incluidas las reglas de UI de T-INT-43..55
+  para §3.9 y los logs de §3.10); H-2 y H-6 (tests faltantes); la frase de `Cache-Control` de §6.1 (#279).
+- **Antes de SPEC-05:** H-1 (deadline total y `timeout` de gunicorn), H-3/Q-422, Q-452/H-11, H-4; seguimientos de T-INT-38
+  (`require_text` admite un sustituto suelto en el nombre de un Store), T-INT-41 (`provider_error_code` con forma de
+  token, hash del secreto), "De #245" (valores no `string` en `credentials`), "De #262" (`$` en `pattern`, `choice`
+  guardada que ya no se ofrece).
+- **De SPEC-06:** N+1 de `disconnect_blocked_reason` (puerto por lote, T-INT-33); `provider_session` abierta con otra
+  operación permite `create_charge` sin `NewChargeLock` (#256); re-chequear la Caja dentro de su transacción; qué `reason`
+  de `IntegrationNotUsable` reintentar (T-INT-36, #260); respuesta armada después del commit si falla el puerto (#254).
+- **De SPEC-07:** si la clave de webhooks de una desconectada sigue identificándola (T-INT-12); bypass de RLS de
+  `find_by_webhook_route_key`.
+- **De SPEC-02:** H-10; quitar `HomeEmpty` (T-INT-51); Q-220 en los textos de 02 y `context/07`.
+- **Limpieza de código (Carril O, sin cambio de comportamiento):** índice redundante en `CredentialSet.integration` (#168,
+  necesita migración); `lock_integration` con parámetro `FOR UPDATE` (#185, T-INT-13); `strict_body` a `api/base.py`;
+  `IntegrationChangedMeanwhile`/`CredentialsReplacedMeanwhile` duplicados; `CredentialsChanged` y `PendingCharges` a
+  `errors.py`; prefijo `INTEGRATIONS_PROVIDER_` en una constante; enums de `schema.py` sin test contra el motor; fixtures
+  de tests compartidos (`no_cached_loggers`, `fake_enabled`, `K1`/`K2`); `audit_trigger` a `apps.common.audit` si un
+  tercer módulo lo necesita; docstrings viejos (#252, #254, #250); dividir los tests en el tope de C-14.
+- **Supuestos abiertos (design §11.2), sin decisión del dueño:** Q-413 a), Q-414 a), Q-416 a), Q-417 a), Q-419 a),
+  Q-422 a). Q-420 bloquea SPEC-11.
+
+## 9. Decisión
+
+**Propuesta: Con hallazgos (sin bloqueantes).** 45 AC ✔ y 1 ⚠ (AC-INT-14), ejecutados en verde sobre `779f494`; E2E
+por HTTP en verde; migraciones de ida y vuelta, contrato y aislamiento en orden. **No marco `Verified`:** lo decide el
+dueño. No hay tareas a reabrir; las 55 filas pasan a 🧪 solo con su OK.
+
+**Falta para `Verified`:**
+1. La validación manual de §6 (dueño).
+2. ~~La revisión del diff completo del módulo por el `reviewer`~~: hecha, sin bloqueantes (§7).
+3. Que el dueño decida qué hallazgos quiere antes (recomendado: H-5, H-2, H-6) y cuáles pasan como seguimiento (H-1 y H-3
+   antes de SPEC-05).
