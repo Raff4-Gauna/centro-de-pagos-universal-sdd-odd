@@ -1450,7 +1450,7 @@ por worklog (Carril O). Las líneas son las del momento de la revisión.
   la izquierda, como lo guarda el backend.
   El formulario pasó a `components/EditIntegrationForm.tsx`; tests nuevos en `EditIntegrationDialogState.test.tsx` y
   `hooks/useIntegrationLifecycle.test.tsx` (sin red, la acción falla en el momento y no se manda después).
-  **Pregunta para el dueño, pendiente antes de SPEC-05:** Q-452 (datos guardados cuando un adaptador cambia su esquema). El
+  **Q-452 decidida a) por el dueño (2026-12-22)** (datos guardados cuando un adaptador cambia su esquema: los migra quien lo cambia). El
   detalle (`rowsOf` en `IntegrationDetailSections.tsx`, de T-INT-46) muestra hoy el valor de esos datos con el nombre técnico:
   se guardaron como no secretos, pero sin esquema no se puede confirmar; resolverlo junto con Q-452.
 - **De T-INT-50:** archivos fuera de la ficha, consecuencia directa: `lib/cash-register-form.ts` y
