@@ -6,19 +6,23 @@ adapter that doesn't declare it (spec §12). None of them depends on how a provi
 
 from __future__ import annotations
 
+import logging
 from dataclasses import fields, is_dataclass
 from datetime import timedelta
 from typing import Any
 from uuid import UUID
 
 import pytest
+from structlog.testing import capture_logs
 
 from apps.integrations import engine
+from apps.integrations.domain.field_data import FieldDataOutdated, current_section
 from apps.integrations.engine import (
     BaseAdapter,
     Capability,
     EnsurePos,
     EnsureStore,
+    FieldSection,
     ProviderRegistry,
 )
 from tests.integrations.contract.harnesses import SENT, Harness
@@ -117,6 +121,43 @@ def raw_marker_is_absent(harness: Harness) -> None:
     for result in results:
         leaked = [v for v in _values(result) if harness.raw_marker in f"{v!r} {v!s}"]
         assert leaked == [], type(result).__name__
+
+
+def every_version_has_a_sample(harness: Harness) -> None:
+    """AC-ENG-37: one stored sample for each version, from 1 to the current one, every section."""
+    samples = harness.stored_samples()
+    expected = set(range(1, harness.adapter_class.field_schema.version + 1))
+    assert set(samples) == expected, (
+        f"sample versions {sorted(samples)}, expected {sorted(expected)}"
+    )
+    for version, sample in samples.items():
+        assert set(sample.sections) == set(FieldSection), f"version {version}: a section is missing"
+
+
+def every_sample_reaches_current(harness: Harness, caplog: pytest.LogCaptureFixture) -> None:
+    """AC-ENG-37: each sample, through ``current_section`` of SPEC-04 (what it applies when it
+    reads), is valid in the current schema; a step that logs while it runs fails (design §3.6)."""
+    adapter_class = harness.adapter_class
+    for version, sample in sorted(harness.stored_samples().items()):
+        for section in FieldSection:
+            failure: FieldDataOutdated | None = None
+            caplog.clear()
+            with caplog.at_level(logging.DEBUG), capture_logs() as structured:
+                try:
+                    current_section(
+                        adapter_class,
+                        section,
+                        sample.sections[section],
+                        stored_version=version,
+                        secret_names=sample.secret_names,
+                    )
+                except FieldDataOutdated as error:
+                    failure = error  # its text has no values (C-06)
+            where = f"version {version}, {section.value}"
+            assert failure is None, f"{where}: {failure}"
+            # Counted, never shown: a step's record may carry what it read.
+            emitted = len(caplog.records) + len(structured)
+            assert emitted == 0, f"{where}: a migration step logged {emitted} record(s)"
 
 
 def _values(dto: object) -> list[Any]:

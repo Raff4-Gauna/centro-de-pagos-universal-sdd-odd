@@ -9,7 +9,7 @@ request with a writing method (or ``mutating=True`` in its ``integrations.provid
 from __future__ import annotations
 
 from collections.abc import Mapping
-from dataclasses import replace
+from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime
 from decimal import Decimal
 from typing import Protocol
@@ -19,7 +19,7 @@ from django.conf import settings
 from django.utils.module_loading import import_string
 
 from apps.integrations import engine
-from apps.integrations.engine import BaseAdapter, EventKind, Operation
+from apps.integrations.engine import BaseAdapter, EventKind, FieldSection, Operation, StoredValue
 from apps.integrations.providers.fake import webhooks
 from apps.integrations.providers.fake.adapter import FakeAdapter, account_of
 from apps.integrations.providers.fake.world import RAW_MARKER, ChargeOutcome, world
@@ -28,6 +28,16 @@ from tests.integrations.engine.stubs import KEY, make_context, make_request
 _ENSURES = frozenset({Operation.ENSURE_STORE, Operation.ENSURE_POS})
 SENT = datetime(2026, 12, 9, 12, tzinfo=UTC)
 OTHER_KEY, CANCEL_KEY = str(UUID(int=0xDEF)), str(UUID(int=0xCA9))
+
+
+@dataclass(frozen=True, slots=True)
+class StoredSample:
+    """What SPEC-04 keeps of one schema version: the non-secret values of every section and the
+    names of the sealed secrets (never their values). Synthetic: nothing of ``context/09``/``10``.
+    """
+
+    sections: Mapping[FieldSection, Mapping[str, StoredValue]]
+    secret_names: frozenset[str] = field(default_factory=frozenset)
 
 
 class Harness(Protocol):
@@ -58,6 +68,9 @@ class Harness(Protocol):
     def raw_answers(self) -> tuple[str | bytes, ...]:
         """The raw answers behind the last ``results``: the case checks they had the marker,
         so that a harness without it can't pass in silence."""
+
+    def stored_samples(self) -> Mapping[int, StoredSample]:
+        """A stored sample for each schema version, from 1 to the adapter's (AC-ENG-37)."""
 
 
 class FakeHarness:
@@ -119,6 +132,19 @@ class FakeHarness:
 
     def raw_answers(self) -> tuple[str | bytes, ...]:
         return self._raw
+
+    def stored_samples(self) -> Mapping[int, StoredSample]:
+        # Version 1, the only one of the fake: what its schema stores, every optional field set.
+        sections: dict[FieldSection, Mapping[str, StoredValue]] = {
+            FieldSection.CREDENTIALS: {},
+            FieldSection.CONFIGURATION: {
+                "statement_label": "fake label",
+                "max_items": 10,
+                "amount_hint": "12.50",
+            },
+            FieldSection.BRANCH_LINK: {"location": "Centro"},
+        }
+        return {1: StoredSample(sections, frozenset({"api_token", "webhook_secret"}))}
 
 
 HARNESSES: Mapping[str, Harness] = {"fake": FakeHarness()}
