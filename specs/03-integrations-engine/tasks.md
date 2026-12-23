@@ -15,9 +15,10 @@ Reglas: rebanada vertical · ≤ ~300 líneas de diff · mergeable sola · cita 
 > el descarte con alerta de RN-ENG-17 (H-11) es de SPEC-07. Ninguna tarea de esta lista las da por cubiertas.
 > **Desbloqueo de SPEC-04 (Q-433 a)):** ver "Qué desbloquea en 04" al final del detalle.
 > **Ampliación 1.0.9 (2026-12-22):** `T-ENG-34..36`, tope total por operación y `timeout` de gunicorn (RNF-ENG-01
-> precisado, AC-ENG-35/36, `design.md §3.13`, ADR-0014 *Propuesto*; hallazgo H-1 de la verificación de SPEC-04).
-> Requieren el OK del dueño sobre la spec 1.0.9 y ADR-0014. Valores fijados por Q-334 a) (2026-12-22): 30 s / 15 s /
-> 45 s. Q-335 (abierta) no las bloquea.
+> y RN-ENG-05 precisados, AC-ENG-35/36, `design.md §3.13`, ADR-0014 aceptado; hallazgo H-1 de la verificación de
+> SPEC-04). OK del dueño sobre la spec 1.0.9 y sobre ADR-0014 (2026-12-23). Valores fijados por Q-334 a) (2026-12-22):
+> 30 s / 15 s / 45 s. Q-335 a) (2026-12-23): tras una escritura en la operación, todo error reintentable del cliente
+> pasa a `ProviderUnknown` (lo implementa `T-ENG-35`).
 
 ## Convenciones de esta lista
 - **Rutas:** relativas a `backend/` salvo que empiecen con `backend/tests/`, `scripts/` o `specs/`. El motor vive en
@@ -97,7 +98,7 @@ Donde el diseño y esta lista difieren, manda esta tabla (no cambia reglas ni la
 
 ## Resumen
 
-> 36 tareas (30 del plan original; `T-ENG-31`, separada de `T-ENG-12`; `T-ENG-32`, de `T-ENG-13`; `T-ENG-33`, de `T-ENG-20`; `T-ENG-34..36`, de la spec 1.0.9). Las tres esperan el OK de 1.0.9 y ADR-0014 (Q-334 ya decidida). La columna **Evidencia** es
+> 36 tareas (30 del plan original; `T-ENG-31`, separada de `T-ENG-12`; `T-ENG-32`, de `T-ENG-13`; `T-ENG-33`, de `T-ENG-20`; `T-ENG-34..36`, de la spec 1.0.9). Las tres con DoR lista: OK de 1.0.9 y ADR-0014 aceptado (2026-12-23); Q-334 y Q-335 decididas. La columna **Evidencia** es
 > obligatoria para `✅` y para `⛔` y la verifica `scripts/check_spec_state.py`.
 
 | ID | Título | AC | Capa | Archivos esperados (ver detalle) | Depende de | Agente | Tamaño | Zona roja | Estado | Evidencia |
@@ -176,7 +177,7 @@ Donde el diseño y esta lista difieren, manda esta tabla (no cambia reglas ni la
 | AC-ENG-32 | T-ENG-24, T-ENG-26 |
 | AC-ENG-33 | T-ENG-03, T-ENG-10, T-ENG-20 |
 | AC-ENG-34 | T-ENG-04, T-ENG-19 |
-| AC-ENG-35 | T-ENG-35 |
+| AC-ENG-35 | T-ENG-34 (marca de una operación anidada), T-ENG-35 |
 | AC-ENG-36 | T-ENG-34 (registry), T-ENG-36 (gunicorn) |
 
 **RN → tareas:** RN-ENG-01 → T-ENG-14, T-ENG-16 · RN-ENG-02 → T-ENG-01, T-ENG-11, T-ENG-12, T-ENG-31, T-ENG-13, T-ENG-32,
@@ -670,13 +671,14 @@ T-ENG-26 · RNF-ENG-03 → T-ENG-30.
 - **AC:** AC-ENG-36 (primera parte: un adaptador con `operation` mayor que `MAX_OPERATION_TIME`, ≤ 0 o ausente, se
   rechaza al registrar). RNF-ENG-01 (1.0.9: el quinto valor de `HttpTimeouts` y el alcance por operación con su marca
   `write_sent`); ADR-0014; Q-334 a) (`MAX_OPERATION_TIME` = 30 s); design §3.5, §3.13 ("Declaración" y "Alcance").
-  AC-ENG-08 no cambia: su test vigente se ajusta al quinto campo y sigue verificando lo mismo. **Zona roja:** sí.
-  **Depende:** — (todo lo que toca está en `main`). **DoR:** falta el OK del dueño sobre la spec 1.0.9 y ADR-0014
-  aceptado.
+  AC-ENG-08 no cambia: su test vigente se ajusta al quinto campo y sigue verificando lo mismo. AC-ENG-35 (cláusula de
+  la operación anidada: la marca de una escritura anidada la ve la de afuera). **Zona roja:** sí. **Depende:** — (todo
+  lo que toca está en `main`). **DoR:** lista (OK del dueño sobre la spec 1.0.9 y ADR-0014 aceptado, 2026-12-23).
 - **Archivos:** `engine/values.py` (`HttpTimeouts.operation`, `MAX_OPERATION_TIME = timedelta(seconds=30)`; mensaje
   `http_timeouts.operation: …`), `engine/deadline.py` (nuevo: `operation_deadline(timeouts)`, `remaining()`,
-  `mark_write_sent()`, `write_sent()`; un `ContextVar` con el límite en `time.monotonic()` y la marca; gana el límite
-  más cercano y se conserva la marca; se restaura al salir), `engine/adapter_core.py` (`run_hook` envuelve
+  `mark_write_sent()`, `write_sent()`; un `ContextVar` con un `_Scope` (límite en `time.monotonic()` y una celda
+  `_WriteMark` mutable); el alcance de más afuera crea la celda y los anidados la **reusan** (design §3.13, "Operaciones
+  anidadas y la marca"); gana el límite más cercano; se restaura al salir), `engine/adapter_core.py` (`run_hook` envuelve
   `run_operation` en `operation_deadline(type(adapter).http_timeouts)`), `engine/__init__.py` (`MAX_OPERATION_TIME` en
   `__all__`). Tests: `backend/tests/integrations/engine/test_http_timeouts.py` (quinto campo y su rango),
   `…/engine/test_registry_validation.py` (rechazo al registrar), `…/engine/test_operation_deadline_scope.py` (nuevo), y
@@ -690,7 +692,9 @@ T-ENG-26 · RNF-ENG-03 → T-ENG-30.
   `http_timeouts`, `remaining()` ≈ `operation` y `write_sent()` es `False`), `test_RNF_ENG_01_no_deadline_without_http_timeouts`
   (Fake/`None`), `test_RNF_ENG_01_nested_deadline_keeps_nearest_and_restores`,
   `test_RNF_ENG_01_write_sent_scoped_to_operation` (la marca no pasa a la operación siguiente ni existe sin alcance),
-  `test_RNF_ENG_01_deadline_restored_after_hook_raises`.
+  `test_AC_ENG_35_nested_write_mark_visible_to_outer_operation` (una operación anidada llama `mark_write_sent()` y
+  sale, también por excepción; después de `ContextVar.reset`, `write_sent()` es `True` en la de afuera y el límite
+  vuelve a ser el de afuera), `test_RNF_ENG_01_deadline_restored_after_hook_raises`.
 - **Fuera:** el cliente no consume todavía el tope (`T-ENG-35`); gunicorn (`T-ENG-36`); el `operation` de Mercado Pago
   (SPEC-05).
 - **DoD extra:** `engine/deadline.py` sin `httpx` ni Django (la regla de frontera de `T-ENG-28` lo cubre); tests sin
@@ -699,7 +703,8 @@ T-ENG-26 · RNF-ENG-03 → T-ENG-30.
 ### T-ENG-35 — Cliente HTTP con tope total (`AsyncClient` bajo la interfaz síncrona)
 - **AC:** AC-ENG-35. RNF-ENG-01 (1.0.9), RN-ENG-05, RN-ENG-07, RN-ENG-11, RN-ENG-18; Q-326 a); ADR-0013 y ADR-0014;
   design §3.13 ("Aplicación", "Event loop", "Clasificación", "Hook de test"). **Zona roja:** sí. **Depende:** T-ENG-34.
-  **DoR:** falta el OK del dueño sobre la spec 1.0.9 y ADR-0014 aceptado (los tests usan su propio tope, chico).
+  **DoR:** lista (OK del dueño sobre la spec 1.0.9 y ADR-0014 aceptado, 2026-12-23; los tests usan su propio tope,
+  chico). Implementa además Q-335 a) (RN-ENG-05 1.0.9; design §3.7 y §3.13 fila 4).
 - **Archivos:** `engine/http/client.py` (antes de cada pedido, `remaining()` o `operation`; con `≤ 0`, no llama al
   transporte, loguea y lanza el error "no salió" de la tabla de §3.13 según `write_sent()`; fases **declaradas**, sin
   recortar; `httpx.AsyncClient` en un *loop* nuevo con `asyncio.timeout(restante)`; cierre del *loop*: cancelar tareas
@@ -707,8 +712,10 @@ T-ENG-26 · RNF-ENG-03 → T-ENG-30.
   `TimeoutError` del tope → timeout después de enviar en cualquier fase; `ConnectError`/`ConnectTimeout`/`PoolTimeout`
   con `write_sent()` → `ProviderUnknown(timeout)`; `mark_write_sent()` al terminar una escritura que no fue "no
   salió"; *loop* ya corriendo → `AdapterContractError` sin enviar; `aiter_bytes` con el tope de 1 MiB;
-  `replace_transport(httpx.AsyncBaseTransport | None)`), `engine/http/errors.py` (ayudante para "no salió" con y sin
-  escritura previa; el resto de la tabla no cambia), `backend/tests/fakes/engine.py` (`http_transport` con el tipo
+  `replace_transport(httpx.AsyncBaseTransport | None)`; con `write_sent()`, todo `IntegrationError` reintentable que
+  vaya a lanzar pasa por `errors.after_write`), `engine/http/errors.py` (ayudante para "no salió" con y sin escritura
+  previa, y `after_write(error)`: `ProviderUnavailable`/`ProviderRateLimited` → `ProviderUnknown` con el mismo `reason`
+  si está en la lista de `ProviderUnknown`, si no el de defecto; el resto de la tabla no cambia), `backend/tests/fakes/engine.py` (`http_transport` con el tipo
   nuevo), `backend/tests/integrations/engine/http/test_client_config.py` (sus respuestas con `content=iter(...)`, un
   *stream* síncrono que `AsyncClient` no acepta, pasan a un iterable asíncrono o a `bytes`, sin cambiar lo que
   verifican), `backend/tests/integrations/engine/stubs.py` (adaptador de prueba con `http_timeouts` que hace dos pedidos
@@ -723,6 +730,12 @@ T-ENG-26 · RNF-ENG-03 → T-ENG-30.
   `test_AC_ENG_35_exhausted_deadline_after_write_is_unknown` (el primer pedido escribe y llega al transporte; el segundo,
   lectura o escritura, no llega: `ProviderUnknown(timeout)`, `retryable=False`),
   `test_AC_ENG_35_connect_error_after_write_is_unknown` (`ConnectError` en el segundo pedido tras una escritura),
+  `test_AC_ENG_35_retryable_after_write_is_unknown` (Q-335 a), parametrizado: el segundo pedido sale y recibe 503 →
+  `ProviderUnknown(provider_unknown)`, 429 con `Retry-After` → `ProviderUnknown(provider_unknown)` sin `retry_after`,
+  timeout de lectura → `ProviderUnknown(timeout)`, cuerpo ilegible → `ProviderUnknown(response_unreadable)`; todos
+  `retryable=False`), `test_AC_ENG_35_nested_write_then_outer_503_is_unknown` (una operación anidada escribe; la de
+  afuera hace después un GET con 503 → `ProviderUnknown`), `test_RN_ENG_05_retryable_before_any_write_unchanged`
+  (sin escritura previa, el mismo 503 sigue siendo `ProviderUnavailable`),
   `test_RNF_ENG_01_write_not_sent_does_not_mark` (una escritura que falla con `ConnectError` no marca; el pedido
   siguiente da `connection_failed`), `test_AC_ENG_35_dripping_headers_also_cut` (el transporte demora la respuesta
   misma), `test_RNF_ENG_01_deadline_during_connect_of_write_is_unknown` (el transporte se demora antes de recibir el
@@ -735,16 +748,16 @@ T-ENG-26 · RNF-ENG-03 → T-ENG-30.
   cambiar lo que afirman (solo cambia el tipo del *hook* y la forma de armar un cuerpo en `test_client_config.py`): es
   la prueba de que la clasificación de ADR-0013 no cambió.
 - **Fuera:** `MAX_OPERATION_TIME` y gunicorn; reutilizar conexiones o un *loop* por hilo (ADR-0014, si las métricas lo
-  piden); el transporte que graba de SPEC-05; Q-335 (errores reintentables de un pedido que sí salió después de una
-  escritura: siguen con la tabla de ADR-0013 hasta que el dueño decida).
+  piden); el transporte que graba de SPEC-05. (Q-335 ya no queda fuera: decidida a) el 2026-12-23, entra en esta
+  tarea.)
 - **DoD extra:** `client.py` ≤ ~300 líneas (si pasa, el envío asíncrono va a `engine/http/transport.py`, avisando en
   "Ajustes al diseño"); ninguna espera real mayor que ~1 s en toda la suite nueva; `mypy` estricto en verde.
 
 ### T-ENG-36 — `timeout` explícito de gunicorn atado al máximo del motor
 - **AC:** AC-ENG-36 (segunda parte). RNF-ENG-01 (1.0.9); RNF-INT-08 y 04 `design.md §6.3` (el `timeout` de gunicorn
   supera el presupuesto de la prueba de conexión); ADR-0014; design §3.13 ("Servidor"). **Zona roja:** sí. **Depende:**
-  T-ENG-34 (`MAX_OPERATION_TIME`). Q-334 a): `timeout` 45 s, margen 15 s. **DoR:** falta el OK del dueño sobre la spec
-  1.0.9.
+  T-ENG-34 (`MAX_OPERATION_TIME`). Q-334 a): `timeout` 45 s, margen 15 s. **DoR:** lista (OK del dueño sobre la spec
+  1.0.9, 2026-12-23).
 - **Archivos fuera de 03 (consecuencia directa, declarados):** `backend/config/gunicorn.conf.py` (SPEC-00:
   `timeout = 45` con un comentario que cita RNF-ENG-01 y §3.13, y advierte que un `--timeout` en
   `GUNICORN_CMD_ARGS` lo pisa y no debe bajarlo del mínimo, porque el test no lo ve; **no** importa el motor), `specs/00-platform/design.md` (línea "Servidor" de §3.2.3: suma

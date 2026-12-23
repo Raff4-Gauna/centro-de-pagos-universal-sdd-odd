@@ -1,6 +1,6 @@
 # ADR-0014 — Tope total por operación del motor y `timeout` explícito de gunicorn
 
-- **Estado:** Propuesto
+- **Estado:** Aceptado (por el dueño, 2026-12-23)
 - **Fecha:** 2026-12-22
 - **Specs afectadas:** SPEC-03 (RNF-ENG-01, RN-ENG-05, RN-ENG-11; AC-ENG-35, AC-ENG-36), SPEC-04 (RNF-INT-08,
   `design.md §6.3`), SPEC-00 (`backend/config/gunicorn.conf.py`), SPEC-05/06/07 (adaptadores y tareas que llaman al
@@ -52,7 +52,11 @@ Opción **1**, con estas reglas:
 - **Alcance:** el método plantilla abre el alcance al empezar la operación (`run_hook` en `engine/adapter_core.py`,
   con `engine/deadline.py`: un `ContextVar` con el instante límite en reloj monotónico y una marca `write_sent`). Si ya
   hay uno abierto, gana el límite más cercano. Sin operación abierta (el cliente usado suelto), cada pedido tiene
-  `operation` como propio tope y no hay marca.
+  `operation` como propio tope y no hay marca. La marca vive en una **celda mutable compartida**: el alcance de más
+  afuera la crea y cada alcance anidado reusa el mismo objeto (solo achica el límite), así que una escritura de una
+  operación anidada queda visible para la de afuera aunque `ContextVar.reset` restaure el alcance anterior. Se descartó
+  propagar la marca hacia afuera al salir: exige código en el `finally` de cada salida (también si el gancho lanza) y
+  un olvido pierde la marca; la celda compartida no tiene ese camino (no bloqueante 1 del `reviewer` de #296).
 - **Pedido:** antes de cada pedido, `restante = límite − ahora`. Si `restante ≤ 0`, el pedido **no sale** (no se llama
   al transporte). Si no, corre con las fases **declaradas** dentro de `asyncio.timeout(restante)`. Al terminar un
   pedido que escribe que no fue "no salió", se marca `write_sent`.
@@ -66,8 +70,11 @@ Opción **1**, con estas reglas:
     después de enviar: lectura → `ProviderUnavailable(timeout)` (o `ProviderUnknown(timeout)` si hay `write_sent`),
     escritura → `ProviderUnknown(timeout)`.
   - Ante la duda, ambiguo: nunca se afirma "no salió" sin evidencia. Sin `ErrorReason` nuevo (04 no cambia su mapeo).
-  - Un error reintentable de un pedido que **sí** salió después de una escritura (5xx, 429, timeout de fase) queda con
-    la tabla de ADR-0013 hasta que el dueño decida **Q-335** (recomendación: también `ProviderUnknown`).
+  - *(Q-335 a), decidida por el dueño el 2026-12-23)* Con `write_sent`, **todo error reintentable** que lance el
+    cliente en esa operación (`ProviderUnavailable`, `ProviderRateLimited`: 5xx, 429, timeout de fase, cuerpo
+    ilegible de una lectura) pasa a `ProviderUnknown`, no reintentable (RN-ENG-11): con el mismo `reason` si está en
+    la lista de `ProviderUnknown` (`timeout`, `response_unreadable`), si no con el de defecto (`provider_unknown`; un
+    429 pierde su `retry_after`). Los errores no reintentables (4xx traducidos por el adaptador) no cambian.
 - **Fases sin recortar (por qué):** la primera versión recortaba cada fase a `min(fase, restante)` y prometía que un
   `connect` recortado diera `connection_failed`. No es determinista: el `asyncio.timeout` se abre antes que el
   `fail_after` de `httpcore`, así que con los dos al mismo restante casi siempre vence primero el tope y el pedido queda
@@ -94,6 +101,10 @@ Opción **1**, con estas reglas:
   interfaz asíncrona); el motor queda solo para código síncrono.
 - Un `getaddrinfo` colgado deja su hilo del *executor* vivo hasta que el sistema lo suelte: no demora la respuesta,
   pero puede demorar la salida ordenada del worker (gunicorn o Celery), porque el intérprete une esos hilos al salir.
+- *(Q-335 a))* Una operación que ya escribió nunca termina en un error reintentable salido del cliente: SPEC-06 la
+  recupera por el camino de RN-ENG-11 (misma clave o `find_charge`/`get_charge`) y no por reintento. Se paga con algún
+  `ProviderUnknown` donde el proveedor tal vez no procesó nada (p. ej. un 503 de un GET de relectura) y con perder el
+  `retry_after` de un 429 en ese caso. RN-ENG-05 lo dice con Historial en la spec 1.0.9.
 - Con *gthread* (el override de dev), el `timeout` de gunicorn no corta pedidos en curso: la cota real es el tope del
   motor; el `timeout` explícito protege a los workers *sync* de producción.
 - Pendiente: SPEC-05 declara `operation` para Mercado Pago (≤ `MAX_OPERATION_TIME`); SPEC-06/07 fijan el

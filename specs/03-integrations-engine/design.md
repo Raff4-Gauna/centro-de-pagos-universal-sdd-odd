@@ -5,10 +5,11 @@ actualizado: 2026-12-22
 ---
 # Diseño — Módulo de Motor de Integraciones
 
-> **1.0.9 (2026-12-22, pendiente del OK del dueño):** tope total por operación y `timeout` explícito de gunicorn
-> (RNF-ENG-01 precisado, AC-ENG-35/36; hallazgo H-1 de la verificación de SPEC-04). Nueva §3.13; tocan §1, §2.2,
-> §2.3, §3.1, §3.5, §4.3, §8, §9 y §11. Decisión no obvia: **ADR-0014** (*Propuesto*). Valores: **Q-334 a)** (decidida
-> el 2026-12-22: 30 s / 15 s / 45 s). Abierta, no bloqueante: **Q-335**. Tareas: `T-ENG-34..36`.
+> **1.0.9 (2026-12-22; OK del dueño del 2026-12-23):** tope total por operación y `timeout` explícito de gunicorn
+> (RNF-ENG-01 y RN-ENG-05 precisados, AC-ENG-35/36; hallazgo H-1 de la verificación de SPEC-04). Nueva §3.13; tocan
+> §1, §2.2, §2.3, §3.1, §3.5, §4.3, §8, §9 y §11. Decisión no obvia: **ADR-0014** (aceptado por el dueño el
+> 2026-12-23). Valores: **Q-334 a)** (2026-12-22: 30 s / 15 s / 45 s). Error reintentable tras una escritura en la
+> operación → `ProviderUnknown`: **Q-335 a)** (2026-12-23). Tareas: `T-ENG-34..36`.
 >
 > Parte de `spec.sdd.md` **1.0.8 (*Approved*, OK del dueño del 2026-12-04; 1.0.1 a 1.0.7 solo tocan este diseño; 1.0.8 precisa RF-ENG-03 y RN-ENG-11)** y de
 > `clarifications.md` (Q-301…Q-333, todas decididas por el dueño: Q-301…Q-327 el 2026-12-04, Q-328 el 2026-12-05, Q-329 y Q-330 el 2026-12-07, Q-331 a Q-333 el 2026-12-08). Este diseño no define reglas de negocio: donde la spec delega un detalle ("se fija en `design.md`") se decide acá.
@@ -469,6 +470,9 @@ class IntegrationError(Exception):
 - `ProviderUnknown` **no** es `retryable`: la spec lo separa de los dos reintentables y RN-ENG-11 prohíbe el reintento
   a ciegas; el camino (misma clave y cuerpo, o `find_charge`/`get_charge`) lo decide SPEC-06 por la clase, no por la
   bandera.
+- *(1.0.9, Q-335 a))* Dentro de una operación en la que ya salió un pedido que escribe, el cliente HTTP no lanza
+  `ProviderUnavailable` ni `ProviderRateLimited`: los convierte en `ProviderUnknown` (mismo `reason` si está en la
+  columna de `ProviderUnknown` de esta tabla, si no el de defecto). Detalle en §3.13 (filas 1, 2 y 4).
 - `provider_error_code`: opcional, `^[A-Za-z0-9_.:-]{1,64}$`; si el adaptador pasa otra cosa se descarta (`None`)
   para que ningún texto libre del proveedor llegue a un error o a un log.
 - Fuera de la taxonomía (no heredan de `IntegrationError`): `ProviderNotRegistered(LookupError)` (lleva
@@ -611,17 +615,32 @@ operación puede además hacer varios pedidos. Y gunicorn no fija `timeout` (rig
 
 **Alcance (`engine/deadline.py`, T-ENG-34).** Sin `httpx` ni Django:
 ```python
+@dataclass(slots=True)
+class _WriteMark: sent: bool = False          # celda mutable, una por operación de más afuera
+
+@dataclass(frozen=True, slots=True)
+class _Scope: deadline: float; write: _WriteMark   # lo que guarda el ContextVar
+
 def operation_deadline(timeouts: HttpTimeouts | None) -> AbstractContextManager[None]
-    # abre el alcance de la operación: límite = time.monotonic() + timeouts.operation y write_sent = False;
-    # con None no abre nada; si ya hay uno abierto queda el límite más cercano y se conserva write_sent;
-    # al salir restaura el anterior (ContextVar.reset), también si el gancho lanza
+    # abre el alcance de la operación: límite = time.monotonic() + timeouts.operation;
+    # sin alcance previo crea un _WriteMark nuevo; con uno abierto queda el límite más cercano y REUSA el mismo
+    # _WriteMark (no lo copia); con None no abre nada; al salir restaura el anterior (ContextVar.reset),
+    # también si el gancho lanza
 def remaining() -> float | None   # segundos hasta el límite (puede ser <= 0); None si no hay alcance abierto
-def mark_write_sent() -> None     # en la operación ya salió (o pudo salir) un pedido que escribe; sin alcance, no hace nada
+def mark_write_sent() -> None     # _WriteMark.sent = True; sin alcance, no hace nada
 def write_sent() -> bool          # False sin alcance abierto
 ```
 `adapter_core.run_hook` envuelve `run_operation` en `operation_deadline(type(adapter).http_timeouts)`: el método
 plantilla es del motor (ADR-0012), así que **toda** operación de todo adaptador queda cubierta sin que el adaptador
 haga nada. El `ContextVar` aísla hilos (gunicorn *gthread*) y no cruza a Celery (no se serializa).
+
+**Operaciones anidadas y la marca (no bloqueante 1 del `reviewer` de #296).** `ContextVar.reset` restaura el
+`_Scope` anterior al salir de una operación anidada; si la marca estuviera copiada en cada `_Scope`, una escritura de la
+anidada se perdería para la de afuera. Opción elegida: **celda mutable compartida** (`_WriteMark`) por toda la cadena
+de alcances, creada por el de más afuera. Se descartó propagar la marca hacia afuera al salir: exige código en cada
+salida, también cuando el gancho lanza, y un olvido pierde la marca; con la celda compartida no hay ese camino, y
+`reset` sigue restaurando el límite del alcance de afuera. Hilos distintos no comparten celda (cada uno abre su
+propio alcance en su propio contexto).
 
 **Aplicación (`engine/http/client.py`, T-ENG-35).** En `request(...)`, después de validar el pedido y antes de enviar:
 1. `restante = remaining()`; si es `None` (cliente usado fuera de una operación), `restante = timeouts.operation`.
@@ -653,13 +672,16 @@ regla de "después de una escritura"):
 | 1. El tope ya estaba agotado (paso 2) | no | `ProviderUnavailable(connection_failed)` (lectura o escritura) | `ProviderUnknown(timeout)`, no `retryable` |
 | 2. `httpx.ConnectError`/`ConnectTimeout`/`PoolTimeout` (fase declarada, antes de vencer el tope) | no | `ProviderUnavailable(connection_failed)` (regla vigente, Q-326 a)) | `ProviderUnknown(timeout)`, no `retryable` |
 | 3. Vence el tope (`TimeoutError` de `asyncio.timeout`) con el pedido en curso, **en cualquier fase**, también durante la conexión | puede | lectura: `ProviderUnavailable(timeout)`; escritura: `ProviderUnknown(timeout)` | `ProviderUnknown(timeout)` |
-| 4. Resto (5xx, 429, timeout de fase, cuerpo ilegible) | puede | tabla vigente de §3.7/ADR-0013 | tabla vigente (Q-335, abierta, propone `ProviderUnknown` también acá) |
+| 4. Resto reintentable (5xx, 429, timeout de fase, cuerpo ilegible: `ProviderUnavailable`/`ProviderRateLimited`) | puede | tabla vigente de §3.7/ADR-0013 | `ProviderUnknown`, no `retryable` (Q-335 a), RN-ENG-05): `reason` `timeout` o `response_unreadable` si venía con él; si no, el de defecto (`provider_unknown`; un 429 pierde `retry_after`) |
+| 5. 1xx–4xx que no son error del cliente (el adaptador traduce los 4xx) | sí | sin cambio | sin cambio |
 
 - Ante la duda el pedido se trata como enviado: "no salió" solo con la evidencia de las filas 1 y 2.
 - **Por qué la columna derecha (RN-ENG-11):** `run_operation` deja pasar los `IntegrationError`, así que lo que lanza el
   último pedido es el resultado de la operación. Si un POST ya salió y el pedido siguiente no sale, un
-  `connection_failed` reintentable haría repetir a ciegas una operación que ya pudo crear algo. La regla vive en el
-  cliente (que conoce la fila) con el dato de `deadline.py` (que conoce la operación); los adaptadores no hacen nada.
+  `connection_failed` reintentable haría repetir a ciegas una operación que ya pudo crear algo; lo mismo un 503 o un 429
+  de un GET posterior (fila 4, Q-335 a)). La regla vive en el cliente (que conoce la fila) con el dato de
+  `deadline.py` (que conoce la operación): un único punto, `errors.after_write(error)`, convierte todo
+  `IntegrationError` reintentable en `ProviderUnknown` cuando `write_sent()`; los adaptadores no hacen nada.
 - **Por qué las fases no se recortan (ADR-0014):** con el tope abierto antes que el `fail_after` de `httpcore`, una
   fase recortada al mismo restante pierde casi siempre la carrera, y un pedido que nunca salió quedaría como
   `ProviderUnknown` de forma no determinista. Sin recorte, la fila 3 se aplica siempre que vence el tope (incluso
@@ -804,7 +826,7 @@ contrato público.
 |---|---|---|
 | Unitarias (motor, sin BD) | Tabla de RN-ENG-13 celda por celda; valores de `Capability`; invariantes de `values.py` y de cada DTO (montos de AC-ENG-17, *naive*, desplazamiento ≠ 0); `FieldSpec`/`FieldSchema` (cada combinación prohibida); `Credentials` (pickle, JSON, `copy`, `repr`, logs capturados); jerarquía y `retryable` de cada error; `run_operation` (envoltura solo en mutantes, alerta, sin mensaje); postcondiciones de `cancel_charge` y `list_*`; registry (cada rechazo); loader con settings sobrescritos (flag faltante, ruta inválida, duplicado); `check_event_account` (cuatro casos); topes de compatibilidad con columnas de 04 | AC-ENG-01, 02, 05, 07, 09, 10, 12, 15, 16, 17, 19, 25, 27, 29 |
 | Cliente HTTP (`httpx.MockTransport`) | Construcción sin timeouts; un solo pedido ante 503/429/timeout; tabla de estados por lectura/escritura; `Retry-After` (segundos y fecha); `ConnectError` → `connection_failed`; cuerpo > 1 MiB o JSON inválido; log `provider_request` sin URL/query/headers/cuerpo | AC-ENG-04, 08, 25 (timeout de lectura), 26 |
-| Tope total (1.0.9, §3.13) | Cuerpo que gotea (generador asíncrono, cada trozo antes de `read`) en lectura y escritura: termina en ≤ T + tolerancia con la clase de la tabla; segundo pedido con el tope agotado no llega al transporte (`connection_failed` tras una lectura, `ProviderUnknown(timeout)` tras una escritura); `ConnectError` en un pedido posterior a una escritura → `ProviderUnknown(timeout)`; tope que vence durante la conexión de una escritura → `ProviderUnknown(timeout)`; `ConnectTimeout` de la fase declarada con tope de sobra → `connection_failed`; *loop* cerrado sin tareas pendientes; cliente fuera de una operación usa `operation`; *loop* ya corriendo → `AdapterContractError` sin enviar; `ContextVar` restaurado al salir y el más cercano gana; `HttpTimeouts.operation` fuera de rango y registry que lo rechaza; `timeout` de gunicorn contra `MAX_OPERATION_TIME` + margen | AC-ENG-35, 36 |
+| Tope total (1.0.9, §3.13) | Cuerpo que gotea (generador asíncrono, cada trozo antes de `read`) en lectura y escritura: termina en ≤ T + tolerancia con la clase de la tabla; segundo pedido con el tope agotado no llega al transporte (`connection_failed` tras una lectura, `ProviderUnknown(timeout)` tras una escritura); `ConnectError` en un pedido posterior a una escritura → `ProviderUnknown(timeout)`; 503, 429 o timeout de lectura de un pedido que sale después de una escritura → `ProviderUnknown` (Q-335 a)); operación anidada que escribe deja la marca visible para la de afuera; tope que vence durante la conexión de una escritura → `ProviderUnknown(timeout)`; `ConnectTimeout` de la fase declarada con tope de sobra → `connection_failed`; *loop* cerrado sin tareas pendientes; cliente fuera de una operación usa `operation`; *loop* ya corriendo → `AdapterContractError` sin enviar; `ContextVar` restaurado al salir y el más cercano gana; `HttpTimeouts.operation` fuera de rango y registry que lo rechaza; `timeout` de gunicorn contra `MAX_OPERATION_TIME` + margen | AC-ENG-35, 36 |
 | Fake (comportamiento) | Cada simulación de RF-ENG-05; registro de operaciones | AC-ENG-06, 10, 13, 14, 18, 19, 20, 21, 22, 23, 24, 30 |
 | Contrato (adaptadores) | `contract/test_contract.py` parametrizado por **cada** código de `settings.INTEGRATIONS_PROVIDERS` ∪ `{fake}`; `harnesses.py` tiene un harness por código y la suite falla si falta uno (RN-ENG-21). Casos: esquema declarado y válido; `test_connection` dos veces sin mutaciones (Fake: `world.operations`; real: pedidos registrados por un transporte que graba, todos `mutating=False`); `provider_idempotency_value` determinista; `list_stores` sin efectos; `ensure_*` con recurso existente; firma con un byte alterado; marcador de cuerpo crudo ausente. Un caso cuya capacidad el adaptador no declara se marca `skip` con motivo (spec §12), nunca pasa en silencio | AC-ENG-09, 11, 12, 13, 22, 23, 31 |
 | Arquitectura | Frontera del motor; red en `providers/`; AC-PLT-14 y AC-PLT-31 existentes | AC-ENG-03, 07, 28 |
@@ -862,11 +884,11 @@ test llevan el AC (`test_AC_ENG_16_refund_without_capability_never_calls_hook`).
 | Q-327 | a): un `ContractValueError` que sale del gancho (monto con más de 2 decimales exactos, ≤ 0, > 12 dígitos, moneda mal formada, fecha sin zona, reportados por el proveedor) → `ProviderUnknown(invalid_provider_response)`, no `retryable`, con alerta, en lecturas y escrituras | b) `ProviderValidationError(invalid_provider_response)`; c) propagar como bug en lecturas (hoy RN-ENG-05) → una rama de `run_operation` |
 | Q-326 | a): en un pedido `mutating`, todo 5xx y todo timeout después de enviar → `ProviderUnknown`; un error de conexión antes de enviar → `ProviderUnavailable(connection_failed)`; AC-ENG-04 (503 → `ProviderUnavailable`) aplica a lecturas y a códigos que el adaptador documente como "no procesado" | b): 503 siempre `ProviderUnavailable`, otros 5xx `ProviderUnknown` → una fila de la tabla de `http/errors.py` |
 
-**Abiertas por 1.0.9:**
-| Q | Estado | Opciones |
+**Abiertas por 1.0.9 (las dos decididas):**
+| Q | Estado | Opciones descartadas |
 |---|---|---|
 | Q-334 | ✅ a), decidida por el dueño el 2026-12-22: `MAX_OPERATION_TIME` 30 s, `SERVER_MARGIN` 15 s, `timeout` de gunicorn 45 s (§3.5, §3.13) | b) 20/10/30; c) 60/15/75 |
-| Q-335 | Abierta, no bloquea `T-ENG-34..36`: un error reintentable (5xx, 429, timeout de fase) de un pedido que **sí salió** después de una escritura en la misma operación, ¿pasa a `ProviderUnknown`? Recomendación a) sí, con Historial en RN-ENG-05 (sería una rama más de la columna derecha de §3.13) | b) SPEC-05 prohíbe pedidos después de una escritura (test de contrato); c) lo resuelve SPEC-06 |
+| Q-335 | ✅ a), decidida por el dueño el 2026-12-23: tras una escritura en la operación, todo error reintentable que lance el cliente (5xx, 429, timeout de fase, cuerpo ilegible) pasa a `ProviderUnknown`, no reintentable, con el mismo `reason` si está en su lista o el de defecto; RN-ENG-05 y AC-ENG-35 (spec 1.0.9), §3.7 y §3.13 fila 4 | b) SPEC-05 prohíbe pedidos después de una escritura (test de contrato); c) lo resuelve SPEC-06 |
 
 ### 11.4 Cambios en otras specs
 **Estado (2026-12-04):** SPEC-04 (1.0.2, `design.md`), SPEC-05 (0.2.0), SPEC-06 (0.2.0) y `context/02-glossary.md`
