@@ -14,6 +14,9 @@ fails (ADR-0002 §2):
 - ``branch_link_store_origin_valid`` and ``branch_link_store_ref_coherent``: the reference was
   created, imported or typed by hand, or there is none (``none`` exactly when it is empty; Q-424);
 - ``branch_link_active_coherent``: ``deactivated_at`` exactly when inactive;
+- ``branch_link_field_schema_version_positive``: the schema version of ``data`` is ``>= 1``
+  (RN-INT-28, Q-453 a)). ``db_default=1``: a process older than migration 0006 inserts version 1
+  data (design.md §12.2, §12.8);
 - ``branch_link_branch_same_org`` and ``branch_link_integration_same_org`` (migration ``0003``,
   ``RunSQL``): composite foreign keys to ``tenancy_branch (organization_id, id)``
   (``branch_org_id_uniq``) and to ``integrations_integration (organization_id, id)``
@@ -63,6 +66,8 @@ class BranchLink(NoHardDeleteMixin, TenantModel):
     store_ref = models.CharField(max_length=STORE_REF_MAX_LENGTH, blank=True, default="")
     store_origin = models.CharField(max_length=16)
     data = models.JSONField(default=dict, blank=True)
+    # The schema version ``data`` was written with (RN-INT-28); 1 for an older process.
+    field_schema_version = models.SmallIntegerField(db_default=1)
     is_active = models.BooleanField(default=True)
     deactivated_at = models.DateTimeField(null=True, blank=True)
     created_by = models.ForeignKey(
@@ -93,6 +98,10 @@ class BranchLink(NoHardDeleteMixin, TenantModel):
                 condition=Q(is_active=True, deactivated_at__isnull=True)
                 | Q(is_active=False, deactivated_at__isnull=False),
                 name="branch_link_active_coherent",
+            ),
+            models.CheckConstraint(
+                condition=Q(field_schema_version__gte=1),
+                name="branch_link_field_schema_version_positive",
             ),
         ]
         indexes: ClassVar[list[models.Index]] = [

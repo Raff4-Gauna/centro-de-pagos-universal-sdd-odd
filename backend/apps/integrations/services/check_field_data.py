@@ -12,8 +12,9 @@ Per registered provider (or the one of ``provider_code``), every stored section 
 version (``outdated``), one is refused (``failing``: a step that raises or a result that does not
 validate, also at the current version) or one is newer than the adapter (``newer``, a gradual
 deploy or a rollback, Q-454 a)). A section in an earlier version that is also refused counts in
-both. Each refused section is logged as ``integrations.field_data_outdated`` (ERROR,
-``operation=command``) with its ``integration_id``: ids go to the log, never to the output.
+both. A link's ``data`` is a section of its integration's provider (design.md §12.8). Each refused
+section is logged as ``integrations.field_data_outdated`` (ERROR, ``operation=command``) with its
+``integration_id``, or ``branch_link_id`` for a link: ids go to the log, never to the output.
 Integrations of a provider out of the registry are counted apart (``unregistered``) and are not
 pending: there is nothing to migrate them to (Q-422 a)). No value nor field name is read into a
 log or an exception (C-06); no secret is read.
@@ -35,7 +36,7 @@ from apps.common.tenancy.locks import system_context
 from apps.common.tenancy.querysets import UnscopedReason
 from apps.integrations.domain.field_data import FieldDataOutdated, current_section
 from apps.integrations.engine import BaseAdapter, FieldSection, StoredValue, get_registry
-from apps.integrations.models import CredentialSet, Integration
+from apps.integrations.models import BranchLink, CredentialSet, Integration
 from apps.tenancy.models import Organization
 
 logger = get_logger(__name__)
@@ -111,7 +112,7 @@ _Section = tuple[FieldSection, uuid.UUID, Mapping[str, StoredValue], int, frozen
 
 
 def _sections(ctx: TenantContext, code: str, chunk_size: int) -> Iterable[_Section]:
-    """Every stored section of ``code`` in the organization: configurations, then sets."""
+    """Every stored section of ``code`` in the organization: configurations, sets, then links."""
     integrations = Integration.objects.for_tenant(ctx).filter(provider_code=code).order_by("pk")
     for pk, configuration, version in integrations.values_list(
         "pk", "configuration", "field_schema_version"
@@ -123,12 +124,19 @@ def _sections(ctx: TenantContext, code: str, chunk_size: int) -> Iterable[_Secti
         sets.order_by("integration_id").values_list(*columns).iterator(chunk_size=chunk_size)
     ):
         yield FieldSection.CREDENTIALS, integration_id, public_fields, version, frozenset(secrets)
+    found = BranchLink.objects.for_tenant(ctx).filter(integration__provider_code=code)
+    for link_id, data, version in (
+        found.order_by("pk")
+        .values_list("pk", "data", "field_schema_version")
+        .iterator(chunk_size=chunk_size)
+    ):
+        yield FieldSection.BRANCH_LINK, link_id, data, version, frozenset()
 
 
 def _state(
     adapter_cls: type[BaseAdapter],
     section: FieldSection,
-    integration_id: uuid.UUID,
+    owner_id: uuid.UUID,
     values: Mapping[str, StoredValue],
     stored_version: int,
     secret_names: frozenset[str],
@@ -140,9 +148,10 @@ def _state(
             adapter_cls, section, values, stored_version=stored_version, secret_names=secret_names
         )
     except FieldDataOutdated as error:
+        owner = "branch_link_id" if section is FieldSection.BRANCH_LINK else "integration_id"
         logger.error(
             OUTDATED_EVENT,
-            integration_id=str(integration_id),
+            **{owner: str(owner_id)},
             provider_code=adapter_cls.provider_code,
             section=section.value,
             stored_version=stored_version,

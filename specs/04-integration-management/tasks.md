@@ -157,8 +157,8 @@ Donde el diseño y el código de `main`, o el orden real, difieren, manda esta t
 | T-INT-57 | Dominio: sección llevada a la versión actual (`domain/field_data.py`) | AC-INT-47 (dominio), AC-INT-49 (dominio) | Dominio | `domain/field_data.py` | T-ENG-37 | backend-dev | M | Sí | ✅ | #303 · 8452670 |
 | T-INT-58 | Lecturas migradas: resolución, detalle y comparación del `PATCH` | AC-INT-47, AC-INT-48 (`PATCH` igual a la vista), AC-INT-49 | Servicio/API | `selectors/{credentials,integrations}.py`, `services/{resolve_context,update_integration}.py`, `api/representation.py` | T-INT-56, T-INT-57 | backend-dev | L | Sí | ✅ | #307 · 25c9a72 |
 | T-INT-59 | Servicio de migración persistida (`services/migrate_field_data.py`) | AC-INT-50 (servicio), AC-INT-23 (evento nuevo) | Servicio | `services/{migrate_field_data,audit}.py`, `domain/audit_events.py`, `backend/tests/architecture/allowlists.py` | T-INT-56, T-INT-57 | backend-dev | L | Sí | ✅ | #306 · 120b460 |
-| T-INT-60 | Comando `integrations_migrate_field_data`, `--check` y `--dry-run` | AC-INT-50 (comando) | Comando | `management/commands/integrations_migrate_field_data.py` | T-INT-59 | backend-dev | M | Sí | 🟡 | PR pendiente |
-| T-INT-61 | Datos del vínculo con versión (migración 0006) | AC-INT-47, AC-INT-48, AC-INT-49, AC-INT-50 (sección `branch_link`) | DB/Servicio | `models/branch_link.py`, `migrations/0006_branch_link_field_schema_version.py`, `services/{create_branch_link,migrate_field_data}.py`, `api/serializers/branch_links.py` | T-INT-58, T-INT-60 | backend-dev | L | Sí | ☐ | — |
+| T-INT-60 | Comando `integrations_migrate_field_data`, `--check` y `--dry-run` | AC-INT-50 (comando) | Comando | `management/commands/integrations_migrate_field_data.py` | T-INT-59 | backend-dev | M | Sí | ✅ | #308 · aa9d23d |
+| T-INT-61 | Datos del vínculo con versión (migración 0006) | AC-INT-47, AC-INT-48, AC-INT-49, AC-INT-50 (sección `branch_link`) | DB/Servicio | `models/branch_link.py`, `migrations/0006_branch_link_field_schema_version.py`, `services/{create_branch_link,migrate_field_data,migrate_branch_link_data,check_field_data}.py`, `api/serializers/branch_links.py` | T-INT-58, T-INT-60 | backend-dev | L | Sí | 🟡 | PR pendiente |
 
 ## Cobertura AC → tareas
 | AC | Tareas |
@@ -1149,8 +1149,10 @@ suspendida, resultado de la prueba, cuenta ya conectada) → en cada tarea de UI
 - **Archivos:** `models/branch_link.py` (`field_schema_version`, constraint `branch_link_field_schema_version_positive`),
   `migrations/0006_branch_link_field_schema_version.py` (con la misma guarda de vuelta que 0005),
   `services/create_branch_link.py` (versión actual), `api/serializers/branch_links.py` (o donde se arme `data`:
-  `current_section` con `declared_only` de respaldo), `services/migrate_field_data.py` (sección `branch_link`),
-  `backend/tests/integrations/services/test_branch_link_field_data.py`.
+  `current_section` con `declared_only` de respaldo), `services/migrate_field_data.py` (sección `branch_link`; el
+  recorrido por vínculo va en `services/migrate_branch_link_data.py` para no pasar el tope de `C-14`),
+  `services/check_field_data.py` (`--check` cuenta la sección `branch_link`),
+  `backend/tests/integrations/services/{test_branch_link_field_data,test_migrate_branch_link_data}.py`.
 - **Fuera:** `ensure_store` (solo recibe `data` al crear; no hay resolución que migrar).
 - **Pruebas:** `test_AC_INT_47_branch_link_data_read_in_current_shape`, `test_AC_INT_48_create_branch_link_stores_current_version`,
   `test_AC_INT_49_branch_link_data_falls_back_to_declared`, `test_AC_INT_50_command_migrates_branch_link_data`,

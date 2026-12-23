@@ -25,7 +25,8 @@ first two are only for one with it (Q-438 a)). The Store gets the name of the ``
 
 If 4 fails after ``create`` got a Store, the Store stays at the provider and the next try reuses
 it; the failure is logged (``integrations.branch_link_not_saved``, design.md §11.1). ``data`` is
-stored as JSON: a ``decimal`` value as its text, never a ``float`` (C-02).
+stored as JSON: a ``decimal`` value as its text, never a ``float`` (C-02), with the adapter's
+current schema version (RN-INT-28, design.md §12.8).
 """
 
 from __future__ import annotations
@@ -91,6 +92,7 @@ class _Body:
     mode: StoreMode
     store_ref: str  # empty in ``create`` and ``none``
     data: dict[str, CleanValue]
+    version: int  # the adapter's schema version ``data`` was checked against
 
 
 @audit_trigger(IntegrationsAuditAction.BRANCH_LINK_CREATED)
@@ -116,6 +118,7 @@ def create_branch_link(
         store_ref=_store_ref(ctx, integration, branch, body),
         store_origin=_ORIGINS[body.mode].value,
         data=writes.storable(body.data),
+        field_schema_version=body.version,
         created_by_id=created_by_id,
     )
     try:
@@ -153,7 +156,9 @@ def _clean(
     errors.update({key.replace(section.value, "data", 1): each for key, each in found.items()})
     if errors or known_mode is None:
         raise ValidationError(errors)
-    return _Body(mode=known_mode, store_ref=ref, data=values)
+    return _Body(
+        mode=known_mode, store_ref=ref, data=values, version=adapter_cls.field_schema.version
+    )
 
 
 def _require_free(
