@@ -145,6 +145,7 @@ def _state(
             integration_id=str(integration_id),
             provider_code=adapter_cls.provider_code,
             section=section.value,
+            stored_version=stored_version,
             from_version=error.from_version,
             to_version=error.to_version,
             kind=error.kind,

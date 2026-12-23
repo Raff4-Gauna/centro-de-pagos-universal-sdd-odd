@@ -142,9 +142,10 @@ def test_AC_INT_50_check_counts_invalid_data_at_current_version() -> None:
     assert code == 1
     assert "outdated_sections=0 failing_sections=1 newer_sections=0" in line_of(out, CODE)
     failures = [log for log in logs if log["event"] == OUTDATED_EVENT]
-    assert [(log["integration_id"], log["kind"], log["section"]) for log in failures] == [
-        (str(integration.pk), "invalid_result", "configuration")
-    ]
+    assert [
+        (log["integration_id"], log["kind"], log["section"], log["stored_version"])
+        for log in failures
+    ] == [(str(integration.pk), "invalid_result", "configuration", 3)]
     assert {(log["log_level"], log["operation"]) for log in failures} == {("error", "command")}
     assert str(integration.pk) not in out + err  # ids go to the log only
     assert_no_value(out, err, log_text(logs))
@@ -164,8 +165,8 @@ def test_AC_INT_50_check_counts_newer_than_adapter() -> None:
     assert code == 1
     assert "outdated_sections=0 failing_sections=0 newer_sections=1" in line_of(out, CODE)
     failures = [log for log in logs if log["event"] == OUTDATED_EVENT]
-    assert [(log["kind"], log["section"]) for log in failures] == [
-        ("newer_than_adapter", "credentials")
+    assert [(log["kind"], log["section"], log["stored_version"]) for log in failures] == [
+        ("newer_than_adapter", "credentials", 4)
     ]
     assert "migration is not done" in err
 
@@ -207,6 +208,29 @@ def test_AC_INT_50_dry_run_writes_nothing(recorded: RecordingSink) -> None:
     assert code == 0, err
     assert "migrated_sections=5" in line_of(out, CODE)
     assert "Dry run: nothing was written." in out
+    assert all_rows() == before
+    assert recorded.events == []
+    assert_no_value(out, err, log_text(logs))
+
+
+def test_AC_INT_50_dry_run_exits_1_on_failing_sections(recorded: RecordingSink) -> None:
+    """A dry run that meets sections it can't migrate says so with exit 1 (design §12.5)."""
+    organization = new_org("A")
+    stored_in_v1(organization)
+    broken = stored_in_v1(organization, RAISING_ADAPTER.provider_code)
+    before = all_rows()
+
+    with capture_logs() as logs:
+        code, out, err = run("--dry-run")
+
+    assert code == 1
+    assert "failed_sections=2 (step_failed=2)" in line_of(out, RAISING_ADAPTER.provider_code)
+    assert "Dry run: nothing was written." in out
+    assert "2 sections could not be migrated" in err
+    failures = [log for log in logs if log["event"] == OUTDATED_EVENT]
+    assert {(log["integration_id"], log["stored_version"]) for log in failures} == {
+        (str(broken.pk), 1)
+    }
     assert all_rows() == before
     assert recorded.events == []
     assert_no_value(out, err, log_text(logs))
