@@ -61,3 +61,10 @@ Opción **1**. El motor define (el cliente en `engine/http/`):
 ## Notas posteriores a la aceptación
 - 2026-12-04: `HttpTimeouts` se ubica en `engine/values.py` como cuatro `timedelta` (no en `engine/http/`); el cliente
   solo lo traduce a `httpx.Timeout`. Aclaración de ubicación, sin cambio de decisión (PR #199).
+- 2026-12-22: el costo "los timeouts por fase no son un tope total" se resuelve en **ADR-0014** (Aceptado por el dueño el 2026-12-23): tope por
+  operación (`HttpTimeouts.operation`) y `httpx.AsyncClient` dentro del cliente síncrono. La clasificación de este ADR
+  no cambia para un pedido suelto (hallazgo H-1 de la verificación de SPEC-04).
+- 2026-12-23: con Q-335 a) (ADR-0014, RN-ENG-05 en la spec 1.0.9), dentro de una operación en la que ya salió un
+  pedido que escribe y empezó otro, todo error reintentable que salga del gancho (de este cliente, de
+  `EngineResponse.json()` o del adaptador) termina en `ProviderUnknown` (mismo `reason` si está en su lista, si no el
+  de defecto). La conversión la hace el método plantilla, no este cliente, cuya tabla no cambia.
