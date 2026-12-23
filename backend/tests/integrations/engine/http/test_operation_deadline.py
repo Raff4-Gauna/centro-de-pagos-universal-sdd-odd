@@ -149,6 +149,18 @@ def test_AC_ENG_35_dripping_write_is_unknown_with_one_request() -> None:
     assert len(provider.requests) == 1
 
 
+def test_AC_ENG_35_deadline_during_read_after_write_is_unknown() -> None:
+    # Row 3 after a write: the client raises a retryable timeout; ``run_hook`` converts it.
+    provider = Provider(status(201, json={}), dripping)
+    with capture_logs() as logs:
+        error, elapsed = timed(Limited("POST", "GET"), provider)
+    assert elapsed <= LIMIT + TOLERANCE
+    assert [request.method for request in provider.requests] == ["POST", "GET"]
+    assert_unknown(error, ErrorReason.TIMEOUT)
+    read = [log for log in logs if log["event"] == REQUEST_EVENT][-1]
+    assert (read["http_method"], read["outcome"], read["reason"]) == ("GET", "error", "timeout")
+
+
 def test_AC_ENG_35_dripping_headers_also_cut() -> None:
     error, elapsed = timed(Limited("GET"), Provider(slow(5)))
     assert elapsed <= LIMIT + TOLERANCE
