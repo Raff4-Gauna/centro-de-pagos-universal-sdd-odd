@@ -3,11 +3,13 @@
 
 Persists the stored field data in the current schema version of its adapter (RF-INT-16, AC-INT-50,
 design.md §12.5): by organization, per registered provider (or the one of ``--provider``), in
-batches of ``--batch-size`` (default 100), each integration in its own short transaction
-(``services.migrate_field_data``). It is idempotent and can be cut and resumed. Run it after the new
-version is deployed and confirmed, and check before and after (design.md §12.6): ``--check`` only
-reads (``services.check_field_data``): per provider, the sections in an earlier version, the ones
-that can't be used (also at the current version) and the ones newer than the adapter.
+batches of ``--batch-size`` rows (default 100): its integrations, each one in its own short
+transaction with its credential set, then its branch links, each one in its own
+(``services.migrate_field_data``, design.md §12.8). It is idempotent and can be cut and resumed.
+Run it after the new version is deployed and confirmed, and check before and after (design.md
+§12.6): ``--check`` only reads (``services.check_field_data``): per provider, the sections in an
+earlier version, the ones that can't be used (also at the current version) and the ones newer than
+the adapter.
 ``--dry-run`` walks the same rows as a run, without locks, writes nor events. ``--operator`` is
 required to migrate and for ``--dry-run``; ``--check`` runs without it (as ADR-0003 §5.4), but one
 given with it is checked all the same. It must be an email of ``PLATFORM_OPERATOR_EMAILS``,
@@ -22,9 +24,10 @@ Exit codes: ``0`` done (no section failed, or ``--check`` with nothing left); ``
 could not be migrated (logged as ``integrations.field_data_outdated``; a ``--dry-run`` that
 finds one too), the run stopped before the end, or ``--check`` with some section left; ``2`` a bad
 argument (argparse's own code, and ours for a missing ``--operator`` or one not in the allowlist).
-Every count is of sections (a configuration or a credential set), except ``unregistered``, of
-integrations. Output carries provider codes, versions, ``kind`` and counts only: never a value, a
-field name, an integration id nor the operator's email (C-06, C-16).
+Every count is of sections (a configuration, a credential set or a branch link's data), except
+``unregistered``, of integrations. Output carries provider codes, versions, ``kind`` and counts
+only: never a value, a field name, an integration or link id nor the operator's email (C-06,
+C-16).
 """
 
 from __future__ import annotations
@@ -70,7 +73,7 @@ class Command(BaseCommand):
             "--batch-size",
             type=positive_int,
             default=DEFAULT_BATCH_SIZE,
-            help=f"Integrations per batch (default {DEFAULT_BATCH_SIZE}).",
+            help=f"Rows (integrations or branch links) per batch (default {DEFAULT_BATCH_SIZE}).",
         )
         mode = parser.add_mutually_exclusive_group()
         mode.add_argument(

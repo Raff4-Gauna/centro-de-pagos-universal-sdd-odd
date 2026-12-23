@@ -18,6 +18,9 @@ adapter's version, in batches by id; each one in its own short transaction:
    version. ``updated_at``, ``credentials_updated_at``, the set's ``version``, ``ciphertext`` and
    ``key_id`` do not change: it is not an edit nor a replacement. No secret is read.
 
+Then the provider's links, each one under its own lock (``services/migrate_branch_link_data.py``,
+design.md §12.8): their ``data`` is one more section of the same counts and event.
+
 A section that can't be migrated is not written (the other one of its row still is): it is
 counted by ``kind`` and logged as ``integrations.field_data_outdated`` (ERROR,
 ``operation=command``), and the run goes on, so it stays pending and the run is idempotent. A
@@ -57,6 +60,7 @@ from apps.integrations.engine import BaseAdapter, FieldSection, get_registry
 from apps.integrations.models import CredentialSet, Integration
 from apps.integrations.selectors.integrations import lock_integration
 from apps.integrations.services.audit import audit_trigger, record_event
+from apps.integrations.services.migrate_branch_link_data import migrate_links
 from apps.tenancy.models import Organization
 from apps.tenancy.services.platform_org import Operator
 
@@ -194,6 +198,8 @@ def _migrate_provider(
                 for outcome, version in _carry_row(ctx, adapter_cls, pending, dry_run):
                     _count(done, outcome, version)
             after = rows[-1].integration_id
+        for outcome, version in migrate_links(ctx, adapter_cls, batch_size, dry_run):
+            _count(done, outcome, version)
     except BaseException:
         if not dry_run and done.migrated:
             _record_interrupted(ctx, operator, adapter_cls, done)

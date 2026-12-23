@@ -8,6 +8,13 @@ role and suspension, RN-INT-25) *and* that its state allows: ``branch_link.deact
 one, ``branch_link.reactivate`` on an inactive one. An ``operator`` or a ``viewer`` gets none. The
 UI never decides permissions (design.md §3.9).
 
+``data`` comes carried to the adapter's current schema version (``domain/field_data.py``,
+RN-INT-28, design.md §12.8), in memory: reading never writes. Data that can't be carried logs
+``integrations.field_data_outdated`` (ERROR, ``operation=read_detail``, its ``branch_link_id``) and
+shows only the fields the current schema declares non-secret (``declared_only``), as the detail of
+an integration (AC-INT-49). Out of the registry there is no schema: it is shown as stored
+(Q-422 a)).
+
 ``BranchLinkIdsSerializer`` reads the two ids of a create; the rest of that body is checked by
 ``services/create_branch_link.py`` and ``BranchLinkCreateSerializer`` is its contract.
 
@@ -28,17 +35,24 @@ from typing import Any
 from rest_framework import serializers
 
 from apps.common.authz.checks import allowed_actions
+from apps.common.logging import get_logger
 from apps.common.tenancy.context import TenantContext
+from apps.integrations.domain.field_data import FieldDataOutdated, current_section, declared_only
 from apps.integrations.domain.permissions import INTEGRATIONS_ACTIONS, IntegrationsAction
+from apps.integrations.engine import FieldSection, ProviderNotRegistered, get_registry
 from apps.integrations.models import BranchLink
 from apps.integrations.models.branch_link import STORE_REF_MAX_LENGTH, StoreOrigin
 from apps.integrations.services.create_branch_link import StoreMode
+from apps.integrations.services.resolve_context import FIELD_DATA_OUTDATED_EVENT, READ_DETAIL
 from apps.tenancy.api.serializers.branches import IS_ACTIVE_CHOICES
 
 _DEACTIVATE, _REACTIVATE = (
     IntegrationsAction.BRANCH_LINK_DEACTIVATE,
     IntegrationsAction.BRANCH_LINK_REACTIVATE,
 )
+_SECTION = FieldSection.BRANCH_LINK
+
+logger = get_logger(__name__)
 
 
 @dataclass(frozen=True, slots=True)
@@ -63,12 +77,37 @@ def branch_link_view(link: BranchLink, ctx: TenantContext) -> BranchLinkView:
         integration_id=link.integration_id,
         store_ref=link.store_ref,
         store_origin=link.store_origin,
-        data=dict(link.data),
+        data=_data(link),
         is_active=link.is_active,
         deactivated_at=link.deactivated_at,
         created_at=link.created_at,
         allowed_actions=allowed_actions(ctx, [INTEGRATIONS_ACTIONS[lifecycle]]),
     )
+
+
+def _data(link: BranchLink) -> dict[str, Any]:
+    """The link's data as the current schema reads it (design.md §12.3, §12.8)."""
+    provider_code = link.integration.provider_code
+    try:
+        adapter_cls = get_registry().get(provider_code)
+    except ProviderNotRegistered:
+        return dict(link.data)
+    version = link.field_schema_version
+    try:
+        return current_section(adapter_cls, _SECTION, link.data, stored_version=version)
+    except FieldDataOutdated as error:
+        logger.error(
+            FIELD_DATA_OUTDATED_EVENT,
+            branch_link_id=str(link.pk),
+            provider_code=provider_code,
+            section=_SECTION.value,
+            from_version=error.from_version,
+            to_version=error.to_version,
+            stored_version=version,
+            kind=error.kind,
+            operation=READ_DETAIL,
+        )
+    return declared_only(adapter_cls, _SECTION, link.data)
 
 
 # One link of a Branch of the active organization with one of its integrations. store_ref is the
