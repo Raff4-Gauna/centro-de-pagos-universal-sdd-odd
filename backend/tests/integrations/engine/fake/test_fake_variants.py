@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import replace
 from datetime import timedelta
 from decimal import Decimal
+from types import MappingProxyType
 from typing import Any
 
 import pytest
@@ -65,6 +66,7 @@ def test_RF_ENG_05_variant_classes_are_fixed_and_registrable() -> None:
         "environments": frozenset({ProviderEnvironment.TEST}),
         "capabilities": frozenset(),
         "field_schema": FieldSchema(),
+        "field_migrations": MappingProxyType({}),
         "supported_currencies": frozenset({"USD"}),
         "charge_expiration": DurationRange(timedelta(minutes=1), timedelta(minutes=2)),
         "list_limit": 3,

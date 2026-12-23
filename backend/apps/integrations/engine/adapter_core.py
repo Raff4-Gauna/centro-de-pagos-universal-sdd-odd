@@ -9,8 +9,9 @@ Pure Python: no Django, no network.
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from datetime import timedelta
+from types import MappingProxyType
 from typing import ClassVar
 
 from apps.integrations.engine.capabilities import (
@@ -29,6 +30,7 @@ from apps.integrations.engine.errors import (
     IntegrationError,
     ambiguous_after_write,
 )
+from apps.integrations.engine.field_migrations import FieldMigration
 from apps.integrations.engine.fields import FieldSchema
 from apps.integrations.engine.operations import run_operation
 from apps.integrations.engine.values import DurationRange, HttpTimeouts
@@ -42,6 +44,8 @@ class AdapterCore:
     environments: ClassVar[frozenset[ProviderEnvironment]]
     capabilities: ClassVar[frozenset[Capability]]
     field_schema: ClassVar[FieldSchema]
+    # Version n -> its step to n + 1, for every version below the schema's (design §3.6).
+    field_migrations: ClassVar[Mapping[int, FieldMigration]] = MappingProxyType({})
     supported_currencies: ClassVar[frozenset[str]] = frozenset()
     charge_expiration: ClassVar[DurationRange | None] = None
     list_limit: ClassVar[int] = 500
