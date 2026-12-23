@@ -22,7 +22,10 @@ fails (ADR-0002 §2):
 - ``integration_unconfirmed_coherent``: only a known account, not ``connected`` and not
   disconnected, can be unconfirmed (RN-INT-19, Q-430 a));
 - ``integration_org_id_uniq``: ``(organization_id, id)``, the target of the composite foreign keys
-  of the credential set and the branch link (ADR-0002 §1, RN-INT-13).
+  of the credential set and the branch link (ADR-0002 §1, RN-INT-13);
+- ``integration_field_schema_version_positive``: the schema version of ``configuration`` is ``>= 1``
+  (RN-INT-28). ``db_default=1``: a process older than migration 0005 inserts version 1 data
+  (design.md §12.2).
 
 ``integration_org_status_name`` serves the listing. ``account_id`` never changes once known: the
 services keep it (design.md §11). The account id is the only data of the provider's account kept
@@ -119,6 +122,8 @@ class Integration(NoHardDeleteMixin, TenantModel):
     )
     account_unconfirmed = models.BooleanField(default=False)
     configuration = models.JSONField(default=dict, blank=True)
+    # The schema version ``configuration`` was written with (RN-INT-28); 1 for an older process.
+    field_schema_version = models.SmallIntegerField(db_default=1)
     webhook_route_key = models.CharField(
         max_length=WEBHOOK_ROUTE_KEY_MAX_LENGTH, default=new_webhook_route_key
     )
@@ -194,6 +199,10 @@ class Integration(NoHardDeleteMixin, TenantModel):
                 fields=["webhook_route_key"], name="integration_webhook_route_key_uniq"
             ),
             models.UniqueConstraint(fields=["organization", "id"], name="integration_org_id_uniq"),
+            models.CheckConstraint(
+                condition=Q(field_schema_version__gte=1),
+                name="integration_field_schema_version_positive",
+            ),
         ]
         indexes: ClassVar[list[models.Index]] = [
             models.Index(

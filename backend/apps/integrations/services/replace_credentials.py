@@ -160,9 +160,14 @@ def replace_credentials(
         from_status = locked.connection_status
         if current == seen:
             now = timezone.now()
-            specs = adapter_cls.field_schema.credentials
+            schema = adapter_cls.field_schema
             columns = writes.sealed_set_fields(
-                ctx.organization_id, locked.pk, specs, values, now=now
+                ctx.organization_id,
+                locked.pk,
+                schema.credentials,
+                values,
+                schema_version=schema.version,
+                now=now,
             )
             columns["updated_by_id"] = actor.user_id
             written = _write(ctx, locked, decision, stored_set, columns, now=now)

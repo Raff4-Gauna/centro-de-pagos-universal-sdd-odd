@@ -13,7 +13,8 @@
   log (design.md §3.10). The engine already turned auth and availability errors into a status;
   the other provider errors become ``Raised``, anything else is a bug and propagates.
 - ``sealed_set_fields``: the columns of a ``CredentialSet``, the secret fields sealed with the
-  active key (ADR-0003) and the non-secret ones in ``public_fields``. ``storable`` is what a JSON
+  active key (ADR-0003) and the non-secret ones in ``public_fields``, with the adapter's current
+  ``field_schema_version`` (RN-INT-28, design.md §12.3). ``storable`` is what a JSON
   column keeps of checked values: a ``Decimal`` as its text, never a ``float`` (C-02). The engine
   only admits string and choice fields in ``credentials`` (Q-329), so there it is a net.
 - ``apply_save``: the connection state a ``Save`` decided, on the integration in memory.
@@ -203,9 +204,14 @@ def sealed_set_fields(
     specs: Sequence[FieldSpec],
     values: Mapping[str, CleanValue],
     *,
+    schema_version: int,
     now: datetime,
 ) -> dict[str, Any]:
-    """The columns of a ``CredentialSet`` for ``values`` (a checked ``credentials`` section)."""
+    """The columns of a ``CredentialSet`` for ``values`` (a checked ``credentials`` section).
+
+    ``schema_version`` is the version of the schema ``values`` were checked against: the adapter's
+    current one (RN-INT-28).
+    """
     secret_names = {spec.name for spec in specs if spec.secret}
     secrets = {name: str(value) for name, value in values.items() if name in secret_names}
     public = storable({name: value for name, value in values.items() if name not in secret_names})
@@ -215,6 +221,7 @@ def sealed_set_fields(
         "format_version": sealed.format_version,
         "ciphertext": sealed.blob,
         "public_fields": public,
+        "field_schema_version": schema_version,
         "secret_field_names": sorted(secrets),
         "credentials_updated_at": now,
     }

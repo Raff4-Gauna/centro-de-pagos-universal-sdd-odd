@@ -12,6 +12,8 @@ The constraints are the final net even if a service fails (ADR-0002 §2):
 - ``credentialset_format_v1``, ``credentialset_key_id_valid`` (the key ids of the keyring,
   ``^[a-z0-9-]{1,32}$``) and ``credentialset_ciphertext_min``: at least the 12-byte nonce and the
   16-byte tag;
+- ``credentialset_field_schema_version_positive``: the schema version of ``public_fields`` is
+  ``>= 1`` (RN-INT-28, design.md §12.2); the secret values are never migrated (Q-455 a));
 - ``credentialset_integration_same_org`` (migration ``0002``, ``RunSQL``): the composite foreign
   key ``(organization_id, integration_id) -> integrations_integration (organization_id, id)``, so a
   set can only belong to an integration of its own organization, also for a row written without
@@ -53,6 +55,8 @@ class CredentialSet(TenantModel):
     ciphertext = models.BinaryField()
     public_fields = models.JSONField(default=dict, blank=True)
     secret_field_names = models.JSONField(default=list, blank=True)
+    # The schema version ``public_fields`` was written with (RN-INT-28); 1 for an older process.
+    field_schema_version = models.SmallIntegerField(db_default=1)
     credentials_updated_at = models.DateTimeField()
     updated_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+"
@@ -80,6 +84,10 @@ class CredentialSet(TenantModel):
                     CIPHERTEXT_MIN_BYTES,
                 ),
                 name="credentialset_ciphertext_min",
+            ),
+            models.CheckConstraint(
+                condition=Q(field_schema_version__gte=1),
+                name="credentialset_field_schema_version_positive",
             ),
         ]
         indexes: ClassVar[list[models.Index]] = [

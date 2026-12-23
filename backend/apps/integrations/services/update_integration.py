@@ -29,6 +29,8 @@ organization is always ``ctx``'s (RN-INT-09).
   message (which names the values) is not chained. Any other integrity error is a bug.
 
 ``configuration`` is stored as JSON: a ``decimal`` value as its text, never a ``float`` (C-02).
+A changed ``configuration`` is stored with the adapter's current ``field_schema_version`` in the
+same ``UPDATE`` (RN-INT-28, design.md §12.3); the version is not one of the ``changed_fields``.
 """
 
 from __future__ import annotations
@@ -99,8 +101,11 @@ def update_integration(
     with transaction.atomic():
         ensure_writable(ctx)
         integration = lock_integration(ctx, integration_id)
+        version: int | None = None
         if "configuration" in changes:
-            cleaned["configuration"] = _configuration(integration, changes["configuration"])
+            cleaned["configuration"], version = _configuration(
+                integration, changes["configuration"]
+            )
         changed = [
             field for field, value in cleaned.items() if getattr(integration, field) != value
         ]
@@ -108,7 +113,11 @@ def update_integration(
             return integration
         for field in changed:
             setattr(integration, field, cleaned[field])
-        if _save(integration, changed):
+        saved = list(changed)
+        if "configuration" in changed and version is not None:
+            integration.field_schema_version = version
+            saved.append("field_schema_version")
+        if _save(integration, saved):
             record_event(
                 IntegrationsAuditAction.INTEGRATION_UPDATED,
                 ctx=ctx,
@@ -118,8 +127,11 @@ def update_integration(
     raise IntegrationNameConflict()
 
 
-def _configuration(integration: Integration, values: object) -> dict[str, Any]:
-    """The checked section as stored; ``validate_fields`` with the integration's environment."""
+def _configuration(integration: Integration, values: object) -> tuple[dict[str, Any], int]:
+    """The checked section as stored and the schema version it was checked against.
+
+    ``validate_fields`` runs with the integration's environment.
+    """
     adapter_cls = get_registry().get(integration.provider_code)
     environment = ProviderEnvironment(integration.environment)
     clean, errors = writes.check_section(
@@ -127,7 +139,7 @@ def _configuration(integration: Integration, values: object) -> dict[str, Any]:
     )
     if errors:
         raise ValidationError(errors)
-    return writes.storable(clean)
+    return writes.storable(clean), adapter_cls.field_schema.version
 
 
 def _save(integration: Integration, fields: list[str]) -> bool:

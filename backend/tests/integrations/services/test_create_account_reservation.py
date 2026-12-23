@@ -332,7 +332,9 @@ def test_C_02_non_secret_decimal_is_stored_as_text() -> None:
         FieldSchema(credentials=(FieldSpec("tope", FieldType.DECIMAL, "Tope", decimal_places=2),))
     specs = (FieldSpec("api_token", FieldType.STRING, "Token", secret=True),)
     values: dict[str, str | Decimal] = {"api_token": ACCESS_ONE, "tope": Decimal("1.50")}
-    columns = writes.sealed_set_fields(uuid.uuid4(), uuid.uuid4(), specs, values, now=NOW)
+    columns = writes.sealed_set_fields(
+        uuid.uuid4(), uuid.uuid4(), specs, values, schema_version=1, now=NOW
+    )
     assert columns["public_fields"] == {"tope": "1.50"}
     assert columns["secret_field_names"] == ["api_token"]
     assert writes.storable({"amount_hint": Decimal("12.50"), "max_items": 3}) == {

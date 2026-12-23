@@ -245,9 +245,14 @@ def reactivate_with_credentials(
             from_status, now = locked.connection_status, timezone.now()
             refused = _save_reactivated(locked, decision, now)
             if refused is None:
-                specs = adapter_cls.field_schema.credentials
+                schema = adapter_cls.field_schema
                 columns = writes.sealed_set_fields(
-                    ctx.organization_id, locked.pk, specs, values, now=now
+                    ctx.organization_id,
+                    locked.pk,
+                    schema.credentials,
+                    values,
+                    schema_version=schema.version,
+                    now=now,
                 )
                 CredentialSet.objects.for_tenant(ctx).create(
                     integration=locked, version=1, updated_by_id=actor.user_id, **columns
