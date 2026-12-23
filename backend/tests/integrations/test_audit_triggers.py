@@ -33,6 +33,7 @@ from apps.common.audit.sinks import RecordingSink
 from apps.common.tenancy.context import UserActor
 from apps.common.tenancy.current import tenant_scope
 from apps.integrations import services
+from apps.integrations.domain.audit_events import ORGANIZATION_EVENTS
 from apps.integrations.domain.audit_events import IntegrationsAuditAction as Action
 from apps.integrations.engine import ErrorReason, Operation
 from apps.integrations.models import BranchLink, CashRegister, CredentialSet, Integration
@@ -52,6 +53,7 @@ from apps.integrations.services.integration_lifecycle import (
 from apps.integrations.services.test_connection import run_manual_connection_test
 from apps.tenancy.services.platform_org import Operator
 from tests.fakes.engine import registry_override
+from tests.fakes.field_migrations import CONFIGURATION_V1, MIGRATED_ADAPTER
 from tests.integrations.security.leaks import assert_clean, new_set
 from tests.integrations.services.test_manual_connection_test import (
     CONNECTION,
@@ -215,6 +217,16 @@ def _reencrypted(scene: Scene, trigger: Trigger) -> Entity:
     return None
 
 
+def _field_data_migrated(scene: Scene, trigger: Trigger) -> Entity:
+    """By the operator's command: a configuration of version 1 of the adapter in version 3."""
+    stored = Integration.objects.unscoped(PLATFORM).filter(pk=scene.integration().pk)
+    stored.update(provider_code=MIGRATED_ADAPTER.provider_code, configuration={**CONFIGURATION_V1})
+    with registry_override(FakeAdapter, MIGRATED_ADAPTER):
+        scene.sink.clear()
+        trigger(OPERATOR)
+    return None
+
+
 def _refused_on_integration(scene: Scene, trigger: Trigger) -> Entity:
     """``invalid_transition``: an active one is not reactivated (RN-INT-18)."""
     integration = scene.integration()
@@ -271,6 +283,7 @@ DRIVERS: dict[Action, Driver] = {
     Action.INTEGRATION_CONNECTION_STATUS_CHANGED: _provider_refused,
     Action.INTEGRATION_WEBHOOK_KEY_REGENERATED: _on_integration,
     Action.INTEGRATION_CREDENTIALS_REENCRYPTED: _reencrypted,
+    Action.INTEGRATION_FIELD_DATA_MIGRATED: _field_data_migrated,
     Action.CASH_REGISTER_CREATED: _register_created,
     Action.CASH_REGISTER_UPDATED: _register_updated,
     Action.CASH_REGISTER_DEACTIVATED: _on_register(),
@@ -295,6 +308,7 @@ METADATA: dict[Action, set[str]] = {
     Action.INTEGRATION_REACTIVATED: {"with_new_credentials"},
     _CHANGED: {"from_status", "to_status", "reason", "origin", "operation"},
     Action.INTEGRATION_CREDENTIALS_REENCRYPTED: {"count", "from_key_ids", "to_key_id"},
+    Action.INTEGRATION_FIELD_DATA_MIGRATED: {"provider_code", "count", "to_version"},
     Action.CASH_REGISTER_CREATED: {"origin"},
     Action.BRANCH_LINK_CREATED: {"store_origin"},
     _REJECTED: {"entity", "entity_id", "status", "event"},
@@ -329,8 +343,8 @@ def scene(settings: SettingsWrapper) -> Iterator[Scene]:
 
 
 def actor_of(action: Action, trigger: Trigger, scene: Scene) -> AuditActor:
-    """The operator re-encrypts, the system reports a real operation (Q-409); a person the rest."""
-    if action is Action.INTEGRATION_CREDENTIALS_REENCRYPTED:
+    """The operator's commands, the system reports a real operation (Q-409); a person the rest."""
+    if action in ORGANIZATION_EVENTS:
         return AuditActor.platform_operator(OPERATOR.email)
     if trigger is AUDIT_TRIGGERS[_CHANGED]:
         return AuditActor(kind=AuditActorKind.SYSTEM, name="provider_auth_error")
