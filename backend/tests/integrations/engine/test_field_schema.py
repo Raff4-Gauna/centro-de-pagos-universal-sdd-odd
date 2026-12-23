@@ -18,6 +18,11 @@ from apps.integrations.engine import (
 SECTIONS = [section.value for section in FieldSection]
 
 
+def _only(section: str, specs: object) -> dict[str, Any]:
+    """One section as keyword arguments; with ``Any``, mypy accepts that it is not ``version``."""
+    return {section: specs}
+
+
 def _field(name: str, **extra: Any) -> FieldSpec:
     return FieldSpec(**{"name": name, "type": FieldType.STRING, "label": "Campo", **extra})
 
@@ -42,7 +47,7 @@ def test_AC_ENG_09_schema_keeps_sections_and_order() -> None:
     assert schema.configuration == (expiry,)
     assert schema.branch_link == (city, address)
 
-    assert [f.name for f in fields(FieldSchema)] == SECTIONS
+    assert [f.name for f in fields(FieldSchema)] == [*SECTIONS, "version"]
     empty = FieldSchema()
     assert (empty.credentials, empty.configuration, empty.branch_link) == ((), (), ())
     with pytest.raises(FrozenInstanceError):
@@ -54,17 +59,17 @@ def test_RF_ENG_06_schema_rejects_duplicates_over_32_and_secret_outside_credenti
         prefix = rf"^field_schema\.{section}"
         duplicated = (_field("city"), _field("zone"), _field("city", label="Otra"))
         with pytest.raises(EngineConfigurationError, match=rf"{prefix}\[city\]: .*repeat") as exc:
-            FieldSchema(**{section: duplicated})
+            FieldSchema(**_only(section, duplicated))
         assert "Otra" not in str(exc.value)
 
-        assert len(getattr(FieldSchema(**{section: _many(32)}), section)) == 32
+        assert len(getattr(FieldSchema(**_only(section, _many(32))), section)) == 32
         with pytest.raises(EngineConfigurationError, match=rf"{prefix}: .*32"):
-            FieldSchema(**{section: _many(33)})
+            FieldSchema(**_only(section, _many(33)))
 
         wrong_values: list[Any] = [[_field("city")], (_field("city"), "opaque"), None]
         for wrong in wrong_values:
             with pytest.raises(EngineConfigurationError, match=rf"{prefix}: .*tuple") as exc:
-                FieldSchema(**{section: wrong})
+                FieldSchema(**_only(section, wrong))
             assert "opaque" not in str(exc.value)
 
     secret = _field("access_token", secret=True)
@@ -73,7 +78,7 @@ def test_RF_ENG_06_schema_rejects_duplicates_over_32_and_secret_outside_credenti
         with pytest.raises(
             EngineConfigurationError, match=rf"^field_schema\.{section}\[access_token\]: .*secret"
         ):
-            FieldSchema(**{section: (_field("city"), secret)})
+            FieldSchema(**_only(section, (_field("city"), secret)))
 
     # Names are unique per section, not across the schema.
     shared = (_field("city"),)

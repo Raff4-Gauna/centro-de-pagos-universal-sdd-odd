@@ -23,6 +23,7 @@ _HELP_TEXT_MAX = 300
 _MAX_LENGTH_RANGE = range(1, 2049)
 _DECIMAL_PLACES_RANGE = range(0, 7)
 _SECTION_MAX_FIELDS = 32
+_VERSION_RANGE = range(1, 32768)  # fits a smallint column (SPEC-04)
 
 
 class FieldType(StrEnum):
@@ -167,8 +168,12 @@ class FieldSchema:
     credentials: tuple[FieldSpec, ...] = ()
     configuration: tuple[FieldSpec, ...] = ()
     branch_link: tuple[FieldSpec, ...] = ()
+    # Raised with each change of the stored data; ``field_migrations`` carries it (ADR-0015).
+    version: int = 1
 
     def __post_init__(self) -> None:
+        if not _is_int(self.version) or self.version not in _VERSION_RANGE:
+            raise EngineConfigurationError("field_schema.version: must be an int from 1 to 32767")
         for section in FieldSection:
             self._check_section(section, getattr(self, section.value))
 

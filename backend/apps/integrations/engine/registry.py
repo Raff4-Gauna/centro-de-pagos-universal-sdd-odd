@@ -131,6 +131,8 @@ def _problem(cls: type[BaseAdapter]) -> str | None:
         return "webhooks requires webhook_max_age"
     if cls.field_schema.branch_link and Capability.POS_MANAGEMENT not in cls.capabilities:
         return "field_schema.branch_link requires pos_management"
+    if not _is_complete_chain(cls.field_migrations, cls.field_schema.version):
+        return "field_migrations must have one step for each version from 1 to N-1"
     # ``__init_subclass__`` only saw the class when it was created.
     for operation in Operation:
         if not _is_inherited(cls, operation.value):
@@ -142,6 +144,18 @@ def _problem(cls: type[BaseAdapter]) -> str | None:
         if not callable(implementation) or abstract:
             return f"{hook} is not implemented"
     return None
+
+
+def _is_complete_chain(steps: object, version: int) -> bool:
+    """Steps are never deleted: data stored in version 1 must always reach the current one."""
+    if not isinstance(steps, Mapping):
+        return False
+    keys = list(steps)  # by type: True == 1, and "1" is not a version
+    return (
+        all(type(key) is int for key in keys)
+        and set(keys) == set(range(1, version))
+        and all(callable(step) for step in steps.values())
+    )
 
 
 def _is_inherited(cls: type[BaseAdapter], name: str) -> bool:

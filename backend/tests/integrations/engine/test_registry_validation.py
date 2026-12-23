@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from abc import abstractmethod
 from datetime import timedelta
+from types import MappingProxyType
 from typing import Any
 
 import pytest
@@ -178,3 +179,57 @@ def test_RN_ENG_02_template_replaced_behind_the_guard_rejected(
     middle = declare(Unguarded, **{operation.value: unchecked})
     for bad in (late, middle, declare(middle)):
         assert problem(bad) == f"{operation.value} is a template method of the engine"
+
+
+def _step(section: object, values: object) -> dict[str, object]:
+    return {}
+
+
+@pytest.mark.parametrize(
+    ("version", "steps"),
+    [
+        (1, MappingProxyType({})),
+        (2, MappingProxyType({1: _step})),
+        (3, MappingProxyType({1: _step, 2: _step})),
+        (3, {2: _step, 1: _step}),
+    ],
+)
+def test_AC_ENG_37_registry_accepts_complete_chain(version: int, steps: object) -> None:
+    assert accepted(declare(field_schema=FieldSchema(version=version), field_migrations=steps))
+
+
+@pytest.mark.parametrize(
+    ("version", "steps"),
+    [
+        (3, {1: _step}),
+        (3, {2: _step}),
+        (3, {1: _step, 2: _step, 3: _step}),
+        (3, {0: _step, 1: _step, 2: _step}),
+        (3, {1: _step, 2: "fake-step-leak-7f3a"}),
+        (2, {1: None}),
+        (1, {1: _step}),
+        (3, [_step, _step]),
+        (3, None),
+        (2, {True: _step}),
+        (2, {"1": _step}),
+    ],
+    ids=[
+        "missing_last",
+        "missing_first",
+        "extra_key",
+        "zero_key",
+        "not_callable",
+        "none_step",
+        "steps_on_version_one",
+        "not_mapping",
+        "none",
+        "bool_key",
+        "str_key",
+    ],
+)
+def test_AC_ENG_37_registry_rejects_incomplete_chain(version: int, steps: object) -> None:
+    adapter_cls = declare(field_schema=FieldSchema(version=version), field_migrations=steps)
+    text = problem(adapter_cls)  # names the class (checked by ``problem``)
+    assert text == "field_migrations must have one step for each version from 1 to N-1"
+    assert "fake-step-leak" not in text
+    assert "_step" not in text

@@ -50,6 +50,12 @@ from apps.integrations.engine.errors import (
     WebhookVerificationError,
 )
 from apps.integrations.engine.events import EventAccountCheck, check_event_account
+from apps.integrations.engine.field_migrations import (
+    FieldMigration,
+    FieldMigrationError,
+    StoredValue,
+    migrate_fields,
+)
 from apps.integrations.engine.fields import (
     FieldIssue,
     FieldSchema,
@@ -98,6 +104,8 @@ __all__ = [
     "EventAccountCheck",
     "EventKind",
     "FieldIssue",
+    "FieldMigration",
+    "FieldMigrationError",
     "FieldSchema",
     "FieldSection",
     "FieldSpec",
@@ -123,9 +131,11 @@ __all__ = [
     "ProviderValidationError",
     "RefundResult",
     "RefundStatus",
+    "StoredValue",
     "WebhookVerificationError",
     "check_event_account",
     "get_registry",
+    "migrate_fields",
     "provider_amount",
     "require_amount",
     "require_currency",

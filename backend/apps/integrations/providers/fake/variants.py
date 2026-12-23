@@ -6,10 +6,17 @@ ones asks for another class instead of changing ``FakeAdapter``.
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from datetime import timedelta
 from typing import TypedDict, Unpack
 
-from apps.integrations.engine import Capability, DurationRange, FieldSchema, ProviderEnvironment
+from apps.integrations.engine import (
+    Capability,
+    DurationRange,
+    FieldMigration,
+    FieldSchema,
+    ProviderEnvironment,
+)
 from apps.integrations.providers.fake.adapter import FakeAdapter
 
 
@@ -21,6 +28,7 @@ class Declarations(TypedDict, total=False):
     environments: frozenset[ProviderEnvironment]
     capabilities: frozenset[Capability]
     field_schema: FieldSchema
+    field_migrations: Mapping[int, FieldMigration]
     supported_currencies: frozenset[str]
     charge_expiration: DurationRange | None
     list_limit: int
