@@ -20,3 +20,24 @@
   después; `pytest tests/integrations/engine tests/integrations/api/test_connection_test_hang.py tests/logging` y la
   suite completa del backend en el contenedor sobre la BD de test; `ruff check`, `ruff format --check` y `mypy .` en
   verde; ningún archivo de test pasa ~400 líneas (`C-14`); `python scripts/check_spec_state.py` sin drift.
+
+## Qué se hizo
+- Test nuevo `test_AC_ENG_35_deadline_during_read_after_write_is_unknown` en
+  `backend/tests/integrations/engine/http/test_operation_deadline.py` (365 líneas): un `POST` con 201 y después un `GET`
+  que gotea, con el tope de 0,3 s; el log `provider_request` del `GET` muestra el `timeout` del cliente y la operación
+  termina en `ProviderUnknown(timeout)`, no `retryable`. Mutación: con la conversión de `run_hook` desactivada falla
+  (`ProviderUnavailable`), junto con otros 8 tests de AC-ENG-35; revertida.
+- `specs/03-integrations-engine/verification.md`: AC-ENG-35 y AC-ENG-36 en §1 (36 ✔), §2.3 (corrida sobre `ce2cf1f`),
+  §3.25 (`T-ENG-34..36` contra design §3.13), O-37 y O-38 en §8, §4, §6, §7 y §9.
+- `specs/03-integrations-engine/tasks.md`: `T-ENG-35` ✅ `#299 · ce2cf1f` y conciliación regenerada.
+- `scripts/spec_state_baseline.json`: AC-ENG-35 y AC-ENG-36 fuera de `allow_missing_tests`.
+- `specs/04-integration-management/verification.md`: H-1 resuelto, RNF-INT-08 ✔ y la sonda de §5.6 repetida (el proveedor
+  que gotea termina en 1,52 s con tope de 1,5 s; antes 6,03 s).
+
+## Resultado
+Hecho. Sin cambios de código de producción y sin bugs nuevos. Suite completa del backend: 6201 passed (cobertura de
+`apps/` 98,99 %/95,36 %); motor + Fake 98,65 %/97,76 %; `ruff check`, `ruff format --check` y `mypy .` en verde;
+`check_spec_state.py` sin drift.
+
+## Preguntas nuevas (Q-xxx)
+Ninguna.

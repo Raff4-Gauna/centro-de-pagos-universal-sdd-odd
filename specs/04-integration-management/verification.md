@@ -17,7 +17,7 @@ commit_verificado: 779f494450106106aa2aecaa4788c0ffe6a7012a
 
 **Conteo:** 46 AC (`AC-INT-01` a `AC-INT-46`): **46 ✔ · 0 ⚠ · 0 ✘** (2026-12-22). Sobre `779f494` eran 45 ✔ y 1 ⚠:
 AC-INT-14, cuyo test simulaba el timeout y no colgaba de verdad; lo comprobé con una sonda propia (§5.6), que además mostró
-que el límite es por fase y no total (H-1, sigue abierto en RNF-INT-08). Pasó a ✔ el 2026-12-22 con un test que cuelga de
+que el límite era por fase y no total (H-1, resuelto el 2026-12-23 por SPEC-03 1.0.9). Pasó a ✔ el 2026-12-22 con un test que cuelga de
 verdad contra un socket local (H-2 resuelto).
 `check_spec_state.py` informa "52 AC" para 04 porque cuenta también las referencias cruzadas de la spec (`AC-CHG-18`,
 `AC-ENG-03`, `AC-ENG-11`, `AC-TEN-03`, `AC-TEN-12`, `AC-TEN-37`), que no son criterios de este módulo (H-12).
@@ -116,7 +116,7 @@ del job `coverage`): `apps/**` 98,97 % de líneas y 95,20 % de ramas; gate `inte
 | RF-INT-02 | AC-INT-01..05, 28, 29, 31; UI: `CreateIntegrationDialog.test.tsx` (30), `CreateIntegrationSecrets.test.tsx`, `create-integration-form.test.ts`, `create-integration-refusal.test.ts` | ✔ |
 | RF-INT-03 | AC-INT-06, 30, 41; UI: `IntegrationsScreen.test.tsx`, `IntegrationDetailScreen.test.tsx`, `IntegrationStatusCards.test.tsx` (Inicio, Q-445) | ✔ |
 | RF-INT-04 | AC-INT-09, 31, 37; `api/test_update_integration.py`; UI: `EditIntegrationDialog*.test.tsx`, `edit-integration-*.test.ts`, `useEditIntegration.test.ts`, `CredentialsDialog*.test.tsx` | ✔ (edición simultánea: H-7) |
-| RF-INT-05 | AC-INT-13/14; throttle `6/min` en `api/test_connection_test_api.py` (`RNF_INT_08`); UI: `ConnectionTestButton.test.tsx` (17) | ✔ (tiempo: H-1) |
+| RF-INT-05 | AC-INT-13/14; throttle `6/min` en `api/test_connection_test_api.py` (`RNF_INT_08`); UI: `ConnectionTestButton.test.tsx` (17) | ✔ (tiempo: H-1, resuelto) |
 | RF-INT-06 | AC-INT-25, 33, 42; UI: `IntegrationLifecycleDialogs.test.tsx`, `useIntegrationLifecycle.test.tsx` | ✔ |
 | RF-INT-07, 08 | AC-INT-15, 30 · AC-INT-04, 16, 17, 18, 44 | ✔ |
 | RF-INT-09, 10 | AC-INT-19, 34, 35, 39, 40, 43, 46; UI: `BranchDetailScreen`, `BranchLinksPanel`, `BranchLinkDialog`, `CashRegistersTable`, `CashRegisterDialog*` y sus `lib/*-errors.test.ts` | ✔ |
@@ -132,7 +132,7 @@ del job `coverage`): `apps/**` 98,97 % de líneas y 95,20 % de ramas; gate `inte
 | RNF-INT-05 | AC-INT-24 | ✔ |
 | RNF-INT-06 | Constraints por SQL (`test_*_constraints.py`) y la ida y vuelta de §2 | ✔ |
 | RNF-INT-07 | AC-INT-26 | ✔ |
-| RNF-INT-08 | AC-INT-14 y la sonda de §5.6 | ⚠ (H-1) |
+| RNF-INT-08 | AC-INT-14, la sonda de §5.6 y, desde el 2026-12-23, el tope total del motor (SPEC-03 AC-ENG-35 y AC-ENG-36) | ✔ (H-1 resuelto, §5.6) |
 | RNF-INT-09 | El contrato exportado es idéntico al versionado (§2); los tests de esquema de la plataforma corren en la suite | ✔ |
 | RNF-INT-10 | Modelo: solo `account_id` y lo que el esquema declara; ninguna PII de pagador (no hay cobros) | ✔ |
 | Spec §14 (UI) | Las 13 tareas de UI (`T-INT-43..51`, 55) con sus tests de componentes: estados de carga, vacío, error con "Reintentar", sin permiso, suspendida, resultado de la prueba y cuenta ya conectada. **Ninguna se vio en un navegador real ni con lector de pantalla**: lo cubre §6 | ✔ en tests · manual pendiente |
@@ -177,6 +177,13 @@ momento y anotados en "Seguimientos técnicos" de `tasks.md`:
    `POST …/test-connection/`. Sin TLS: 1,90 s, `error de conexión`/`connection_failed`. TLS que no responde: 1,02 s,
    `timeout`. Servidor que manda un byte cada 0,5 s: **6,03 s**, `conectada`. Conclusión: el límite es por fase (httpx), no
    total (H-1).
+   **Después de SPEC-03 1.0.9 (2026-12-23, sobre `ce2cf1f`; H-1 resuelto):** misma sonda, temporal y borrada, sobre
+   `api/test_connection_test_hang.py` (`http_timeouts` con fases de 0,3 s, `read` de 0,6 s y `operation` de 1,5 s). Proveedor
+   que gotea (un byte cada 0,1 s, por debajo de `read`), tres veces: **1,52 s** cada vez, `200` con `connection_error`/
+   `timeout` (antes, 6,03 s y `conectada`): lo corta el tope total. Socket que no contesta: el pedido al proveedor dura
+   0,31 a 0,35 s (`connection_failed` en la fase `connect`, antes que el tope) y la respuesta HTTP entera 0,33 s (1,28 s la
+   primera, que calienta el proceso). `test_AC_INT_14_real_hanging_provider_answers_within_timeout` sigue en verde: 1,28 s
+   de `call` (`--durations`).
 7. **E2E por HTTP (AC-INT-01, 33, 35):** ✔. Stack descartable propio (`name: hub-ver04`, imágenes `runtime` de
    `779f494`, `config.settings.dev`, `FEATURE_INTEGRATIONS_PROVIDER_FAKE=true`, `GUNICORN_CMD_ARGS="--workers 1 --threads
    8"`, puertos propios, llavero y claves JWT generados para la corrida; el log confirmó `Using worker: gthread` y un
@@ -269,7 +276,7 @@ Ninguno bloquea `Verified` por sí solo; el dueño decide cuáles quiere antes.
 
 | # | Sev. | Hallazgo | Dónde | Sugerencia |
 |---|---|---|---|---|
-| H-1 | Media | RNF-INT-08 "nunca queda esperando sin límite" no se cumple ante un proveedor que gotea: los timeouts son por fase (httpx). Con 1 s por fase, la prueba tardó 6,03 s (§5.6); con los 5 s + 15 s de MP puede pasar los 30 s por defecto de gunicorn, que no está fijado (seguimiento de T-INT-29) | `engine/http/client.py`, `config/gunicorn.conf.py` | Antes de SPEC-05: un deadline total en el cliente del motor (SPEC-03) y `timeout` explícito en gunicorn con un check contra el mayor `http_timeouts`. Diseñado en SPEC-03 1.0.9 (T-ENG-34…36; `design.md §3.13`, ADR-0014; valores Q-334 a): 30 s / 15 s / 45 s) |
+| H-1 | Media | RNF-INT-08 "nunca queda esperando sin límite" no se cumplía ante un proveedor que gotea: los timeouts eran por fase (httpx). Con 1 s por fase, la prueba tardó 6,03 s (§5.6); con los 5 s + 15 s de MP podía pasar los 30 s por defecto de gunicorn, que no estaba fijado (seguimiento de T-INT-29) | `engine/http/client.py`, `config/gunicorn.conf.py` | **Resuelto** (2026-12-23) por SPEC-03 1.0.9 (`design.md §3.13`, ADR-0014; Q-334 a): 30 s / 15 s / 45 s): #297 `6012ad6` (`T-ENG-34`: `HttpTimeouts.operation`, `MAX_OPERATION_TIME` = 30 s, alcance por operación), #298 `d08e68d` (`T-ENG-36`: gunicorn `timeout = 45`, atado por test a 30 s + 15 s) y #299 `ce2cf1f` (`T-ENG-35`: deadline total en el cliente del motor, `asyncio.timeout` sobre todo el pedido). Evidencia: AC-ENG-35 y AC-ENG-36 ✔ en `specs/03-integrations-engine/verification.md` (§1, §2.3, §3.25). Medido el 2026-12-23 (§5.6): la sonda del proveedor que gotea, repetida por `POST …/test-connection/` con tope de 1,5 s, termina en 1,52 s con `connection_error`/`timeout` (antes, 6,03 s y `conectada`) |
 | H-2 | Baja | AC-INT-14 (⚠): ningún test cuelga de verdad; el "Fake que no responde" es un resultado guionado | `api/test_connection_test_api.py` | Un test con un transporte real que no responde (como la sonda de §5.6) que mida el tiempo. Resuelto (2026-12-22): `api/test_connection_test_hang.py::test_AC_INT_14_real_hanging_provider_answers_within_timeout` |
 | H-3 | Media | Con el proveedor fuera del registry (Q-422, abierta), reemplazar, probar, `reactivate/` y editar `configuration` dan `500`; Q-422 a) pide error tipado y alerta. El log de `resolve_context` sale en `warning` | `services/resolve_context.py`, `api/` | Decidir Q-422 antes de SPEC-05 y mapear `ProviderNotRegistered` |
 | H-4 | Baja | `connection_reason` de `credentials_invalid` depende del origen: `auth_invalid` (prueba) y `provider_auth_error` (operación real) | `services/auth_failure.py` | Unificar y fijarlo en design §4.7/§6.4 |
@@ -289,7 +296,7 @@ Ninguno bloquea `Verified` por sí solo; el dueño decide cuáles quiere antes.
 
 - **Conviene resolver antes de `Verified`:** H-5 (diseño al día con Historial, incluidas las reglas de UI de T-INT-43..55
   para §3.9 y los logs de §3.10); H-2 y H-6 (tests faltantes); la frase de `Cache-Control` de §6.1 (#279).
-- **Antes de SPEC-05:** H-1 (deadline total y `timeout` de gunicorn), H-3/Q-422, Q-452/H-11, H-4; seguimientos de T-INT-38
+- **Antes de SPEC-05:** H-3/Q-422, Q-452/H-11, H-4; seguimientos de T-INT-38
   (`require_text` admite un sustituto suelto en el nombre de un Store), T-INT-41 (`provider_error_code` con forma de
   token, hash del secreto), "De #245" (valores no `string` en `credentials`), "De #262" (`$` en `pattern`, `choice`
   guardada que ya no se ofrece).
@@ -313,10 +320,11 @@ Ninguno bloquea `Verified` por sí solo; el dueño decide cuáles quiere antes.
 **Propuesta: Con hallazgos (sin bloqueantes).** 45 AC ✔ y 1 ⚠ (AC-INT-14), ejecutados en verde sobre `779f494`; E2E
 por HTTP en verde; migraciones de ida y vuelta, contrato y aislamiento en orden. **No marco `Verified`:** lo decide el
 dueño. No hay tareas a reabrir; las 55 filas pasan a 🧪 solo con su OK. **Actualización 2026-12-22:** AC-INT-14 pasó a
-✔ (H-2 resuelto, test sobre `458bb7b`): 46 AC ✔.
+✔ (H-2 resuelto, test sobre `458bb7b`): 46 AC ✔. **Actualización 2026-12-23:** H-1 resuelto por SPEC-03 1.0.9
+(#297, #298, #299; §5.6 y §8) y RNF-INT-08 pasa a ✔.
 
 **Falta para `Verified`:**
 1. La validación manual de §6 (dueño).
 2. ~~La revisión del diff completo del módulo por el `reviewer`~~: hecha, sin bloqueantes (§7).
-3. Que el dueño decida qué hallazgos quiere antes (recomendado: H-5, H-2, H-6) y cuáles pasan como seguimiento (H-1 y H-3
-   antes de SPEC-05).
+3. Que el dueño decida qué hallazgos quiere antes (recomendado: H-5, H-2, H-6) y cuáles pasan como seguimiento (H-3
+   antes de SPEC-05; H-1 quedó resuelto el 2026-12-23).
