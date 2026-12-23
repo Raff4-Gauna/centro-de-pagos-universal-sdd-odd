@@ -133,6 +133,7 @@ def create_integration(
         name=body.name,
         environment=body.environment.value,
         configuration=writes.storable(body.configuration),
+        field_schema_version=body.adapter_cls.field_schema.version,
         created_by_id=actor.user_id,
     )
     writes.apply_save(integration, decision, now=now)
@@ -140,9 +141,14 @@ def create_integration(
         ensure_writable(ctx)
         refused = _insert_integration(integration)
         if refused is None:
-            specs = body.adapter_cls.field_schema.credentials
+            schema = body.adapter_cls.field_schema
             columns = writes.sealed_set_fields(
-                ctx.organization_id, integration_id, specs, body.credentials, now=now
+                ctx.organization_id,
+                integration_id,
+                schema.credentials,
+                body.credentials,
+                schema_version=schema.version,
+                now=now,
             )
             CredentialSet.objects.for_tenant(ctx).create(
                 integration=integration, version=1, updated_by_id=actor.user_id, **columns
