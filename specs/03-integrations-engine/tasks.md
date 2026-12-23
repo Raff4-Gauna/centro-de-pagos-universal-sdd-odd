@@ -138,7 +138,7 @@ Donde el diseño y esta lista difieren, manda esta tabla (no cambia reglas ni la
 | T-ENG-29 | Regla de arquitectura: red solo por el cliente del motor | AC-ENG-28 | Arquitectura | `backend/tests/architecture/{network_rules,test_AC_ENG_28_provider_network,allowlists}.py` | T-ENG-17 | backend-dev | L | Sí | ✅ | #238 · 2664944 |
 | T-ENG-30 | Gate de cobertura del motor (90 %) | — (RNF-ENG-03) | CI | `scripts/coverage_thresholds.toml`, `scripts/tests/test_AC_PLT_22_check_coverage.py` | T-ENG-23, T-ENG-26, T-ENG-27 | backend-dev | S | Sí | ✅ | #236 · 3199f47 |
 | T-ENG-34 | Tope total: `HttpTimeouts.operation`, máximo del motor y alcance por operación | AC-ENG-36 (rechazo al registrar), AC-ENG-35 (marca anidada; error reintentable del gancho tras una escritura); RNF-ENG-01 (quinto valor, alcance y `write_sent`); RN-ENG-05 (conversión en `run_hook`) | Dominio | `engine/{values,deadline,errors,adapter_core,__init__}.py`, tests que construyen `HttpTimeouts` (incl. `backend/tests/integrations/api/test_connection_test_hang.py`) | — | backend-dev | M | Sí | ✅ | #297 · 6012ad6 |
-| T-ENG-35 | Cliente HTTP con tope total (`AsyncClient` bajo la interfaz síncrona) | AC-ENG-35 | HTTP | `engine/http/{client,errors}.py`, `engine/adapter_core.py` (solo si hace falta), `backend/tests/fakes/engine.py`, `backend/tests/integrations/engine/http/test_client_config.py` | T-ENG-34 | backend-dev | L | Sí | 🟡 | PR pendiente |
+| T-ENG-35 | Cliente HTTP con tope total (`AsyncClient` bajo la interfaz síncrona) | AC-ENG-35 | HTTP | `engine/http/{client,errors}.py`, `engine/adapter_core.py` (solo si hace falta), `backend/tests/fakes/engine.py`, `backend/tests/integrations/engine/http/test_client_config.py` | T-ENG-34 | backend-dev | L | Sí | ✅ | #299 · ce2cf1f |
 | T-ENG-36 | `timeout` explícito de gunicorn atado al máximo del motor | AC-ENG-36 (gunicorn) | Config | `backend/config/gunicorn.conf.py` (SPEC-00), `specs/00-platform/{design,spec.sdd}.md` | T-ENG-34 | backend-dev | S | Sí | ✅ | #298 · d08e68d |
 
 ## Cobertura AC → tareas
@@ -1133,4 +1133,7 @@ worklog (Carril O).
 | T-ENG-28 | #237 | 790439f | ✅ |
 | T-ENG-29 | #238 | 2664944 | ✅ |
 | T-ENG-30 | #236 | 3199f47 | ✅ |
+| T-ENG-34 | #297 | 6012ad6 | ✅ |
+| T-ENG-35 | #299 | ce2cf1f | ✅ |
+| T-ENG-36 | #298 | d08e68d | ✅ |
 <!-- check_spec_state:end -->

@@ -1,11 +1,11 @@
 ---
 spec: SPEC-03
-fecha: 2026-12-10
+fecha: 2026-12-23
 resultado: Con hallazgos     # Aprobada | Con hallazgos | Rechazada
-alcance: completo (T-ENG-01..33, las 33 tareas)
+alcance: completo (T-ENG-01..36, las 36 tareas; la pasada del 2026-12-23 suma T-ENG-34..36 de la spec 1.0.9)
 verificado_por: qa-verifier + reviewer (revisión del módulo completo en #239, sobre `038e77f`)
-version_spec: 1.0.8
-commit_verificado: 2664944a9fd07546984870b3d82360c8bc196e4c
+version_spec: 1.0.9
+commit_verificado: ce2cf1fa2bcf7d434ae3d0f24d5d5696166aecf5     # 2664944 para T-ENG-01..33 (§2.1); ce2cf1f para T-ENG-34..36 (§2.3)
 ---
 
 # Verificación — Módulo de Motor de Integraciones (SPEC-03)
@@ -17,9 +17,15 @@ commit_verificado: 2664944a9fd07546984870b3d82360c8bc196e4c
 > mismo SHA también. **No habilita `Verified` por sí sola:** la decide el dueño (§9). **RN-ENG-17 no queda cubierta:** el
 > descarte con alerta de un aviso de otra cuenta y el proceso con alerta sin cuenta conocida (Q-323) no tienen AC en 03
 > (hueco H-11); los ejecuta y verifica SPEC-07. `check_event_account` es solo soporte.
+>
+> **Pasada del 2026-12-23 sobre `main` en `ce2cf1f`** (spec 1.0.9, `T-ENG-34..36`: #297 `6012ad6`, #298 `d08e68d`,
+> #299 `ce2cf1f`): tope total por operación en el cliente del motor y `timeout` de gunicorn. Suma AC-ENG-35 y AC-ENG-36
+> a la matriz (§1), la corrida con la suite completa del backend (§2.3), la tabla contra design §3.13 (§3.25) y O-37 y
+> O-38 (§8). Agrega un test que faltaba (el tope vence en una lectura que sigue a una escritura). Cierra H-1 de SPEC-04.
 
-**Conteo:** 34 AC: **34 ✔ · 0 ⚠ · 0 ✘** (con `T-ENG-28` y `T-ENG-29`, AC-ENG-03 y AC-ENG-28 pasan de ✘ a ✔ y AC-ENG-07
-de ⚠ a ✔; en la pasada parcial del 2026-12-09, 31 ✔ · 1 ⚠ · 2 ✘). RNF-ENG-02 (log) y RNF-ENG-03 (cobertura ≥ 90 %)
+**Conteo:** 36 AC: **36 ✔ · 0 ⚠ · 0 ✘** (2026-12-23: la spec 1.0.9 suma AC-ENG-35 y AC-ENG-36, los dos ✔ con
+`T-ENG-34..36`, §2.3 y §3.25. Antes, 34 AC: con `T-ENG-28` y `T-ENG-29`, AC-ENG-03 y AC-ENG-28 pasaron de ✘ a ✔ y
+AC-ENG-07 de ⚠ a ✔; en la pasada parcial del 2026-12-09, 31 ✔ · 1 ⚠ · 2 ✘). RNF-ENG-02 (log) y RNF-ENG-03 (cobertura ≥ 90 %)
 también se cumplen (§2.1, §3.24).
 
 ## 1. Matriz AC → test
@@ -65,6 +71,8 @@ una parte, también en verde. ✘: pendiente, sin test del AC. "Falta" sigue la 
 | AC-ENG-32 | La tabla lectura/escritura como función pura, en `http/test_error_mapping.py`: `test_AC_ENG_32_write_5xx_is_unknown_not_retryable` (500, 502, 503 y 504 con `mutating=True` → `ProviderUnknown`, no `retryable`), `test_AC_ENG_32_write_timeout_after_send_is_unknown` (`ReadTimeout`, `WriteTimeout` y `TimeoutException` → `ProviderUnknown(timeout)`) y `test_AC_ENG_32_connect_error_before_send_is_connection_failed` (`ConnectError`, `ConnectTimeout` y `PoolTimeout`, en lectura y en escritura → `ProviderUnavailable(connection_failed)`). La lectura con 503: `test_AC_ENG_04_read_503_is_unavailable_and_retryable`. A través del cliente y `httpx.MockTransport`, en `http/test_write_ambiguity.py`: `test_AC_ENG_32_write_5xx_through_client_is_unknown_with_one_request` (500, 502, 503 y 504 × `POST`/`PUT`/`PATCH`/`DELETE` → `ProviderUnknown`, no `retryable`, un solo pedido), `test_AC_ENG_32_write_read_timeout_is_unknown` (`ReadTimeout` y `WriteTimeout` en un `POST` → `ProviderUnknown(timeout)`, no `retryable`, un pedido, sin `__context__`), `test_AC_ENG_32_connect_error_is_connection_failed` (`ConnectError` y `ConnectTimeout`, en `GET` y `POST` → `ProviderUnavailable(connection_failed)`, `retryable`) y `test_AC_ENG_04_read_503_through_client_is_unavailable` (§3.20) | ✔ | — |
 | AC-ENG-33 | `test_money_values.py::test_AC_ENG_33_*` (2): `1500.5` → `1500.50`; `1500.001` y `0.00` fallan. `test_operations.py::test_AC_ENG_33_contract_value_error_in_hook_becomes_invalid_provider_response`: las 12 operaciones, no `retryable`, con alerta. Con el Fake, en `fake/test_fake_invalid_provider_data.py`, al crear, consultar, buscar y cancelar: `test_AC_ENG_33_invalid_reported_data_is_invalid_provider_response` (`1500.001`, `0.00`, un monto que no es un número, un vencimiento sin zona y uno ilegible → `invalid_provider_response`, no `retryable`, una alerta, sin el dato en el log ni en el error) y `test_AC_ENG_33_reported_1500_5_becomes_1500_50` (`Decimal`). El monto de una devolución, fuera del texto del AC: §3.14 | ✔ | — |
 | AC-ENG-34 | `test_charge_request.py::test_AC_ENG_34_external_reference_rejected`, `…_description_over_150_or_with_control_rejected`. `pos_ref`: `fake/test_fake_charges.py::test_AC_ENG_34_fake_requires_pos_ref_for_qr` (una variante que lo exige: `QR` sin `pos_ref` → `pos_ref_required`, sin operación registrada; `QR` con `pos_ref` y `POS` sin él pasan) | ✔ | — |
+| AC-ENG-35 | En `http/test_operation_deadline.py` (de punta a punta, por el cliente y el método plantilla de `HttpStub`; tope de 0,3 s con fases de 1 s, o el reloj inyectado `deadline.monotonic`): lectura que gotea → `ProviderUnavailable(timeout)` en ≤ T + 0,5 s (`test_AC_ENG_35_dripping_read_ends_at_operation_deadline`, `…_dripping_headers_also_cut`); escritura que gotea → `ProviderUnknown(timeout)`, no `retryable`, un pedido (`…_dripping_write_is_unknown_with_one_request`); lectura que consumió T → el segundo pedido no sale, `connection_failed` (`…_exhausted_deadline_after_read_never_sent`); escritura que consumió T → el segundo, `GET` o `POST`, no sale, `ProviderUnknown(timeout)` (`…_exhausted_deadline_after_write_is_unknown`); error de conexión tras una escritura (`…_connect_error_after_write_is_unknown`: `ConnectError`, `ConnectTimeout`, `PoolTimeout`); 503, 429 y timeout de lectura (y cuerpo ilegible) tras una escritura (`…_retryable_after_write_is_unknown`); 200 no JSON decodificado (`…_invalid_json_decoded_after_write_is_unknown`); el adaptador lanza `ProviderUnavailable`/`ProviderRateLimited` (`…_adapter_raised_retryable_after_write_is_unknown`); 429 del primer pedido que escribe sin convertir (`…_first_write_429_or_5xx_not_converted`); anidada que escribe y 503 afuera (`…_nested_write_then_outer_503_is_unknown`); el tope vence en una lectura que sigue a una escritura → `ProviderUnknown(timeout)` (`…_deadline_during_read_after_write_is_unknown`, sumado en esta verificación). En `test_operation_deadline_scope.py`: `test_AC_ENG_35_nested_write_mark_visible_to_outer_operation` y `test_AC_ENG_35_hook_raised_retryable_after_write_is_unknown` (§3.25) | ✔ | — |
+| AC-ENG-36 | Registry: `test_registry_validation.py::test_AC_ENG_36_registry_rejects_adapter_with_operation_over_max` (mayor que el máximo, 0, negativo, `None` y ausente: la declaración no se puede construir y el registry queda vacío; con el máximo exacto se acepta) y `test_http_timeouts.py::test_AC_ENG_36_operation_over_engine_max_rejected` (máximo + 1 µs y 5 min). Gunicorn: `test_AC_ENG_36_server_timeout.py::test_AC_ENG_36_gunicorn_timeout_is_explicit` (la variable está en el archivo, `int`, no `bool`) y `…_gunicorn_timeout_covers_engine_max_plus_margin` (`timeout` ≥ 30 s + 15 s) | ✔ | — (el rechazo es al construir `HttpTimeouts`, no dentro de `register`: O-37) |
 
 ## 2. Ejecución
 
@@ -116,6 +124,26 @@ filas que dicen "Con `T-ENG-22`", "Con `T-ENG-23`" o "Con `T-ENG-24`" no se repi
 | `import apps.integrations.engine` sin Django (sonda) | No carga `httpx`; `import apps.integrations.engine.http` sí. Es lo que justifica exportar el cliente desde `engine/http/` y no desde `engine/__init__.py` (§3.19) |
 | Arranque en dev con el Fake registrado | No se repitió: `T-ENG-22` a `T-ENG-25` no tocan settings ni Compose. El registry acepta la clase con sus siete capacidades y `webhook_max_age` (`test_AC_ENG_09_fake_schema_read_through_registry` la registra). En `T-ENG-17`, `backend`, `worker` y `beat` llegaron a *healthy* |
 | Suite completa de backend, frontend, scripts y `pre-commit` | No ejecutados en esta pasada |
+
+### 2.3 Pasada de `T-ENG-34..36` (2026-12-23, sobre `ce2cf1f`)
+
+Worktree en la rama `log/2026-12-23-verify-total-deadline`, que sale de `ce2cf1f`, con el test nuevo de esta verificación
+(`test_AC_ENG_35_deadline_during_read_after_write_is_unknown`, commit `8f66a22`; ningún cambio de código de producción).
+Imagen `centro-pagos-backend:dev` con el worktree entero montado en `/repo` (`-w /repo/backend`, `config.settings.test`),
+contra PostgreSQL y Redis descartables propios, sin los volúmenes de desarrollo. `check_spec_state.py` y `scripts/tests`,
+desde el host.
+
+| Comando | Resultado |
+|---|---|
+| `pytest -q -p no:cacheprovider --cov=apps --cov-branch` (suite completa del backend) | **6201 pasan**, sin fallos ni `skip` (1327 s). Con el repo entero montado también pasan los dos tests que leen `.github/`. Cobertura de `apps/`: 12237 sentencias, 123 sin cubrir → **98,99 % de líneas**; 2046 ramas, 95 parciales → **95,36 % de ramas** |
+| `pytest -rs tests/integrations/engine tests/integrations/contract --cov=apps.integrations.engine --cov=apps.integrations.providers.fake --cov-branch` | **859 pasan**, ningún `skip`. Motor + Fake: 1784 sentencias, 24 sin cubrir → **98,65 % de líneas**; 402 ramas, 9 parciales → **97,76 % de ramas** (gate `integrations-engine` 90/90). `deadline.py`, `adapter_core.py`, `values.py` y `http/errors.py`, todas las líneas y ramas; `http/client.py` 98 %: sin cubrir las líneas 187 y 233 (`httpx.LocalProtocolError` → `AdapterContractError`, que `MockTransport` no produce; sigue O-17) |
+| `pytest tests/integrations/engine tests/integrations/api/test_connection_test_hang.py tests/logging` | **1080 pasan** (34 s) |
+| `pytest tests/integrations/engine/http/test_operation_deadline.py` | 27 pasan (3,2 s; ninguna espera real pasa ~0,3 s + la tolerancia de 0,5 s) |
+| Mutación: en `engine/adapter_core.py`, `if not (error.retryable and write_sent()):` → `if True:` (sin la conversión de `run_hook`), revertida después | Fallan 9 de 27 en `test_operation_deadline.py`: el test nuevo (`ProviderUnavailable` en vez de `ProviderUnknown`), `…_retryable_after_write_is_unknown` (503, 429, `read-timeout`, `unreadable`), `…_invalid_json_decoded_after_write_is_unknown`, `…_adapter_raised_retryable_after_write_is_unknown` (los dos) y `…_nested_write_then_outer_503_is_unknown`. Revertida: 27 pasan |
+| `ruff check .`, `ruff format --check .` y `mypy .` (en el contenedor) | Sin hallazgos (730 archivos formateados); `mypy`: sin errores (705 archivos) |
+| `pytest -c scripts/pytest.ini scripts/tests` (host, Windows) | 989 pasan, 22 deseleccionados, 1 falla: `test_AC_PLT_26_pip_audit_is_isolated_from_planted_modules`, por la codificación de la consola de Windows al leer el `stderr` del subproceso (`UnicodeDecodeError`); falla igual con el árbol limpio en `ce2cf1f`, no es de esta pasada. En CI (Linux) corre en el job `tests` |
+| `python scripts/check_spec_state.py` (después de pasar `T-ENG-35` a ✅, sacar AC-ENG-35 y AC-ENG-36 de `allow_missing_tests` y `--write`) | `03-integrations-engine: 36 tareas (36 ✅); 36 AC (36 con test que nombra el AC, 0 sin test con su ID, 0 en baseline)`. `OK: sin drift.` |
+| Frontend y `pre-commit` | No se repitieron: `T-ENG-34..36` no tocan el frontend. Todos los checks del head de cada PR, en verde (`gh pr view`): #297 sobre `04ed502` (12), #298 sobre `ce18418` (12) y #299 sobre `097ec04` (11), incluido `zona-roja` |
 
 ## 3. Tareas contra el diseño
 
@@ -548,9 +576,33 @@ PR #236, `3199f47` (head revisado `22e9223`, `reviewer` APROBADO sin bloqueantes
 | El gate muerde | `test_RNF_ENG_03_engine_gate_is_90_lines_and_branches`: el gate real es el de 90/90; con 89 % de líneas o de ramas en el motor falla, y código ajeno al 100 % no lo levanta | Cumple (lo corre el job `tests` de CI, `scripts/tests`) |
 | El valor real | Corrida local (§2.1): 98,57 % de líneas (1655/1679) y 97,61 % de ramas (369/378), los mismos números que dio el reviewer de #236 con el reporte de `main`, y el job `coverage` de CI en `2664944` | Cumple |
 
-## 4. Tests faltantes de T-ENG-01..33
+### 3.25 T-ENG-34..36 (spec 1.0.9, design §3.13)
 
-Están todos los tests que nombran las fichas. Faltan estos casos, ninguno exigido por un AC.
+`T-ENG-34`: PR #297, `6012ad6` (`reviewer` RECHAZADO sobre `af58922`, APROBADO sobre `04ed502`). `T-ENG-36`: PR #298,
+`d08e68d` (APROBADO sobre `ce18418`, sin observaciones). `T-ENG-35`: PR #299, `ce2cf1f` (APROBADO sobre `097ec04`).
+Verificado sobre `ce2cf1f` (§2.3).
+
+| Apartado de §3.13 | Tarea | Comprobado | Resultado |
+|---|---|---|---|
+| Declaración | T-ENG-34 | `HttpTimeouts.operation` obligatorio, > 0 y ≤ `MAX_OPERATION_TIME` = 30 s (`engine/values.py:26,140`); el mensaje nombra el campo, no el valor (`test_RNF_ENG_01_http_timeouts_operation_must_be_positive`, `test_RNF_ENG_01_engine_max_is_30_seconds`, `test_AC_ENG_36_operation_over_engine_max_rejected`); el Fake sigue con `http_timeouts=None` (`test_RNF_ENG_01_no_deadline_without_http_timeouts`) | Cumple. El rechazo ocurre al **construir** `HttpTimeouts`, no en `register` (O-37) |
+| Alcance | T-ENG-34 | `engine/deadline.py` (90 líneas) solo importa la stdlib y `engine.values`: sin `httpx` ni Django (regla de frontera de `T-ENG-28` en verde). `run_hook` abre el alcance (`test_RNF_ENG_01_template_method_opens_operation_deadline`); gana el límite más cercano y se restaura al salir, también por excepción (`…_nested_deadline_keeps_nearest_and_restores`, `…_deadline_restored_after_hook_raises`); la marca no pasa a la operación siguiente (`…_write_sent_scoped_to_operation`) | Cumple |
+| Cuándo cuenta una escritura | T-ENG-34, T-ENG-35 | `note_write()` solo no hace verdadero a `write_sent()`; `begin_request()` después sí (`test_RNF_ENG_01_write_counts_from_next_request`). El 429 y el 503 del mismo pedido que escribe no se convierten (`test_AC_ENG_35_first_write_429_or_5xx_not_converted`); una escritura que no salió no marca (`test_RNF_ENG_01_write_not_sent_does_not_mark`) | Cumple. `begin_request()` corre aunque después `httpx` rechace el pedido (O-38) |
+| Conversión tras una escritura | T-ENG-34 (`run_hook`), T-ENG-35 (de punta a punta) | Un único punto, `adapter_core.run_hook` (`ambiguous_after_write` en `engine/errors.py`, sin `httpx`). Cubre los tres caminos: el error del cliente (503, 429, timeout de lectura, cuerpo ilegible: `test_AC_ENG_35_retryable_after_write_is_unknown`), el de `.json()` (`…_invalid_json_decoded_after_write_is_unknown`) y el que lanza el adaptador (`…_adapter_raised_retryable_after_write_is_unknown`, `…_hook_raised_retryable_after_write_is_unknown`); un error no reintentable pasa igual (`test_RN_ENG_05_non_retryable_after_write_unchanged`) | Cumple |
+| Operaciones anidadas y la marca | T-ENG-34, T-ENG-35 | Celda compartida: la escritura de la anidada la ve la de afuera (`test_AC_ENG_35_nested_write_mark_visible_to_outer_operation`, `…_nested_write_then_outer_503_is_unknown`); sin pedido siguiente no se convierte (`test_RN_ENG_05_nested_write_pending_not_converted_without_next_request`) | Cumple |
+| Aplicación (pasos 0 a 5) | T-ENG-35 | `begin_request()` antes de `remaining()`; fuera de una operación rige `operation` (`test_RNF_ENG_01_client_outside_operation_uses_operation_timeout`); con el tope agotado el pedido no llega al transporte y se loguea con `http_status=None` (`test_AC_ENG_35_exhausted_deadline_after_read_never_sent`, `…_after_write_is_unknown`, `test_RNF_ENG_02_deadline_request_is_logged`); un *loop* corriendo es `AdapterContractError` sin enviar (`test_RNF_ENG_01_running_event_loop_is_adapter_contract_error`). Fases declaradas sin recortar; `follow_redirects=False`, `trust_env=False`, TLS verificado y tope de 1 MiB (los tests vigentes de `test_client_config.py`, en verde) | Cumple |
+| Event loop | T-ENG-35 | Un *loop* nuevo por pedido; el `finally` cancela lo pendiente, cierra los generadores asíncronos y el *loop*, sin `asyncio.run` (`test_RNF_ENG_01_loop_closed_without_pending_tasks`). Dentro de la corrutina solo `httpx`; el log sale en el hilo síncrono | Cumple |
+| Clasificación, filas 1 y 2 | T-ENG-35 | Sin escritura previa, `connection_failed` (`test_AC_ENG_35_exhausted_deadline_after_read_never_sent`, `test_RNF_ENG_01_declared_connect_timeout_is_connection_failed`); con escritura previa, `ProviderUnknown(timeout)` para el tope agotado y para `ConnectError`/`ConnectTimeout`/`PoolTimeout` (`…_exhausted_deadline_after_write_is_unknown`, `…_connect_error_after_write_is_unknown`) | Cumple |
+| Clasificación, fila 3 | T-ENG-35 | Lectura que gotea: `ProviderUnavailable(timeout)` en ≤ 0,3 s + 0,5 s (`test_AC_ENG_35_dripping_read_ends_at_operation_deadline`, `…_dripping_headers_also_cut`); escritura que gotea: `ProviderUnknown(timeout)` con un solo pedido (`…_dripping_write_is_unknown_with_one_request`); el tope vence durante la conexión de una escritura: `ProviderUnknown`, nunca `connection_failed` (`test_RNF_ENG_01_deadline_during_connect_of_write_is_unknown`). **Columna derecha, sumada en esta verificación** (no bloqueante 1 del `reviewer` de #299): una lectura que gotea después de una escritura; el cliente lanza `ProviderUnavailable(timeout)` (el log `provider_request` del GET lo muestra) y `run_hook` lo convierte en `ProviderUnknown(timeout)`, no `retryable` (`test_AC_ENG_35_deadline_during_read_after_write_is_unknown`; con la conversión de `run_hook` desactivada falla, §2.3) | Cumple |
+| Clasificación, filas 4 y 5 | T-ENG-35 | `http/errors.py` mantiene la tabla de ADR-0013 (los tests vigentes de `engine/http/` pasan sin cambiar lo que afirman); sin escritura previa el 503 sigue siendo `ProviderUnavailable` (`test_RN_ENG_05_retryable_before_any_write_unchanged`) | Cumple |
+| Hook de test | T-ENG-35 | `replace_transport` recibe `httpx.AsyncBaseTransport \| None`; `http_transport` de `tests/fakes/engine.py` con el tipo nuevo; los cuerpos de `test_client_config.py` pasan a iterables asíncronos | Cumple |
+| Servidor | T-ENG-36 | `timeout = 45` literal en `backend/config/gunicorn.conf.py:107`, sin importar el motor; el test lo ata a `MAX_OPERATION_TIME + SERVER_MARGIN` (30 s + 15 s) (`test_AC_ENG_36_gunicorn_timeout_is_explicit`, `…_covers_engine_max_plus_margin`); `test_RN_PLT_05_gunicorn_logging.py` sigue en verde | Cumple |
+| C-14 | las tres | `client.py` 294 líneas (≤ ~300 de la ficha), `deadline.py` 90, `adapter_core.py` 110; `test_operation_deadline.py` 365 con el test nuevo, `test_operation_deadline_scope.py` 290 | Cumple |
+
+## 4. Tests faltantes de T-ENG-01..36
+
+Están todos los tests que nombran las fichas. Faltan estos casos, ninguno exigido por un AC. De `T-ENG-34..36` (2026-12-23):
+el único caso de AC-ENG-35 sin test de punta a punta (el tope vence en una lectura que sigue a una escritura) se agregó
+en esta verificación (§3.25); en `http/client.py` quedan sin cubrir las líneas 187 y 233 (`LocalProtocolError`, O-17).
 
 | Tarea | Caso sin test |
 |---|---|
@@ -641,11 +693,24 @@ Para que el dueño confirme la evidencia por su cuenta (opcional, ~10 minutos):
    `git checkout -- backend/apps/integrations/providers/fake/world.py` y repetir: verde.
 4. **Cobertura:** en GitHub, Actions → el run `ci` de `main` en `2664944` → job `coverage`, paso `check_coverage.py`.
    **Esperado:** el gate `integrations-engine` pasa con ≥ 90 % de líneas y ramas (98,57 % y 97,61 %).
-5. **Estado:** `python scripts/check_spec_state.py`. **Esperado:** `03-integrations-engine: 33 tareas (33 ✅)` y `OK: sin drift.`
+5. **Estado:** `python scripts/check_spec_state.py`. **Esperado:** `03-integrations-engine: 36 tareas (36 ✅); 36 AC (36 con
+   test que nombra el AC, 0 sin test con su ID, 0 en baseline)` y `OK: sin drift.`
+6. **El tope total muerde (1.0.9):** `DC exec -T -e DJANGO_SETTINGS_MODULE=config.settings.test backend pytest -q
+   tests/integrations/engine/http/test_operation_deadline.py tests/integrations/engine/test_operation_deadline_scope.py
+   tests/integrations/engine/test_AC_ENG_36_server_timeout.py`. **Esperado:** todo verde, en pocos segundos (ninguna
+   espera real pasa ~0,3 s). Después, en `backend/apps/integrations/engine/adapter_core.py`, cambiar
+   `if not (error.retryable and write_sent()):` por `if True:` y repetir el primer archivo. **Esperado:** fallan los
+   tests de AC-ENG-35 que convierten tras una escritura, entre ellos
+   `test_AC_ENG_35_deadline_during_read_after_write_is_unknown`. Deshacer con
+   `git checkout -- backend/apps/integrations/engine/adapter_core.py` y repetir: verde.
 
 ## 7. Revisión de código (reviewer)
 
-Las 33 tareas se revisaron en sus PR (#201 a #238), cada una con `reviewer` APROBADO sobre el head que se mergeó (`T-ENG-27`: #234; `T-ENG-28`: #237 sobre `cf23601`; `T-ENG-29`: #238, RECHAZADO sobre `13dbd16` y APROBADO sobre `082f0d3`; `T-ENG-30`: #236 sobre `22e9223`). Sus observaciones no bloqueantes de #236 a #238 son O-28 a O-36 (§8).
+Las 33 tareas se revisaron en sus PR (#201 a #238), cada una con `reviewer` APROBADO sobre el head que se mergeó (`T-ENG-27`: #234; `T-ENG-28`: #237 sobre `cf23601`; `T-ENG-29`: #238, RECHAZADO sobre `13dbd16` y APROBADO sobre `082f0d3`; `T-ENG-30`: #236 sobre `22e9223`). Sus observaciones no bloqueantes de #236 a #238 son O-28 a O-36 (§8). Las de la spec 1.0.9: `T-ENG-34`, #297
+(RECHAZADO sobre `af58922`, APROBADO sobre `04ed502`); `T-ENG-36`, #298 (APROBADO sobre `ce18418`, sin observaciones);
+`T-ENG-35`, #299 (APROBADO sobre `097ec04`). Sus no bloqueantes abiertos son O-37 y O-38; el de #299 sobre la fila 3
+después de una escritura se resolvió con un test en esta verificación (§3.25). La revisión transversal de #239 no
+cubre `T-ENG-34..36`: cada una se revisó en su PR sobre el diff completo.
 
 **Revisión transversal del módulo (hecha):** el `reviewer` revisó `engine/**` y `providers/fake/**` sobre `main` `2664944` junto con el PR de esta verificación (#239, veredicto APROBADO sobre `038e77f`, comentario del 2026-12-10). Sin bloqueantes contra C-02, C-06, C-09, C-14, ADR-0011, red ni BD. O-30 no se viola hoy: el motor solo importa `apps.integrations.engine.*`, `apps.common.logging` (`operations.py:19`, `http/logging.py:14`) y `apps.common.feature_flags` (`loading.py:13`); al endurecer la regla, permitir solo esos. Informativa: `FakeWorld` es un singleton por proceso (un cobro creado en `web` no lo ve `worker`); tenerlo en cuenta para el humo de 04 (`T-INT-52`).
 
@@ -670,6 +735,14 @@ O-25 (`T-ENG-26`) y O-27 (`T-ENG-27`); O-26 se resolvió antes del commit de `T-
 Resueltas: O-4, O-6 a O-10 y O-12 (antes del commit de `T-ENG-21`), O-15 (antes del commit de `T-ENG-22`) y O-20 (#233).
 
 **Verificación completa (2026-12-10):** ningún defecto contra un AC en `T-ENG-28`, `T-ENG-29` ni `T-ENG-30`. Con ellas, AC-ENG-03, AC-ENG-07 y AC-ENG-28 pasan a ✔ y el gate de RNF-ENG-03 corre en CI. El seguimiento de #231 (`replace_transport` fuera de los tests) quedó cubierto en `T-ENG-28`. Observaciones nuevas, todas **no bloqueantes**: O-28 a O-36 (de las revisiones de #236, #237 y #238 y de las mutaciones de §2.1). La más relevante es O-30 (severidad media): la regla del motor no impide importar otra app del núcleo, y por esa vía entraría `django.db`; cumple el texto de AC-ENG-03 y design §3.10, pero no la intención de RN-ENG-03/RN-ENG-10. Siguen abiertas, sin cambios: O-1, O-2, O-3, O-5, O-11, O-13, O-14, O-16, O-17 (en parte), O-18, O-19, O-21 (en parte), O-23, O-24, O-25 y O-27; casi todas apuntan a SPEC-05 (primer adaptador real y su harness) o a la próxima edición de `design.md`.
+
+**Pasada del 2026-12-23 (spec 1.0.9):** ningún defecto contra un AC en `T-ENG-34`, `T-ENG-35` ni `T-ENG-36`; AC-ENG-35 y
+AC-ENG-36 quedan ✔ (§1, §3.25). El no bloqueante 1 del `reviewer` de #299 (la fila 3 de §3.13 en una lectura posterior a
+una escritura, sin test de punta a punta) se resolvió en esta verificación con
+`test_AC_ENG_35_deadline_during_read_after_write_is_unknown`, que falla con la conversión de `run_hook` desactivada. Dos
+observaciones nuevas, no bloqueantes: O-37 (de #297) y O-38 (de #299). El no bloqueante del veredicto RECHAZADO de #297 (un test si
+se elegía la opción b) del bloqueante) no aplica: se aplicó la a), sin pasar `pending` a `sent` al cerrar un alcance
+anidado (`test_RN_ENG_05_nested_write_pending_not_converted_without_next_request`).
 
 | ID | Observación | Archivo:línea | Regla | Sugerencia |
 |---|---|---|---|---|
@@ -708,6 +781,8 @@ Resueltas: O-4, O-6 a O-10 y O-12 (antes del commit de `T-ENG-21`), O-15 (antes 
 | O-34 | Informativa. `engine_reexport` busca nombres de red en cualquier segmento bajo `apps.integrations.engine`: un módulo futuro del motor llamado `select`, `ssl`, `socket` o `_x` daría un falso positivo. Falla cerrado (revisión de #238) | `backend/tests/architecture/network_rules.py:101-104,122-125` | ADR-0013 | Tenerlo en cuenta al nombrar módulos del motor |
 | O-35 | Baja. `test_RN_ENG_20_adr_dir_is_the_repo_decisions_folder` se salta si `context/` no existe. En CI corre (checkout completo) y en esta corrida local también; si un día el job no lo monta, se saltaría en silencio (revisión de #238) | `backend/tests/architecture/test_AC_ENG_28_provider_network.py:255-259` | C-13 | Que el job `architecture` falle con `skip` en ese test (por ejemplo, `-rs` y un chequeo), o cambiar el `skip` por `fail` cuando corre en CI |
 | O-36 | Baja. `test_RNF_ENG_03_engine_gate_is_90_lines_and_branches` toma el bloque del gate del TOML real buscando el texto `[[gate]]\nname = "integrations-engine"` y corta en la primera línea en blanco: un comentario o una línea en blanco dentro del bloque lo rompe (falla visible, no pasa en vacío) (revisión de #236) | `scripts/tests/test_AC_PLT_22_check_coverage.py:319-321` | C-15 | Armar el config a partir del `Gate` que devuelve `load_gates` |
+| O-37 | Informativa. AC-ENG-36 dice "el registry lo rechaza", pero el rechazo ocurre al **construir** `HttpTimeouts` (`engine/values.py:140`): una clase con un tope mayor que el máximo, ≤ 0 o ausente no se puede definir y nunca llega a `ProviderRegistry.register`, que solo chequea `isinstance(http_timeouts, HttpTimeouts \| None)`. Es equivalente (el test comprueba que el registry queda vacío), pero un `HttpTimeouts` armado sin pasar por su constructor (p. ej. con `object.__new__`) no se volvería a chequear al registrar (revisión de #297) | `backend/apps/integrations/engine/registry.py:112-115`, `backend/tests/integrations/engine/test_registry_validation.py:128-144` | AC-ENG-36, RNF-ENG-01 | Ninguna por ahora; si un adaptador real llega a armar la declaración de otra forma, sumar el chequeo del tope en `register` |
+| O-38 | Informativa. `begin_request()` corre antes de enviar, también cuando después `httpx` rechaza el pedido (`LocalProtocolError` → `AdapterContractError`, no sale). Sin efecto práctico: en una mutante el motor lo envuelve en `ProviderUnknown(adapter_error)` y en una lectura es un bug del adaptador que se propaga (revisión de #299) | `backend/apps/integrations/engine/http/client.py:165` | design §3.13 paso 0 | Ninguna; si se toca `client.py`, mover `begin_request()` después de que el pedido pudo armarse del todo |
 
 ## 9. Decisión
 
@@ -716,6 +791,11 @@ y RNF-ENG-03 se cumplen (gate `integrations-engine`: 98,57 % de líneas y 97,61 
 hallazgos bloqueantes: O-28 a O-36 son nuevos y no bloqueantes (O-30, media, pide una edición de `design.md §3.10` y una
 tarea que endurezca la regla); las observaciones abiertas anteriores apuntan a SPEC-05/06/07 o al diseño. No hay
 tareas a reabrir. Las 33 tareas pueden pasar a 🧪 cuando el dueño dé el OK (este documento no las mueve).
+
+**Actualización 2026-12-23 (spec 1.0.9, sobre `ce2cf1f`):** sigue **Con hallazgos, sin bloqueantes**. 36 AC ✔: AC-ENG-35 y
+AC-ENG-36 se suman con `T-ENG-34..36`, ejecutados en verde junto con la suite completa del backend (§2.3). O-37 y O-38 son
+informativas. Las 36 tareas pueden pasar a 🧪 con el OK del dueño. Con esto queda resuelto H-1 de SPEC-04
+(`specs/04-integration-management/verification.md §8`).
 
 **Falta para `Verified` (decisión del dueño):**
 1. ~~La revisión del diff completo del módulo por el `reviewer` (§7).~~ Hecha en #239 (APROBADO sobre `038e77f`).
