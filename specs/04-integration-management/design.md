@@ -5,6 +5,11 @@ actualizado: 2026-12-23
 ---
 # Diseño — Módulo de Gestión de Integraciones (integraciones, credenciales, vínculos y Cajas)
 
+> **1.0.11 (2026-12-23; decisión del dueño el 2026-12-23):** §12.3, fila de `update_integration.py`: si la sección
+> guardada no se puede migrar, todo `PATCH` válido con `configuration` cuenta como cambio y la reescribe en la versión
+> actual (antes se comparaba contra lo guardado y un body igual no recuperaba la integración, AC-INT-49). §3.10: el log
+> `field_data_outdated` documenta `stored_version` y qué `operation` usan el reemplazo y la reactivación. Revisión de #307.
+>
 > **1.0.10 (2026-12-23; OK del dueño el 2026-12-23):** versión del esquema de campos y migración de los datos guardados
 > (Q-452 a), RN-INT-28, RF-INT-16, AC-INT-47 a AC-INT-50; cierra en el diseño H-11 de `verification.md`). Nueva **§12**;
 > tocan §1, §2, §3.2, §3.10, §5, §5.3, §6.4, §9, §10, §11.1 y §11.2. Decisión no obvia: **ADR-0015** (*Aceptado*,
@@ -398,7 +403,7 @@ Logger `apps.integrations` (structlog JSON, `request_id`/`task_id` y `organizati
 | `integrations.platform_operator_refused` | `command`, `os_user` (WARNING): `--operator` fuera de la allowlist en el comando de re-cifrado (código 2); cada módulo nombra su evento con `apps.common.platform_operators.checked_operator` |
 | `integrations.branch_link_not_saved` | `integration_id`, `branch_id`, `provider_code`, `reason` (WARNING; el `code` del error, o `error`): modo `create`, el proveedor creó el Store y la fila no se guardó (§4.6, §11.1) |
 | `integrations.cash_register_not_saved` | los mismos campos: modo `create`, el proveedor creó el POS y la Caja no se guardó (§4.6, §11.1) |
-| `integrations.field_data_outdated` | `integration_id` (o `branch_link_id`), `provider_code`, `section`, `from_version`, `to_version`, `kind` (`step_failed`/`invalid_result`/`newer_than_adapter`), `operation` (`resolve`/`read_detail`/`edit`/`command`) — ERROR en todas las operaciones (son datos que el sistema no puede usar, ADR-0015 §6); nunca valores ni nombres de campos (§12.4) |
+| `integrations.field_data_outdated` | `integration_id` (o `branch_link_id`), `provider_code`, `section`, `from_version`, `to_version`, `stored_version` (1.0.11: la versión guardada; con `step_failed`, `from_version`/`to_version` son las del paso), `kind` (`step_failed`/`invalid_result`/`newer_than_adapter`), `operation` (`resolve`/`read_detail`/`edit`/`command`; el reemplazo de credenciales y la reactivación arman el contexto del proveedor y loguean `resolve`) — ERROR en todas las operaciones (son datos que el sistema no puede usar, ADR-0015 §6); nunca valores ni nombres de campos (§12.4) |
 | `integrations.field_data_audit_failed` | `rows`, `provider_code` (ERROR, sin valores): una organización del comando no pudo emitir `integration.field_data_migrated`; se relanza el error (como `reencrypt_audit_failed`, §12.5) |
 | `integrations.field_data_migrated_batch` | `provider_code`, `to_version`, `rows`, `skipped`, `failed`, `unregistered`, `dry_run`, `duration_ms` (por corrida del comando, §12.5; sin `organization_id` por fila) |
 
@@ -1072,7 +1077,7 @@ respaldo del detalle cuando `current_section` falla.
 |---|---|---|
 | `services/resolve_context.py::open_stored` | después de `get_registry().get` y **antes** de `_open` (no se descifra nada si falla): `configuration` y `public_fields` por `current_section`; `Credentials` = públicos migrados + **solo los secretos que el esquema actual declara** (un secreto guardado que el esquema actual ya no declara se descarta después de descifrar y no llega al adaptador); `_configuration` (decimales a `Decimal`) sobre lo migrado | log `integrations.field_data_outdated` (ERROR, `operation=resolve`) + `context_resolved` `result=field_data_outdated` (ERROR); relanza `FieldDataOutdated` |
 | `api/representation.py` (`management.configuration`, `management.credentials.public_fields`) | `current_section` por sección, con el adaptador del registry | `declared_only` + log `field_data_outdated` (ERROR, `operation=read_detail`); `200` igual |
-| `services/update_integration.py` (`PATCH` con `configuration`) | "cambió" se compara contra la vista migrada (`current_section`; si falla, contra lo guardado); se escribe `configuration` **y** `field_schema_version` actual | sin falla propia: la sección entera se reemplaza por una validada (recupera la integración) |
+| `services/update_integration.py` (`PATCH` con `configuration`) | "cambió" se compara contra la vista migrada (`current_section`); **si la migración falla, todo `PATCH` válido con `configuration` cuenta como cambio** (1.0.11): se escribe aunque el body coincida con lo guardado, con `changed_fields` que incluye `configuration` e `integration.updated` como cualquier edición. Se escribe `configuration` **y** `field_schema_version` actual | sin falla propia: la sección entera se reemplaza por una validada (recupera la integración, AC-INT-49) |
 
 Con el proveedor fuera del registry (Q-422 a)) no hay esquema: el detalle muestra lo guardado como hoy y la resolución
 ya falla con `ProviderNotRegistered` antes de este paso.
