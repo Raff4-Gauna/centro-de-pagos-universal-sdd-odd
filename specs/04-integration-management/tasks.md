@@ -1,6 +1,6 @@
 ---
 spec: SPEC-04
-actualizado: 2026-12-13
+actualizado: 2026-12-23
 ---
 # Tareas — Módulo de Gestión de Integraciones (integraciones, credenciales, vínculos y Cajas)
 
@@ -18,7 +18,12 @@ Reglas: rebanada vertical · ≤ ~300 líneas de diff · mergeable sola · cita 
 > ella.
 > **Migraciones en serie:** `T-INT-01 → T-INT-02 → T-INT-03 → T-INT-04` (0001 → 0002 → 0003 → 0004). Ninguna otra
 > tarea crea migraciones; si alguna lo necesitara, cuelga de la última mergeada y nunca corre en paralelo con otra
-> que cree una (dos hojas en `integrations` hacen fallar `makemigrations --check`).
+> que cree una (dos hojas en `integrations` hacen fallar `makemigrations --check`). **1.0.10:** `T-INT-56` crea 0005 y
+> `T-INT-61` (si Q-453 a)) crea 0006, en ese orden.
+> **Ampliación 1.0.10 (2026-12-23, Q-452 a)):** `T-INT-56..61`, versión del esquema y migración de los datos guardados
+> (RN-INT-28, RF-INT-16, AC-INT-47 a 50, `design.md §12`, ADR-0015 *Propuesto*). Dependen de `T-ENG-37` (y la suite, de
+> `T-ENG-38`) en `specs/03-integrations-engine/tasks.md`. **DoR de las seis: OK del dueño sobre la spec 1.0.10 y
+> ADR-0015**; `T-INT-61` además espera Q-453. Supuestos Q-454, Q-455 y Q-456 a) (`design.md §11.2`). Van antes de SPEC-05.
 
 ## Convenciones de esta lista
 - **Rutas:** relativas a `backend/` salvo que empiecen con `frontend/`, `scripts/`, `infra/` o `specs/`.
@@ -86,7 +91,7 @@ Donde el diseño y el código de `main`, o el orden real, difieren, manda esta t
 
 ## Resumen
 
-> 55 tareas (`T-INT-53` se sumó el 2026-12-13 por Q-439 y Q-440; `T-INT-54`, el 2026-12-18 por Q-449; `T-INT-55`, el 2026-12-19 por Q-450): `T-INT-01` a `T-INT-19` no usan el motor (mergeadas); `T-INT-20..42` y `T-INT-44..52` dependen de los
+> 61 tareas (`T-INT-53` se sumó el 2026-12-13 por Q-439 y Q-440; `T-INT-54`, el 2026-12-18 por Q-449; `T-INT-55`, el 2026-12-19 por Q-450; `T-INT-56..61`, el 2026-12-23 por Q-452 a), spec 1.0.10): `T-INT-01` a `T-INT-19` no usan el motor (mergeadas); `T-INT-20..42` y `T-INT-44..52` dependen de los
 > `T-ENG-NN` de SPEC-03 (☐ desde 2026-12-04, Q-433 a)); `T-INT-43` depende además de `T-TEN-41` de SPEC-02 (Q-434 a)). La columna **Evidencia** es obligatoria para `✅` y para `⛔` y la verifica
 > `scripts/check_spec_state.py`.
 
@@ -147,6 +152,12 @@ Donde el diseño y el código de `main`, o el orden real, difieren, manda esta t
 | T-INT-53 | Lock del cobro nuevo por `id` del juego y `credentials_invalid` no utilizable | AC-INT-18 (credenciales inválidas), AC-INT-45 (reactivación entre el lock y la llamada) | Selector/Servicio | `selectors/{usability,locks}.py`, `services/provider_gateway.py` | T-INT-34, T-INT-35, T-INT-36 | backend-dev | M | Sí | ✅ | #260 · fed2c9e |
 | T-INT-54 | `no-store` en las respuestas con la clave de webhooks | — (RF-INT-14, Q-449 a)) | API | `apps/integrations/api/base.py`, `tests/integrations/api/test_webhook_key_no_store.py` | T-INT-13, T-INT-22 | backend-dev | S | Sí | ✅ | #279 · 56b3016 |
 | T-INT-55 | Frontend: editar el nombre y la configuración de una integración | — (RF-INT-04, Q-450 a)) | UI | `frontend/src/modules/integrations/components/EditIntegrationDialog.tsx` | T-INT-30, T-INT-44, T-INT-46, T-INT-48 | frontend-dev | M | Sí | ✅ | #286 · 779f494 |
+| T-INT-56 | Versión del esquema en la integración y el juego (migración 0005) y en cada escritura | AC-INT-48 | DB/Servicio | `models/{integration,credential_set}.py`, `migrations/0005_field_schema_version.py`, `services/{writes,create_integration,replace_credentials,integration_lifecycle,update_integration}.py` | T-ENG-37, T-INT-04 | backend-dev | L | Sí | ☐ | — |
+| T-INT-57 | Dominio: sección llevada a la versión actual (`domain/field_data.py`) | AC-INT-47 (dominio), AC-INT-49 (dominio) | Dominio | `domain/field_data.py` | T-ENG-37 | backend-dev | M | Sí | ☐ | — |
+| T-INT-58 | Lecturas migradas: resolución, detalle y comparación del `PATCH` | AC-INT-47, AC-INT-48 (`PATCH` igual a la vista), AC-INT-49 | Servicio/API | `selectors/{credentials,integrations}.py`, `services/{resolve_context,update_integration}.py`, `api/representation.py` | T-INT-56, T-INT-57 | backend-dev | L | Sí | ☐ | — |
+| T-INT-59 | Servicio de migración persistida (`services/migrate_field_data.py`) | AC-INT-50 (servicio), AC-INT-23 (evento nuevo) | Servicio | `services/{migrate_field_data,audit}.py`, `domain/audit_events.py`, `backend/tests/architecture/allowlists.py` | T-INT-56, T-INT-57 | backend-dev | L | Sí | ☐ | — |
+| T-INT-60 | Comando `integrations_migrate_field_data`, `--check` y `--dry-run` | AC-INT-50 (comando) | Comando | `management/commands/integrations_migrate_field_data.py` | T-INT-59 | backend-dev | M | Sí | ☐ | — |
+| T-INT-61 | Datos del vínculo con versión (migración 0006) | AC-INT-47, AC-INT-48, AC-INT-49, AC-INT-50 (sección `branch_link`) | DB/Servicio | `models/branch_link.py`, `migrations/0006_branch_link_field_schema_version.py`, `services/{create_branch_link,migrate_field_data}.py`, `api/serializers/branch_links.py` | T-INT-58, T-INT-60 | backend-dev | L | Sí | ⛔ | Q-453 |
 
 ## Cobertura AC → tareas
 | AC | Tareas |
@@ -173,7 +184,7 @@ Donde el diseño y el código de `main`, o el orden real, difieren, manda esta t
 | AC-INT-20 | T-INT-16, T-INT-17, T-INT-18, T-INT-19, T-INT-42 |
 | AC-INT-21 | T-INT-07, T-INT-16, T-INT-17, T-INT-18, T-INT-19, T-INT-38, T-INT-40 |
 | AC-INT-22 | T-INT-13, T-INT-42 |
-| AC-INT-23 | T-INT-07, T-INT-42 |
+| AC-INT-23 | T-INT-07, T-INT-42, T-INT-59 (`integration.field_data_migrated`) |
 | AC-INT-24 | T-INT-42 (y el DoD de cada tarea con rutas) |
 | AC-INT-25 | T-INT-08, T-INT-10, T-INT-11, T-INT-33 |
 | AC-INT-26 | T-INT-21 |
@@ -197,18 +208,25 @@ Donde el diseño y el código de `main`, o el orden real, difieren, manda esta t
 | AC-INT-44 | T-INT-05, T-INT-14, T-INT-15, T-INT-26, T-INT-31 |
 | AC-INT-45 | T-INT-09, T-INT-28, T-INT-31, T-INT-34, T-INT-35, T-INT-36, T-INT-53 |
 | AC-INT-46 | T-INT-17, T-INT-19, T-INT-37, T-INT-39 |
+| AC-INT-47 | T-INT-57 (dominio), T-INT-58, T-INT-61 (vínculo, Q-453) |
+| AC-INT-48 | T-INT-56 (escrituras y migración 0005), T-INT-58 (`PATCH` igual a la vista migrada), T-INT-61 (vínculo) |
+| AC-INT-49 | T-INT-57 (dominio), T-INT-58, T-INT-61 (vínculo) |
+| AC-INT-50 | T-INT-59 (servicio), T-INT-60 (comando), T-INT-61 (vínculo) |
 
 **RF → tareas:** RF-INT-01 → T-INT-21, T-INT-44 · RF-INT-02 → T-INT-24, T-INT-25, T-INT-45 · RF-INT-03 → T-INT-22,
 T-INT-43, T-INT-46, T-INT-51 · RF-INT-04 → T-INT-30, T-INT-31, T-INT-32, T-INT-48 · RF-INT-05 → T-INT-28, T-INT-29,
 T-INT-46 · RF-INT-06 → T-INT-10, T-INT-11, T-INT-33, T-INT-34, T-INT-48 · RF-INT-07 → T-INT-23 · RF-INT-08 → T-INT-26 ·
 RF-INT-09 → T-INT-04, T-INT-18, T-INT-19, T-INT-39, T-INT-40, T-INT-50 · RF-INT-10 → T-INT-03, T-INT-16, T-INT-17,
 T-INT-37, T-INT-38, T-INT-49 · RF-INT-11 → T-INT-18, T-INT-35, T-INT-36 · RF-INT-12 → T-INT-07, T-INT-42 · RF-INT-13 →
-T-INT-27 · RF-INT-14 → T-INT-12, T-INT-13, T-INT-22, T-INT-47 · RF-INT-15 → T-INT-14, T-INT-15.
+T-INT-27 · RF-INT-14 → T-INT-12, T-INT-13, T-INT-22, T-INT-47 · RF-INT-15 → T-INT-14, T-INT-15 · RF-INT-16 → T-INT-59,
+T-INT-60 (y T-INT-61 para el vínculo). **RN-INT-28 (1.0.10)** → T-INT-56, T-INT-57, T-INT-58 (y T-INT-61, Q-453); su parte
+del contrato del motor, `T-ENG-37` y `T-ENG-38` (AC-ENG-37) en `specs/03-integrations-engine/tasks.md`.
 
-**RNF → tareas:** RNF-INT-01 → T-INT-41 (y el DoD de credenciales) · RNF-INT-02 → T-INT-05, T-INT-06, T-INT-14,
-T-INT-15 · RNF-INT-03 → T-INT-07, T-INT-42 · RNF-INT-04 → T-INT-14, T-INT-26, T-INT-27, T-INT-28 · RNF-INT-05 →
+**RNF → tareas:** RNF-INT-01 → T-INT-41 (y el DoD de credenciales; T-INT-58 suma los caminos de la migración) · RNF-INT-02 → T-INT-05, T-INT-06, T-INT-14,
+T-INT-15 · RNF-INT-03 → T-INT-07, T-INT-42, T-INT-59 · RNF-INT-04 → T-INT-14, T-INT-26, T-INT-27, T-INT-28 · RNF-INT-05 →
 T-INT-42 (y el DoD de rutas) · RNF-INT-06 → T-INT-01, T-INT-02, T-INT-03, T-INT-04 · RNF-INT-07 → T-INT-21 ·
-RNF-INT-08 → T-INT-28, T-INT-29 · RNF-INT-09 → toda tarea con rutas · RNF-INT-10 → T-INT-01, T-INT-41.
+RNF-INT-08 → T-INT-28, T-INT-29 · RNF-INT-09 → toda tarea con rutas · RNF-INT-10 → T-INT-01, T-INT-41. RNF-INT-06 suma
+T-INT-56 (0005) y T-INT-61 (0006).
 
 **Spec §14 → tareas:** Configuración → Integraciones → T-INT-43, T-INT-46, T-INT-47, T-INT-48 · Alta → T-INT-44,
 T-INT-45 · Sucursales y cajas → T-INT-49, T-INT-50 · Inicio → T-INT-51 · estados (cargando, vacío, error, sin permiso,
@@ -224,7 +242,11 @@ suspendida, resultado de la prueba, cuenta ya conectada) → en cada tarea de UI
   real"; acá solo se usa el `FakeAdapter` (design §9).
 - **Supuestos abiertos** (design §11.2) que tocan tareas: Q-413 a) → T-INT-04, T-INT-19; Q-414 a) → T-INT-30; Q-417 a)
   → T-INT-29; Q-419 a) → T-INT-28, T-INT-29; Q-422 a) → T-INT-35. Si el dueño decide otra opción, cambia la tarea
-  indicada (design §11.2 dice cómo).
+  indicada (design §11.2 dice cómo). **1.0.10:** Q-454 a) → T-INT-57 (`newer_than_adapter`), T-INT-60; Q-455 a) →
+  T-INT-57 (secreto obligatorio ausente es `invalid_result`), `T-ENG-38`; Q-456 a) → T-INT-58. Q-453 bloquea T-INT-61
+  (si es b), se borra la fila).
+- **AC-INT-47 a 50 sin la sección `branch_link`** quedan cubiertos por `T-INT-56..60`; `T-INT-61` los extiende al
+  vínculo solo si Q-453 a). **Ningún cambio de frontend:** H-11 se cierra en el backend (design §12.9).
 
 ## Orden y paralelismo
 | Ola | Tareas | Notas |
@@ -234,6 +256,7 @@ suspendida, resultado de la prueba, cuenta ya conectada) → en cada tarea de UI
 | 2 (tras los `T-ENG-NN`) | T-INT-20 → T-INT-21 → T-INT-22 → T-INT-23 · T-INT-24 → {T-INT-25, T-INT-26 → {T-INT-27, T-INT-28 → T-INT-29}} · T-INT-30 | Desde acá hace falta el motor de SPEC-03 (cada fila del resumen dice qué `T-ENG-NN`) |
 | 3 (tras los `T-ENG-NN`) | T-INT-31 → {T-INT-32, T-INT-35 → T-INT-36} · T-INT-33 → T-INT-34 · {T-INT-34, T-INT-36} → T-INT-53 · T-INT-37 → {T-INT-38, T-INT-39 → T-INT-40} | Con T-INT-35/36/53, SPEC-06 tiene los contratos de §3.7 |
 | 4 (tras los `T-ENG-NN`) | T-INT-41 → T-INT-42 · T-INT-43 → {T-INT-45, T-INT-46 → {T-INT-47, T-INT-48 → T-INT-55}} · T-INT-44 · T-INT-49 → T-INT-50 · T-INT-51 → T-INT-52 · T-INT-54 | T-INT-43 va después de T-TEN-41 (Q-434). Después de T-INT-52: verificación (paso 6) y validación manual de §14 |
+| 5 (1.0.10, tras `T-ENG-37`) | {T-INT-56, T-INT-57} → {T-INT-58, T-INT-59 → T-INT-60} → T-INT-61 (⛔ Q-453) | `T-INT-56` y `T-INT-57` no comparten archivos: en paralelo. `T-INT-58` y `T-INT-59` tampoco (la de lecturas toca `selectors/` y `resolve_context`; la del comando, servicio nuevo y auditoría). `T-INT-61` crea 0006 después de 0005. Antes de SPEC-05 |
 
 ---
 
@@ -1025,6 +1048,111 @@ suspendida, resultado de la prueba, cuenta ya conectada) → en cada tarea de UI
 - **Pruebas:** `EditIntegrationDialog.test.tsx`: `configuration` se manda completa (design §6.1), sin la acción no hay botón, nombre repetido, un solo
   envío por doble clic, no se cierra en vuelo. Desvíos: ver "De T-INT-55" en "Seguimientos técnicos".
 
+> **Ampliación 1.0.10 (Q-452 a), `design.md §12`, ADR-0015).** DoR común: OK del dueño sobre la spec 1.0.10 y ADR-0015,
+> y `T-ENG-37` mergeada. Todas usan el adaptador de prueba en la versión 3 de `backend/tests/fakes/field_migrations.py`
+> (lo crea `T-ENG-37`); ninguna cambia el `FakeAdapter` (sigue en la versión 1), el contrato OpenAPI ni `API_VERSION`.
+> DoD común: ningún valor ni nombre de campo en logs, errores ni eventos (RNF-INT-01, design §3.10); valores sintéticos.
+
+### T-INT-56 — Versión del esquema en la integración y el juego (migración 0005) y en cada escritura
+- **AC:** AC-INT-48. RN-INT-28; RNF-INT-06 (`C-17`); design §12.2, §12.3 ("Escrituras"). **Zona roja:** sí (migración,
+  credenciales). **Depende:** T-ENG-37 (`FieldSchema.version`), T-INT-04 (última migración, 0004).
+- **Archivos:** `models/integration.py` y `models/credential_set.py` (`field_schema_version`, `SmallIntegerField`,
+  `db_default=1`, constraints `integration_field_schema_version_positive` y `credentialset_field_schema_version_positive`),
+  `migrations/0005_field_schema_version.py` (dos `AddField`, dos `AddConstraint` y, al final, `RunSQL(RunSQL.noop,
+  reverse_sql=<bloque DO que falla con un texto fijo si alguna fila tiene versión > 1>)`), `services/writes.py`
+  (`sealed_set_fields(..., schema_version)` devuelve `field_schema_version`), `services/create_integration.py` (la
+  integración y el juego), `services/replace_credentials.py`, `services/integration_lifecycle.py` (reactivar con juego
+  nuevo), `services/update_integration.py` (solo guarda la versión actual junto con `configuration`; comparar contra la
+  vista migrada es de T-INT-58), `backend/tests/integrations/services/{test_field_schema_version,test_field_data_writes}.py`.
+- **Fuera:** leer migrado (T-INT-57, T-INT-58); el comando (T-INT-59, T-INT-60); el vínculo (T-INT-61).
+- **Pruebas:** `test_AC_INT_48_create_stores_current_version_in_both_sections`,
+  `test_AC_INT_48_patch_configuration_stores_current_version`, `test_AC_INT_48_replace_and_reactivate_store_current_version`,
+  `test_AC_INT_48_name_only_patch_keeps_data_and_versions`, `test_RN_INT_28_insert_without_column_gets_version_one`,
+  `test_RN_INT_28_version_below_one_is_rejected`, `test_RNF_INT_06_reverse_0005_refuses_with_version_above_one`.
+- **DoD extra:** `makemigrations --check` y `lint_migrations` en verde; ida y vuelta (job `migrations`); `0005` no
+  copia ni transforma datos.
+
+### T-INT-57 — Dominio: sección llevada a la versión actual (`domain/field_data.py`)
+- **AC:** AC-INT-47 (dominio), AC-INT-49 (dominio). RN-INT-28, RN-INT-04, RN-INT-07; Q-454 a), Q-455 a); design §12.3,
+  §12.4. **Zona roja:** sí (datos de credenciales). **Depende:** T-ENG-37 (`migrate_fields`, `FieldMigrationError`).
+- **Archivos:** `domain/field_data.py` (~120: `FieldDataOutdated`, `current_section`, `declared_only`; sin Django ni red),
+  `backend/tests/integrations/domain/test_field_data.py`.
+- **Cambios:** design §12.3, pasos (1) a (5): migrar con el motor, rechazar un nombre que ahora es secreto,
+  `validate_section` con los `FieldSpec` no secretos, secretos obligatorios contra `secret_names`, forma guardable. Valida
+  también en la versión actual. `validate_fields` no corre.
+- **Fuera:** quién llama (T-INT-58, T-INT-59); logs (los emite quien llama).
+- **Pruebas:** `test_AC_INT_47_chain_one_to_three_renames_and_derives`, `test_AC_INT_47_current_version_validates_without_steps`,
+  `test_AC_INT_49_step_failure_is_outdated_without_values` (mensaje y `repr`), `test_AC_INT_49_invalid_result_cases`
+  (parametrizado: campo desconocido, campo que pasó a secreto, obligatorio ausente, tipo incorrecto, secreto obligatorio
+  ausente, `float` en el resultado), `test_AC_INT_49_newer_than_adapter`, `test_RN_INT_28_step_never_sees_secret_values`,
+  `test_RN_INT_28_declared_only_keeps_declared_non_secret_fields`.
+
+### T-INT-58 — Lecturas migradas: resolución, detalle y comparación del `PATCH`
+- **AC:** AC-INT-47, AC-INT-48 (`PATCH` igual a la vista migrada), AC-INT-49. RN-INT-28; RF-INT-03, RF-INT-04, RF-INT-08;
+  RNF-INT-01; Q-456 a); H-11; design §12.3, §12.4, §12.9 y §3.10 (`field_data_outdated`, `result=field_data_outdated`).
+  **Zona roja:** sí (resolución de credenciales). **Depende:** T-INT-56, T-INT-57.
+- **Archivos:** `selectors/credentials.py` (`StoredCredentials` suma `secret_field_names` y `field_schema_version`),
+  `selectors/integrations.py` (`CredentialSummary.field_schema_version`, y la versión de la integración en la lectura),
+  `services/resolve_context.py` (después de `get_registry().get` y antes de `_open`; `ResolveResult.FIELD_DATA_OUTDATED`),
+  `api/representation.py` (`current_section` o `declared_only`), `services/update_integration.py` (comparación contra la
+  vista migrada), `backend/tests/integrations/services/test_field_data_reads.py`,
+  `backend/tests/integrations/api/test_field_data_detail.py`, `backend/tests/integrations/security/` (casos de la
+  migración en un archivo nuevo si `test_no_secret_leaks.py` pasa de ~400).
+- **Fuera:** frontend (sin cambios, design §12.9); el comando; el vínculo.
+- **Pruebas:** `test_AC_INT_47_resolve_gives_adapter_current_shape_without_writing`,
+  `test_AC_INT_47_detail_shows_current_shape_without_writing`, `test_AC_INT_47_reads_emit_no_audit_events`,
+  `test_AC_INT_48_patch_equal_to_migrated_view_writes_nothing`, `test_AC_INT_49_resolve_fails_closed_without_adapter_calls`
+  (parametrizado por `kind`; nada descifrado), `test_AC_INT_49_failure_logs_error_without_values_or_field_names`,
+  `test_AC_INT_49_detail_falls_back_to_declared_fields`, `test_AC_INT_49_full_patch_or_replace_recovers`,
+  `test_RNF_INT_01_migration_paths_leak_no_secret`.
+- **DoD extra:** el comportamiento con todo en la versión 1 no cambia salvo la validación al leer; los tests existentes de
+  resolución y representación siguen en verde sin tocarlos.
+
+### T-INT-59 — Servicio de migración persistida (`services/migrate_field_data.py`)
+- **AC:** AC-INT-50 (servicio), AC-INT-23 (evento nuevo en `AUDIT_TRIGGERS`). RF-INT-16, RNF-INT-03; design §12.5.
+  **Zona roja:** sí (`unscoped`, credenciales, auditoría). **Depende:** T-INT-56, T-INT-57.
+- **Archivos:** `services/migrate_field_data.py` (recorrido por organización con `unscoped(PLATFORM_COMMAND)` y
+  `tenant_scope(system_context(...))`; por fila, lock de la integración y del juego, re-chequeo bajo el lock, `.update()`
+  de la sección y su versión; `MigrationReport`), `domain/audit_events.py` (`integration.field_data_migrated`),
+  `services/audit.py` (`AUDIT_TRIGGERS`), `backend/tests/architecture/allowlists.py` (`UNSCOPED_ALLOWLIST` y
+  `system_context`, con motivo y `count`), `backend/tests/integrations/services/test_migrate_field_data.py`.
+- **Cambios:** logs `integrations.field_data_outdated` (`operation=command`), `integrations.field_data_audit_failed` y
+  `integrations.field_data_migrated_batch` (design §3.10). No toca `updated_at`, `credentials_updated_at`,
+  `CredentialSet.version`, `ciphertext` ni `key_id`.
+- **Fuera:** CLI, `--check` y salida (T-INT-60); el vínculo (T-INT-61).
+- **Pruebas:** `test_AC_INT_50_migrates_every_section_of_a_and_b` (incluye una desconectada y una organización
+  suspendida), `test_AC_INT_50_secrets_key_and_dates_unchanged`, `test_AC_INT_50_one_event_per_organization_without_values`,
+  `test_AC_INT_50_second_run_changes_nothing`, `test_AC_INT_50_failed_row_is_skipped_counted_and_logged`,
+  `test_AC_INT_50_row_already_current_under_lock_is_skipped`, `test_AC_INT_50_concurrent_patch_keeps_the_patch` (hilos,
+  `transaction=True`), `test_RF_INT_16_unregistered_provider_is_counted_not_failed`, `test_RF_INT_16_dry_run_writes_nothing`.
+
+### T-INT-60 — Comando `integrations_migrate_field_data`, `--check` y `--dry-run`
+- **AC:** AC-INT-50 (comando). RF-INT-16; Q-454 a); design §12.5, §12.6; ADR-0003 §5.4 (mismo patrón). **Zona roja:** sí.
+  **Depende:** T-INT-59.
+- **Archivos:** `management/commands/integrations_migrate_field_data.py` (`--operator` validado con
+  `apps.common.platform_operators.checked_operator`, `--provider`, `--batch-size`, `--dry-run`, `--check` sin
+  `--operator`; códigos 0/1/2), `backend/tests/integrations/commands/test_migrate_field_data_command.py`.
+- **Fuera:** documentación del procedimiento de despliegue más allá de design §12.6 (si hace falta en `infra/README.md`,
+  va por Carril O).
+- **Pruebas:** `test_AC_INT_50_check_reports_remaining_and_fails`, `test_AC_INT_50_check_passes_when_done`,
+  `test_AC_INT_50_check_counts_invalid_data_at_current_version`, `test_AC_INT_50_check_counts_newer_than_adapter`,
+  `test_AC_INT_50_exit_code_nonzero_on_failed_row`, `test_AC_INT_50_dry_run_writes_nothing`,
+  `test_AC_INT_50_operator_outside_allowlist_is_rejected`, `test_RF_INT_16_provider_filter_limits_the_run`.
+
+### T-INT-61 — Datos del vínculo con versión (migración 0006)
+- **AC:** AC-INT-47, AC-INT-48, AC-INT-49, AC-INT-50 (sección `branch_link`). RN-INT-28 (con Q-453 a)), RN-INT-23;
+  design §12.8. **Zona roja:** sí (migración). **Depende:** T-INT-58, T-INT-60. **⛔ Q-453** (si el dueño decide b), la
+  fila se borra).
+- **Archivos:** `models/branch_link.py` (`field_schema_version`, constraint `branch_link_field_schema_version_positive`),
+  `migrations/0006_branch_link_field_schema_version.py` (con la misma guarda de vuelta que 0005),
+  `services/create_branch_link.py` (versión actual), `api/serializers/branch_links.py` (o donde se arme `data`:
+  `current_section` con `declared_only` de respaldo), `services/migrate_field_data.py` (sección `branch_link`),
+  `backend/tests/integrations/services/test_branch_link_field_data.py`.
+- **Fuera:** `ensure_store` (solo recibe `data` al crear; no hay resolución que migrar).
+- **Pruebas:** `test_AC_INT_47_branch_link_data_read_in_current_shape`, `test_AC_INT_48_create_branch_link_stores_current_version`,
+  `test_AC_INT_49_branch_link_data_falls_back_to_declared`, `test_AC_INT_50_command_migrates_branch_link_data`,
+  `test_RNF_INT_06_reverse_0006_refuses_with_version_above_one`.
+
 ## Seguimientos técnicos (de las revisiones, sin tarea)
 
 No bloqueantes que dejaron los veredictos. No son tareas: el planner decide si alguno la necesita (Carril S) o va
@@ -1452,7 +1580,9 @@ por worklog (Carril O). Las líneas son las del momento de la revisión.
   `hooks/useIntegrationLifecycle.test.tsx` (sin red, la acción falla en el momento y no se manda después).
   **Q-452 decidida a) por el dueño (2026-12-22)** (datos guardados cuando un adaptador cambia su esquema: los migra quien lo cambia). El
   detalle (`rowsOf` en `IntegrationDetailSections.tsx`, de T-INT-46) muestra hoy el valor de esos datos con el nombre técnico:
-  se guardaron como no secretos, pero sin esquema no se puede confirmar; resolverlo junto con Q-452.
+  se guardaron como no secretos, pero sin esquema no se puede confirmar; resolverlo junto con Q-452. **Diseñado en la
+  spec 1.0.10** (`design.md §12`): el backend manda solo datos migrados o, si fallan, los declarados no secretos (H-11 se
+  cierra sin tocar la pantalla); el aviso de "Editar" queda como red. Tareas `T-INT-56..61`.
 - **De T-INT-50:** archivos fuera de la ficha, consecuencia directa: `lib/cash-register-form.ts` y
   `lib/cash-register-errors.ts` (con su test); `components/ProviderReferenceFields.tsx` (modo, referencia a mano e
   importar: salió de `BranchLinkStoreField.tsx`, que ahora lo usa, igual que la Caja); `hooks/useProviderLookups.ts`

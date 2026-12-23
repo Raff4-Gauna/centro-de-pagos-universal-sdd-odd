@@ -1,9 +1,14 @@
 ---
 spec: SPEC-03
 estado: Aprobado         # Draft | Aprobado — aprobado por el dueño el 2026-12-04
-actualizado: 2026-12-22
+actualizado: 2026-12-23
 ---
 # Diseño — Módulo de Motor de Integraciones
+
+> **1.0.10 (2026-12-23; pendiente el OK del dueño):** versión del esquema de campos y pasos de migración de los datos
+> guardados (RF-ENG-06, AC-ENG-37), por **Q-452 a) de SPEC-04**. Tocan §2.2, §2.3, §3.1, §3.4, §3.6 (nuevo apartado
+> "Versión y pasos de migración"), §3.8 y §9. Decisión no obvia: **ADR-0015** (*Propuesto*). Cuándo se aplica, la
+> versión guardada y qué pasa si falla: SPEC-04 `design.md §12`. Tareas: `T-ENG-37`, `T-ENG-38`.
 
 > **1.0.9 (2026-12-22; OK del dueño del 2026-12-23):** tope total por operación y `timeout` explícito de gunicorn
 > (RNF-ENG-01 y RN-ENG-05 precisados, AC-ENG-35/36; hallazgo H-1 de la verificación de SPEC-04). Nueva §3.13; tocan
@@ -89,7 +94,7 @@ actualizado: 2026-12-22
 | RF-ENG-03 | `engine/adapter.py::BaseAdapter` (doce métodos plantilla + `validate_fields` + `provider_idempotency_value`) · `list_limit` (500 por defecto) · §3.12 (firmas de 04) |
 | RF-ENG-04 | `engine/dto/charges.py::ChargeResult` |
 | RF-ENG-05 | `providers/fake/` (`adapter.py`, `world.py`, `webhooks.py`, `variants.py`) |
-| RF-ENG-06 | `engine/fields.py` (`FieldType`, `FieldSpec`, `FieldSchema`, `FieldSection`, `FieldIssue`) · `BaseAdapter.field_schema` · `BaseAdapter.validate_fields` |
+| RF-ENG-06 | `engine/fields.py` (`FieldType`, `FieldSpec`, `FieldSchema` con `version`, `FieldSection`, `FieldIssue`) · `BaseAdapter.field_schema` · `BaseAdapter.validate_fields` · *(1.0.10)* `BaseAdapter.field_migrations` · `engine/field_migrations.py` (`migrate_fields`, `FieldMigrationError`) · chequeo de la cadena en `registry.py` · muestra por versión en la suite de contrato (§3.6) |
 | RF-ENG-07 | `engine/dto/connection.py::ConnectionStatus` · conversión de errores en `BaseAdapter.test_connection` (§3.4) |
 | RF-ENG-08 | `engine/dto/charges.py::RefundResult`, `RefundStatus` |
 | RF-ENG-09 | `engine/dto/events.py::ProviderEvent`, `EventKind` |
@@ -135,6 +140,7 @@ actualizado: 2026-12-22
 | AC-ENG-34 | `dto/charges.py` (`external_reference`, `description`) + `adapter.create_charge` + variante del Fake que exige `pos_ref` | `eng/test_money_values.py` · `eng/fake/test_fake_charges.py` |
 | AC-ENG-35 | `deadline.py` + `adapter_core.run_hook` + `http/client.py` (§3.13) | `eng/http/test_operation_deadline.py` (`httpx.MockTransport` con cuerpo asíncrono que gotea; adaptador de `stubs.py` con red) |
 | AC-ENG-36 | `values.py::HttpTimeouts` + `registry.py` · `backend/config/gunicorn.conf.py` (SPEC-00) | `eng/test_http_timeouts.py` · `eng/test_registry_validation.py` · `eng/test_AC_ENG_36_server_timeout.py` |
+| AC-ENG-37 | `fields.py` (`version`) + `field_migrations.py` + `registry.py` + `variants.py` · suite de contrato (muestra por versión) | `eng/test_field_migrations.py` · `eng/test_registry_validation.py` · `contract/test_contract.py::test_AC_ENG_37_*` |
 
 ## 3. Componentes y capas
 
@@ -166,6 +172,8 @@ apps/integrations/
 │   │   ├── events.py                EventKind, ProviderEvent                                     ~70
 │   │   └── pos.py                   ProviderStore, ProviderPos, EnsureStore, EnsurePos           ~90
 │   ├── fields.py                    FieldType, FieldSection, FieldSpec, FieldSchema, FieldIssue  ~220
+│   ├── field_migrations.py          (1.0.10) StoredValue, FieldMigration, FieldMigrationError,   ~90
+│   │                                migrate_fields
 │   ├── context.py                   ProviderEnvironment, Credentials, IntegrationContext         ~120
 │   ├── adapter_core.py              AdapterCore: atributos de clase, construcción, controles     ~90
 │   ├── adapter.py                   BaseAdapter: métodos plantilla y ganchos                     ~270
@@ -275,6 +283,7 @@ descifrar):
 | `environments` | `frozenset[ProviderEnvironment]` | sí, no vacío | catálogo de 04 |
 | `capabilities` | `frozenset[Capability]` | sí (puede ser vacío) | RN-ENG-02/13 |
 | `field_schema` | `FieldSchema` | sí | RF-ENG-06 |
+| `field_migrations` | `Mapping[int, FieldMigration]` | por defecto vacío; exactamente `1 … field_schema.version - 1` (1.0.10) | RF-ENG-06, §3.6 |
 | `supported_currencies` | `frozenset[str]` | no vacío si declara `QR_PAYMENT`/`POS_PAYMENT` | RN-ENG-14 |
 | `charge_expiration` | `DurationRange \| None` | obligatorio con capacidad de cobro | RN-ENG-15 |
 | `list_limit` | `int` | por defecto 500 (Q-316); 1…10 000 | tope de `list_stores`/`list_pos` |
@@ -425,6 +434,7 @@ class FieldSchema:
     credentials: tuple[FieldSpec, ...] = ()
     configuration: tuple[FieldSpec, ...] = ()
     branch_link: tuple[FieldSpec, ...] = ()
+    version: int = 1               # (1.0.10) 1…32767; int, no bool; si no, EngineConfigurationError
 
 @dataclass(frozen=True, slots=True)
 class FieldIssue:                  # resultado de validate_fields; nunca lleva el valor
@@ -445,6 +455,46 @@ catálogo.
 claro (los del formulario de 04), así que no puede loguearlos ni ponerlos en excepciones. 04 lo llama después de su
 validación campo por campo y antes de `test_connection`; cada `FieldIssue` se traduce a `validation_error` con código
 `invalid` en ese campo.
+
+**Versión y pasos de migración (1.0.10, Q-452 a) de SPEC-04, ADR-0015).** Quien cambia el esquema de un adaptador
+(quita o renombra un campo, lo vuelve obligatorio, le cambia el tipo o lo pasa a secreto) sube `FieldSchema.version` y
+agrega el paso desde la versión anterior:
+```python
+# engine/field_migrations.py (puro: sin Django, sin red, sin log)
+StoredValue = str | int | bool | None          # tal como 04 guarda en jsonb; un decimal, como su texto (C-02)
+FieldMigration = Callable[[FieldSection, Mapping[str, StoredValue]], Mapping[str, StoredValue]]
+class FieldMigrationError(Exception):           # fuera de la taxonomía de IntegrationError (como ContractValueError)
+    section: FieldSection; from_version: int; to_version: int
+    kind: Literal["step_failed", "invalid_result", "newer_than_adapter"]
+    # str()/repr(): "FieldMigrationError section=<s> from=<n> to=<m> kind=<k>"; nunca valores ni el mensaje del paso
+def migrate_fields(adapter_cls: type[BaseAdapter], section: FieldSection, values: Mapping[str, StoredValue],
+                   *, from_version: int) -> dict[str, StoredValue]
+# BaseAdapter (adapter_core.py)
+field_migrations: ClassVar[Mapping[int, FieldMigration]] = MappingProxyType({})   # n -> paso de n a n+1
+```
+- **Un paso por versión, para todas las secciones:** el mismo paso recibe la sección y sus valores, y devuelve la
+  sección migrada (o la misma, si esa versión no la toca). Mover un dato de una sección a otra no se admite: es quitar
+  uno y agregar otro (Q-455 de 04 decide si puede ser obligatorio).
+- **Solo valores no secretos:** 04 pasa `configuration`, los no secretos de `credentials` (`public_fields`) y, si Q-453
+  de 04 lo confirma, los datos del vínculo. Los secretos cifrados nunca pasan por un paso: un secreto nuevo o renombrado
+  no se migra.
+- **`migrate_fields`:** `from_version == version` → copia; `from_version > version` → `newer_than_adapter`; si no,
+  aplica `field_migrations[from_version] … field_migrations[version - 1]` en orden. Cada paso recibe un
+  `MappingProxyType` de una copia; cualquier `Exception` que lance → `step_failed` (`raise … from None`: su mensaje puede
+  llevar valores); un resultado que no es un `Mapping` de nombres válidos (`^[a-z][a-z0-9_]{0,63}$`) a `StoredValue`
+  (un `bool` sí; un `float` o un `Decimal`, no) → `invalid_result`. El motor **no** valida contra el esquema actual:
+  qué es válido lo decide 04 (`domain/field_validation.py`, RN-INT-28).
+- **Los pasos no se borran:** el registry exige la cadena completa desde la 1. Podar pasos viejos necesitaría un ADR
+  (versión mínima soportada) después de que SPEC-04 compruebe con `--check` que no queda nada guardado en esas versiones.
+- **Pureza:** un paso vive en `providers/<x>/` (p. ej. `providers/<x>/field_migrations.py`) y le alcanzan las reglas de
+  arquitectura existentes (AC-ENG-03, AC-ENG-28): no importa red ni otras apps. No hay regla nueva.
+- **Suite de contrato (§9):** el harness da una muestra guardada por versión y la suite la lleva a la actual con
+  `current_section` de 04; es la verificación con datos de "toda versión tiene su migración" (la del registry es solo
+  estructural).
+- **Adaptador de prueba:** `backend/tests/fakes/field_migrations.py` arma, con `fake_adapter_class(field_schema=...,
+  field_migrations=...)`, uno en la versión 3 (1→2 renombra un campo de `configuration` y uno no secreto de
+  `credentials`; 2→3 agrega uno de `configuration` con un valor derivado) más variantes rotas (paso que lanza, resultado
+  con `float`); lo usan los tests de 03 y de 04. El `FakeAdapter` queda en la versión 1 y sin pasos.
 
 ### 3.7 Errores (`engine/errors.py`)
 ```python
@@ -496,7 +546,9 @@ def get_registry() -> ProviderRegistry                           # instancia del
 `frozenset[Capability]`, `field_schema` no `FieldSchema`…); `QR_PAYMENT`/`POS_PAYMENT` sin `PAYMENT_STATUS`
 (RN-ENG-13); capacidad de cobro sin `supported_currencies` o sin `charge_expiration`; `WEBHOOKS` sin
 `webhook_max_age`; un gancho de `HOOKS_BY_CAPABILITY` de una capacidad declarada sin implementar (o
-`_test_connection`); `branch_link` no vacío sin `POS_MANAGEMENT`; un esquema que no se pudo construir.
+`_test_connection`); `branch_link` no vacío sin `POS_MANAGEMENT`; un esquema que no se pudo construir; *(1.0.10)*
+`field_migrations` que no es un `Mapping`, cuyas claves no son exactamente `1 … field_schema.version - 1` o con un valor
+que no es invocable (mensaje: `field_migrations must have one step for each version from 1 to N-1`, sin contenido).
 
 `load_providers()`, que lee `settings.INTEGRATIONS_PROVIDERS` al llamarla (único archivo del motor que importa Django: `settings`,
 `import_string`, `ImproperlyConfigured`, `apps.common.feature_flags.REGISTRY`): arma un registry **nuevo**, importa
@@ -854,7 +906,8 @@ contrato público.
 | Cliente HTTP (`httpx.MockTransport`) | Construcción sin timeouts; un solo pedido ante 503/429/timeout; tabla de estados por lectura/escritura; `Retry-After` (segundos y fecha); `ConnectError` → `connection_failed`; cuerpo > 1 MiB o JSON inválido; log `provider_request` sin URL/query/headers/cuerpo | AC-ENG-04, 08, 25 (timeout de lectura), 26 |
 | Tope total (1.0.9, §3.13) | Cuerpo que gotea (generador asíncrono, cada trozo antes de `read`) en lectura y escritura: termina en ≤ T + tolerancia con la clase de la tabla; segundo pedido con el tope agotado no llega al transporte (`connection_failed` tras una lectura, `ProviderUnknown(timeout)` tras una escritura); `ConnectError` en un pedido posterior a una escritura → `ProviderUnknown(timeout)`; 503, 429 o timeout de lectura de un pedido que sale después de una escritura, JSON inválido decodificado con `.json()` después de una escritura y `ProviderUnavailable`/`ProviderRateLimited` lanzado por el gancho después de un pedido posterior a una escritura → `ProviderUnknown` (Q-335 a), en `run_hook`); 429 o 5xx del primer pedido que escribe → su clasificación vigente; operación anidada que escribe deja la marca visible para la de afuera; tope que vence durante la conexión de una escritura → `ProviderUnknown(timeout)`; `ConnectTimeout` de la fase declarada con tope de sobra → `connection_failed`; *loop* cerrado sin tareas pendientes; cliente fuera de una operación usa `operation`; *loop* ya corriendo → `AdapterContractError` sin enviar; `ContextVar` restaurado al salir y el más cercano gana; `HttpTimeouts.operation` fuera de rango y registry que lo rechaza; `timeout` de gunicorn contra `MAX_OPERATION_TIME` + margen | AC-ENG-35, 36 |
 | Fake (comportamiento) | Cada simulación de RF-ENG-05; registro de operaciones | AC-ENG-06, 10, 13, 14, 18, 19, 20, 21, 22, 23, 24, 30 |
-| Contrato (adaptadores) | `contract/test_contract.py` parametrizado por **cada** código de `settings.INTEGRATIONS_PROVIDERS` ∪ `{fake}`; `harnesses.py` tiene un harness por código y la suite falla si falta uno (RN-ENG-21). Casos: esquema declarado y válido; `test_connection` dos veces sin mutaciones (Fake: `world.operations`; real: pedidos registrados por un transporte que graba, todos `mutating=False`); `provider_idempotency_value` determinista; `list_stores` sin efectos; `ensure_*` con recurso existente; firma con un byte alterado; marcador de cuerpo crudo ausente. Un caso cuya capacidad el adaptador no declara se marca `skip` con motivo (spec §12), nunca pasa en silencio | AC-ENG-09, 11, 12, 13, 22, 23, 31 |
+| Contrato (adaptadores) | `contract/test_contract.py` parametrizado por **cada** código de `settings.INTEGRATIONS_PROVIDERS` ∪ `{fake}`; `harnesses.py` tiene un harness por código y la suite falla si falta uno (RN-ENG-21). Casos: esquema declarado y válido; `test_connection` dos veces sin mutaciones (Fake: `world.operations`; real: pedidos registrados por un transporte que graba, todos `mutating=False`); `provider_idempotency_value` determinista; `list_stores` sin efectos; `ensure_*` con recurso existente; firma con un byte alterado; marcador de cuerpo crudo ausente. Un caso cuya capacidad el adaptador no declara se marca `skip` con motivo (spec §12), nunca pasa en silencio. *(1.0.10)* El harness suma `stored_samples() -> Mapping[int, StoredSample]` (por versión, de la 1 a la actual: los valores no secretos de cada sección y los nombres de los secretos guardados); la suite falla si falta una versión y pasa cada muestra por `domain/field_data.py::current_section` de 04 (que la lleva a la actual con `migrate_fields` y la valida contra el esquema actual): la misma función que usa 04 al leer (RN-INT-28), así que "válido" significa lo mismo en la suite y en producción | AC-ENG-09, 11, 12, 13, 22, 23, 31, 37 |
+| Versión del esquema (1.0.10) | `FieldSchema.version` (rango, tipo); `migrate_fields` con el adaptador de prueba en la versión 3 (cadena, copia que el paso no puede mutar, cada `kind`, `str`/`repr` sin valores); registry (paso faltante, clave de más, no invocable, pasos con versión 1) | AC-ENG-37 |
 | Arquitectura | Frontera del motor; red en `providers/`; AC-PLT-14 y AC-PLT-31 existentes | AC-ENG-03, 07, 28 |
 | Aislamiento entre organizaciones | No aplica al motor (no lee datos de negocio); lo cubren 04 (`resolve_integration_context`) y 06/07 | — |
 | E2E / manual | Ninguno propio; el humo de 04 (`T-INT-52`) usa el Fake | — |
