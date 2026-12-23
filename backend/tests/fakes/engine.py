@@ -26,8 +26,12 @@ def registry_override(*adapters: type[BaseAdapter]) -> Iterator[ProviderRegistry
 
 
 @contextmanager
-def http_transport(transport: httpx.BaseTransport) -> Iterator[httpx.BaseTransport]:
-    """Every ``EngineHttpClient`` sends through ``transport`` inside the block (no network)."""
+def http_transport(transport: httpx.AsyncBaseTransport) -> Iterator[httpx.AsyncBaseTransport]:
+    """Every ``EngineHttpClient`` sends through ``transport`` inside the block (no network).
+
+    The client is asynchronous underneath (SPEC-03 design §3.13): ``httpx.MockTransport`` works,
+    but a body built from a synchronous iterator doesn't; use ``bytes`` or an async iterator.
+    """
     previous = replace_transport(transport)
     try:
         yield transport
