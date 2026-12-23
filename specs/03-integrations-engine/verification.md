@@ -2,10 +2,10 @@
 spec: SPEC-03
 fecha: 2026-12-23
 resultado: Con hallazgos     # Aprobada | Con hallazgos | Rechazada
-alcance: completo (T-ENG-01..36, las 36 tareas; la pasada del 2026-12-23 suma T-ENG-34..36 de la spec 1.0.9)
+alcance: completo (T-ENG-01..38, las 38 tareas; las pasadas del 2026-12-23 suman T-ENG-34..36 de la spec 1.0.9 y T-ENG-37..38 de la 1.0.10)
 verificado_por: qa-verifier + reviewer (revisión del módulo completo en #239, sobre `038e77f`)
-version_spec: 1.0.9
-commit_verificado: ce2cf1fa2bcf7d434ae3d0f24d5d5696166aecf5     # 2664944 para T-ENG-01..33 (§2.1); ce2cf1f para T-ENG-34..36 (§2.3)
+version_spec: 1.0.10
+commit_verificado: f50064c3d015b7c0f2e9f4452370e74378ed7e2e     # 2664944 para T-ENG-01..33 (§2.1); ce2cf1f para T-ENG-34..36 (§2.3); f50064c para T-ENG-37..38 (§2.4)
 ---
 
 # Verificación — Módulo de Motor de Integraciones (SPEC-03)
@@ -22,8 +22,13 @@ commit_verificado: ce2cf1fa2bcf7d434ae3d0f24d5d5696166aecf5     # 2664944 para T
 > #299 `ce2cf1f`): tope total por operación en el cliente del motor y `timeout` de gunicorn. Suma AC-ENG-35 y AC-ENG-36
 > a la matriz (§1), la corrida con la suite completa del backend (§2.3), la tabla contra design §3.13 (§3.25) y O-37 y
 > O-38 (§8). Agrega un test que faltaba (el tope vence en una lectura que sigue a una escritura). Cierra H-1 de SPEC-04.
+>
+> **Pasada del 2026-12-23 sobre `main` en `f50064c`** (spec 1.0.10, Q-452 a) de SPEC-04, ADR-0015: #302 `6c182f5`,
+> `T-ENG-37`; #304 `c70dd9f`, `T-ENG-38`): versión del esquema, pasos de migración y muestra por versión en la suite de
+> contrato. Suma AC-ENG-37 a la matriz (§1), la corrida (§2.4), la tabla contra design §3.6 y §9 (§3.26) y O-39 a O-42 (§8).
+> Sin tests nuevos ni cambios de código: la serie se verifica junto con SPEC-04 (`specs/04-integration-management/verification.md`).
 
-**Conteo:** 36 AC: **36 ✔ · 0 ⚠ · 0 ✘** (2026-12-23: la spec 1.0.9 suma AC-ENG-35 y AC-ENG-36, los dos ✔ con
+**Conteo:** 37 AC: **37 ✔ · 0 ⚠ · 0 ✘** (2026-12-23: la spec 1.0.10 suma AC-ENG-37, ✔ con `T-ENG-37..38`, §2.4 y §3.26. Antes, la spec 1.0.9 sumó AC-ENG-35 y AC-ENG-36, los dos ✔ con
 `T-ENG-34..36`, §2.3 y §3.25. Antes, 34 AC: con `T-ENG-28` y `T-ENG-29`, AC-ENG-03 y AC-ENG-28 pasaron de ✘ a ✔ y
 AC-ENG-07 de ⚠ a ✔; en la pasada parcial del 2026-12-09, 31 ✔ · 1 ⚠ · 2 ✘). RNF-ENG-02 (log) y RNF-ENG-03 (cobertura ≥ 90 %)
 también se cumplen (§2.1, §3.24).
@@ -73,6 +78,7 @@ una parte, también en verde. ✘: pendiente, sin test del AC. "Falta" sigue la 
 | AC-ENG-34 | `test_charge_request.py::test_AC_ENG_34_external_reference_rejected`, `…_description_over_150_or_with_control_rejected`. `pos_ref`: `fake/test_fake_charges.py::test_AC_ENG_34_fake_requires_pos_ref_for_qr` (una variante que lo exige: `QR` sin `pos_ref` → `pos_ref_required`, sin operación registrada; `QR` con `pos_ref` y `POS` sin él pasan) | ✔ | — |
 | AC-ENG-35 | En `http/test_operation_deadline.py` (de punta a punta, por el cliente y el método plantilla de `HttpStub`; tope de 0,3 s con fases de 1 s, o el reloj inyectado `deadline.monotonic`): lectura que gotea → `ProviderUnavailable(timeout)` en ≤ T + 0,5 s (`test_AC_ENG_35_dripping_read_ends_at_operation_deadline`, `…_dripping_headers_also_cut`); escritura que gotea → `ProviderUnknown(timeout)`, no `retryable`, un pedido (`…_dripping_write_is_unknown_with_one_request`); lectura que consumió T → el segundo pedido no sale, `connection_failed` (`…_exhausted_deadline_after_read_never_sent`); escritura que consumió T → el segundo, `GET` o `POST`, no sale, `ProviderUnknown(timeout)` (`…_exhausted_deadline_after_write_is_unknown`); error de conexión tras una escritura (`…_connect_error_after_write_is_unknown`: `ConnectError`, `ConnectTimeout`, `PoolTimeout`); 503, 429 y timeout de lectura (y cuerpo ilegible) tras una escritura (`…_retryable_after_write_is_unknown`); 200 no JSON decodificado (`…_invalid_json_decoded_after_write_is_unknown`); el adaptador lanza `ProviderUnavailable`/`ProviderRateLimited` (`…_adapter_raised_retryable_after_write_is_unknown`); 429 del primer pedido que escribe sin convertir (`…_first_write_429_or_5xx_not_converted`); anidada que escribe y 503 afuera (`…_nested_write_then_outer_503_is_unknown`); el tope vence en una lectura que sigue a una escritura → `ProviderUnknown(timeout)` (`…_deadline_during_read_after_write_is_unknown`, sumado en esta verificación). En `test_operation_deadline_scope.py`: `test_AC_ENG_35_nested_write_mark_visible_to_outer_operation` y `test_AC_ENG_35_hook_raised_retryable_after_write_is_unknown` (§3.25) | ✔ | — |
 | AC-ENG-36 | Registry: `test_registry_validation.py::test_AC_ENG_36_registry_rejects_adapter_with_operation_over_max` (mayor que el máximo, 0, negativo, `None` y ausente: la declaración no se puede construir y el registry queda vacío; con el máximo exacto se acepta) y `test_http_timeouts.py::test_AC_ENG_36_operation_over_engine_max_rejected` (máximo + 1 µs y 5 min). Gunicorn: `test_AC_ENG_36_server_timeout.py::test_AC_ENG_36_gunicorn_timeout_is_explicit` (la variable está en el archivo, `int`, no `bool`) y `…_gunicorn_timeout_covers_engine_max_plus_margin` (`timeout` ≥ 30 s + 15 s) | ✔ | — (el rechazo es al construir `HttpTimeouts`, no dentro de `register`: O-37) |
+| AC-ENG-37 | Registry: `test_registry_validation.py::test_AC_ENG_37_registry_accepts_complete_chain` (versión 3 con pasos 1→2 y 2→3) y `…_registry_rejects_incomplete_chain` (paso faltante, clave de más, no invocable, pasos con la versión 1, no `Mapping`; el mensaje nombra la clase, no el contenido). `migrate_fields`, en `engine/test_field_migrations.py`: `test_AC_ENG_37_migrate_applies_steps_in_order`, `…_current_version_is_a_copy_without_steps`, `…_step_gets_a_read_only_copy`, `…_step_exception_is_step_failed_without_values` (`__cause__` y `__context__` en `None`), `…_invalid_result_float_decimal_or_bad_name`, `…_invalid_result_float_from_fake_variant`, `…_storable_values_are_accepted`, `…_newer_than_adapter`, `…_from_version_must_be_a_positive_int`, `…_section_must_be_a_field_section`, `…_schema_version_defaults_to_one_and_rejects_out_of_range` y `…_fake_adapter_is_version_one_without_steps`. Suite de contrato, en `contract/test_contract.py`: `test_AC_ENG_37_every_version_has_a_stored_sample`, `…_every_sample_reaches_current_schema_valid` (por `current_section` de 04), `…_missing_sample_fails_the_suite`, `…_broken_step_fails_the_suite` y `…_step_that_logs_fails_the_suite` | ✔ | La suite solo ve un paso que loguea por la captura de `structlog`/`logging` (O-40) |
 
 ## 2. Ejecución
 
@@ -144,6 +150,22 @@ desde el host.
 | `pytest -c scripts/pytest.ini scripts/tests` (host, Windows) | 989 pasan, 22 deseleccionados, 1 falla: `test_AC_PLT_26_pip_audit_is_isolated_from_planted_modules`, por la codificación de la consola de Windows al leer el `stderr` del subproceso (`UnicodeDecodeError`); falla igual con el árbol limpio en `ce2cf1f`, no es de esta pasada. En CI (Linux) corre en el job `tests` |
 | `python scripts/check_spec_state.py` (después de pasar `T-ENG-35` a ✅, sacar AC-ENG-35 y AC-ENG-36 de `allow_missing_tests` y `--write`) | `03-integrations-engine: 36 tareas (36 ✅); 36 AC (36 con test que nombra el AC, 0 sin test con su ID, 0 en baseline)`. `OK: sin drift.` |
 | Frontend y `pre-commit` | No se repitieron: `T-ENG-34..36` no tocan el frontend. Todos los checks del head de cada PR, en verde (`gh pr view`): #297 sobre `04ed502` (12), #298 sobre `ce18418` (12) y #299 sobre `097ec04` (11), incluido `zona-roja` |
+
+### 2.4 Pasada de `T-ENG-37..38` (2026-12-23, sobre `f50064c`)
+
+Worktree en la rama `spec/04-verify-q452`, que sale de `main` = `f50064c` (#309, la última de la serie Q-452), sin cambios de
+código ni de tests. Imagen `centro-pagos-backend:dev` con el worktree entero montado en `/repo` (`-w /repo/backend`,
+`config.settings.test`), contra PostgreSQL y Redis descartables propios. La misma corrida verifica SPEC-04
+(`specs/04-integration-management/verification.md §2.1`).
+
+| Comando | Resultado |
+|---|---|
+| `pytest --create-db -q --tb=short -p no:cacheprovider --cov=apps --cov=config --cov-branch --cov-report=json:coverage/backend.json` (suite completa del backend) | **6345 pasan**, sin fallos ni `skip` (1283,6 s). Cobertura `apps/**` + `config/**`: 13319 sentencias, 134 sin cubrir → **98,99 % de líneas**; 2248 ramas, 2150 cubiertas → **95,64 % de ramas** |
+| `python scripts/check_coverage.py --config <TOML con los gates backend e integrations-engine> --root .`, sobre ese reporte (el mismo cálculo que el job `coverage`) | `backend lines 98.99% (13185/13319) >= 85%`, `backend branches 95.64% (2150/2248) >= 85%`, **`integrations-engine lines 98.65% (1830/1855) >= 90%`**, **`integrations-engine branches 98.11% (416/424) >= 90%`**, `2 gate(s) passed` |
+| Por archivo, del mismo reporte | `engine/field_migrations.py` 97 % (54 sentencias, 16 ramas; sin cubrir 107-108, el `except` de un `Mapping` que falla al leerse, O-41); `engine/registry.py` y `providers/fake/**`, sin cambios en lo que cubren |
+| CI de `main` en `f50064c` | Run `ci` 51438672375, **success**: `lint`, `file-size`, `secrets`, `deps-audit`, `typecheck`, `architecture`, `tests`, `coverage`, `migrations` y `build` |
+| `python scripts/check_spec_state.py` (con T-INT-61 en ✅) | `03-integrations-engine: 38 tareas (38 ✅); 37 AC (37 con test que nombra el AC, 0 sin test con su ID, 0 en baseline)`. `OK: sin drift.` |
+| Frontend y `pre-commit` | No se repitieron: `T-ENG-37..38` no tocan el frontend. Los checks de cada PR, en verde sobre su head (#302 sobre `d574cc7`, #304 sobre `90e5234`, incluido `zona-roja`) |
 
 ## 3. Tareas contra el diseño
 
@@ -598,6 +620,19 @@ Verificado sobre `ce2cf1f` (§2.3).
 | Servidor | T-ENG-36 | `timeout = 45` literal en `backend/config/gunicorn.conf.py:107`, sin importar el motor; el test lo ata a `MAX_OPERATION_TIME + SERVER_MARGIN` (30 s + 15 s) (`test_AC_ENG_36_gunicorn_timeout_is_explicit`, `…_covers_engine_max_plus_margin`); `test_RN_PLT_05_gunicorn_logging.py` sigue en verde | Cumple |
 | C-14 | las tres | `client.py` 294 líneas (≤ ~300 de la ficha), `deadline.py` 90, `adapter_core.py` 110; `test_operation_deadline.py` 365 con el test nuevo, `test_operation_deadline_scope.py` 290 | Cumple |
 
+### 3.26 T-ENG-37..38 (spec 1.0.10, design §3.6 y §9)
+
+`T-ENG-37`: PR #302, `6c182f5` (`reviewer` APROBADO sobre `d574cc7`). `T-ENG-38`: PR #304, `c70dd9f` (APROBADO sobre
+`90e5234`). Verificado sobre `f50064c` (§2.4).
+
+| Apartado | Tarea | Comprobado | Resultado |
+|---|---|---|---|
+| `FieldSchema.version` | T-ENG-37 | Entero, 1 por defecto, fuera de rango o `bool` se rechaza (`test_AC_ENG_37_schema_version_defaults_to_one_and_rejects_out_of_range`); el `FakeAdapter` queda en la versión 1 sin pasos (cambio compatible, RN-ENG-21) | Cumple |
+| `migrate_fields` | T-ENG-37 | Pasos en orden, copia de solo lectura, `step_failed`/`invalid_result`/`newer_than_adapter`; `str`/`repr` sin valores; `FieldMigrationError` fuera del `except` (sin `__cause__` ni `__context__`). `engine/field_migrations.py` (111 líneas) solo importa la stdlib y el motor | Cumple. Importa el privado `_valid_name` de `fields.py` (O-39) |
+| Registry | T-ENG-37 | Cadena exacta `1 … N-1`, invocables, `Mapping`; el error nombra la clase y no el contenido | Cumple |
+| Suite de contrato | T-ENG-38 | `stored_samples()` por versión; cada muestra pasa por `current_section` de 04 (la misma función que usa la lectura); la suite falla sin una muestra, con un paso roto o con un paso que loguea (variantes registradas en el test) | Cumple. Un paso que escribe por `print` o por un logger con `propagate=False` no se ve (O-40) |
+| C-14 | las dos | `field_migrations.py` 111, `test_field_migrations.py` y `test_contract.py` por debajo de 400 | Cumple |
+
 ## 4. Tests faltantes de T-ENG-01..36
 
 Están todos los tests que nombran las fichas. Faltan estos casos, ninguno exigido por un AC. De `T-ENG-34..36` (2026-12-23):
@@ -693,7 +728,7 @@ Para que el dueño confirme la evidencia por su cuenta (opcional, ~10 minutos):
    `git checkout -- backend/apps/integrations/providers/fake/world.py` y repetir: verde.
 4. **Cobertura:** en GitHub, Actions → el run `ci` de `main` en `2664944` → job `coverage`, paso `check_coverage.py`.
    **Esperado:** el gate `integrations-engine` pasa con ≥ 90 % de líneas y ramas (98,57 % y 97,61 %).
-5. **Estado:** `python scripts/check_spec_state.py`. **Esperado:** `03-integrations-engine: 36 tareas (36 ✅); 36 AC (36 con
+5. **Estado:** `python scripts/check_spec_state.py`. **Esperado:** `03-integrations-engine: 38 tareas (38 ✅); 37 AC (37 con
    test que nombra el AC, 0 sin test con su ID, 0 en baseline)` y `OK: sin drift.`
 6. **El tope total muerde (1.0.9):** `DC exec -T -e DJANGO_SETTINGS_MODULE=config.settings.test backend pytest -q
    tests/integrations/engine/http/test_operation_deadline.py tests/integrations/engine/test_operation_deadline_scope.py
@@ -703,6 +738,12 @@ Para que el dueño confirme la evidencia por su cuenta (opcional, ~10 minutos):
    tests de AC-ENG-35 que convierten tras una escritura, entre ellos
    `test_AC_ENG_35_deadline_during_read_after_write_is_unknown`. Deshacer con
    `git checkout -- backend/apps/integrations/engine/adapter_core.py` y repetir: verde.
+7. **Versión del esquema (1.0.10):** `DC exec -T -e DJANGO_SETTINGS_MODULE=config.settings.test backend pytest -q -rs
+   tests/integrations/engine/test_field_migrations.py tests/integrations/engine/test_registry_validation.py
+   tests/integrations/contract`. **Esperado:** todo verde y ningún `skip`. Después, en
+   `backend/tests/fakes/field_migrations.py`, borrar `2: add_has_statement` de `MIGRATIONS` (el adaptador de prueba en la versión 3) y repetir.
+   **Esperado:** el adaptador ya no se puede registrar (`field_migrations must have one step for each version from 1 to
+   N-1`) y fallan los tests que lo usan. Deshacer con `git checkout -- backend/tests/fakes/field_migrations.py` y repetir: verde.
 
 ## 7. Revisión de código (reviewer)
 
@@ -710,7 +751,9 @@ Las 33 tareas se revisaron en sus PR (#201 a #238), cada una con `reviewer` APRO
 (RECHAZADO sobre `af58922`, APROBADO sobre `04ed502`); `T-ENG-36`, #298 (APROBADO sobre `ce18418`, sin observaciones);
 `T-ENG-35`, #299 (APROBADO sobre `097ec04`). Sus no bloqueantes abiertos son O-37 y O-38; el de #299 sobre la fila 3
 después de una escritura se resolvió con un test en esta verificación (§3.25). La revisión transversal de #239 no
-cubre `T-ENG-34..36`: cada una se revisó en su PR sobre el diff completo.
+cubre `T-ENG-34..36`: cada una se revisó en su PR sobre el diff completo. Lo mismo para `T-ENG-37` (#302, APROBADO sobre `d574cc7`)
+y `T-ENG-38` (#304, APROBADO sobre `90e5234`); sus no bloqueantes abiertos son O-39 y O-40 (el de #302 que pedía cubrir en
+`T-ENG-38` un paso que loguea quedó cubierto: `test_AC_ENG_37_step_that_logs_fails_the_suite`).
 
 **Revisión transversal del módulo (hecha):** el `reviewer` revisó `engine/**` y `providers/fake/**` sobre `main` `2664944` junto con el PR de esta verificación (#239, veredicto APROBADO sobre `038e77f`, comentario del 2026-12-10). Sin bloqueantes contra C-02, C-06, C-09, C-14, ADR-0011, red ni BD. O-30 no se viola hoy: el motor solo importa `apps.integrations.engine.*`, `apps.common.logging` (`operations.py:19`, `http/logging.py:14`) y `apps.common.feature_flags` (`loading.py:13`); al endurecer la regla, permitir solo esos. Informativa: `FakeWorld` es un singleton por proceso (un cobro creado en `web` no lo ve `worker`); tenerlo en cuenta para el humo de 04 (`T-INT-52`).
 
@@ -735,6 +778,10 @@ O-25 (`T-ENG-26`) y O-27 (`T-ENG-27`); O-26 se resolvió antes del commit de `T-
 Resueltas: O-4, O-6 a O-10 y O-12 (antes del commit de `T-ENG-21`), O-15 (antes del commit de `T-ENG-22`) y O-20 (#233).
 
 **Verificación completa (2026-12-10):** ningún defecto contra un AC en `T-ENG-28`, `T-ENG-29` ni `T-ENG-30`. Con ellas, AC-ENG-03, AC-ENG-07 y AC-ENG-28 pasan a ✔ y el gate de RNF-ENG-03 corre en CI. El seguimiento de #231 (`replace_transport` fuera de los tests) quedó cubierto en `T-ENG-28`. Observaciones nuevas, todas **no bloqueantes**: O-28 a O-36 (de las revisiones de #236, #237 y #238 y de las mutaciones de §2.1). La más relevante es O-30 (severidad media): la regla del motor no impide importar otra app del núcleo, y por esa vía entraría `django.db`; cumple el texto de AC-ENG-03 y design §3.10, pero no la intención de RN-ENG-03/RN-ENG-10. Siguen abiertas, sin cambios: O-1, O-2, O-3, O-5, O-11, O-13, O-14, O-16, O-17 (en parte), O-18, O-19, O-21 (en parte), O-23, O-24, O-25 y O-27; casi todas apuntan a SPEC-05 (primer adaptador real y su harness) o a la próxima edición de `design.md`.
+
+**Pasada del 2026-12-23 (spec 1.0.10, sobre `f50064c`):** ningún defecto contra un AC en `T-ENG-37` ni `T-ENG-38`;
+AC-ENG-37 queda ✔ (§1, §2.4, §3.26). Cuatro observaciones nuevas, no bloqueantes: O-39 y O-41 (código del motor), O-40 (lo
+que la suite no puede ver de un paso que loguea, para la revisión de SPEC-05) y O-42 (ubicación de una muestra de prueba).
 
 **Pasada del 2026-12-23 (spec 1.0.9):** ningún defecto contra un AC en `T-ENG-34`, `T-ENG-35` ni `T-ENG-36`; AC-ENG-35 y
 AC-ENG-36 quedan ✔ (§1, §3.25). El no bloqueante 1 del `reviewer` de #299 (la fila 3 de §3.13 en una lectura posterior a
@@ -783,6 +830,10 @@ anidado (`test_RN_ENG_05_nested_write_pending_not_converted_without_next_request
 | O-36 | Baja. `test_RNF_ENG_03_engine_gate_is_90_lines_and_branches` toma el bloque del gate del TOML real buscando el texto `[[gate]]\nname = "integrations-engine"` y corta en la primera línea en blanco: un comentario o una línea en blanco dentro del bloque lo rompe (falla visible, no pasa en vacío) (revisión de #236) | `scripts/tests/test_AC_PLT_22_check_coverage.py:319-321` | C-15 | Armar el config a partir del `Gate` que devuelve `load_gates` |
 | O-37 | Informativa. AC-ENG-36 dice "el registry lo rechaza", pero el rechazo ocurre al **construir** `HttpTimeouts` (`engine/values.py:140`): una clase con un tope mayor que el máximo, ≤ 0 o ausente no se puede definir y nunca llega a `ProviderRegistry.register`, que solo chequea `isinstance(http_timeouts, HttpTimeouts \| None)`. Es equivalente (el test comprueba que el registry queda vacío), pero un `HttpTimeouts` armado sin pasar por su constructor (p. ej. con `object.__new__`) no se volvería a chequear al registrar (revisión de #297) | `backend/apps/integrations/engine/registry.py:112-115`, `backend/tests/integrations/engine/test_registry_validation.py:128-144` | AC-ENG-36, RNF-ENG-01 | Ninguna por ahora; si un adaptador real llega a armar la declaración de otra forma, sumar el chequeo del tope en `register` |
 | O-38 | Informativa. `begin_request()` corre antes de enviar, también cuando después `httpx` rechaza el pedido (`LocalProtocolError` → `AdapterContractError`, no sale). Sin efecto práctico: en una mutante el motor lo envuelve en `ProviderUnknown(adapter_error)` y en una lectura es un bug del adaptador que se propaga (revisión de #299) | `backend/apps/integrations/engine/http/client.py:165` | design §3.13 paso 0 | Ninguna; si se toca `client.py`, mover `begin_request()` después de que el pedido pudo armarse del todo |
+| O-39 | Baja. `engine/field_migrations.py` importa `_valid_name`, privado de `engine/fields.py`, para validar los nombres del resultado de un paso (revisión de #302) | `backend/apps/integrations/engine/field_migrations.py:17` | ADR-0011, C-12 | Hacerlo público en `fields.py` (o moverlo a un módulo común del motor) la próxima vez que se toque el archivo |
+| O-40 | Informativa. La suite de contrato detecta un paso que loguea solo por la captura de `structlog`/`logging`: un paso que escribe con `print`, a `sys.stderr` o por un logger con `propagate=False` pasa (revisión de #304). La regla "un paso no loguea" (design §3.6) sigue dependiendo de la revisión | `backend/tests/integrations/contract/test_contract.py:188` | RF-ENG-06, design §3.6 | Sumarlo a la checklist de revisión del PR de SPEC-05 (y de cada adaptador que declare pasos) |
+| O-41 | Informativa. Sin cubrir `engine/field_migrations.py:107-108`: el `except` para un `Mapping` cuyo `items()` lanza al leerse (resultado de un paso que no es un mapa de valores guardables). AC-ENG-37 se cumple con los demás casos de `invalid_result` | `backend/apps/integrations/engine/field_migrations.py:107-108` | AC-ENG-37 | Un caso con un `Mapping` que lanza en `items()`, en la próxima tarea que toque el archivo |
+| O-42 | Baja. `CONFIGURATION_V2` (la muestra de la versión 2 del adaptador de prueba) vive en `test_contract.py` y no en `tests/fakes/field_migrations.py` con las demás; 04 no la necesitó (revisión de #304) | `backend/tests/integrations/contract/test_contract.py:50` | C-12 | Moverla a `tests/fakes/field_migrations.py` si otro test la usa |
 
 ## 9. Decisión
 
@@ -797,10 +848,15 @@ AC-ENG-36 se suman con `T-ENG-34..36`, ejecutados en verde junto con la suite co
 informativas. Las 36 tareas pueden pasar a 🧪 con el OK del dueño. Con esto queda resuelto H-1 de SPEC-04
 (`specs/04-integration-management/verification.md §8`).
 
+**Actualización 2026-12-23 (spec 1.0.10, sobre `f50064c`):** sigue **Con hallazgos, sin bloqueantes**. 37 AC ✔: AC-ENG-37 se
+suma con `T-ENG-37` y `T-ENG-38`, ejecutados en verde con la suite completa del backend (6345 pasan) y el gate
+`integrations-engine` en 98,65 % de líneas y 98,11 % de ramas (§2.4). O-39 a O-42 son bajas o informativas. Las 38 tareas
+pueden pasar a 🧪 con el OK del dueño.
+
 **Falta para `Verified` (decisión del dueño):**
 1. ~~La revisión del diff completo del módulo por el `reviewer` (§7).~~ Hecha en #239 (APROBADO sobre `038e77f`).
 2. El OK explícito del dueño, con conocimiento de O-30 (aceptarla como seguimiento o pedir antes la tarea que endurece la
    regla) y de que RN-ENG-17 se verifica en SPEC-07 (H-11).
 3. Opcional: la confirmación propia del dueño con la checklist de §6.
 
-Al marcar `Verified`, se suma la fila al Historial de cambios de `spec.sdd.md` y las 33 filas de `tasks.md` pasan a 🧪.
+Al marcar `Verified`, se suma la fila al Historial de cambios de `spec.sdd.md` y las 38 filas de `tasks.md` pasan a 🧪.
