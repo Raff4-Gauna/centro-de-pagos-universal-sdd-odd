@@ -11,7 +11,9 @@ deactivation stops the system processes over existing charges (RN-INT-15). ``cre
 ``version`` come in the same row as the set: they are that set's, and the integration is as it was
 then (design.md §4.7). It decrypts nothing: the set comes back sealed, as
 ``credential_cipher.Sealed``, whose ``repr`` never shows the blob (C-06). Here, and only here
-besides the re-encryption, ``ciphertext`` leaves the database.
+besides the re-encryption, ``ciphertext`` leaves the database. With the set come the names of its
+secret fields and the schema version of its ``public_fields`` (RN-INT-28, design.md §12.3): what the
+resolution needs to carry the section to the current version without decrypting anything.
 """
 
 from __future__ import annotations
@@ -36,6 +38,8 @@ class StoredCredentials:
     credential_set_id: uuid.UUID | None  # of the sealed set, as ``version``: ``None`` without one
     version: int | None
     public_fields: Mapping[str, Any] = field(repr=False)
+    secret_field_names: frozenset[str] = field(default=frozenset(), repr=False)
+    field_schema_version: int = 1  # of ``public_fields`` (without a set there is none to carry)
 
 
 def stored_credentials(ctx: TenantContext, integration_id: uuid.UUID) -> StoredCredentials:
@@ -63,4 +67,6 @@ def stored_credentials(ctx: TenantContext, integration_id: uuid.UUID) -> StoredC
         credential_set_id=row.pk,
         version=row.version,
         public_fields=dict(row.public_fields),
+        secret_field_names=frozenset(row.secret_field_names),
+        field_schema_version=row.field_schema_version,
     )

@@ -100,7 +100,7 @@ from apps.integrations.services.create_integration import (
     name_is_free,
 )
 from apps.integrations.services.ports import get_pending_charges_port
-from apps.integrations.services.resolve_context import _configuration
+from apps.integrations.services.resolve_context import migrated_configuration
 
 REACTIVATE_OPERATION = "reactivate"
 _STATE_FIELDS = ["status", "deactivated_at", "updated_at"]
@@ -227,7 +227,7 @@ def reactivate_with_credentials(
         environment=environment,
         account_id=integration.account_id,
         credentials=writes.candidate_credentials(values),
-        configuration=_configuration(adapter_cls, integration.configuration),
+        configuration=migrated_configuration(adapter_cls, integration),
     )
     outcome = writes.run_connection_test(
         adapter_cls, candidate, operation=REACTIVATE_OPERATION, integration_id=integration.pk

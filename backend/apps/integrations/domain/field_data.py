@@ -82,15 +82,9 @@ def current_section(
     ``secret_names`` are the secret fields of the stored set (only read in ``credentials``).
     Raises ``FieldDataOutdated``; never writes nor changes ``values``.
     """
-    migrated: dict[str, StoredValue] | None = None
-    failure: FieldDataOutdated | None = None
-    try:
-        migrated = migrate_fields(adapter_cls, section, values, from_version=stored_version)
-    except FieldMigrationError as error:
-        failure = FieldDataOutdated(section, error.from_version, error.to_version, error.kind)
-    if failure is not None:
-        raise failure
-    assert migrated is not None  # noqa: S101 - set when there is no failure
+    migrated = _migrated(adapter_cls, section, values, stored_version)
+    if isinstance(migrated, FieldDataOutdated):
+        raise migrated  # outside the ``except`` block: nothing chained
 
     specs = _specs(adapter_cls, section)
     checked = validate_section([spec for spec in specs if not spec.secret], migrated)
@@ -101,6 +95,20 @@ def current_section(
         name: str(value) if isinstance(value, Decimal) else value
         for name, value in checked.values.items()
     }
+
+
+def _migrated(
+    adapter_cls: type[BaseAdapter],
+    section: FieldSection,
+    values: Mapping[str, StoredValue],
+    stored_version: int,
+) -> dict[str, StoredValue] | FieldDataOutdated:
+    """Step (1): the engine's result, or the error to raise, built in the ``except``."""
+    try:
+        return migrate_fields(adapter_cls, section, values, from_version=stored_version)
+    except FieldMigrationError as error:
+        failure = FieldDataOutdated(section, error.from_version, error.to_version, error.kind)
+    return failure
 
 
 def _secrets_ok(

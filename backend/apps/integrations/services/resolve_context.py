@@ -13,16 +13,28 @@ with. The other modules reach it through ``provider_session`` (T-INT-27) and SPE
    ``IntegrationWithoutCredentials``.
 3. The adapter class of its ``provider_code`` (``get_registry().get``; out of the registry,
    ``ProviderNotRegistered`` propagates, before anything is decrypted; Q-422).
-4. ``open_sealed`` with the key of the row (ADR-0003 §3). Its key out of the keyring logs
+4. Before anything is decrypted, ``configuration`` and ``public_fields`` are carried to the
+   adapter's current schema version (``domain/field_data.py::current_section``, RN-INT-28,
+   design.md §12.3), in memory: nothing is written. One that can't be carried logs
+   ``integrations.field_data_outdated`` (ERROR, ``operation=resolve``) and re-raises
+   ``FieldDataOutdated``: no operation uses that data (Q-456 a)).
+5. ``open_sealed`` with the key of the row (ADR-0003 §3). Its key out of the keyring logs
    ``integrations.cipher_key_missing`` (``integration_id``, ``cipher_key_id``) and re-raises
    ``CredentialKeyUnavailable``: it is not the provider's fault, nothing becomes
    ``credentials_invalid`` (ADR-0003 §5). A blob copied from another row does not open (the
    additional data binds organization, integration and key): ``CredentialDecryptError``.
-5. ``Credentials`` with the decrypted secret fields **and** the non-secret ones of
-   ``public_fields`` (the whole ``credentials`` section, design.md §3.6), every value as text, as
-   the create service builds its candidate; the ``account_id`` of the integration; its
-   ``configuration`` with each ``decimal`` field of the adapter's schema read back as ``Decimal``
-   (stored as its text, ``writes.storable``; never a ``float``, C-02).
+6. ``Credentials`` with the decrypted secret fields the current schema declares (a stored one it
+   no longer declares never reaches the adapter) **and** the migrated non-secret ones (the whole
+   ``credentials`` section, design.md §3.6), every value as text, as the create service builds its
+   candidate; the ``account_id`` of the integration; its migrated ``configuration`` with each
+   ``decimal`` field of the adapter's schema read back as ``Decimal`` (stored as its text,
+   ``writes.storable``; never a ``float``, C-02).
+
+``migrated_configuration`` is step 4 and the conversion of step 6 for the configuration alone: the
+context that replacing and reactivating test with a new set. ``current_or_log`` is step 4 for one
+section, for the detail (``read_detail``) and the ``PATCH`` (``edit``) too; the log carries the
+section, the error's versions, the ``stored_version`` and the ``kind``, never a value nor a field
+name (design.md §3.10, §12.4).
 
 Every outcome logs ``integrations.context_resolved`` (``integration_id``, ``provider_code``,
 ``operation``, ``result``, ``duration_ms``; design.md §3.10). No decrypted value, ciphertext nor
@@ -54,21 +66,28 @@ from apps.integrations.domain.credential_cipher import (
     Sealed,
     open_sealed,
 )
+from apps.integrations.domain.field_data import FieldDataOutdated, current_section
 from apps.integrations.domain.lifecycle import IntegrationStatus
 from apps.integrations.engine import (
     BaseAdapter,
     Credentials,
+    FieldSection,
     FieldType,
     IntegrationContext,
     ProviderEnvironment,
     ProviderNotRegistered,
+    StoredValue,
     get_registry,
 )
 from apps.integrations.keyring import get_keyring
+from apps.integrations.models import Integration
 from apps.integrations.selectors.credentials import StoredCredentials, stored_credentials
 
 CONTEXT_RESOLVED_EVENT = "integrations.context_resolved"
 CIPHER_KEY_MISSING_EVENT = "integrations.cipher_key_missing"
+FIELD_DATA_OUTDATED_EVENT = "integrations.field_data_outdated"
+# ``operation`` of ``integrations.field_data_outdated`` (design.md §3.10).
+RESOLVE, READ_DETAIL, EDIT = "resolve", "read_detail", "edit"
 
 logger = get_logger(__name__)
 
@@ -82,6 +101,7 @@ class ResolveResult(StrEnum):
     PROVIDER_NOT_REGISTERED = "provider_not_registered"
     CIPHER_KEY_MISSING = "cipher_key_missing"
     DECRYPT_FAILED = "decrypt_failed"
+    FIELD_DATA_OUTDATED = "field_data_outdated"
 
 
 _R = ResolveResult
@@ -138,14 +158,30 @@ def open_stored(
     except ProviderNotRegistered:
         log.warning(CONTEXT_RESOLVED_EVENT, **_outcome(_R.PROVIDER_NOT_REGISTERED, started))
         raise
-    secrets = _open(ctx, integration.pk, sealed, log, started)
+    try:
+        configuration = migrated_configuration(adapter_cls, integration)
+        public = current_or_log(
+            adapter_cls,
+            FieldSection.CREDENTIALS,
+            stored.public_fields,
+            stored_version=stored.field_schema_version,
+            secret_names=stored.secret_field_names,
+            integration=integration,
+            operation=RESOLVE,
+        )
+    except FieldDataOutdated:
+        log.error(CONTEXT_RESOLVED_EVENT, **_outcome(_R.FIELD_DATA_OUTDATED, started))
+        raise
+    declared = {spec.name for spec in adapter_cls.field_schema.credentials if spec.secret}
+    opened = _open(ctx, integration.pk, sealed, log, started)
+    secrets = {name: value for name, value in opened.items() if name in declared}
     context = IntegrationContext(
         integration_id=integration.pk,
         organization_id=integration.organization_id,
         environment=ProviderEnvironment(integration.environment),
         account_id=integration.account_id,
-        credentials=Credentials(_credential_values(stored.public_fields, secrets)),
-        configuration=_configuration(adapter_cls, integration.configuration),
+        credentials=Credentials(_credential_values(public, secrets)),
+        configuration=configuration,
     )
     log.info(CONTEXT_RESOLVED_EVENT, **_outcome(_R.RESOLVED, started))
     return context
@@ -194,3 +230,48 @@ def _configuration(adapter_cls: type[BaseAdapter], stored: Mapping[str, Any]) ->
         name: Decimal(value) if name in decimals and isinstance(value, str) else value
         for name, value in stored.items()
     }
+
+
+def current_or_log(
+    adapter_cls: type[BaseAdapter],
+    section: FieldSection,
+    values: Mapping[str, StoredValue],
+    *,
+    stored_version: int,
+    integration: Integration,
+    operation: str,
+    secret_names: frozenset[str] = frozenset(),
+) -> dict[str, StoredValue]:
+    """``current_section`` of the integration's ``section``; a failure is logged and re-raised."""
+    try:
+        return current_section(
+            adapter_cls, section, values, stored_version=stored_version, secret_names=secret_names
+        )
+    except FieldDataOutdated as error:
+        logger.error(
+            FIELD_DATA_OUTDATED_EVENT,
+            integration_id=str(integration.pk),
+            provider_code=integration.provider_code,
+            section=error.section.value,
+            from_version=error.from_version,
+            to_version=error.to_version,
+            stored_version=stored_version,
+            kind=error.kind,
+            operation=operation,
+        )
+        raise
+
+
+def migrated_configuration(
+    adapter_cls: type[BaseAdapter], integration: Integration
+) -> dict[str, Any]:
+    """The integration's configuration as an adapter gets it: current version, decimals as such."""
+    values = current_or_log(
+        adapter_cls,
+        FieldSection.CONFIGURATION,
+        integration.configuration,
+        stored_version=integration.field_schema_version,
+        integration=integration,
+        operation=RESOLVE,
+    )
+    return _configuration(adapter_cls, values)

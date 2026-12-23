@@ -31,9 +31,11 @@ from apps.identity.models import User
 from apps.integrations.domain.connection import IntegrationConnectionStatus
 from apps.integrations.domain.credential_cipher import seal
 from apps.integrations.domain.lifecycle import IntegrationStatus
+from apps.integrations.engine import FieldSchema, FieldSpec, FieldType
 from apps.integrations.keyring import get_keyring
 from apps.integrations.models import CredentialSet, Integration
 from apps.integrations.providers.fake.adapter import FakeAdapter
+from apps.integrations.providers.fake.variants import fake_adapter_class
 from apps.tenancy.models import Organization
 from tests.fakes.engine import registry_override
 from tests.integrations.test_integration_constraints import insert
@@ -49,6 +51,18 @@ HIDDEN_HOOK_VALUE = "fake-delta-bravo-delta"
 PUBLIC_VALUE = "fake-public-value-of-the-account"
 ACCOUNT = "fake-account-0042"
 CONFIGURATION: dict[str, Any] = {"statement_label": "fake-label-0042", "max_items": 7}
+# The fake declaring the public field these sets store: the detail shows only declared fields
+# (RN-INT-28, design.md §12.3).
+PublicKeyFake = fake_adapter_class(
+    field_schema=FieldSchema(
+        credentials=(
+            *FakeAdapter.field_schema.credentials,
+            FieldSpec("public_key", FieldType.STRING, "Clave pública", required=False),
+        ),
+        configuration=FakeAdapter.field_schema.configuration,
+        branch_link=FakeAdapter.field_schema.branch_link,
+    )
+)
 SUMMARY_KEYS = {
     "id",
     "name",
@@ -98,7 +112,7 @@ def no_cached_loggers() -> Iterator[None]:
 @pytest.fixture
 def fake_on(settings: SettingsWrapper) -> Iterator[None]:
     settings.FEATURE_FLAGS = {**settings.FEATURE_FLAGS, FAKE_FLAG: True}
-    with registry_override(FakeAdapter):
+    with registry_override(PublicKeyFake):
         yield
 
 
