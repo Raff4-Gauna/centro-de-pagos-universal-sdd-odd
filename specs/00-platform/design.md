@@ -224,7 +224,8 @@ excepciones a `build_problem()`; `dev_views.py` solo llama a `diagnostic_ping.de
 - **`AccessLogMiddleware`**: evento `http.request` con `method`, `route` (`resolver_match.route`, la plantilla;
   `"<unmatched>"` si no resolvió), `status`, `duration_ms`. Nivel `DEBUG` para `/healthz`/`/readyz` (no tapan logs),
   `INFO` < 500, `ERROR` ≥ 500. `django.server` y `django.request` silenciados (loguean el path crudo).
-- **Servidor**: gunicorn en dev y prod (dev: `--reload --reload-engine poll`, D-05), `accesslog=None`.
+- **Servidor**: gunicorn en dev y prod (dev: `--reload --reload-engine poll`, D-05), `accesslog=None`, `timeout = 45`
+  explícito (RNF-ENG-01: máximo de operación del motor 30 s + margen 15 s; SPEC-03 `design.md §3.13`, AC-ENG-36, spec 1.0.25).
 - **Celery** (`celery_signals.py`): `before_task_publish` agrega `request_id` a los headers; `task_prerun` lo lee
   de `task.request` (atributo o `headers`), lo valida con el mismo parser y liga `task_id`, `request_id`,
   `task_name`; `task_postrun`/`task_failure` loguean `celery.task` con `duration_ms` y `result` (estado), sin
