@@ -22,7 +22,7 @@ from tests.logging.conftest import StdoutLog
 # What a URL or a header may carry; joined at runtime so no source line spells it whole.
 SENTINEL = "-".join(("synthetic", "request", "value"))
 SECOND = timedelta(seconds=1)
-TIMEOUTS = HttpTimeouts(connect=SECOND, read=SECOND, write=SECOND, pool=SECOND)
+TIMEOUTS = HttpTimeouts(connect=SECOND, read=SECOND, write=SECOND, pool=SECOND, operation=SECOND)
 
 
 @pytest.fixture

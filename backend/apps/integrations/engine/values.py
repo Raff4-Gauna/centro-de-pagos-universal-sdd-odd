@@ -21,6 +21,10 @@ _CURRENCY = re.compile(r"[A-Z]{3}")
 _IDEMPOTENCY_KEY = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
 _CONTROL_CATEGORIES = frozenset({"Cc", "Cf", "Zl", "Zp"})  # Q-328 a): bidi, zero-width, LS/PS
 
+# The engine's ceiling for ``HttpTimeouts.operation`` (Q-334 a), ADR-0014): gunicorn's ``timeout``
+# is this plus a margin, so no request of the server outlives its worker.
+MAX_OPERATION_TIME = timedelta(seconds=30)
+
 
 def require_amount(value: object, *, field: str = "amount") -> Decimal:
     """Return ``value`` if it is a ``Decimal`` with exactly 2 places, > 0 and ≤ 12 digits."""
@@ -115,15 +119,24 @@ class DurationRange:
 
 @dataclass(frozen=True, slots=True)
 class HttpTimeouts:
-    """Four required timeouts > 0 for every external call (RNF-ENG-01); ``http/`` maps them."""
+    """Timeouts of every external call (RNF-ENG-01, design §3.5, §3.13).
+
+    Four phases > 0, which ``http/`` maps as they are, and ``operation``: the total limit of one
+    operation of the contract with all its requests, > 0 and ≤ ``MAX_OPERATION_TIME``. No relation
+    between them is demanded: the phases are not trimmed, the limit cuts them from outside.
+    """
 
     connect: timedelta
     read: timedelta
     write: timedelta
     pool: timedelta
+    operation: timedelta
 
     def __post_init__(self) -> None:
         for name in ("connect", "read", "write", "pool"):
             if not _positive_timedelta(getattr(self, name)):
                 message = f"http_timeouts.{name}: must be a positive timedelta"
                 raise EngineConfigurationError(message)
+        if not (_positive_timedelta(self.operation) and self.operation <= MAX_OPERATION_TIME):
+            message = "http_timeouts.operation: must be a positive timedelta up to the engine max"
+            raise EngineConfigurationError(message)

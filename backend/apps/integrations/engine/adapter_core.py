@@ -1,7 +1,8 @@
 """What every template of ``BaseAdapter`` shares (SPEC-03 design §3.1, §3.4).
 
 ``AdapterCore`` has the declarations and the construction of an adapter; the functions check the
-capability and run the hook. Apart from ``adapter.py`` so that a mixin with templates can use them.
+capability and run the hook inside the scope of the operation (total limit and write mark, §3.13).
+Apart from ``adapter.py`` so that a mixin with templates can use them.
 Internal to the engine: an adapter inherits from ``BaseAdapter``.
 Pure Python: no Django, no network.
 """
@@ -20,8 +21,14 @@ from apps.integrations.engine.capabilities import (
     Operation,
 )
 from apps.integrations.engine.context import IntegrationContext, ProviderEnvironment
+from apps.integrations.engine.deadline import operation_deadline, write_sent
 from apps.integrations.engine.dto import ProviderRef
-from apps.integrations.engine.errors import CapabilityNotSupported, ContractValueError
+from apps.integrations.engine.errors import (
+    CapabilityNotSupported,
+    ContractValueError,
+    IntegrationError,
+    ambiguous_after_write,
+)
 from apps.integrations.engine.fields import FieldSchema
 from apps.integrations.engine.operations import run_operation
 from apps.integrations.engine.values import DurationRange, HttpTimeouts
@@ -76,10 +83,28 @@ def run_hook[T](
     hook: Callable[[], T],
     idempotency_key: str | None = None,
 ) -> T:
-    return run_operation(
-        operation,
-        hook,
-        provider_code=type(adapter).provider_code,
-        integration_id=adapter.context.integration_id,
-        idempotency_key=idempotency_key,
-    )
+    """Run ``hook`` as ``operation`` inside its scope (RNF-ENG-01, design §3.13).
+
+    After a write and a later request of the operation, a retryable ``IntegrationError`` from the
+    hook becomes ``ProviderUnknown`` (RN-ENG-05, Q-335 a)). The conversion runs inside
+    ``run_operation`` so that ``integrations.provider_operation`` logs the final class.
+    """
+
+    def converted() -> T:
+        try:
+            return hook()
+        except IntegrationError as error:
+            if not (error.retryable and write_sent()):
+                raise
+            unknown = ambiguous_after_write(error)
+        # Outside the ``except`` block, as in ``run_operation``: nothing kept in ``__context__``.
+        raise unknown from None
+
+    with operation_deadline(type(adapter).http_timeouts):
+        return run_operation(
+            operation,
+            converted,
+            provider_code=type(adapter).provider_code,
+            integration_id=adapter.context.integration_id,
+            idempotency_key=idempotency_key,
+        )

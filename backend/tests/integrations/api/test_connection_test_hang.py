@@ -56,7 +56,9 @@ __all__ = ["no_cached_loggers", "org_a"]
 pytestmark = pytest.mark.django_db
 
 MS = timedelta(milliseconds=1)
-TIMEOUTS = HttpTimeouts(connect=MS * 300, read=MS * 600, write=MS * 300, pool=MS * 300)
+TIMEOUTS = HttpTimeouts(
+    connect=MS * 300, read=MS * 600, write=MS * 300, pool=MS * 300, operation=MS * 1500
+)
 CONNECT = TIMEOUTS.connect.total_seconds()
 PHASES = sum((TIMEOUTS.connect, TIMEOUTS.read, TIMEOUTS.write, TIMEOUTS.pool), timedelta())
 SLACK = 3.0  # the request's own work (first request, database, audit) on a slow CI runner

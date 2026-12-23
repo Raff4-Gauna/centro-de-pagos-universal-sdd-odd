@@ -163,6 +163,33 @@ class WebhookVerificationError(IntegrationError):
     default_reason = ErrorReason.WEBHOOK_SIGNATURE_INVALID
 
 
+# The reasons ``ProviderUnknown`` uses (design §3.7); ``ambiguous_after_write`` keeps only these.
+_UNKNOWN_REASONS = frozenset(
+    {
+        ErrorReason.PROVIDER_UNKNOWN,
+        ErrorReason.TIMEOUT,
+        ErrorReason.ADAPTER_ERROR,
+        ErrorReason.EXISTENCE_AMBIGUOUS,
+        ErrorReason.RESPONSE_UNREADABLE,
+        ErrorReason.INVALID_PROVIDER_RESPONSE,
+    }
+)
+
+
+def ambiguous_after_write(error: IntegrationError) -> ProviderUnknown:
+    """The ``ProviderUnknown`` a retryable ``error`` becomes after a write (RN-ENG-05, Q-335 a)).
+
+    Same ``reason`` if ``ProviderUnknown`` uses it, otherwise its default; a ``retry_after`` is
+    dropped. Applied by the template method only (design §3.13), never by the HTTP client.
+    """
+    reason = error.reason if error.reason in _UNKNOWN_REASONS else None
+    return ProviderUnknown(
+        provider_code=error.provider_code,
+        reason=reason,
+        provider_error_code=error.provider_error_code,
+    )
+
+
 # Outside the taxonomy: they do not inherit from IntegrationError.
 
 
