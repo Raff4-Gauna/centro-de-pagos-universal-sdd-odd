@@ -117,6 +117,14 @@ UNSCOPED_ALLOWLIST: tuple[AllowEntry, ...] = (
         count=1,
     ),
     AllowEntry(
+        "apps/integrations/services/check_field_data.py",
+        "Organization.objects.unscoped(UnscopedReason.PLATFORM_COMMAND)",
+        "--check de la migración de los datos guardados (SPEC-04 RF-INT-16, design.md §12.5, "
+        "T-INT-60): todavía no hay tenant; solo lista los ids de las organizaciones y cada una se "
+        "lee con for_tenant bajo tenant_scope(system_context(org, PLATFORM_COMMAND))",
+        count=1,
+    ),
+    AllowEntry(
         "apps/tenancy/tasks.py",
         "Invitation.objects.unscoped(UnscopedReason.SYSTEM_FANOUT)",
         "fan-out del vencimiento de invitaciones (design.md §3.6, AC-TEN-37): sin tenant, solo "
@@ -201,6 +209,14 @@ TENANT_QUERY_ALLOWLIST: tuple[AllowEntry, ...] = (
         "migración de los datos guardados (SPEC-04 RF-INT-16, design.md §12.5, T-INT-59): el "
         "operador no es miembro, así que no hay UserActor; SystemReason.PLATFORM_COMMAND por "
         "organización, también suspendidas; el evento nombra al operador como actor",
+        count=1,
+    ),
+    AllowEntry(
+        "apps/integrations/services/check_field_data.py",
+        "system_context",
+        "--check de la migración de los datos guardados (SPEC-04 RF-INT-16, design.md §12.5, "
+        "T-INT-60): corre sin --operator y solo lee; SystemReason.PLATFORM_COMMAND por "
+        "organización, también suspendidas, como la corrida",
         count=1,
     ),
     AllowEntry(
