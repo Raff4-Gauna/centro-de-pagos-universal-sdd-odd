@@ -45,9 +45,8 @@ def operation_deadline(timeouts: HttpTimeouts | None) -> Iterator[None]:
     """Open the scope of one operation for ``timeouts.operation``; with ``None``, open nothing.
 
     Inside another scope the nearest limit wins and the write mark is the same cell. On the way out,
-    also when the body raises, the previous scope comes back; a nested scope also turns a pending
-    write into a sent one: that write is over, so for the outer operation all that follows is after
-    it (non-blocking 1 of the reviewer on ``c79ada1`` in #296).
+    also when the body raises, the previous scope comes back and the mark stays as it is: a pending
+    write counts only when another request starts (RN-ENG-05, Q-335 a)).
     """
     if timeouts is None:
         yield
@@ -63,8 +62,6 @@ def operation_deadline(timeouts: HttpTimeouts | None) -> Iterator[None]:
         yield
     finally:
         _scope.reset(token)
-        if outer is not None and scope.write.pending:
-            scope.write.sent = True
 
 
 def remaining() -> float | None:

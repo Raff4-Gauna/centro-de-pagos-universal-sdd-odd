@@ -191,39 +191,22 @@ def test_RNF_ENG_01_write_counts_from_next_request() -> None:
         assert write_sent() is True
 
 
-@pytest.mark.parametrize("raises", [False, True])
-def test_AC_ENG_35_nested_pending_write_becomes_sent_for_outer(raises: bool) -> None:
-    with operation_deadline(TIMEOUTS):
-        try:
-            with operation_deadline(TIMEOUTS):
-                note_write()  # the nested write ends without another request
-                assert write_sent() is False
-                if raises:
-                    raise ProviderUnavailable(provider_code="stub")
-        except ProviderUnavailable:
-            pass
-        assert write_sent() is True  # for the outer one everything now comes after the write
-    with operation_deadline(TIMEOUTS):
-        note_write()
-    with operation_deadline(TIMEOUTS):
-        assert write_sent() is False  # the outermost scope does not carry it anywhere
-
-
-def test_AC_ENG_35_outer_hook_retryable_after_nested_write_is_unknown() -> None:
+def test_RN_ENG_05_nested_write_pending_not_converted_without_next_request() -> None:
     def nested_script() -> ChargeResult:
         note_write()  # its write ends and nothing else starts inside the nested operation
         return PENDING
 
     nested = Timed(nested_script)
+    error = ProviderUnavailable(provider_code="stub")
 
     def outer_script() -> Any:
         assert nested.create_charge(make_request()) is PENDING
-        raise ProviderUnavailable(provider_code="stub")  # no request of its own
+        assert write_sent() is False  # leaving the nested scope does not make the write count
+        raise error  # no request of its own after the write
 
-    error, logs = outcome(Timed(outer_script))
-    assert type(error) is ProviderUnknown
-    assert error.reason is ErrorReason.PROVIDER_UNKNOWN
-    assert [log["reason"] for log in logs] == [None, "provider_unknown"]
+    raised, logs = outcome(Timed(outer_script))
+    assert raised is error
+    assert [log["reason"] for log in logs] == [None, "provider_unavailable"]
 
 
 @pytest.mark.parametrize(
