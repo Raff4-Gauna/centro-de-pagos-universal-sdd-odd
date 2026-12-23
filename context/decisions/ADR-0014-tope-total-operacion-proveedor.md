@@ -59,7 +59,8 @@ Opción **1**, con estas reglas:
   un olvido pierde la marca; la celda compartida no tiene ese camino (no bloqueante 1 del `reviewer` de #296).
 - **Pedido:** antes de cada pedido, `restante = límite − ahora`. Si `restante ≤ 0`, el pedido **no sale** (no se llama
   al transporte). Si no, corre con las fases **declaradas** dentro de `asyncio.timeout(restante)`. Al terminar un
-  pedido que escribe que no fue "no salió", se marca `write_sent`.
+  pedido que escribe que no fue "no salió", se anota (`note_write`); cuenta como `write_sent` desde el pedido
+  siguiente (ver "Cuándo cuenta una escritura").
 - **Clasificación:**
   - Pedido que no sale (tope ya agotado, o `ConnectError`/`ConnectTimeout`/`PoolTimeout` de la fase declarada):
     `ProviderUnavailable(connection_failed)` (lectura o escritura, Q-326 a)), **salvo** que la operación ya tenga
@@ -70,11 +71,21 @@ Opción **1**, con estas reglas:
     después de enviar: lectura → `ProviderUnavailable(timeout)` (o `ProviderUnknown(timeout)` si hay `write_sent`),
     escritura → `ProviderUnknown(timeout)`.
   - Ante la duda, ambiguo: nunca se afirma "no salió" sin evidencia. Sin `ErrorReason` nuevo (04 no cambia su mapeo).
-  - *(Q-335 a), decidida por el dueño el 2026-12-23)* Con `write_sent`, **todo error reintentable** que lance el
-    cliente en esa operación (`ProviderUnavailable`, `ProviderRateLimited`: 5xx, 429, timeout de fase, cuerpo
-    ilegible de una lectura) pasa a `ProviderUnknown`, no reintentable (RN-ENG-11): con el mismo `reason` si está en
-    la lista de `ProviderUnknown` (`timeout`, `response_unreadable`), si no con el de defecto (`provider_unknown`; un
-    429 pierde su `retry_after`). Los errores no reintentables (4xx traducidos por el adaptador) no cambian.
+  - *(Q-335 a), decidida por el dueño el 2026-12-23)* Con `write_sent`, **todo error reintentable** que salga del
+    gancho en esa operación (`ProviderUnavailable`, `ProviderRateLimited`) pasa a `ProviderUnknown`, no reintentable
+    (RN-ENG-11): con el mismo `reason` si está en la lista de `ProviderUnknown` (`timeout`, `response_unreadable`), si no
+    con el de defecto (`provider_unknown`; un 429 pierde su `retry_after`). Los no reintentables no cambian.
+  - **Dónde se convierte:** en un único punto, el método plantilla (`adapter_core.run_hook` envuelve el gancho dentro
+    de `run_operation`, con `engine/errors.py::ambiguous_after_write`), no en el cliente. La primera versión lo ponía
+    en `EngineHttpClient.request` y el `reviewer` de #296 (RECHAZADO sobre `0c5d56f`) mostró dos caminos que lo
+    salteaban: `EngineResponse.json()`, que lanza `response_unreadable` cuando el adaptador decodifica después de que
+    `request()` devolvió, y un `ProviderUnavailable`/`ProviderRateLimited` lanzado por el propio adaptador. En
+    `run_hook` no se escapa nada de lo que sale del gancho, el log `provider_operation` muestra la clase final y no
+    hay doble conversión. El cliente solo sigue decidiendo las filas "no salió" (tope agotado, error de conexión).
+  - **Cuándo cuenta una escritura:** el primer pedido que escribe se clasifica con Q-326 a) y recién cuenta desde que
+    empieza el pedido siguiente de la operación (`note_write()` al terminar, `begin_request()` al empezar el otro).
+    Así un 429 o un 5xx de ese mismo pedido, su cuerpo ilegible o un "no procesado" que el adaptador traduzca de su
+    respuesta (RN-ENG-05) no se convierten: no hubo una escritura anterior que pudiera haber cambiado algo.
 - **Fases sin recortar (por qué):** la primera versión recortaba cada fase a `min(fase, restante)` y prometía que un
   `connect` recortado diera `connection_failed`. No es determinista: el `asyncio.timeout` se abre antes que el
   `fail_after` de `httpcore`, así que con los dos al mismo restante casi siempre vence primero el tope y el pedido queda
