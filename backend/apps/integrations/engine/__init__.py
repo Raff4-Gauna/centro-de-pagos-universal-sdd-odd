@@ -59,6 +59,7 @@ from apps.integrations.engine.fields import (
 )
 from apps.integrations.engine.registry import ProviderRegistry, get_registry
 from apps.integrations.engine.values import (
+    MAX_OPERATION_TIME,
     DurationRange,
     HttpTimeouts,
     provider_amount,
@@ -73,6 +74,7 @@ from apps.integrations.engine.values import (
 __all__ = [
     "HOOKS_BY_CAPABILITY",
     "IDEMPOTENCY_KEY_OPERATIONS",
+    "MAX_OPERATION_TIME",
     "METHOD_CAPABILITY",
     "MUTATING_OPERATIONS",
     "OPERATION_CAPABILITY",

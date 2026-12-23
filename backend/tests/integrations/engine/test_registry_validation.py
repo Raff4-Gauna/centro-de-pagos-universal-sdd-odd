@@ -10,12 +10,14 @@ import pytest
 
 from apps.integrations.engine import (
     HOOKS_BY_CAPABILITY,
+    MAX_OPERATION_TIME,
     BaseAdapter,
     Capability,
     EngineConfigurationError,
     FieldSchema,
     FieldSpec,
     FieldType,
+    HttpTimeouts,
     Operation,
     ProviderEnvironment,
     ProviderRegistry,
@@ -121,6 +123,24 @@ def test_RNF_ENG_01_bad_http_timeouts_or_list_limit_rejected() -> None:
         assert problem(declare(list_limit=limit)) == "list_limit must be an int from 1 to 10000"
     for limit in (1, 10_000):
         assert accepted(declare(list_limit=limit))
+
+
+def test_AC_ENG_36_registry_rejects_adapter_with_operation_over_max() -> None:
+    """The declaration can't be built, so the adapter never reaches the registry (design §3.5)."""
+    phases = dict.fromkeys(("connect", "read", "write", "pool"), timedelta(seconds=1))
+    registry = ProviderRegistry()
+
+    def register(**operation: object) -> None:
+        registry.register(declare(http_timeouts=HttpTimeouts(**phases, **operation)))  # type: ignore[arg-type]
+
+    over = MAX_OPERATION_TIME + timedelta(seconds=1)
+    for operation in (over, timedelta(0), timedelta(seconds=-1), None):
+        with pytest.raises(EngineConfigurationError, match=r"^http_timeouts\.operation: "):
+            register(operation=operation)
+    with pytest.raises(TypeError):  # absent: the field is required
+        register()
+    assert registry.codes() == frozenset()
+    assert accepted(declare(http_timeouts=HttpTimeouts(**phases, operation=MAX_OPERATION_TIME)))
 
 
 @pytest.mark.parametrize(

@@ -13,7 +13,9 @@ from apps.integrations.engine.http import EngineHttpClient, EngineResponse
 
 URL = "https://provider.test/v1/charges/fake-chg-1"
 SECOND = timedelta(seconds=1)
-TIMEOUTS = HttpTimeouts(connect=SECOND, read=SECOND * 2, write=SECOND * 3, pool=SECOND * 4)
+TIMEOUTS = HttpTimeouts(
+    connect=SECOND, read=SECOND * 2, write=SECOND * 3, pool=SECOND * 4, operation=SECOND * 10
+)
 
 
 class Recorder:
