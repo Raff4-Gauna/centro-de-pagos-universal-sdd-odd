@@ -237,9 +237,9 @@ def test_AC_INT_50_failed_row_is_skipped_counted_and_logged(recorded: RecordingS
     assert dict(raising.failed) == {"step_failed": 2}
     assert (report.failed, report.migrated) == (2, 2)
     failures = [log for log in logs if log["event"] == "integrations.field_data_outdated"]
-    assert {(log["log_level"], log["operation"], log["kind"]) for log in failures} == {
-        ("error", "command", "step_failed")
-    }
+    assert {
+        (log["log_level"], log["operation"], log["kind"], log["stored_version"]) for log in failures
+    } == {("error", "command", "step_failed", 1)}
     assert {log["section"] for log in failures} == {"configuration", "credentials"}
     assert {log["integration_id"] for log in failures} == {str(broken.pk)}
     text = repr(logs) + repr(recorded.events)
