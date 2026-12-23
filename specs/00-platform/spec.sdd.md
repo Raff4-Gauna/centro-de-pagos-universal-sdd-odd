@@ -3,9 +3,9 @@ id: SPEC-00
 modulo: platform
 estado: Approved
 track: S
-version: 1.0.24
+version: 1.0.25
 depende_de: []
-actualizado: 2026-11-28
+actualizado: 2026-12-23
 ---
 
 # Módulo de Plataforma (fundaciones)
@@ -267,3 +267,4 @@ Se completa al generar `tasks.md`.
 | 1.0.22 | 2026-11-07 | Ajuste de diseño en `design.md §3.5`, `§3.2.7` y `§8`, sin cambios en RN/RF/AC: Dependabot ignora los saltos mayores en los cuatro ecosistemas, `check_migrations_roundtrip` rechaza una BD con filas (#63), y la tabla de versiones refleja DRF 3.18.3 y psycopg 3.3.7 (#62) | Decisión del dueño del 2026-11-07, tras cerrar #26 a #31 |
 | 1.0.23 | 2026-11-27 | Ajuste de diseño en `design.md §3.6` y `§8`, sin cambios en RN/RF/AC: la tabla de versiones refleja django 5.2.19, psycopg[binary] 3.3.9, pydantic-settings 2.16.3, ruff 0.17.6 y pyyaml 6.0.4 (#147); next y eslint-config-next 16.4.6, postcss 8.5.33, vite 8.3.8 y `@testing-library/user-event` 14.6.13 (#116); `@vitejs/plugin-react` 6.3.0 (#73); el hook `ruff-pre-commit` pasa a v0.17.6, igual que CI. uv 0.13.6 y `pnpm/action-setup` v6.1.0 no cambian (#68 y #67 siguen abiertos) | Parches de Dependabot mergeados el 2026-11-27 (precedente: #62 → #64) |
 | 1.0.24 | 2026-11-28 | Ajuste de diseño en `design.md §8`, sin cambios en RN/RF/AC: las tres de MUI quedan alineadas en 9.6.0 (`@mui/material` por #163; `@mui/icons-material` y `@mui/material-nextjs` en este PR); `@types/react` 19.3.1 (#159), `autoprefixer` 10.7.0 (#161), `prettier` 3.10.1 (#162) y `react-hook-form` 7.92.0 (#164); `react-hook-form` y `zod` salen de "No se agregan" (los agregó T-TEN-32, Q-239). Número provisional: #68 trae otra 1.0.24 y se renumera al mergear | Parches de Dependabot del 2026-11-27/28 (precedente #156) |
+| 1.0.25 | 2026-12-23 | Ajuste de diseño en `design.md §3.2.3` (línea "Servidor"), sin cambios en RN/RF/AC: gunicorn fija `timeout = 45` explícito en `backend/config/gunicorn.conf.py`, con un comentario que cita RNF-ENG-01 y SPEC-03 `design.md §3.13`; el valor es el máximo de operación del motor (30 s) más un margen de 15 s, y lo ata el test de AC-ENG-36 de SPEC-03 (T-ENG-36) | SPEC-03 1.0.9 (H-1 de la verificación de SPEC-04, Q-334 a) del dueño, ADR-0014) |

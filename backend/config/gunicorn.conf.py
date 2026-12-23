@@ -99,6 +99,12 @@ _log_level = load_env(PlatformEnv).LOG_LEVEL
 
 bind = "0.0.0.0:8000"  # inside the container; Compose publishes it on 127.0.0.1 only
 workers = 2
+# RNF-ENG-01, SPEC-03 design.md §3.13 ("Servidor"), Q-334 a): the engine's maximum operation time
+# (30 s) plus a 15 s margin for the request's own work. A literal on purpose: importing the engine
+# would load ``apps.integrations`` in the master (see the docstring); the AC-ENG-36 test ties it to
+# ``MAX_OPERATION_TIME``. A ``--timeout`` in ``GUNICORN_CMD_ARGS`` overrides this value and the test
+# does not see it: never set it below that minimum.
+timeout = 45
 # No runtime control socket (gunicornc, gunicorn >= 26): nothing uses it, and its default path is
 # under $HOME, which the image's user does not have.
 control_socket_disable = True
