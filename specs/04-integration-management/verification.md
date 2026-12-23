@@ -1,11 +1,11 @@
 ---
 spec: SPEC-04
-fecha: 2026-12-22
+fecha: 2026-12-23
 resultado: Con hallazgos     # Aprobada | Con hallazgos | Rechazada
-alcance: completo (T-INT-01..55, las 55 tareas)
+alcance: completo (T-INT-01..61, las 61 tareas; la pasada del 2026-12-23 suma T-INT-56..61 de la spec 1.0.10)
 verificado_por: qa-verifier; revisión transversal del módulo por el reviewer (§7)
-version_spec: 1.0.7
-commit_verificado: 779f494450106106aa2aecaa4788c0ffe6a7012a
+version_spec: 1.0.12
+commit_verificado: f50064c3d015b7c0f2e9f4452370e74378ed7e2e     # 779f494 para T-INT-01..55 (§2); f50064c para T-INT-56..61 (§2.1)
 ---
 
 # Verificación — Módulo de Gestión de Integraciones (SPEC-04)
@@ -14,12 +14,19 @@ commit_verificado: 779f494450106106aa2aecaa4788c0ffe6a7012a
 > corridas de §2 son de esta verificación y sobre ese SHA; lo que se toma de CI o de revisiones anteriores lo dice. **No
 > habilita `Verified` por sí sola:** la decide el dueño (§9), después de la validación manual de §6 y de la revisión del
 > módulo completo (§7).
+>
+> **Pasada del 2026-12-23 sobre `main` en `f50064c`** (serie Q-452 a), spec 1.0.10 a 1.0.12, ADR-0015): #301 (diseño),
+> #303 `8452670` (`T-INT-57`), #305 `644dd73` (`T-INT-56`, migración 0005), #307 `25c9a72` (`T-INT-58`, con design 1.0.11),
+> #306 `120b460` (`T-INT-59`), #308 `aa9d23d` (`T-INT-60`) y #309 `f50064c` (`T-INT-61`, migración 0006), más `T-ENG-37`
+> (#302) y `T-ENG-38` (#304) de SPEC-03. Suma AC-INT-47 a AC-INT-50 (§1), la corrida (§2.1), RF-INT-16 y RN-INT-28 (§3), las
+> pruebas transversales de la serie y una sonda HTTP (§5.12), tres pasos manuales del comando (§6, 38 a 40) y H-16 a H-25
+> (§8). **H-11 queda resuelto.** Sin cambios de código ni de tests; solo una edición editorial de la spec (1.0.12, §9).
 
-**Conteo:** 46 AC (`AC-INT-01` a `AC-INT-46`): **46 ✔ · 0 ⚠ · 0 ✘** (2026-12-22). Sobre `779f494` eran 45 ✔ y 1 ⚠:
+**Conteo:** 50 AC (`AC-INT-01` a `AC-INT-50`): **50 ✔ · 0 ⚠ · 0 ✘** (2026-12-23: la spec 1.0.10 suma AC-INT-47 a AC-INT-50, los cuatro ✔ sobre `f50064c`, §2.1). Antes, 46 AC: **46 ✔** (2026-12-22). Sobre `779f494` eran 45 ✔ y 1 ⚠:
 AC-INT-14, cuyo test simulaba el timeout y no colgaba de verdad; lo comprobé con una sonda propia (§5.6), que además mostró
 que el límite era por fase y no total (H-1, resuelto el 2026-12-23 por SPEC-03 1.0.9). Pasó a ✔ el 2026-12-22 con un test que cuelga de
 verdad contra un socket local (H-2 resuelto).
-`check_spec_state.py` informa "52 AC" para 04 porque cuenta también las referencias cruzadas de la spec (`AC-CHG-18`,
+`check_spec_state.py` informaba "52 AC" para 04 (hoy "57", con los 50 AC) porque cuenta también las referencias cruzadas de la spec (`AC-CHG-18`,
 `AC-ENG-03`, `AC-ENG-11`, `AC-TEN-03`, `AC-TEN-12`, `AC-TEN-37`), que no son criterios de este módulo (H-12).
 
 **Límites por otros módulos** (no son defectos de 04): lo que depende de cobros (SPEC-06) se prueba contra el puerto
@@ -81,6 +88,10 @@ criterio completo cubierto por tests que leí (ejercen el criterio, no solo lo n
 | AC-INT-44 | `services/test_reencrypt.py::test_AC_INT_44_*` (10: todo a `K2`, contenido y `credentials_updated_at` iguales, un evento por org sin valores, retiro de `K1`, corridas interrumpidas, org suspendida), `commands/test_reencrypt_command.py::test_AC_INT_44_*` (`--check` informa los pendientes y no da por terminado), `services/test_resolve_context.py::test_AC_INT_44_*`, `services/test_replace_credentials.py::test_AC_INT_44_new_replace_sealed_with_active_key`, `domain/test_credential_cipher.py` | ✔ | — |
 | AC-INT-45 | `services/test_integration_usability.py::test_AC_INT_45_unconfirmed_not_usable_and_lock_rejects`, `services/test_manual_test_accounts.py::test_AC_INT_45_*` (otra cuenta persiste `error de conexión` y sigue sin confirmar; la misma confirma), `test_replace_credentials.py`/`test_reactivate_disconnected.py::test_AC_INT_45_unreachable_*`, `test_session_new_charge.py::test_AC_INT_45_replace_between_lock_and_call_fails_without_calls` y `…_existing_charge_operation_still_uses_current_set` (hilos), `test_new_charge_credential_set.py::test_AC_INT_45_reactivation_between_lock_and_call_fails_without_calls` (mismo número de versión, otro `id`), `test_reactivate_concurrency.py`; API | ✔ | SPEC-06: el "cobro" es una función de prueba que toma el lock y llama a `create_charge` del Fake |
 | AC-INT-46 | `services/test_create_branch_link_activity.py::test_AC_INT_46_*` (6, incluida la desactivación concurrente bajo lock), `services/test_create_cash_register_activity.py::test_AC_INT_46_*` (5), `services/test_cash_register_usability.py::test_AC_INT_46_*`, `api/test_branch_links_*`/`test_cash_registers_*::test_AC_INT_46_*` (reactivar con integración o `Branch` inactiva se acepta y no es utilizable hasta que vuelvan) | ✔ | — |
+| AC-INT-47 | Dominio: `domain/test_field_data.py::test_AC_INT_47_chain_one_to_three_renames_and_derives`, `…_current_version_validates_without_steps`, `…_optional_empty_values_are_left_out`. Resolución: `services/test_field_data_reads.py::test_AC_INT_47_resolve_gives_adapter_current_shape_without_writing` (configuración y credenciales en la forma de la versión 3, secretos iguales, fila en la versión 1) y `…_reads_emit_no_audit_events`; el candidato de un reemplazo o una reactivación también (`test_field_data_reads_lifecycle.py`, caso `migrated`). Detalle como `owner`: `api/test_field_data_detail.py::test_AC_INT_47_detail_shows_current_shape_without_writing` (detalle y listado, sin escribir ni eventos). Vínculo: `services/test_branch_link_field_data.py::test_AC_INT_47_branch_link_data_read_in_current_shape` y `…_branch_link_listing_reads_no_integration_per_link` | ✔ | — |
+| AC-INT-48 | `services/test_field_data_writes.py::test_AC_INT_48_create_stores_current_version_in_both_sections`, `…_patch_configuration_stores_current_version`, `…_replace_and_reactivate_store_current_version`, `…_name_only_patch_keeps_data_and_versions`; `services/test_field_data_reads.py::test_AC_INT_48_patch_equal_to_migrated_view_writes_nothing` (sin escritura ni `integration.updated`); vínculo: `services/test_branch_link_field_data.py::test_AC_INT_48_create_branch_link_stores_current_version`. La columna y su guarda: `test_RN_INT_28_insert_without_column_gets_version_one`, `…_version_below_one_is_rejected` (integración, juego y vínculo) | ✔ | — |
+| AC-INT-49 | Dominio: `domain/test_field_data.py::test_AC_INT_49_step_failure_is_outdated_without_values`, `…_invalid_result_cases` (campo no declarado, ahora secreto antes y después de los pasos, obligatorio ausente, `float`), `…_validation_failure_spans_stored_to_current`, `…_newer_than_adapter`. Resolución: `services/test_field_data_reads.py::test_AC_INT_49_resolve_fails_closed_without_adapter_calls` (parametrizado: `step_raises`, `float_result`, `unknown_field`, `now_secret`, `required_secret_missing`, `newer_than_adapter`; error tipado, ninguna llamada al adaptador, fila igual, sin eventos), `…_failure_logs_error_without_values_or_field_names` (`ERROR`, `stored_version`, sin `__context__`), `…_full_patch_or_replace_recovers`, `…_patch_equal_to_stored_recovers_when_migration_fails` (1.0.11); `test_field_data_reads_lifecycle.py::test_AC_INT_49_replace_and_reactivate_test_migrated_configuration_or_fail_closed`. Detalle como `owner`: `api/test_field_data_detail.py::test_AC_INT_49_detail_falls_back_to_declared_fields` (`200`, solo lo declarado no secreto), `…_detail_checks_required_secrets_by_name`. Vínculo: `…::test_AC_INT_49_branch_link_data_falls_back_to_declared` | ✔ | Por HTTP, una operación que resuelve el contexto con datos que no se pueden migrar responde `500` (H-16): falla cerrado, como pide el AC, pero sin un error del contrato |
+| AC-INT-50 | Servicio: `services/test_migrate_field_data.py::test_AC_INT_50_migrates_every_section_of_a_and_b` (A con una conectada y una desconectada, B suspendida), `…_secrets_key_and_dates_unchanged`, `…_one_event_per_organization_and_provider_without_values`, `…_second_run_changes_nothing`, `…_failed_row_is_skipped_counted_and_logged`, `…_row_already_current_under_lock_is_skipped`, `…_audit_failure_is_logged_and_raised`, `…_concurrent_patch_keeps_the_patch`. Comando: `commands/test_migrate_field_data_command.py::test_AC_INT_50_check_reports_remaining_and_fails`, `…_check_passes_when_done`, `…_check_counts_invalid_data_at_current_version`, `…_check_counts_newer_than_adapter`, `…_exit_code_nonzero_on_failed_row`, `…_dry_run_writes_nothing`, `…_dry_run_exits_1_on_failing_sections`, `…_operator_outside_allowlist_is_rejected`, `…_run_and_dry_run_without_operator_exit_2`, `…_interrupted_run_says_it_can_be_resumed`. Vínculo: `services/test_migrate_branch_link_data.py::test_AC_INT_50_command_migrates_branch_link_data`, `…_branch_link_is_locked_and_skipped_when_current`, `…_failed_branch_link_is_counted_and_logged`, `…_check_counts_branch_link_sections` | ✔ | — |
 
 ## 2. Ejecución (2026-12-21, sobre `779f494`)
 
@@ -108,6 +119,23 @@ del job `coverage`): `apps/**` 98,97 % de líneas y 95,20 % de ramas; gate `inte
 
 **De CI (no lo corrí yo):** el pipeline completo de #286 en verde sobre su head, según el merge del coordinador.
 
+### 2.1 Pasada de la serie Q-452 (2026-12-23, sobre `f50064c`)
+
+Worktree en la rama `spec/04-verify-q452`, que sale de `main` = `f50064c` (#309), sin cambios de código ni de tests.
+Imagen `centro-pagos-backend:dev` con el worktree entero montado en `/repo` (`-w /repo/backend`, `config.settings.test`),
+contra PostgreSQL y Redis descartables propios. La misma corrida verifica AC-ENG-37 de SPEC-03.
+
+| Qué | Comando | Resultado |
+|---|---|---|
+| Backend completo | `pytest --create-db -q --tb=short -p no:cacheprovider --cov=apps --cov=config --cov-branch --cov-report=json:coverage/backend.json` | **6345 passed**, 0 failed, 0 error, 0 skipped, 1283,6 s (221 más que en `779f494`) |
+| Gates de cobertura | `python scripts/check_coverage.py --config <TOML con los gates backend e integrations-engine> --root .` sobre ese reporte | `backend` (`apps/**` + `config/**`): **98,99 % de líneas (13185/13319) y 95,64 % de ramas (2150/2248)**, umbral 85/85. `integrations-engine`: **98,65 % (1830/1855) y 98,11 % (416/424)**, umbral 90/90. `2 gate(s) passed` |
+| Cobertura de la serie (mismo reporte) | por archivo | `services/check_field_data.py`, `services/migrate_branch_link_data.py`, `management/commands/integrations_migrate_field_data.py`, `api/representation.py`, `api/serializers/branch_links.py`, `selectors/branch_links.py` y `services/branch_links.py`: todas las líneas y ramas. `services/migrate_field_data.py` 95 % (sin cubrir 203-206, la corrida cortada a mitad de los vínculos, y 318-321, el evento de una corrida cortada cuando la auditoría también falla: H-24); `domain/field_data.py` 96 % (sin cubrir 123: H-25); `services/resolve_context.py` 97 % (158-160, proveedor fuera del registry, H-3); `services/update_integration.py` 98 % (174). El resto de `apps/integrations/**` (sin motor ni Fake): 99,15 % / 96,08 % |
+| CI de `main` | run `ci` 51438672375 sobre `f50064c` | **success**: `lint`, `file-size`, `secrets`, `deps-audit`, `typecheck`, `architecture`, `tests`, `coverage`, `migrations` y `build` |
+| Migraciones 0005 y 0006 | job `migrations` de CI (`makemigrations --check`, `lint_migrations` y la ida y vuelta) | En verde sobre el head de #305 (`3e67b0b`), de #309 (`9463016`) y sobre `f50064c`. No las repetí localmente: no tengo una base descartable con credenciales propias fuera de la de los tests |
+| Sonda HTTP (temporal, borrada) | un test fuera de la suite con el adaptador de prueba en la versión 3 y la configuración guardada en la versión 4 (`newer_than_adapter`), como `admin` | `POST …/test-connection/`, `PUT …/credentials/` y `GET …/provider-stores/`: los tres **`500` `internal_error`**; la fila sigue en la versión 4 y el juego en la versión 1; logs `field_data_outdated` y `context_resolved` en `ERROR`; ni la respuesta ni los logs llevan valores ni nombres de campos (H-16) |
+| Estado | `python scripts/check_spec_state.py` (con T-INT-61 en ✅) | `03-integrations-engine: 38 tareas (38 ✅); 37 AC (37 con test que nombra el AC …)`, `04-integration-management: 61 tareas (61 ✅); 57 AC (57 con test que nombra el AC …)` (57 = los 50 de 04 más 7 referencias cruzadas, H-12); `OK: sin drift.` |
+| Frontend | — | No se repitió: la serie no toca el frontend (H-11 se resolvió en el backend) |
+
 ## 3. RF, RN y RNF sin AC propio
 
 | Requisito | Qué lo cubre | Estado |
@@ -115,7 +143,7 @@ del job `coverage`): `apps/**` 98,97 % de líneas y 95,20 % de ramas; gate `inte
 | RF-INT-01 | AC-INT-26/27; UI: `SchemaFields.test.tsx` (11), `schema-to-zod.test.ts`, `CreateIntegrationDialog.test.tsx` (`test_RF_INT_01_steps_show_only_what_the_provider_declares`) | ✔ |
 | RF-INT-02 | AC-INT-01..05, 28, 29, 31; UI: `CreateIntegrationDialog.test.tsx` (30), `CreateIntegrationSecrets.test.tsx`, `create-integration-form.test.ts`, `create-integration-refusal.test.ts` | ✔ |
 | RF-INT-03 | AC-INT-06, 30, 41; UI: `IntegrationsScreen.test.tsx`, `IntegrationDetailScreen.test.tsx`, `IntegrationStatusCards.test.tsx` (Inicio, Q-445) | ✔ |
-| RF-INT-04 | AC-INT-09, 31, 37; `api/test_update_integration.py`; UI: `EditIntegrationDialog*.test.tsx`, `edit-integration-*.test.ts`, `useEditIntegration.test.ts`, `CredentialsDialog*.test.tsx` | ✔ (edición simultánea: H-7) |
+| RF-INT-04 | AC-INT-09, 31, 37; el formulario parte de los datos migrados (1.0.10): AC-INT-47 (detalle) y AC-INT-48 (`PATCH` igual a la vista); `api/test_update_integration.py`; UI: `EditIntegrationDialog*.test.tsx`, `edit-integration-*.test.ts`, `useEditIntegration.test.ts`, `CredentialsDialog*.test.tsx` | ✔ (edición simultánea: H-7) |
 | RF-INT-05 | AC-INT-13/14; throttle `6/min` en `api/test_connection_test_api.py` (`RNF_INT_08`); UI: `ConnectionTestButton.test.tsx` (17) | ✔ (tiempo: H-1, resuelto) |
 | RF-INT-06 | AC-INT-25, 33, 42; UI: `IntegrationLifecycleDialogs.test.tsx`, `useIntegrationLifecycle.test.tsx` | ✔ |
 | RF-INT-07, 08 | AC-INT-15, 30 · AC-INT-04, 16, 17, 18, 44 | ✔ |
@@ -124,10 +152,12 @@ del job `coverage`): `apps/**` 98,97 % de líneas y 95,20 % de ramas; gate `inte
 | RF-INT-12, 13 | AC-INT-23 · AC-INT-32 | ✔ |
 | RF-INT-14 | AC-INT-41; `api/test_webhook_key_no_store.py` (Q-449 a)); UI: `WebhookKeyPanel.test.tsx` | ✔ |
 | RF-INT-15 | AC-INT-44 | ✔ |
+| RF-INT-16 | AC-INT-50 (comando, `--check`, `--dry-run`, operador) | ✔ |
+| RN-INT-28 | AC-INT-47 a AC-INT-50, más `test_RN_INT_28_*` (8: columna por defecto y guarda de la versión en integración, juego y vínculo; el paso no ve secretos; `declared_only`; el contexto lleva solo los secretos que el esquema actual declara) | ✔ (por HTTP: H-16) |
 | RN-INT-01..27 | Cada una tiene AC (ver la columna RN de cada AC en la spec) y además tests con su ID en backend (de 1 a 27 tests por regla) y en frontend. RN-INT-16: AC-INT-22. RN-INT-04 (Q-443 a)): `security/test_no_secret_echo.py` | ✔ |
 | RNF-INT-01 | AC-INT-07/08 y `test_RNF_INT_01_search_finds_a_secret_in_any_form` (la búsqueda misma se prueba) | ✔ |
 | RNF-INT-02 | AC-INT-44; 23 tests `RNF_INT_02` (llavero, checks `E001`/`E002`, cifrado) | ✔ |
-| RNF-INT-03 | AC-INT-23 | ✔ |
+| RNF-INT-03 | AC-INT-23; `integration.field_data_migrated` (1.0.10): AC-INT-50 | ✔ |
 | RNF-INT-04 | Logs: `integrations.connection_test` y `context_resolved` con duración, sin secretos (AC-INT-01, 13, 16). **Métrica por estado:** no hay backend de métricas; el punto es el log `connection_status_changed` (design §3.10) | ✔ con límite (sin métricas en SPEC-00) |
 | RNF-INT-05 | AC-INT-24 | ✔ |
 | RNF-INT-06 | Constraints por SQL (`test_*_constraints.py`) y la ida y vuelta de §2 | ✔ |
@@ -155,6 +185,14 @@ momento y anotados en "Seguimientos técnicos" de `tasks.md`:
    logs `reencrypt_audit_failed`, `platform_operator_refused`, `branch_link_not_saved`, `cash_register_not_saved` para
    §3.10; `os_user` y `changed_fields` para §6.4; `allowed_actions` para §6.5; razones de `CashRegisterNotUsable` para §3.7;
    órdenes de error de §4.6/§6.2. Ver H-5.
+6. **Serie Q-452 (`T-INT-56..61`, design §12, 1.0.10 y 1.0.11):** las seis con `reviewer` APROBADO sobre su head (#303
+   sobre `fbc86f8`, #305 sobre `3e67b0b`, #307 sobre `5d02d87`, #306 sobre `3bf939a`, #308 sobre `3efd362`, #309 sobre
+   `9463016`; #307 y #308 tuvieron antes un RECHAZADO). #307 llevó además design 1.0.11 (una configuración que no se puede
+   migrar cuenta como cambio en el `PATCH`). `migrate_field_data.py` quedó en 376 líneas tras sacar los vínculos a
+   `migrate_branch_link_data.py` (seguimiento de #306); `test_migrate_field_data.py`, en 399 (H-21). Seguimientos de #303 y
+   #305 cerrados en `T-INT-58`: `assert` → `if`/`raise`, `stored_version` en el log, opcionales vacíos fuera de la
+   comparación, `changed_fields` sin `field_schema_version` y el candidato del reemplazo y la reactivación con la
+   configuración migrada. El de #301 (§9 de la spec sin la versión del vínculo) se cerró en esta verificación (1.0.12).
 
 ## 5. Pruebas transversales
 
@@ -197,10 +235,30 @@ momento y anotados en "Seguimientos técnicos" de `tasks.md`:
 10. **Contrato OpenAPI contra rutas:** ✔. Export idéntico; AC-INT-24 compara las rutas reales con design §6.1. Dos
     descripciones del contrato son inexactas (H-9).
 11. **Gate de cobertura:** no hay uno propio de 04; el de `backend` y el de `integrations-engine` se cumplen con margen (§2).
+12. **Serie Q-452 (2026-12-23, sobre `f50064c`):**
+    - *Aislamiento:* las lecturas y el `PATCH` siguen por los selectores y servicios con `TenantContext` (`tests/cross_tenant`
+      en verde con las rutas de siempre: la serie no suma rutas). El comando cruza organizaciones a propósito (operador de
+      plataforma, como el de recifrado) y emite un evento **por organización y por proveedor**
+      (`test_AC_INT_50_one_event_per_organization_and_provider_without_values`, con A y B). ✔
+    - *Idempotencia y duplicados:* una segunda corrida no escribe ni emite (`…_second_run_changes_nothing`); una fila ya al
+      día bajo el lock se saltea (`…_row_already_current_under_lock_is_skipped`, también para vínculos); el `PATCH` igual a
+      la vista migrada no escribe (AC-INT-48). ✔
+    - *Concurrencia y orden:* el `PATCH` que llega mientras corre el comando se conserva
+      (`test_AC_INT_50_concurrent_patch_keeps_the_patch`, por hilos); el vínculo, con `monkeypatch` (H-24); una corrida
+      cortada emite el evento de lo que ya se hizo y avisa que se puede retomar (`…_interrupted_run_says_it_can_be_resumed`).
+      Un lock que vence en una fila corta toda la corrida (H-22). ✔ con H-22 y H-24
+    - *Permisos por rol:* el comando exige un operador de `PLATFORM_OPERATOR_EMAILS` (`…_operator_outside_allowlist_is_rejected`,
+      `…_without_operator_exit_2`); `--check` corre sin `--operator` (como el de recifrado); el detalle lo lee el `owner` y el
+      `PATCH` lo hace el `admin` (permisos de siempre). ✔
+    - *Secretos:* el paso no recibe secretos (`test_RN_INT_28_step_never_sees_secret_values`); el error, el log y el evento,
+      sin valores ni nombres de campos; la sonda HTTP tampoco los muestra. ✔
+    - *Migraciones:* 0005 y 0006 reversibles, ida y vuelta en el job `migrations` de CI (§2.1). ✔ (de CI)
+    - *Sonda HTTP:* §2.1. Con una configuración que no se puede migrar, prueba de conexión, reemplazo de credenciales y
+      búsqueda de Stores responden `500`, sin llamar al adaptador ni escribir (H-16).
 
 ## 6. Validación funcional manual (la hace el dueño)
 
-**Pendiente.** Ningún paso de esta sección se ejecutó en esta verificación. Lo único que corrí por HTTP es el E2E de §5.7.
+**Pendiente.** Ningún paso de esta sección se ejecutó en esta verificación (tampoco 38 a 40, sumados el 2026-12-23). Lo único que corrí por HTTP es el E2E de §5.7.
 
 **Requisitos.** El stack de desarrollo con el proveedor `fake` encendido, como dice `infra/README.md` de `main` (PR #280,
 `1270974`), sección **"El proveedor `fake` y el E2E de integraciones"**: el override fuera del repo con
@@ -256,6 +314,9 @@ con cada link. Desde Colaboradores de A, invitar a un `admin`, un `operator` y u
 | 35 | Suspender A (`tenancy_set_org_status --status suspended`) y entrar como owner | Aviso de suspendida; la lista y el detalle se leen; no hay "Conectar proveedor", ni acciones del detalle, ni "Regenerar", ni "Vincular"/"Crear caja". Reactivar A al terminar |
 | 36 | Con un lector de pantalla (NVDA o Narrador): pasos 4 a 8, 12 y 27 | Cada paso anuncia su título; los errores quedan ligados a su campo; ningún secreto se lee en voz alta |
 | 37 | En las herramientas del navegador, con el diálogo de credenciales abierto y el token escrito | El valor no está en ningún atributo del DOM (`outerHTML`), ni en la URL ni en `sessionStorage` |
+| 38 | **Comando (operador de plataforma), con el `fake` (versión 1, sin pasos):** `DC exec -T backend python manage.py integrations_migrate_field_data --check` | Una línea `fake: version=1 outdated_sections=0 failing_sections=0 newer_sections=0 unregistered_integrations=0` y `Every stored section is in the current version and valid.`; código 0 |
+| 39 | El mismo comando con `--dry-run` sin `--operator`; después con `--dry-run --operator otro@example.test` (fuera de `PLATFORM_OPERATOR_EMAILS`) | Los dos terminan con código 2 sin escribir; el segundo deja `integrations.platform_operator_refused` en el log |
+| 40 | Con `--operator <su email de PLATFORM_OPERATOR_EMAILS>`, sin `--dry-run` | Una línea `fake: to_version=1 migrated_sections=0 … failed_sections=0 …` (el `fake` aparece porque tiene datos guardados de los pasos anteriores); código 0; en la auditoría de A no aparece `integration.field_data_migrated` (no migró nada). Las integraciones y los vínculos de los pasos anteriores se ven igual |
 
 ## 7. Revisión de código (reviewer)
 
@@ -269,6 +330,10 @@ que dice la fila. Su primer veredicto fue RECHAZADO solo porque `deps-audit` fal
 (GHSA-wp8c-jm64-5g84), ajeno al módulo; lo corrigió el PR #290. Hallazgo nuevo, no bloqueante: `lookupErrorText`
 (`lib/branch-link-errors.ts`) y `posLookupErrorText` (`lib/cash-register-errors.ts`) son casi la misma función; unificarlas
 por Carril O (H-14).
+
+**Serie Q-452:** cada tarea se revisó en su PR sobre el diff completo (§4, punto 6); `T-ENG-37` y `T-ENG-38` en SPEC-03. La
+revisión transversal de #289 no cubre `T-INT-56..61`. Sus no bloqueantes abiertos son H-16 a H-24; H-25 es de esta
+verificación.
 
 ## 8. Hallazgos
 
@@ -286,17 +351,27 @@ Ninguno bloquea `Verified` por sí solo; el dueño decide cuáles quiere antes.
 | H-8 | Baja | `409 conflict` sin `reason` para distinguir nombre ocupado de referencia ya usada (Caja y vínculo); la UI muestra un texto con los dos casos | `errors.py`, contrato | `reason` en el `409` |
 | H-9 | Baja | Descripciones del contrato: `is_usable` dice "Si admite cobros nuevos" (no mira credenciales inválidas, cuenta sin confirmar ni proveedor) y regenerar dice "pegar la URL nueva" (Q-448 a)) | `openapi.yaml` | Corregir en el próximo cambio del contrato |
 | H-10 | Media (otro módulo) | `POST`/`PATCH /api/branches/` de SPEC-02 da `500` con U+0000 o un sustituto suelto en `name` | `tenancy/services/branches.py:93` | Tarea en 02 |
-| H-11 | Baja | Q-452 (decidida a) el 2026-12-22): el detalle muestra el valor de un dato guardado que el esquema ya no declara, con su nombre técnico | `IntegrationDetailSections.tsx` (`rowsOf`) | Decidir con Q-452, antes de SPEC-05 · Q-452 decidida a) (2026-12-22); el cambio de pantalla, si hace falta, sale del diseño de la migración. · **Diseñado en 04 1.0.10** (`design.md §12.3` y §12.9): el backend manda solo datos migrados o, si la migración falla, los campos que el esquema actual declara no secretos; sin cambio de pantalla ni de contrato. Tareas `T-INT-56..58` (OK del dueño el 2026-12-23). |
+| H-11 | Baja | Q-452 (decidida a) el 2026-12-22): el detalle muestra el valor de un dato guardado que el esquema ya no declara, con su nombre técnico | `IntegrationDetailSections.tsx` (`rowsOf`) | Decidir con Q-452, antes de SPEC-05 · Q-452 decidida a) (2026-12-22); el cambio de pantalla, si hace falta, sale del diseño de la migración. · **Diseñado en 04 1.0.10** (`design.md §12.3` y §12.9): el backend manda solo datos migrados o, si la migración falla, los campos que el esquema actual declara no secretos; sin cambio de pantalla ni de contrato. Tareas `T-INT-56..58` (OK del dueño el 2026-12-23). · **Resuelto** (2026-12-23) por la serie Q-452 (ADR-0015, design §12): #303 (`T-INT-57`, `domain/field_data.py`), #305 (`T-INT-56`, migración 0005), #307 (`T-INT-58`: la resolución, el detalle y el `PATCH` leen migrado y, si falla, el detalle muestra solo lo que el esquema actual declara no secreto), #306 y #308 (`T-INT-59`/`T-INT-60`, comando) y #309 (`T-INT-61`, datos del vínculo, migración 0006). Evidencia: AC-INT-47 a AC-INT-50 ✔ (§1, §2.1); `test_AC_INT_49_detail_falls_back_to_declared_fields` fija que el nombre técnico de un campo que ya no se declara no llega a la pantalla |
 | H-12 | Baja (herramienta) | `check_spec_state.py` cuenta 52 AC en 04: suma las referencias cruzadas (`AC-CHG-18`, `AC-ENG-03`, `AC-ENG-11`, `AC-TEN-03`, `AC-TEN-12`, `AC-TEN-37`) | `scripts/spec_state.py` (`AC_RE`) | Contar solo el prefijo del módulo (Carril O) |
 | H-13 | Info | Ninguna pantalla se vio en un navegador real ni con un lector de pantalla | UI | §6 |
 | H-14 | Baja | `lookupErrorText` y `posLookupErrorText` casi iguales (revisión transversal, §7) | `lib/branch-link-errors.ts`, `lib/cash-register-errors.ts` | Unificarlas (Carril O) |
 | H-15 | Baja | `design.md §4.4` dice que `POST …/test-connection/` responde también `account_unconfirmed`; el código (`ConnectionTestResultSerializer`) y el contrato no lo incluyen, y ningún RF ni AC lo pide. Quedó sin tocar en 1.0.8 | `design.md §4.4`, `api/integration_actions.py` | Quitarlo de §4.4 en la próxima edición del diseño, o sumarlo al contrato si la UI lo necesita (decide el dueño) · Resuelto en 1.0.9 (2026-12-22): se quitó de §4.4 (decisión del dueño). |
+| H-16 | Media | `FieldDataOutdated` no tiene respuesta en el contrato: toda operación que resuelve el contexto de una integración cuya configuración (o cuyos datos no secretos) no se pueden migrar responde `500 internal_error`. Falla cerrado, como pide AC-INT-49 (sin llamar al adaptador, sin escribir, sin valores), pero el usuario no sabe que tiene que editar la configuración. Medido en la sonda de §2.1 con la prueba de conexión, el reemplazo de credenciales y la búsqueda de Stores; por lectura de código, también la reactivación con juego nuevo, crear un vínculo con Store y crear una Caja (revisión de #307) | `services/resolve_context.py:172,250`, `apps/common/api/exceptions.py`; sin mapeo en `api/` | RN-INT-28, AC-INT-49, RNF-INT-09 | Una `Q-xxx` (cambia el contrato): un `409` con `reason` ("editá la configuración primero") y su texto en la UI, antes de SPEC-05, que es cuando un adaptador real puede subir de versión |
+| H-17 | Baja | Falta un test por HTTP del detalle cuando un campo público pasa a secreto y la migración falla (hoy el caso `now_secret` está en dominio y en la resolución, no en `GET`) (revisión de #307) | `tests/integrations/api/test_field_data_detail.py` | Sumar el caso a ese archivo (Carril O, tests) |
+| H-18 | Baja | `--check` no envuelve las excepciones del servicio: una falla de base sale con el traceback completo, a diferencia de la corrida, que solo nombra el tipo (C-06) (revisión de #308) | `management/commands/integrations_migrate_field_data.py:129` | Envolverla como en `handle` (`CommandError` con el tipo y código 1) |
+| H-19 | Info | Primer `.iterator()` de `apps/` (cursores del lado del servidor): con un pooler en modo transacción (PgBouncer) hace falta `DISABLE_SERVER_SIDE_CURSORS` (revisión de #308) | `services/check_field_data.py:119,124,131` | Tenerlo en cuenta si se agrega un pooler (hosting, Q-065) |
+| H-20 | Baja | `positive_int` se importa desde el módulo de otro comando (`integrations_reencrypt_credentials`) (revisión de #308) | `management/commands/integrations_migrate_field_data.py:41` | Moverlo a un módulo común de los comandos (Carril O) |
+| H-21 | Baja (C-14) | `test_migrate_field_data.py` está en 399 líneas, en el tope (revisión de #308) | `tests/integrations/services/test_migrate_field_data.py` | Partirlo antes de sumarle un caso |
+| H-22 | Baja | Un lock que vence (`bounded_lock_wait`) en una sola fila corta toda la corrida del comando; lo ya migrado queda y el comando dice que se puede retomar, pero una fila bloqueada mucho tiempo frena todo (revisión de #306) | `services/migrate_field_data.py:251`, `services/migrate_branch_link_data.py:106` | Contar la fila como pendiente y seguir; `--check` la mostraría |
+| H-23 | Baja (doc) | `rows` en `integrations.field_data_audit_failed` y `field_data_migrated_batch` cuenta secciones, no filas (revisión de #306) | `design.md §3.10` | Aclararlo en la próxima edición del diseño (con Historial) |
+| H-24 | Baja | Huecos de tests de `T-INT-61`: lectura de un vínculo cuyo proveedor salió del registry (cubierta por líneas, sin un test que la afirme); la corrida cortada a mitad de los vínculos (líneas 203-206, sin cubrir) y el evento de una corrida cortada cuando la auditoría también falla (318-321, sin cubrir); la carrera del vínculo se prueba con `monkeypatch`, no con hilos (basta mientras `data` del vínculo no se edite, design §12.7); desactivar y reactivar un vínculo hace una consulta diferida más (revisión de #309) | `api/serializers/branch_links.py:93`, `services/migrate_field_data.py:203-206,318-321`, `services/branch_links.py:86` | Tests propios (Carril O); el de hilos, si se agrega la edición de `data` del vínculo |
+| H-25 | Info | `domain/field_data.py:123` ("el resultado trae un campo que ahora es secreto") no se ejecuta en toda la suite: `validate_section` ya rechaza todo nombre que el esquema no declara no secreto, así que el caso "ahora es secreto" de AC-INT-49 sale por ahí, con el mismo `invalid_result` (lo prueban `test_AC_INT_49_invalid_result_cases` y el caso `now_secret` de la resolución). Como nunca se ejecuta, ningún test depende de ella (coverage de esta verificación, §2.1) | `apps/integrations/domain/field_data.py:121-123` | Ninguna urgente; si se toca el archivo, quitar la rama o dejarla documentada como defensa |
 
 ### 8.1 Seguimientos técnicos de `tasks.md`, agrupados
 
 - **Conviene resolver antes de `Verified`:** H-5 (diseño al día con Historial, incluidas las reglas de UI de T-INT-43..55
   para §3.9 y los logs de §3.10); H-2 y H-6 (tests faltantes); la frase de `Cache-Control` de §6.1 (#279).
-- **Antes de SPEC-05:** H-3/Q-422, Q-452/H-11, H-4; seguimientos de T-INT-38
+- **Antes de SPEC-05:** H-3/Q-422, H-16 (respuesta para `FieldDataOutdated`), H-4; seguimientos de T-INT-38
   (`require_text` admite un sustituto suelto en el nombre de un Store), T-INT-41 (`provider_error_code` con forma de
   token, hash del secreto), "De #245" (valores no `string` en `credentials`), "De #262" (`$` en `pattern`, `choice`
   guardada que ya no se ofrece).
@@ -321,10 +396,14 @@ Ninguno bloquea `Verified` por sí solo; el dueño decide cuáles quiere antes.
 por HTTP en verde; migraciones de ida y vuelta, contrato y aislamiento en orden. **No marco `Verified`:** lo decide el
 dueño. No hay tareas a reabrir; las 55 filas pasan a 🧪 solo con su OK. **Actualización 2026-12-22:** AC-INT-14 pasó a
 ✔ (H-2 resuelto, test sobre `458bb7b`): 46 AC ✔. **Actualización 2026-12-23:** H-1 resuelto por SPEC-03 1.0.9
-(#297, #298, #299; §5.6 y §8) y RNF-INT-08 pasa a ✔.
+(#297, #298, #299; §5.6 y §8) y RNF-INT-08 pasa a ✔. **Actualización 2026-12-23 (serie Q-452, sobre `f50064c`):** sigue
+**Con hallazgos, sin bloqueantes**. 50 AC ✔: AC-INT-47 a AC-INT-50 se suman con `T-INT-56..61`, ejecutados en verde con la
+suite completa del backend (6345 pasan; §2.1). H-11 queda resuelto. Nuevos H-16 a H-25, ninguno bloqueante; el principal es
+H-16 (media: `500` en vez de un error del contrato cuando los datos guardados no se pueden migrar), que conviene decidir
+antes de SPEC-05. Las 61 filas pasan a 🧪 solo con el OK del dueño.
 
 **Falta para `Verified`:**
 1. La validación manual de §6 (dueño).
 2. ~~La revisión del diff completo del módulo por el `reviewer`~~: hecha, sin bloqueantes (§7).
 3. Que el dueño decida qué hallazgos quiere antes (recomendado: H-5, H-2, H-6) y cuáles pasan como seguimiento (H-3
-   antes de SPEC-05; H-1 quedó resuelto el 2026-12-23).
+   antes de SPEC-05; H-1 quedó resuelto el 2026-12-23; H-16 antes de SPEC-05).
