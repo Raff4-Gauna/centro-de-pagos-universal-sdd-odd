@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterator
+from collections.abc import AsyncIterator
 from decimal import Decimal
 from typing import Any
 
@@ -16,6 +16,12 @@ from tests.fakes.engine import http_transport
 from tests.integrations.engine.http.helpers import TIMEOUTS, URL, Recorder, call
 
 MIB = client.MAX_BODY
+
+
+async def chunks(*parts: bytes) -> AsyncIterator[bytes]:
+    """A streamed body (no ``Content-Length``); the client reads asynchronously (design §3.13)."""
+    for part in parts:
+        yield part
 
 
 def ok(request: httpx.Request) -> httpx.Response:
@@ -68,7 +74,7 @@ def test_RN_ENG_18_body_over_1_mib_is_response_unreadable(size: int, declared: b
         body = b"x" * size
         if declared:
             return httpx.Response(200, content=body)
-        return httpx.Response(200, content=iter([body[:MIB], body[MIB:]]))  # no content-length
+        return httpx.Response(200, content=chunks(body[:MIB], body[MIB:]))  # no content-length
 
     provider = Recorder(big)
     for mutating, expected in ((False, engine.ProviderUnavailable), (True, engine.ProviderUnknown)):
@@ -146,13 +152,13 @@ def test_RN_ENG_07_client_verifies_tls_and_ignores_the_environment(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     built: list[dict[str, Any]] = []
-    real = httpx.Client
+    real = httpx.AsyncClient
 
-    def spy(**options: Any) -> httpx.Client:
+    def spy(**options: Any) -> httpx.AsyncClient:
         built.append(options)
         return real(**options)
 
-    monkeypatch.setattr(httpx, "Client", spy)
+    monkeypatch.setattr(httpx, "AsyncClient", spy)
     provider = Recorder(ok)
     with http_transport(provider.transport):
         call()
@@ -209,7 +215,7 @@ def test_RN_ENG_18_broken_compressed_body_is_response_unreadable() -> None:
 
 
 def test_RN_ENG_18_declared_size_over_1_mib_is_not_read() -> None:
-    def never() -> Iterator[bytes]:
+    async def never() -> AsyncIterator[bytes]:
         raise AssertionError("the body was read")
         yield b""
 

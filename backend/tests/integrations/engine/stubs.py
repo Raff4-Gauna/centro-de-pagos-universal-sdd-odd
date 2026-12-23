@@ -23,7 +23,9 @@ from apps.integrations.engine import (
     EnsurePos,
     EnsureStore,
     FieldSchema,
+    HttpTimeouts,
     IntegrationContext,
+    IntegrationError,
     Operation,
     ProviderEnvironment,
     ProviderEvent,
@@ -32,6 +34,7 @@ from apps.integrations.engine import (
     ProviderStore,
     RefundResult,
 )
+from apps.integrations.engine.http import EngineHttpClient
 
 KEY = str(UUID(int=0xABC))
 
@@ -131,6 +134,64 @@ class ChargeStub(StubAdapter):
         timedelta(minutes=1), timedelta(minutes=60)
     )
     webhook_max_age: ClassVar[timedelta | None] = timedelta(minutes=5)
+
+
+class HttpStub(ChargeStub):
+    """With ``http_timeouts``: ``get_charge`` sends ``methods`` through the engine's client.
+
+    One or two requests in one operation (read+read, write+request; SPEC-03 design §3.13). With
+    ``nested``, ``find_charge`` sends the first one inside ``get_charge``, as a nested operation.
+    With ``keep_going``, an error of the first request is swallowed and the next one is sent. With
+    ``decode``, the last answer is decoded with ``.json()``. ``then`` is raised by the hook after
+    the requests; without it, the hook returns its outcome, as in ``StubAdapter``.
+    """
+
+    http_timeouts: ClassVar[HttpTimeouts | None] = HttpTimeouts(
+        connect=timedelta(seconds=1),
+        read=timedelta(seconds=1),
+        write=timedelta(seconds=1),
+        pool=timedelta(seconds=1),
+        operation=timedelta(seconds=5),
+    )
+
+    def __init__(
+        self,
+        *methods: str,
+        nested: bool = False,
+        keep_going: bool = False,
+        decode: bool = False,
+        then: IntegrationError | None = None,
+        **outcomes: object,
+    ) -> None:
+        super().__init__(make_context(), **outcomes)
+        self.methods, self.nested, self.keep_going = methods, nested, keep_going
+        self.decode, self.then = decode, then
+
+    def send(self, method: str, *, decode: bool = False) -> Any:
+        client = EngineHttpClient(self.provider_code, self.http_timeouts)
+        url, route = "https://provider.test/v1/charges/1", "/v1/charges/{id}"
+        answer = client.request(method, url, operation=Operation.GET_CHARGE, route=route)
+        return answer.json() if decode else answer
+
+    def _find_charge(self, external_reference: str) -> ChargeResult | None:
+        self.send(self.methods[0])
+        return None
+
+    def _get_charge(self, ref: ProviderRef) -> ChargeResult:
+        first, *rest = self.methods
+        if self.nested:
+            self.find_charge("chg_01")
+        else:
+            try:
+                self.send(first, decode=self.decode and not rest)
+            except IntegrationError:
+                if not self.keep_going:
+                    raise
+        for method in rest:
+            self.send(method, decode=self.decode)
+        if self.then is not None:
+            raise self.then
+        return super()._get_charge(ref)
 
 
 def make_request(**overrides: Any) -> CreateChargeRequest:

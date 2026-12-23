@@ -3,7 +3,9 @@
 Whether the request writes decides the class (RN-ENG-05, RN-ENG-11; Q-326 a)): once a request
 that writes may have reached the provider, a 5xx or a failure is an ambiguous result
 (``ProviderUnknown``, not retryable); in a read it is ``ProviderUnavailable`` (retryable). Only a
-failure before sending is ``connection_failed`` in both. Nothing from ``httpx`` or the provider
+failure before sending is ``connection_failed`` in both, unless a write of the same operation
+already went out (design §3.13, RNF-ENG-01): then a request that never left is
+``ProviderUnknown(timeout)``. Nothing from ``httpx`` or the provider
 (message, URL, body) is kept: the errors carry only the provider code and the reason (RN-ENG-18).
 """
 
@@ -30,7 +32,7 @@ from apps.integrations.engine.errors import (
 from apps.integrations.engine.values import require_utc
 
 # The request didn't leave: no connection, or no free one in the pool.
-_NOT_SENT = (httpx.ConnectError, httpx.ConnectTimeout, httpx.PoolTimeout)
+NOT_SENT = (httpx.ConnectError, httpx.ConnectTimeout, httpx.PoolTimeout)
 _SECONDS = re.compile(r"[0-9]{1,10}")
 _DEFAULT_4XX: dict[int, type[IntegrationError]] = {
     400: ProviderValidationError,
@@ -66,14 +68,26 @@ def status_error(
     return None
 
 
+def not_sent(provider_code: str, *, after_write: bool) -> IntegrationError:
+    """A request that never left (design §3.13, rows 1 and 2): no connection or no time left.
+
+    ``connection_failed`` and retryable; ``ProviderUnknown(timeout)`` once a write of the operation
+    went out, because repeating the operation could repeat that write (RN-ENG-11, RNF-ENG-01).
+    """
+    if after_write:
+        return ProviderUnknown(provider_code=provider_code, reason=ErrorReason.TIMEOUT)
+    return ProviderUnavailable(provider_code=provider_code, reason=ErrorReason.CONNECTION_FAILED)
+
+
 def transport_error(
-    provider_code: str, error: httpx.TransportError, *, mutating: bool
+    provider_code: str, error: httpx.TransportError, *, mutating: bool, after_write: bool = False
 ) -> IntegrationError:
-    """The error of a request that failed without an answer; raise it ``from None``."""
-    if isinstance(error, _NOT_SENT):
-        return ProviderUnavailable(
-            provider_code=provider_code, reason=ErrorReason.CONNECTION_FAILED
-        )
+    """The error of a request that failed without an answer; raise it ``from None``.
+
+    ``after_write``: a write of the same operation already went out (``deadline.write_sent()``).
+    """
+    if isinstance(error, NOT_SENT):
+        return not_sent(provider_code, after_write=after_write)
     # Any other failure may come after sending: a write is ambiguous (RN-ENG-11).
     timed_out = isinstance(error, httpx.TimeoutException)
     return after_sending(

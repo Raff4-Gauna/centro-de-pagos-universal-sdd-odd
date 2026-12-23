@@ -4,10 +4,18 @@ One request per call: no retries (RN-ENG-07; the caller retries), no redirects, 
 settings from the environment (proxies, ``.netrc``), and at most 1 MiB of body. A failure becomes
 an error of the taxonomy by ``errors.py``, raised outside any ``except`` so nothing keeps the
 ``httpx`` exception, whose message may repeat the URL (RN-ENG-18).
+
+The total limit of the operation (RNF-ENG-01, design §3.13, ADR-0014): each request runs in an
+``httpx.AsyncClient``, on a new event loop, under ``asyncio.timeout`` of what is left of the
+operation (``deadline.remaining()``), with the declared phases unchanged; the interface stays
+synchronous. With no time left the request is not sent. The client reports its requests to the
+scope (``begin_request()``, ``note_write()``); turning a retryable error after a write into
+``ProviderUnknown`` is the template method's (``adapter_core.run_hook``), not the client's.
 """
 
 from __future__ import annotations
 
+import asyncio
 import json as jsonlib
 import re
 import time
@@ -19,9 +27,11 @@ from uuid import UUID
 import httpx
 
 from apps.integrations.engine.capabilities import Operation
+from apps.integrations.engine.deadline import begin_request, note_write, remaining, write_sent
 from apps.integrations.engine.errors import (
     AdapterContractError,
     EngineConfigurationError,
+    ErrorReason,
     IntegrationError,
 )
 from apps.integrations.engine.http import errors
@@ -34,10 +44,13 @@ METHODS = WRITE_METHODS | {"GET"}
 # A path template: letters, digits, ``-_.`` and ``{name}`` holes. No ``@``, ``?`` nor ``//``.
 _ROUTE = re.compile(r"(?:/[A-Za-z0-9_.{}-]+)+/?|/")
 
-_transport: httpx.BaseTransport | None = None  # only tests replace it (``tests/fakes/engine.py``)
+# Only tests replace it (``tests/fakes/engine.py``).
+_transport: httpx.AsyncBaseTransport | None = None
 
 
-def replace_transport(transport: httpx.BaseTransport | None) -> httpx.BaseTransport | None:
+def replace_transport(
+    transport: httpx.AsyncBaseTransport | None,
+) -> httpx.AsyncBaseTransport | None:
     """Put ``transport`` under every client and return the previous one; for tests."""
     global _transport  # the test hook, like ``replace_registry``
     previous, _transport = _transport, transport
@@ -81,6 +94,9 @@ class EngineResponse:
 
 
 type _Answer = EngineResponse | IntegrationError | AdapterContractError
+# The status received, if any; the answer or the error to raise; and whether the request may have
+# been sent (``False`` only with the evidence of design §3.13, rows 1 and 2).
+type _Sent = tuple[int | None, _Answer, bool]
 
 
 class EngineHttpClient:
@@ -102,6 +118,7 @@ class EngineHttpClient:
             write=timeouts.write.total_seconds(),
             pool=timeouts.pool.total_seconds(),
         )
+        self._operation = timeouts.operation.total_seconds()
 
     def request(
         self,
@@ -144,6 +161,12 @@ class EngineHttpClient:
         if prepared is None or broken or prepared.url.scheme != "https" or not prepared.url.host:
             # A bug of the adapter, not of the provider: nothing was sent (and no URL is shown).
             raise AdapterContractError("http client: invalid https request")
+        _require_no_running_loop()
+        begin_request()  # a write earlier in the operation starts to count (design §3.13)
+        left = remaining()
+        if left is None:  # outside an operation: the adapter's own limit
+            left = self._operation
+        after_write = write_sent()
         name = RequestName(
             self.provider_code,
             operation,
@@ -154,40 +177,92 @@ class EngineHttpClient:
             self.integration_id,
         )
         started = time.perf_counter()
-        status, answer = self._send(prepared, mutating)
+        outcome: _Sent
+        if left <= 0:  # no time left: the request is not sent (row 1)
+            outcome = None, errors.not_sent(self.provider_code, after_write=after_write), False
+        else:
+            outcome = self._send(prepared, mutating, left, after_write)
+        status, answer, sent = outcome
         if isinstance(answer, AdapterContractError):
             raise answer  # httpx refused to write it: nothing was sent, nothing to log
+        if mutating and sent:
+            note_write()
         if isinstance(answer, Exception):
             log_request(name, started=started, http_status=status, failure=answer)
             raise answer
         log_request(name, started=started, http_status=status, failure=None)
         return answer
 
-    def _send(self, request: httpx.Request, mutating: bool) -> tuple[int | None, _Answer]:
-        """The status received, if any, and the answer or the error to raise."""
+    def _send(self, request: httpx.Request, mutating: bool, left: float, after: bool) -> _Sent:
+        """Run the exchange on a new event loop, closed without waiting for its executor.
+
+        Not ``asyncio.run``: its ``shutdown_default_executor()`` would wait for the thread of a
+        hung DNS lookup and stretch the limit (design §3.13, "Event loop").
+        """
+        loop = asyncio.new_event_loop()
+        try:
+            return loop.run_until_complete(self._exchange(request, mutating, left, after))
+        finally:
+            _close(loop)
+
+    async def _exchange(
+        self, request: httpx.Request, mutating: bool, left: float, after_write: bool
+    ) -> _Sent:
+        """One request under ``asyncio.timeout(left)``. Only ``httpx`` here: no Django, no log."""
         code = self.provider_code
         status: int | None = None
-        client = httpx.Client(
-            timeout=self._timeout, follow_redirects=False, trust_env=False, transport=_transport
-        )
         try:
-            with client:
-                response = client.send(request, stream=True)
-                status = response.status_code
-                try:
-                    return status, _answer(code, response, mutating)
-                finally:
-                    response.close()
+            async with asyncio.timeout(left):
+                async with httpx.AsyncClient(
+                    timeout=self._timeout,
+                    follow_redirects=False,
+                    trust_env=False,
+                    transport=_transport,
+                ) as client:
+                    response = await client.send(request, stream=True)
+                    status = response.status_code
+                    try:
+                        return status, await _answer(code, response, mutating), True
+                    finally:
+                        await response.aclose()
+        except TimeoutError:
+            # The limit passed with the request in flight, in any phase: it may have left (row 3).
+            return status, errors.after_sending(code, ErrorReason.TIMEOUT, mutating=mutating), True
         except httpx.LocalProtocolError:
             # The request couldn't be written (e.g. a header with a line break): nothing left.
-            return status, AdapterContractError("http client: invalid https request")
+            return status, AdapterContractError("http client: invalid https request"), False
         except httpx.TransportError as error:
-            return status, errors.transport_error(code, error, mutating=mutating)
+            failure = errors.transport_error(
+                code, error, mutating=mutating, after_write=after_write
+            )
+            return status, failure, not isinstance(error, errors.NOT_SENT)
         except httpx.DecodingError:
-            return status, errors.unreadable(code, mutating=mutating)
+            return status, errors.unreadable(code, mutating=mutating), True
 
 
-def _answer(
+def _require_no_running_loop() -> None:
+    """The engine is for synchronous code: called from a running loop, nothing is sent."""
+    try:
+        asyncio.get_running_loop()
+    except RuntimeError:
+        return
+    raise AdapterContractError("http client: called from a running event loop")
+
+
+def _close(loop: asyncio.AbstractEventLoop) -> None:
+    """Cancel the tasks left, finish the async generators and close; the executor isn't awaited."""
+    try:
+        pending = asyncio.all_tasks(loop)
+        for task in pending:
+            task.cancel()
+        if pending:
+            loop.run_until_complete(asyncio.gather(*pending, return_exceptions=True))
+        loop.run_until_complete(loop.shutdown_asyncgens())
+    finally:
+        loop.close()
+
+
+async def _answer(
     code: str, response: httpx.Response, mutating: bool
 ) -> EngineResponse | IntegrationError:
     retry_after = response.headers.get("retry-after")
@@ -196,19 +271,19 @@ def _answer(
     )
     if failure is not None:
         return failure
-    content = _read(response)
+    content = await _read(response)
     if content is None:
         return errors.unreadable(code, mutating=mutating)
     return EngineResponse(code, response.status_code, response.headers, content, mutating=mutating)
 
 
-def _read(response: httpx.Response) -> bytes | None:
+async def _read(response: httpx.Response) -> bytes | None:
     """The body if it fits in ``MAX_BODY``; ``None`` if not."""
     declared = response.headers.get("content-length", "")
     if declared.isascii() and declared.isdigit() and int(declared) > MAX_BODY:
         return None
     body = bytearray()
-    for chunk in response.iter_bytes():
+    async for chunk in response.aiter_bytes():
         body += chunk
         if len(body) > MAX_BODY:
             return None
