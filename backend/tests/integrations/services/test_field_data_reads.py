@@ -2,16 +2,16 @@
 
 On the real database, with the adapters of ``tests/fakes/field_migrations.py`` in version 3: the
 resolution gives the adapter the version 3 shape and only the secrets the schema declares, the
-``PATCH`` compares against the migrated view, and replacing or reactivating tests the new set with
-the migrated configuration (AC-INT-47, AC-INT-48). A section that can't be carried fails closed:
-nothing decrypted, no adapter, no write, no event, one ``ERROR`` log without values nor field names;
-a full ``PATCH`` or a replacement recovers it (AC-INT-49). The detail is
+``PATCH`` compares against the migrated view (AC-INT-47, AC-INT-48). A section that can't be
+carried fails closed: nothing decrypted, no adapter, no write, no event, one ``ERROR`` log without
+values nor field names; any valid full ``PATCH`` or a replacement recovers it (AC-INT-49).
+Replacing and reactivating are ``test_field_data_reads_lifecycle.py``; the detail is
 ``api/test_field_data_detail.py``. Values are synthetic.
 """
 
 from __future__ import annotations
 
-from collections.abc import Callable, Iterator
+from collections.abc import Iterator
 from decimal import Decimal
 from typing import Any
 
@@ -27,8 +27,6 @@ from apps.common.tenancy.current import tenant_scope
 from apps.integrations.domain.credential_cipher import seal
 from apps.integrations.domain.field_data import FieldDataOutdated
 from apps.integrations.engine import (
-    ConnectionResult,
-    ConnectionStatus,
     IntegrationContext,
     Operation,
 )
@@ -37,10 +35,8 @@ from apps.integrations.models import CredentialSet, Integration
 from apps.integrations.providers.fake.world import world
 from apps.integrations.selectors.catalog import provider_flag
 from apps.integrations.services import (
-    integration_lifecycle,
     replace_credentials,
     resolve_context,
-    writes,
 )
 from apps.integrations.services.provider_gateway import provider_session
 from apps.integrations.services.update_integration import update_integration
@@ -168,6 +164,16 @@ def test_AC_INT_47_resolve_gives_adapter_current_shape_without_writing(
         **secrets,
     }
     assert snapshot(integration) == before
+    assert events.events == []
+
+
+def test_AC_INT_47_reads_emit_no_audit_events(events: RecordingSink) -> None:
+    organization = new_org("A")
+    integration = stored_in_v1(organization)
+
+    resolve(organization, integration)
+    resolve(organization, integration)
+
     assert events.events == []
 
 
@@ -324,82 +330,22 @@ def test_AC_INT_49_full_patch_or_replace_recovers(events: RecordingSink) -> None
     )
 
 
-def spy_configurations(monkeypatch: pytest.MonkeyPatch) -> list[dict[str, Any]]:
-    """The configuration of each candidate context that replace and reactivate test."""
-    seen: list[dict[str, Any]] = []
-    real = writes.run_connection_test
-
-    def spy(adapter_cls: Any, candidate: IntegrationContext, **kwargs: Any) -> Any:
-        seen.append(dict(candidate.configuration))
-        return real(adapter_cls, candidate, **kwargs)
-
-    monkeypatch.setattr(writes, "run_connection_test", spy)
-    return seen
-
-
-def disconnected_in_v1(organization: Organization, model: Integration) -> Integration:
-    return stored_in_v1(
-        organization,
-        name="Cuenta 2",
-        account_id="fake-acct-desconectada",
-        connection_status="unverified",
-        status="disconnected",
-        deactivated_at=model.created_at,
-        disconnected_at=model.created_at,
-    )
-
-
-def replace_and_reactivate(
-    organization: Organization, replaced: Integration, other: Integration
-) -> list[Callable[[], Any]]:
+def test_AC_INT_49_patch_equal_to_stored_recovers_when_migration_fails(
+    events: RecordingSink,
+) -> None:
+    """A section that can't be carried is written by any valid edit, even with the same values."""
+    organization = new_org("A")
+    configuration = {"statement_text": "Otro texto", "max_items": 3}
+    integration = broken(organization, "newer_than_adapter")
+    change(integration, configuration=dict(configuration))
     ctx = admin_of(organization)
 
-    def replace() -> Any:
-        connected()
-        with tenant_scope(ctx):
-            return replace_credentials.replace_credentials(
-                ctx, replaced.pk, credentials=dict(NEW_SET)
-            )
+    with tenant_scope(ctx):
+        update_integration(ctx, integration.pk, {"configuration": dict(configuration)})
 
-    def reactivate() -> Any:
-        status = ConnectionStatus(ConnectionResult.CONNECTED, account_id="fake-acct-desconectada")
-        world.script(Operation.TEST_CONNECTION, status)
-        with tenant_scope(ctx):
-            return integration_lifecycle.reactivate_with_credentials(
-                ctx, other.pk, credentials=dict(NEW_SET)
-            )
-
-    return [replace, reactivate]
-
-
-@pytest.mark.parametrize("outdated", [False, True], ids=["migrated", "outdated"])
-def test_AC_INT_49_replace_and_reactivate_test_migrated_configuration_or_fail_closed(
-    outdated: bool, monkeypatch: pytest.MonkeyPatch, events: RecordingSink
-) -> None:
-    """AC-INT-47 for the candidate of a new set; AC-INT-49 when the configuration is outdated."""
-    organization = new_org("A")
-    replaced = stored_in_v1(organization)
-    other = disconnected_in_v1(organization, replaced)
-    for integration in (replaced, other):
-        change(integration, field_schema_version=4 if outdated else 1)
-    before = [row(integration).configuration for integration in (replaced, other)]
-    seen = spy_configurations(monkeypatch)
-
-    for call in replace_and_reactivate(organization, replaced, other):
-        if not outdated:
-            call()
-            continue
-        with capture_logs() as logs, pytest.raises(FieldDataOutdated):
-            call()
-        kinds = [entry["kind"] for entry in logs if entry["event"] == OUTDATED]
-        assert kinds == ["newer_than_adapter"]
-
-    expected = {**CONFIGURATION_V3, "amount_hint": Decimal("12.50")}
-    assert seen == ([] if outdated else [expected, expected])
-    assert [row(integration).configuration for integration in (replaced, other)] == before
-    assert [row(integration).field_schema_version for integration in (replaced, other)] == (
-        [4, 4] if outdated else [1, 1]
-    )
-    if outdated:
-        assert (set_of(replaced).version, row(other).status) == (1, "disconnected")
-        assert events.events == []
+    stored = row(integration)
+    assert (stored.configuration, stored.field_schema_version) == (configuration, CURRENT)
+    assert [(event.action, event.metadata["changed_fields"]) for event in events.events] == [
+        ("integration.updated", ["configuration"])
+    ]
+    assert resolve(organization, integration).configuration == configuration

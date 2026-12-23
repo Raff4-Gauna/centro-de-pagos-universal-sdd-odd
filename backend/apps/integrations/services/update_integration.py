@@ -109,6 +109,7 @@ def update_integration(
         ensure_writable(ctx)
         integration = lock_integration(ctx, integration_id)
         version: int | None = None
+        # ``None`` for a stored section that can't be carried: any valid one counts as a change.
         current: dict[str, Any] = {"name": integration.name}
         if "configuration" in changes:
             cleaned["configuration"], version, current["configuration"] = _configuration(
@@ -135,11 +136,12 @@ def update_integration(
 
 def _configuration(
     integration: Integration, values: object
-) -> tuple[dict[str, Any], int, Mapping[str, Any]]:
+) -> tuple[dict[str, Any], int, Mapping[str, Any] | None]:
     """The checked section as stored, the schema version it was checked against and the stored one.
 
     ``validate_fields`` runs with the integration's environment. The stored one is in the current
-    version, or as stored when it can't be carried (design.md §12.3).
+    version, or ``None`` when it can't be carried: then any valid section is written, so a full
+    edit recovers it even with the same values (AC-INT-49, design.md §12.3).
     """
     adapter_cls = get_registry().get(integration.provider_code)
     environment = ProviderEnvironment(integration.environment)
@@ -149,7 +151,7 @@ def _configuration(
     if errors:
         raise ValidationError(errors)
     try:
-        stored: Mapping[str, Any] = current_or_log(
+        stored: Mapping[str, Any] | None = current_or_log(
             adapter_cls,
             FieldSection.CONFIGURATION,
             integration.configuration,
@@ -158,7 +160,7 @@ def _configuration(
             operation=EDIT,
         )
     except FieldDataOutdated:
-        stored = integration.configuration
+        stored = None
     return writes.storable(clean), adapter_cls.field_schema.version, stored
 
 
