@@ -1,6 +1,6 @@
 ---
 spec: SPEC-03
-actualizado: 2026-12-22
+actualizado: 2026-12-23
 ---
 # Tareas — Módulo de Motor de Integraciones (contrato, registry, cliente HTTP y `FakeAdapter`)
 
@@ -20,6 +20,9 @@ Reglas: rebanada vertical · ≤ ~300 líneas de diff · mergeable sola · cita 
 > 30 s / 15 s / 45 s. Q-335 a) (2026-12-23): tras una escritura en la operación, todo error reintentable con que
 > termine la operación pasa a `ProviderUnknown` (la conversión, en `run_hook`, la implementa `T-ENG-34`; `T-ENG-35` la
 > prueba por el cliente).
+> **Ampliación 1.0.10 (2026-12-23):** `T-ENG-37` y `T-ENG-38`, versión del esquema y pasos de migración (RF-ENG-06,
+> AC-ENG-37, `design.md §3.6`, ADR-0015 *Aceptado*), por Q-452 a) de SPEC-04. **DoR: lista** (OK del dueño sobre la spec
+> 1.0.10 de 03 y de 04 y ADR-0015 *Aceptado*, 2026-12-23). `T-ENG-38` depende además de `T-INT-57` (04). Desbloquean `T-INT-56..61` de 04.
 
 ## Convenciones de esta lista
 - **Rutas:** relativas a `backend/` salvo que empiecen con `backend/tests/`, `scripts/` o `specs/`. El motor vive en
@@ -99,7 +102,7 @@ Donde el diseño y esta lista difieren, manda esta tabla (no cambia reglas ni la
 
 ## Resumen
 
-> 36 tareas (30 del plan original; `T-ENG-31`, separada de `T-ENG-12`; `T-ENG-32`, de `T-ENG-13`; `T-ENG-33`, de `T-ENG-20`; `T-ENG-34..36`, de la spec 1.0.9). Las tres con DoR lista: OK de 1.0.9 y ADR-0014 aceptado (2026-12-23); Q-334 y Q-335 decididas. La columna **Evidencia** es
+> 38 tareas (30 del plan original; `T-ENG-31`, separada de `T-ENG-12`; `T-ENG-32`, de `T-ENG-13`; `T-ENG-33`, de `T-ENG-20`; `T-ENG-34..36`, de la spec 1.0.9; `T-ENG-37` y `T-ENG-38`, de la 1.0.10, con DoR lista: OK del dueño y ADR-0015 aceptado el 2026-12-23). Las tres con DoR lista: OK de 1.0.9 y ADR-0014 aceptado (2026-12-23); Q-334 y Q-335 decididas. La columna **Evidencia** es
 > obligatoria para `✅` y para `⛔` y la verifica `scripts/check_spec_state.py`.
 
 | ID | Título | AC | Capa | Archivos esperados (ver detalle) | Depende de | Agente | Tamaño | Zona roja | Estado | Evidencia |
@@ -140,6 +143,8 @@ Donde el diseño y esta lista difieren, manda esta tabla (no cambia reglas ni la
 | T-ENG-34 | Tope total: `HttpTimeouts.operation`, máximo del motor y alcance por operación | AC-ENG-36 (rechazo al registrar), AC-ENG-35 (marca anidada; error reintentable del gancho tras una escritura); RNF-ENG-01 (quinto valor, alcance y `write_sent`); RN-ENG-05 (conversión en `run_hook`) | Dominio | `engine/{values,deadline,errors,adapter_core,__init__}.py`, tests que construyen `HttpTimeouts` (incl. `backend/tests/integrations/api/test_connection_test_hang.py`) | — | backend-dev | M | Sí | ✅ | #297 · 6012ad6 |
 | T-ENG-35 | Cliente HTTP con tope total (`AsyncClient` bajo la interfaz síncrona) | AC-ENG-35 | HTTP | `engine/http/{client,errors}.py`, `engine/adapter_core.py` (solo si hace falta), `backend/tests/fakes/engine.py`, `backend/tests/integrations/engine/http/test_client_config.py` | T-ENG-34 | backend-dev | L | Sí | ✅ | #299 · ce2cf1f |
 | T-ENG-36 | `timeout` explícito de gunicorn atado al máximo del motor | AC-ENG-36 (gunicorn) | Config | `backend/config/gunicorn.conf.py` (SPEC-00), `specs/00-platform/{design,spec.sdd}.md` | T-ENG-34 | backend-dev | S | Sí | ✅ | #298 · d08e68d |
+| T-ENG-37 | Versión del esquema y pasos de migración (`FieldSchema.version`, `field_migrations`, `migrate_fields`, registry) | AC-ENG-37 (registry, `migrate_fields`) | Dominio | `engine/{fields,field_migrations,adapter_core,registry,__init__}.py`, `providers/fake/variants.py`, `backend/tests/fakes/field_migrations.py` | T-ENG-15, T-ENG-18 | backend-dev | L | Sí | ☐ | — |
+| T-ENG-38 | Suite de contrato: una muestra guardada por versión | AC-ENG-37 (suite) | Contrato | `backend/tests/integrations/contract/{harnesses,cases,test_contract}.py` | T-ENG-37, T-INT-57 | backend-dev | M | Sí | ☐ | — |
 
 ## Cobertura AC → tareas
 | AC | Tareas |
@@ -180,6 +185,7 @@ Donde el diseño y esta lista difieren, manda esta tabla (no cambia reglas ni la
 | AC-ENG-34 | T-ENG-04, T-ENG-19 |
 | AC-ENG-35 | T-ENG-34 (marca anidada; conversión en `run_hook` de un error del gancho), T-ENG-35 |
 | AC-ENG-36 | T-ENG-34 (registry), T-ENG-36 (gunicorn) |
+| AC-ENG-37 | T-ENG-37 (registry y `migrate_fields`), T-ENG-38 (suite de contrato) |
 
 **RN → tareas:** RN-ENG-01 → T-ENG-14, T-ENG-16 · RN-ENG-02 → T-ENG-01, T-ENG-11, T-ENG-12, T-ENG-31, T-ENG-13, T-ENG-32,
 T-ENG-15, T-ENG-18 · RN-ENG-03 → T-ENG-07, T-ENG-29 · RN-ENG-04 → T-ENG-03, T-ENG-04, T-ENG-05, T-ENG-28 · RN-ENG-05 → T-ENG-02,
@@ -197,7 +203,7 @@ T-ENG-27 (suite sobre todo adaptador registrado).
 
 **RF → tareas:** RF-ENG-01 → T-ENG-14, T-ENG-16 · RF-ENG-02 → T-ENG-01 · RF-ENG-03 → T-ENG-04, T-ENG-11, T-ENG-12, T-ENG-31,
 T-ENG-13, T-ENG-32 · RF-ENG-04 → T-ENG-05 · RF-ENG-05 → T-ENG-17 a T-ENG-23 y T-ENG-33 · RF-ENG-06 → T-ENG-08, T-ENG-09, T-ENG-11
-(`validate_fields`), T-ENG-15 (`branch_link` sin `POS_MANAGEMENT`) · RF-ENG-07 → T-ENG-06, T-ENG-11, T-ENG-17 ·
+(`validate_fields`), T-ENG-15 (`branch_link` sin `POS_MANAGEMENT`), T-ENG-37 y T-ENG-38 (versión y pasos de migración, 1.0.10) · RF-ENG-07 → T-ENG-06, T-ENG-11, T-ENG-17 ·
 RF-ENG-08 → T-ENG-05, T-ENG-33 · RF-ENG-09 → T-ENG-06, T-ENG-22.
 
 **RNF → tareas:** RNF-ENG-01 → T-ENG-03, T-ENG-15 (`http_timeouts` declarado), T-ENG-25, T-ENG-34, T-ENG-35, T-ENG-36
@@ -220,6 +226,7 @@ T-ENG-26 · RNF-ENG-03 → T-ENG-30.
 | 3 | T-ENG-15 → T-ENG-16 → T-ENG-17 → T-ENG-18 → T-ENG-19 → T-ENG-20 → T-ENG-33 → T-ENG-21 → T-ENG-22 → T-ENG-23 · T-ENG-28 (desde T-ENG-16) · T-ENG-29 (desde T-ENG-17) | El Fake en serie (comparte `adapter.py` y `world.py`) |
 | 4 | T-ENG-27 → T-ENG-30 | El gate de cobertura va al final: mide todo `engine/**` y `providers/fake/**` |
 | 5 (1.0.9) | T-ENG-34 → {T-ENG-35, T-ENG-36} | Tope total. `T-ENG-35` y `T-ENG-36` no comparten archivos: pueden ir en paralelo. Antes de SPEC-05 |
+| 6 (1.0.10) | T-ENG-37 → (T-INT-57 de 04) → T-ENG-38 | Versión del esquema. `T-ENG-37` desbloquea `T-INT-56` y `T-INT-57` de 04; la suite usa `current_section` de `T-INT-57`. Antes de SPEC-05 |
 
 ---
 
@@ -797,6 +804,53 @@ T-ENG-26 · RNF-ENG-03 → T-ENG-30.
 - **DoD extra:** `test_RN_PLT_05_gunicorn_logging.py` sigue en verde; la fila de AC-ENG-36 en
   `specs/03-integrations-engine/verification.md` la agrega la verificación de estas tres tareas, no esta ficha.
 
+### T-ENG-37 — Versión del esquema y pasos de migración (`FieldSchema.version`, `field_migrations`, `migrate_fields`)
+- **AC:** AC-ENG-37 (registry y `migrate_fields`). RF-ENG-06 (1.0.10); RN-ENG-21 (cambio compatible); ADR-0015; design
+  §3.4, §3.6 ("Versión y pasos de migración"), §3.8. **Zona roja:** sí (contrato del adaptador). **Depende:** T-ENG-15
+  (validación al registrar), T-ENG-18 (`fake_adapter_class`). **DoR:** lista (OK del dueño sobre la spec 1.0.10 y
+  ADR-0015 *Aceptado*, 2026-12-23).
+- **Regla de implementación (C-06):** `migrate_fields` lanza `FieldMigrationError` **fuera** del bloque `except` que
+  captura la excepción del paso (como `ambiguous_after_write`, T-ENG-34): `raise … from None` no alcanza, porque deja
+  `__context__` en el objeto aunque no lo muestre.
+- **Archivos:** `engine/fields.py` (`FieldSchema.version`, validado en `__post_init__`), `engine/field_migrations.py`
+  (nuevo, ~90: `StoredValue`, `FieldMigration`, `FieldMigrationError`, `migrate_fields`), `engine/adapter_core.py`
+  (`field_migrations` con `MappingProxyType({})` por defecto), `engine/registry.py` (`_problem`: la cadena),
+  `engine/__init__.py` (`__all__`), `providers/fake/variants.py` (`fake_adapter_class(..., field_migrations=...)`),
+  `backend/tests/fakes/field_migrations.py` (nuevo: adaptador de prueba en la versión 3 y variantes rotas, design §3.6),
+  `backend/tests/integrations/engine/test_field_migrations.py` (nuevo) y casos en
+  `backend/tests/integrations/engine/test_registry_validation.py`.
+- **Pruebas:** `test_AC_ENG_37_schema_version_defaults_to_one_and_rejects_out_of_range` (0, -1, 32768, `True`, `"2"`),
+  `test_AC_ENG_37_registry_accepts_complete_chain`, `test_AC_ENG_37_registry_rejects_incomplete_chain` (parametrizado:
+  falta un paso, clave de más, no invocable, pasos con versión 1, no es `Mapping`; el mensaje nombra la clase y no el
+  contenido), `test_AC_ENG_37_migrate_applies_steps_in_order`, `test_AC_ENG_37_step_gets_a_read_only_copy`,
+  `test_AC_ENG_37_step_exception_is_step_failed_without_values` (`str` y `repr` sin el mensaje del paso; `__cause__`
+  **y `__context__` son `None`**; una mutación que pase el `raise`
+  adentro del `except` con `from None` tiene que hacer fallar el test), `test_AC_ENG_37_invalid_result_float_decimal_or_bad_name`, `test_AC_ENG_37_newer_than_adapter`,
+  `test_AC_ENG_37_fake_adapter_is_version_one_without_steps`.
+- **Fuera:** la suite de contrato (T-ENG-38); validar contra el esquema actual, la versión guardada y cuándo se migra
+  (SPEC-04, `T-INT-56..58`).
+- **DoD extra:** gate de cobertura de `integrations-engine` (90 %) en verde; `mypy` estricto del motor; el `FakeAdapter`
+  y todos los tests existentes sin cambios de comportamiento.
+
+### T-ENG-38 — Suite de contrato: una muestra guardada por versión
+- **AC:** AC-ENG-37 (suite). RF-ENG-06 (1.0.10); RN-ENG-21; design §9 (fila "Contrato"). **Zona roja:** sí. **Depende:**
+  T-ENG-37, T-INT-57 de 04 (`domain/field_data.py::current_section`, la misma regla que aplica 04 al leer).
+- **Archivos:** `backend/tests/integrations/contract/harnesses.py` (`Harness.stored_samples() -> Mapping[int,
+  StoredSample]`; el del Fake da la versión 1 con valores sintéticos), `contract/cases.py` (caso nuevo),
+  `contract/test_contract.py`.
+- **Pruebas:** `test_AC_ENG_37_every_version_has_a_stored_sample` (por adaptador registrado),
+  `test_AC_ENG_37_every_sample_reaches_current_schema_valid` (por adaptador registrado),
+  `test_AC_ENG_37_missing_sample_fails_the_suite` y `test_AC_ENG_37_broken_step_fails_the_suite` (con el adaptador de
+  prueba de `backend/tests/fakes/field_migrations.py` y un harness propio del test, como
+  `test_RN_ENG_21_registered_adapter_without_harness_fails`), `test_AC_ENG_37_step_that_logs_fails_the_suite` (el caso
+  de la suite corre la cadena de cada muestra con la captura de logs activa, `caplog` para `logging` y la captura de
+  `structlog`, y falla si un paso emite cualquier registro; el test usa una variante del adaptador de prueba cuyo paso
+  loguea y comprueba que el caso falla). Un log que el paso solo emite con otros datos no lo ve la muestra: queda como
+  regla documentada (design §3.6, "Pureza") y de revisión.
+- **Fuera:** el harness de Mercado Pago (SPEC-05 lo aporta con sus muestras).
+- **DoD extra:** la suite sigue corriendo sobre `settings.INTEGRATIONS_PROVIDERS` ∪ `{fake}`; ningún valor de
+  `context/09` ni `context/10` en las muestras.
+
 ## Qué desbloquea en 04
 Mapeo con el que se reemplazó "SPEC-03 (sin *Approved*)" en `specs/04-integration-management/tasks.md` (aplicado en
 #199, junto con esta lista). Con esta lista mergeada, las filas `T-INT-20..42` y `T-INT-44..52` pasan de ⛔ a ☐ con estas
@@ -816,6 +870,9 @@ dependencias (Q-433 a)); `T-INT-43` sigue ⛔ por Q-434.
 | T-INT-39 | `ensure_pos`, `list_pos(store_ref)` | T-ENG-21 |
 
 Las demás (`T-INT-23`, `25`, `29` a `34`, `36`, `38`, `40` a `52`) dependen del motor solo a través de otras tareas de 04.
+
+**1.0.10:** `T-INT-56` y `T-INT-57` (versión del esquema, Q-452 a)) dependen de `T-ENG-37` (`FieldSchema.version`,
+`field_migrations`, `migrate_fields`); `T-INT-58..61`, a través de ellas. `T-ENG-38` depende a su vez de `T-INT-57`.
 
 ## Seguimientos técnicos (de las revisiones, sin tarea)
 

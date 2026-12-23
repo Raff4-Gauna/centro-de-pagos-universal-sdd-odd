@@ -119,7 +119,8 @@
       "AC-ENG-31",
       "AC-ENG-32",
       "AC-ENG-33",
-      "AC-ENG-34"
+      "AC-ENG-34",
+      "AC-ENG-37"
     ]
   },
   "04-integration-management": {
@@ -127,6 +128,7 @@
     "allow_missing_tests": [
       "AC-ENG-03",
       "AC-ENG-11",
+      "AC-ENG-37",
       "AC-INT-01",
       "AC-INT-02",
       "AC-INT-03",
@@ -152,7 +154,11 @@
       "AC-INT-35",
       "AC-INT-39",
       "AC-INT-40",
-      "AC-INT-46"
+      "AC-INT-46",
+      "AC-INT-47",
+      "AC-INT-48",
+      "AC-INT-49",
+      "AC-INT-50"
     ]
   }
 }

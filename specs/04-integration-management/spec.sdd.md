@@ -3,9 +3,9 @@ id: SPEC-04
 modulo: integration-management
 estado: Approved
 track: S
-version: 1.0.9
+version: 1.0.10
 depende_de: [SPEC-02, SPEC-03]
-actualizado: 2026-12-22
+actualizado: 2026-12-23
 ---
 
 # Módulo de Gestión de Integraciones
@@ -99,6 +99,7 @@ la trata como escritura, supuesto a).
 | Crear / editar / desactivar / reactivar Caja; crear / desactivar / reactivar vínculo Branch ↔ Integration | ✔ (Q-412, Q-429) | ✔ (Q-412, Q-429) | ✘ (Q-412) | ✘ (Q-412) | ✘ | ✘ |
 | Ver y regenerar el identificador de webhooks de una integración | ✔ (Q-415) | ✔ (Q-415) | ✘ | ✘ | ✘ | ✘ |
 | Rotar la clave maestra y re-cifrar credenciales | ✘ | ✘ | ✘ | ✘ | ✘ | ✔ por comando, sin API (Q-418, ADR-0003) |
+| Persistir la migración de los datos guardados a la versión actual del esquema (1.0.10) | ✘ | ✘ | ✘ | ✘ | ✘ | ✔ por comando, sin API (RF-INT-16, Q-452 a), ADR-0015) |
 | Resolver credenciales para una operación (servicio interno) | sistema, dentro del contexto de la organización dueña (RN-INT-05) ||||||
 | Pasar la integración a `credenciales inválidas` tras un `ProviderAuthError` en una operación real (interno) | sistema (RN-INT-21, Q-409) ||||||
 
@@ -304,6 +305,20 @@ Organización `suspended` (SPEC-02 §4.1): lectura igual; toda escritura de esta
   RN-INT-20), que pueden **regenerarlo**: el anterior deja de identificar a la integración en el mismo momento y la
   regeneración queda auditada. El identificador no aparece en logs (`C-16`, Q-041) y no es una credencial: no
   autentica nada, la autenticidad del webhook la da la firma (`C-07`, SPEC-07). La ruta y el ruteo son de SPEC-07.
+- **RN-INT-28** **Datos guardados y versión del esquema (Q-452 a), 1.0.10):** la configuración de una integración y
+  los datos no secretos de su juego de credenciales guardan la **versión del esquema** del adaptador con que se
+  escribieron (SPEC-03 RF-ENG-06). Quien cambia el esquema de un adaptador entrega la migración de esos datos, paso
+  por paso desde la versión 1 (RF-ENG-06). Antes de usarlos en una operación o de mostrarlos, el núcleo los lleva a la
+  versión actual y los valida contra el esquema actual; **leer nunca escribe**. Toda escritura que reemplaza una
+  sección entera (alta, edición de la configuración, reemplazo de credenciales, reactivación con juego nuevo) la
+  guarda con la versión actual; persistir la migración de lo que nadie editó es del comando de RF-INT-16. Ningún valor
+  secreto pasa por una migración. Si una sección no se puede llevar a la versión actual, lo guardado no se modifica ni
+  se pierde, ninguna operación con el proveedor usa esos datos y el detalle muestra solo los campos que el esquema actual
+  declara no secretos; editar la configuración o reemplazar las credenciales la deja en la versión actual. Decididas
+  por el dueño (2026-12-23): una migración que falla falla cerrado (Q-456 a)); una versión no puede exigir un dato
+  obligatorio que no se derive de lo guardado (Q-455 a)); datos escritos por una versión más nueva que la del código
+  desplegado no se usan (Q-454 a)); y la regla alcanza también a los datos del vínculo entre una `Branch` y la
+  integración (Q-453 a)).
 
 ## 7. Requisitos funcionales
 - **RF-INT-01** Exponer a `owner`/`admin` el catálogo de providers registrados y habilitados con el esquema de campos
@@ -317,7 +332,8 @@ Organización `suspended` (SPEC-02 §4.1): lectura igual; toda escritura de esta
   completos y, de cada campo secreto, solo "configurado" y la fecha de la última actualización. (RN-INT-04, 08, 09,
   20; Q-404, Q-405)
 - **RF-INT-04** Editar los datos no secretos y reemplazar el juego de credenciales de una integración (el reemplazo,
-  con la prueba de RN-INT-22). (RN-INT-04, 06, 07, 08, 19, 22)
+  con la prueba de RN-INT-22). El formulario parte de los datos llevados a la versión actual del esquema (RN-INT-28).
+  (RN-INT-04, 06, 07, 08, 19, 22, 28)
 - **RF-INT-05** Probar la conexión a pedido y registrar su resultado en el estado de conexión. (RN-INT-10, 21; Q-406)
 - **RF-INT-06** Desactivar, reactivar y desconectar una integración, sin borrado físico. (RN-INT-14, 18, 24; Q-408)
 - **RF-INT-07** `GET /api/integrations/{id}/capabilities/`: capacidades declaradas por el adaptador de esa
@@ -341,6 +357,11 @@ Organización `suspended` (SPEC-02 §4.1): lectura igual; toda escritura de esta
   auditoría; exponer a SPEC-07 la búsqueda de la integración por ese identificador. (RN-INT-27; Q-415; AC-INT-41)
 - **RF-INT-15** Comando del operador de plataforma que re-cifra por lotes las credenciales guardadas con la clave
   maestra activa, sin downtime, y verifica cuándo una clave anterior ya no se usa. (RNF-INT-02; Q-418; AC-INT-44)
+- **RF-INT-16** *(Q-452 a), 1.0.10.)* Comando del operador de plataforma que persiste, por lotes y sin downtime, la
+  migración de los datos guardados a la versión actual del esquema de su adaptador (RN-INT-28): idempotente, con
+  simulación sin escribir y con una verificación que informa cuántos datos faltan o no se pudieron migrar y no da por
+  terminado el trabajo mientras quede alguno. No cambia credenciales secretas, estados ni fechas de actualización de
+  las credenciales. (RN-INT-28; AC-INT-50)
 
 ## 8. Requisitos no funcionales
 - **RNF-INT-01 Secretos (`C-06`):** tests automáticos que comprueban que ningún valor secreto aparece en respuestas,
@@ -359,7 +380,9 @@ Organización `suspended` (SPEC-02 §4.1): lectura igual; toda escritura de esta
   `cash_register.reactivated`, `branch_link.created`, `branch_link.deactivated` (Q-410), `branch_link.reactivated`
   (Q-429), `integration.webhook_key_regenerated` (Q-415), `integration.credentials_reencrypted` (Q-418: por
   organización, con la cantidad y los identificadores de clave, que no son secretos; actor: el operador de
-  plataforma, `C-08`), `transition.rejected` (`C-05`). Si cada prueba de conexión se audita: Q-419 (`design.md`: solo
+  plataforma, `C-08`), `integration.field_data_migrated` (RF-INT-16, 1.0.10: por organización y por proveedor, con la cantidad, el
+  proveedor y las versiones, nunca valores ni nombres de campos; actor: el operador de plataforma),
+  `transition.rejected` (`C-05`). Si cada prueba de conexión se audita: Q-419 (`design.md`: solo
   los cambios de estado, supuesto a)). Nombres definitivos en `design.md §6.4`.
 - **RNF-INT-04 Observabilidad (`C-16`):** cada prueba de conexión y cada resolución de credenciales loguea
   `organization_id`, `integration_id`, `provider_code`, operación, resultado y duración, sin credenciales (RNF-ENG-02;
@@ -388,8 +411,8 @@ concretos: `design.md §5`.
 
 | Entidad | Campos clave | Invariantes / constraints |
 |---|---|---|
-| `Integration` | id, organization, provider_code, nombre visible, ambiente, estado de actividad (activa / inactiva / desconectada; Q-408), identificador de cuenta (no secreto, de la primera prueba exitosa; Q-403; se conserva al desconectar, Q-427), marca de cuenta sin confirmar (Q-430), estado de conexión + fecha y `reason` de la última verificación (Q-406), configuración no secreta (según el esquema del adaptador), identificador de ruteo de webhooks (Q-415), created_by, timestamps | pertenece a una organización; `provider_code` registrado; ambiente obligatorio; nombre único entre las activas de la organización, sin distinguir mayúsculas y recortado (RN-INT-01, Q-426); `provider_code` + identificador de cuenta + ambiente único en toda la plataforma entre las integraciones con credenciales (RN-INT-19, Q-423); el identificador de cuenta no cambia una vez conocido (RN-INT-19, Q-427); identificador de webhooks único en toda la plataforma (RN-INT-27); sin borrado físico (Q-408) |
-| `IntegrationCredential` | id, organization, integration, juego de credenciales (los campos secretos, cifrados; los no secretos, en claro), identificador de la clave de cifrado, fecha de la última actualización, created_by, timestamps | a lo sumo un juego vigente por integración, ninguno si está desconectada (RN-INT-24); reemplazo atómico (RN-INT-06); nunca se serializa a la API (solo "configurado" + fecha, RN-INT-04); legible con cualquier clave del llavero hasta terminar el re-cifrado (Q-418) |
+| `Integration` | id, organization, provider_code, nombre visible, ambiente, estado de actividad (activa / inactiva / desconectada; Q-408), identificador de cuenta (no secreto, de la primera prueba exitosa; Q-403; se conserva al desconectar, Q-427), marca de cuenta sin confirmar (Q-430), estado de conexión + fecha y `reason` de la última verificación (Q-406), configuración no secreta (según el esquema del adaptador) y la versión del esquema con que se escribió (RN-INT-28), identificador de ruteo de webhooks (Q-415), created_by, timestamps | pertenece a una organización; `provider_code` registrado; ambiente obligatorio; nombre único entre las activas de la organización, sin distinguir mayúsculas y recortado (RN-INT-01, Q-426); `provider_code` + identificador de cuenta + ambiente único en toda la plataforma entre las integraciones con credenciales (RN-INT-19, Q-423); el identificador de cuenta no cambia una vez conocido (RN-INT-19, Q-427); identificador de webhooks único en toda la plataforma (RN-INT-27); sin borrado físico (Q-408) |
+| `IntegrationCredential` | id, organization, integration, juego de credenciales (los campos secretos, cifrados; los no secretos, en claro, con la versión del esquema con que se escribieron, RN-INT-28), identificador de la clave de cifrado, fecha de la última actualización, created_by, timestamps | a lo sumo un juego vigente por integración, ninguno si está desconectada (RN-INT-24); reemplazo atómico (RN-INT-06); nunca se serializa a la API (solo "configurado" + fecha, RN-INT-04); legible con cualquier clave del llavero hasta terminar el re-cifrado (Q-418) |
 | Vínculo `Branch` ↔ `Integration` (Q-410) | id, organization, branch, integration, referencia opaca al Store del proveedor, datos declarados por el adaptador (incluida la ubicación), activo, timestamps | misma organización en los tres (FK compuesta, RN-INT-13); datos validados contra el esquema (RN-INT-23); referencia creada, importada (validada con `list_stores`, Q-428), manual u omitida (Q-424); a lo sumo uno por `Branch` + integración en cualquier estado (Q-429); referencia de Store informada única por integración (Q-432 a)) |
 | **Caja** (Q-220) | id, organization, branch, integration, nombre, referencia opaca al POS del proveedor, modo de alta (creada / importada / manual; Q-411), activa, timestamps | misma organización en los tres (FK compuesta, RN-INT-13); se crea solo con un vínculo activo de su `Branch` con su integración (RN-INT-12, Q-424); unicidad de nombre: Q-413; sin borrado físico (Q-413) |
 
@@ -504,6 +527,10 @@ Transición inválida → rechazada con `invalid_transition` y auditada (RN-INT-
   toma a)).
 - Valores de campos vacíos, muy largos o con caracteres especiales: los valida el núcleo contra el esquema del
   adaptador (RN-INT-07); el núcleo aplica además un límite de tamaño genérico (`design.md`).
+- Versión nueva de un adaptador que quita, renombra, vuelve obligatorio o cambia el tipo de un campo: los datos
+  guardados se leen llevados a la versión actual con la migración que entrega el adaptador, sin escribir; el comando de
+  RF-INT-16 los persiste; si no se pueden migrar, no se pierden ni se usan (RN-INT-28). Un proceso viejo que encuentra
+  datos de una versión más nueva que la de su adaptador (despliegue gradual o vuelta atrás) tampoco los usa (Q-454 a)).
 - Rol cambiado a mitad de sesión: rige desde la request siguiente (RN-TEN-08).
 
 ## 13. Criterios de aceptación
@@ -738,6 +765,38 @@ Transición inválida → rechazada con `invalid_transition` y auditada (RN-INT-
   integración o `Branch` está inactiva **cuando** un `admin` lo reactiva **entonces** se acepta, sin llamar al
   adaptador, y el selector "Caja utilizable" sigue sin devolver sus Cajas hasta que la integración y la `Branch`
   vuelvan a estar activas.
+- **AC-INT-47** (RN-INT-28; Q-452 a)) **Dado** un adaptador de prueba con esquema en la versión 3, cuyo paso 1→2
+  renombra un campo de la configuración y uno no secreto de las credenciales, y cuyo paso 2→3 agrega un campo de la
+  configuración con un valor derivado, **y** una integración de A con configuración y datos no secretos guardados en
+  la versión 1 **cuando** el sistema resuelve su contexto para una operación **entonces** el adaptador recibe la
+  configuración y las credenciales con la forma de la versión 3 (los secretos, iguales); **cuando** un `owner` lee el
+  detalle **entonces** ve los valores en la forma de la versión 3; **y** en los dos casos la fila sigue en la versión
+  1 con los mismos datos, y no hay eventos de auditoría.
+- **AC-INT-48** (RN-INT-28) **Dado** el adaptador de prueba en la versión 3 **cuando** se crea una integración, se
+  edita su configuración, se reemplazan sus credenciales o se reactiva una desconectada con un juego nuevo
+  **entonces** cada sección escrita queda guardada con la versión 3; **dado** una integración en la versión 1
+  **cuando** se edita solo su nombre **entonces** sus datos y sus versiones no cambian; **y cuando** se edita su
+  configuración con los mismos valores que muestra el detalle (ya en la versión 3) **entonces** no se escribe nada y no
+  se emite `integration.updated`.
+- **AC-INT-49** (RN-INT-28; Q-456 a)) **Dado** una integración de A cuya configuración (o cuyos datos no secretos) no
+  se pueden llevar a la versión actual, en cada uno de estos casos: el paso lanza una excepción; el resultado tiene un
+  campo que el esquema actual no declara, o que ahora es secreto, o le falta uno obligatorio; el juego no tiene un
+  campo secreto que el esquema actual exige; o la versión guardada es mayor que la del adaptador **cuando** el sistema
+  resuelve su contexto **entonces** falla con un error tipado, el adaptador no recibe ninguna llamada, la fila no
+  cambia, queda un log de error sin valores ni nombres de campos y ningún evento de auditoría; **cuando** un `owner`
+  lee el detalle **entonces** recibe `200` con solo los campos que el esquema actual declara no secretos; **y cuando**
+  un `admin` edita la configuración completa (o reemplaza las credenciales) con valores válidos **entonces** se acepta
+  y esa sección queda en la versión actual y se resuelve otra vez.
+- **AC-INT-50** (RF-INT-16, RNF-INT-03; Q-452 a)) **Dado** integraciones de A y de B (una desconectada, una de una
+  organización suspendida) con datos en la versión 1 y el adaptador de prueba en la versión 3 **cuando** el operador
+  corre la verificación del comando **entonces** informa cuántas secciones faltan por proveedor y termina con código
+  distinto de cero; **cuando** corre la simulación **entonces** no se escribe nada; **cuando** corre el comando
+  **entonces** todas las secciones quedan en la versión 3 con los valores migrados, los secretos cifrados, la clave,
+  la fecha de actualización y la versión del juego de credenciales no cambian, y queda un evento
+  `integration.field_data_migrated` por organización y por proveedor, sin valores; **y** una segunda corrida no cambia nada ni emite
+  eventos; **y dado** una fila cuyo paso falla **entonces** no se escribe, se cuenta, queda un log de error, no entra en
+  el evento y el comando termina con código distinto de cero; **y** un operador fuera de la lista permitida se rechaza
+  sin escribir.
 
 ## 14. Interfaz de usuario
 - **Configuración → Integraciones** (solo `owner`/`admin`, `context/07 §5.3`): tarjetas por integración con
@@ -791,6 +850,10 @@ Transición inválida → rechazada con `invalid_transition` y auditada (RN-INT-
 - **Riesgo:** SPEC-06 modela la caja como `pos_ref?` en `charges` (SPEC-06 §9). Con Q-220, el cobro debería apuntar a
   la Caja de este módulo; lo ajusta SPEC-06. SPEC-06 también tiene que exponer a este módulo si una integración tiene
   cobros `pending` (RN-INT-24) y avisar los `ProviderAuthError` reales (RF-INT-13).
+- **Riesgo (Q-452 a), 1.0.10):** el autor de un adaptador cambia su esquema sin subir la versión, o entrega un paso
+  que falla con datos reales. Mitigación: el registry exige un paso por versión y la suite de contrato exige una
+  muestra por versión que llegue válida a la actual (SPEC-03 AC-ENG-37); al leer, lo que no valida falla cerrado sin
+  perder datos y queda en el log y en la verificación del comando (RN-INT-28, `design.md §12`, ADR-0015).
 
 ## 16. Preguntas abiertas
 Ver `specs/04-integration-management/clarifications.md`. **Decididas el 2026-11-27:** Q-401 a Q-412, Q-415, Q-418,
@@ -801,9 +864,13 @@ y Q-432 a); el 2026-12-13, durante la implementación, Q-437 a), Q-438 a), Q-439
 *Designed*.** Abiertas, tomadas como supuesto en `design.md §11.2`: Q-413, Q-414, Q-416, Q-417, Q-419 y Q-422.
 Q-420 bloquea SPEC-11. Decididas que aplican: Q-001, Q-006, Q-010, Q-014, Q-215, Q-220 (b). Q-015 queda resuelta
 por Q-415 en lo que toca a este módulo (la ruta es de SPEC-07).
+**1.0.10:** Q-452 a) decidida por el dueño (2026-12-22), aplicada en RN-INT-28 y RF-INT-16. Q-453 a), Q-454 a),
+Q-455 a) y Q-456 a), surgidas en `/design`, decididas por el dueño el 2026-12-23 (`design.md §11.2`); Q-453 a)
+incluye los datos del vínculo (`T-INT-61`).
 
 ## 17. Trazabilidad
-Se completa al generar `tasks.md`.
+Se completa al generar `tasks.md`. **1.0.10:** Q-452 a) → RN-INT-28, RF-INT-16, RNF-INT-03 (`integration.field_data_migrated`),
+AC-INT-47 a AC-INT-50 (`T-INT-56..61`), SPEC-03 RF-ENG-06 y AC-ENG-37 (`T-ENG-37`, `T-ENG-38`); ADR-0015.
 
 ## 18. Historial de cambios
 | Versión | Fecha | Cambio | Motivo |
@@ -823,10 +890,12 @@ Se completa al generar `tasks.md`.
 | 1.0.7 | 2026-12-18 | Solo `design.md §6.1`. Q-449 a): las respuestas de `/api/integrations/…`, que pueden llevar el identificador de webhooks, responden `Cache-Control: no-store`. Sin cambios en RN, RF, RNF ni AC (27 RN, 15 RF, 10 RNF, 46 AC) | Decisión del dueño del 2026-12-18 sobre la duda de `T-INT-13` (#189); código en `T-INT-54` |
 | 1.0.8 | 2026-12-22 | Solo `design.md` (§3.2, §3.7, §3.9, §3.10, §4.6, §6.1, §6.2, §6.4 y §6.5): lo pone al día con el código (H-5 de `verification.md`). Archivos partidos por `C-14`; razones de `CashRegisterNotUsable` y errores de programación de `provider_session`; reglas de UI de `T-INT-43..55`; logs `reencrypt_audit_failed`, `platform_operator_refused`, `branch_link_not_saved` y `cash_register_not_saved`; orden de los errores del alta de vínculo y de Caja; `pos_key` con `name_key`; `connection_test` y alcance de `Cache-Control: no-store`; `os_user` y `changed_fields` en la auditoría; `allowed_actions` de cada representación. Sin cambios en RN, RF, RNF ni AC (27 RN, 15 RF, 10 RNF, 46 AC) | Decisión del dueño del 2026-12-22: H-5 se corrige antes de *Verified*; seguimientos de `tasks.md` y de la revisión de #279 |
 | 1.0.9 | 2026-12-22 | Solo `design.md` §3.10 y §4.4: la respuesta de la prueba a pedido no lleva `account_unconfirmed`, como el código y el contrato (H-15); el log `provider_not_registered` se describe como está hoy, citando H-3. Sin cambios en RN, RF, RNF ni AC (27 RN, 15 RF, 10 RNF, 46 AC) | Decisión del dueño del 2026-12-22 sobre H-15 (quitarlo del diseño); revisión de #292 |
+| 1.0.10 | 2026-12-23 | Sigue *Approved*. **Se agregan una RN, un RF y cuatro AC; cambian RF-INT-04 y RNF-INT-03** (28 RN, 16 RF, 10 RNF, 50 AC). Nueva RN-INT-28 (Q-452 a)): los datos guardados del esquema (configuración y datos no secretos de las credenciales) llevan la versión del esquema con que se escribieron; se leen llevados a la versión actual con la migración que entrega el adaptador, sin escribir; toda escritura de una sección entera guarda la versión actual; si no se pueden migrar, no se pierden ni se usan y editarlos o reemplazarlos los arregla. Nuevo RF-INT-16: comando del operador que persiste la migración (idempotente, simulación y verificación). RF-INT-04: el formulario parte de los datos migrados. RNF-INT-03 suma `integration.field_data_migrated`. §4 suma la fila del comando (solo el operador de plataforma). §9 (versión en `Integration` y en el juego), §12 (caso nuevo), §15 (riesgo), §16 y §17 al día. Nuevos AC-INT-47 (lectura migrada sin escribir), AC-INT-48 (escrituras con la versión actual), AC-INT-49 (migración que no se puede hacer) y AC-INT-50 (comando). `design.md` §12 (nueva) y §1, §2, §3.2, §3.10, §5, §5.3, §6.4, §9, §10, §11.1 y §11.2; ADR-0015. SPEC-03 1.0.10 (RF-ENG-06, AC-ENG-37). Nuevas Q-453 a Q-456, decididas por el dueño el 2026-12-23, todas a) (`design.md §11.2`; Q-453 a) incluye los datos del vínculo, `T-INT-61`). Tareas nuevas `T-INT-56..61`. H-11 queda diseñado. En la revisión de #301: el error de migración se lanza fuera del `except` (sin `__context__`), el contexto lleva solo los secretos que el esquema actual declara, nota de RLS (Q-215) en la guarda de la migración 0005, log `field_data_outdated` en ERROR y el evento por organización y por proveedor. **OK del dueño (2026-12-23)** sobre esta versión y los AC nuevos; ADR-0015 *Aceptado* el mismo día | Decisión del dueño del 2026-12-22 (Q-452 a)): diseñar la migración antes de SPEC-05; `/design` por Carril S |
 
 ---
 **Hecho:** *Approved* 1.0.0 (2026-11-27, por el dueño): `design.md` y ADR-0003 (*Aceptado*); SPEC-03 0.3.0 con
 Q-421 y Q-428. 1.0.1 (2026-12-03): solo `design.md §10` (puerto de cobros como ruta fija). 1.0.2 (2026-12-04): solo `design.md`,
-alineado con el diseño de SPEC-03 (Q-433 a)). 1.0.3 (2026-12-13): Q-437 a Q-440. 1.0.4 (2026-12-15): Q-441 a Q-445. 1.0.5 (2026-12-16): Q-446. 1.0.6 (2026-12-16): aclaración de Q-443 a). 1.0.7 (2026-12-18): Q-449 a). 1.0.8 (2026-12-22): `design.md` al día con el código (H-5). 1.0.9 (2026-12-22): H-15. `tasks.md` listo (#166).
+alineado con el diseño de SPEC-03 (Q-433 a)). 1.0.3 (2026-12-13): Q-437 a Q-440. 1.0.4 (2026-12-15): Q-441 a Q-445. 1.0.5 (2026-12-16): Q-446. 1.0.6 (2026-12-16): aclaración de Q-443 a). 1.0.7 (2026-12-18): Q-449 a). 1.0.8 (2026-12-22): `design.md` al día con el código (H-5). 1.0.9 (2026-12-22): H-15. 1.0.10 (2026-12-23): Q-452 a), versión del esquema y migración de los datos guardados (RN-INT-28,
+RF-INT-16, AC-INT-47 a 50; OK del dueño y ADR-0015 *Aceptado* el 2026-12-23). `tasks.md` listo (#166).
 **Pendiente:** Q-420 con SPEC-11; supuestos abiertos de §16; SPEC-03 *Approved* para `T-INT-20..52` (Q-433).
 **Siguiente rol:** backend-dev en `T-INT-12..19` (no usan el motor).
