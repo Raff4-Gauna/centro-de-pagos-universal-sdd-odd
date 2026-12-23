@@ -5,8 +5,9 @@ the tenant context (actor and organization) and the clock, then emits it through
 Call it inside the service's ``transaction.atomic()``, except for the audited rejections
 (``transition.rejected``), which go after it (design.md §3.3).
 
-Every event but ``integration.credentials_reencrypted`` names the affected integration, register
-or link in ``metadata`` (``ENTITY_KEYS``, design.md §6.4); one that does not is refused with
+Every event but the operator's (``ORGANIZATION_EVENTS``: ``integration.credentials_reencrypted``
+and ``integration.field_data_migrated``) names the affected integration, register or link in
+``metadata`` (``ENTITY_KEYS``, design.md §6.4); one that does not is refused with
 ``ValueError`` before anything is emitted. ``metadata`` carries names and ids, never a credential
 value, ciphertext, key nor the webhook route key (RNF-INT-01).
 

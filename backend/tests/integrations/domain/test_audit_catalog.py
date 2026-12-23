@@ -53,6 +53,7 @@ RNF_INT_03 = {
     "branch_link.reactivated",
     "integration.webhook_key_regenerated",
     "integration.credentials_reencrypted",
+    "integration.field_data_migrated",  # 1.0.10 (RF-INT-16)
     "transition.rejected",
 }
 
@@ -73,7 +74,10 @@ def recorded() -> Iterator[RecordingSink]:
 
 def test_AC_INT_23_catalog_matches_rnf_int_03() -> None:
     assert {action.value for action in IntegrationsAuditAction} == RNF_INT_03
-    assert {IntegrationsAuditAction.INTEGRATION_CREDENTIALS_REENCRYPTED} == ORGANIZATION_EVENTS
+    assert {
+        IntegrationsAuditAction.INTEGRATION_CREDENTIALS_REENCRYPTED,
+        IntegrationsAuditAction.INTEGRATION_FIELD_DATA_MIGRATED,
+    } == ORGANIZATION_EVENTS
     assert {"integration_id", "cash_register_id", "branch_link_id"} == ENTITY_KEYS
 
 
