@@ -74,7 +74,7 @@ from apps.integrations.services import writes
 from apps.integrations.services.audit import audit_trigger, record_event
 from apps.integrations.services.auth_failure import CONNECTION_STATUS_CHANGED_EVENT, StatusOrigin
 from apps.integrations.services.integration_lifecycle import _rejected
-from apps.integrations.services.resolve_context import _configuration
+from apps.integrations.services.resolve_context import migrated_configuration
 
 OPERATION = "replace"
 ACCOUNT_RESERVED = "integration_account_reserved"
@@ -219,7 +219,7 @@ def _candidate(
         environment=environment,
         account_id=integration.account_id,
         credentials=writes.candidate_credentials(values),
-        configuration=_configuration(adapter_cls, integration.configuration),
+        configuration=migrated_configuration(adapter_cls, integration),
     )
 
 

@@ -16,8 +16,10 @@ organization is never found nor listed.
   of one activity status (``?status``, design.md §6.1), oldest first.
 - ``credential_summaries(ctx, integration_ids)``: of each integration that has a credential set,
   what the detail may show of it (RN-INT-04, Q-405): its public fields, the names of its configured
-  secret fields and the date of its last update. The query never selects ``ciphertext`` nor
-  ``key_id``: no secret, not even encrypted, reaches the API layer.
+  secret fields, the date of its last update and the schema version of its public fields
+  (RN-INT-28). The query never selects ``ciphertext`` nor ``key_id``: no secret, not even
+  encrypted, reaches the API layer. The integration's own version (of ``configuration``) is its
+  ``field_schema_version`` column, read with the row.
 """
 
 from __future__ import annotations
@@ -44,6 +46,7 @@ class CredentialSummary:
     public_fields: Mapping[str, Any]
     secret_field_names: tuple[str, ...]
     updated_at: datetime
+    field_schema_version: int  # of ``public_fields`` (RN-INT-28)
 
 
 def get_integration(ctx: TenantContext, integration_id: uuid.UUID) -> Integration:
@@ -81,7 +84,11 @@ def credential_summaries(
         CredentialSet.objects.for_tenant(ctx)
         .filter(integration_id__in=list(integration_ids))
         .values_list(
-            "integration_id", "public_fields", "secret_field_names", "credentials_updated_at"
+            "integration_id",
+            "public_fields",
+            "secret_field_names",
+            "credentials_updated_at",
+            "field_schema_version",
         )
     )
     return {
@@ -89,6 +96,7 @@ def credential_summaries(
             public_fields=dict(public_fields),
             secret_field_names=tuple(sorted(secret_field_names)),
             updated_at=updated_at,
+            field_schema_version=version,
         )
-        for integration_id, public_fields, secret_field_names, updated_at in rows
+        for integration_id, public_fields, secret_field_names, updated_at, version in rows
     }

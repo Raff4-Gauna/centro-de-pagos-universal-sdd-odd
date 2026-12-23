@@ -15,6 +15,13 @@ only that it is configured and the date of the last update, never its value nor 
 (RN-INT-04, Q-405). It comes from ``selectors/integrations.py::credential_summaries``, which never
 reads the ciphertext. One query for the sets of the whole page, and none for a summary.
 
+``management.configuration`` and ``management.credentials.public_fields`` come carried to the
+adapter's current schema version (``domain/field_data.py::current_section``, RN-INT-28, design.md
+§12.3), in memory: reading never writes. A section that can't be carried logs
+``integrations.field_data_outdated`` (ERROR, ``operation=read_detail``) and shows only the fields
+the current schema declares non-secret (``declared_only``), still ``200`` (AC-INT-49). Out of the
+registry there is no schema: the stored data is shown as it is (Q-422 a)).
+
 The provider is read from the engine's registry (``get_registry().get()``, SPEC-03 RF-ENG-01), by
 its class attributes: nothing is instantiated, decrypted nor called. Q-422 a): an integration of a
 provider out of the registry or with its flag off stays visible and ``provider_available`` is
@@ -38,11 +45,12 @@ port is asked only to build ``management`` (owner and admin), once per integrati
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from typing import Any
 
 from apps.common.authz.checks import allowed_actions
 from apps.common.tenancy.context import TenantContext
+from apps.integrations.domain.field_data import FieldDataOutdated, declared_only
 from apps.integrations.domain.lifecycle import (
     CredentialsRequired,
     IntegrationEvent,
@@ -50,12 +58,19 @@ from apps.integrations.domain.lifecycle import (
     decide_integration_event,
 )
 from apps.integrations.domain.permissions import INTEGRATIONS_ACTIONS, IntegrationsAction
-from apps.integrations.engine import BaseAdapter, ProviderNotRegistered, get_registry
+from apps.integrations.engine import (
+    BaseAdapter,
+    FieldSection,
+    ProviderNotRegistered,
+    StoredValue,
+    get_registry,
+)
 from apps.integrations.models import Integration
 from apps.integrations.selectors.catalog import enabled_provider
 from apps.integrations.selectors.integrations import CredentialSummary, credential_summaries
 from apps.integrations.services.integration_lifecycle import PendingCharges
 from apps.integrations.services.ports import get_pending_charges_port
+from apps.integrations.services.resolve_context import READ_DETAIL, current_or_log
 
 _A = IntegrationsAction
 _E = IntegrationEvent
@@ -95,11 +110,15 @@ def _allowed(ctx: TenantContext, integration: Integration) -> list[str]:
     return allowed_actions(ctx, [INTEGRATIONS_ACTIONS[action] for action in admitted])
 
 
-def _provider(provider_code: str) -> dict[str, Any]:
+def _adapter_class(provider_code: str) -> type[BaseAdapter] | None:
     try:
-        adapter_cls: type[BaseAdapter] | None = get_registry().get(provider_code)
+        return get_registry().get(provider_code)
     except ProviderNotRegistered:
-        adapter_cls = None
+        return None
+
+
+def _provider(provider_code: str) -> dict[str, Any]:
+    adapter_cls = _adapter_class(provider_code)
     if adapter_cls is None:
         return {
             "provider_display_name": provider_code,
@@ -113,11 +132,46 @@ def _provider(provider_code: str) -> dict[str, Any]:
     }
 
 
-def _credentials(summary: CredentialSummary | None) -> dict[str, Any] | None:
+def _shown(
+    integration: Integration,
+    section: FieldSection,
+    values: Mapping[str, StoredValue],
+    *,
+    stored_version: int,
+    secret_names: frozenset[str] = frozenset(),
+) -> dict[str, Any]:
+    """A stored section as the detail shows it (design.md §12.3)."""
+    adapter_cls = _adapter_class(integration.provider_code)
+    if adapter_cls is None:
+        return dict(values)
+    try:
+        return current_or_log(
+            adapter_cls,
+            section,
+            values,
+            stored_version=stored_version,
+            secret_names=secret_names,
+            integration=integration,
+            operation=READ_DETAIL,
+        )
+    except FieldDataOutdated:
+        return declared_only(adapter_cls, section, values)
+
+
+def _credentials(
+    integration: Integration, summary: CredentialSummary | None
+) -> dict[str, Any] | None:
     if summary is None:
         return None
+    public = _shown(
+        integration,
+        FieldSection.CREDENTIALS,
+        summary.public_fields,
+        stored_version=summary.field_schema_version,
+        secret_names=frozenset(summary.secret_field_names),
+    )
     return {
-        "public_fields": dict(summary.public_fields),
+        "public_fields": public,
         "secret_fields": [
             {"name": name, "configured": True} for name in summary.secret_field_names
         ],
@@ -140,8 +194,13 @@ def _management(
         "connection_checked_at": integration.connection_checked_at,
         "account_id": integration.account_id,
         "account_unconfirmed": integration.account_unconfirmed,
-        "configuration": dict(integration.configuration),
-        "credentials": _credentials(summary),
+        "configuration": _shown(
+            integration,
+            FieldSection.CONFIGURATION,
+            integration.configuration,
+            stored_version=integration.field_schema_version,
+        ),
+        "credentials": _credentials(integration, summary),
         "webhook_route_key": integration.webhook_route_key,
         "disconnect_blocked_reason": _disconnect_blocked_reason(ctx, integration),
         "created_at": integration.created_at,

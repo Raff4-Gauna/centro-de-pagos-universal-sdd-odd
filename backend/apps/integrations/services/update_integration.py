@@ -31,6 +31,11 @@ organization is always ``ctx``'s (RN-INT-09).
 ``configuration`` is stored as JSON: a ``decimal`` value as its text, never a ``float`` (C-02).
 A changed ``configuration`` is stored with the adapter's current ``field_schema_version`` in the
 same ``UPDATE`` (RN-INT-28, design.md §12.3); the version is not one of the ``changed_fields``.
+"Changed" is against the stored configuration carried to the current version (``current_section``,
+which leaves out an empty optional as the body's check does): a body equal to what the detail shows
+writes nothing and emits nothing (AC-INT-48). When the stored one can't be carried, the failure is
+logged (``integrations.field_data_outdated``, ``operation=edit``) and the body is compared against
+what is stored; a different, valid body replaces the section and recovers it (AC-INT-49).
 """
 
 from __future__ import annotations
@@ -45,6 +50,7 @@ from rest_framework.exceptions import ErrorDetail, ValidationError
 from apps.common.tenancy.context import TenantContext
 from apps.common.tenancy.locks import ensure_writable
 from apps.integrations.domain.audit_events import IntegrationsAuditAction
+from apps.integrations.domain.field_data import FieldDataOutdated
 from apps.integrations.domain.field_validation import is_storable
 from apps.integrations.domain.names import normalize_name
 from apps.integrations.engine import FieldSection, ProviderEnvironment, get_registry
@@ -55,6 +61,7 @@ from apps.integrations.selectors.integrations import lock_integration
 from apps.integrations.services import writes
 from apps.integrations.services.audit import audit_trigger, record_event
 from apps.integrations.services.create_integration import UNIQUE_ACTIVE_NAME
+from apps.integrations.services.resolve_context import EDIT, current_or_log
 from apps.tenancy.services.fields import unknown_field_errors
 
 UPDATE_FIELDS = ("name", "configuration")
@@ -102,13 +109,13 @@ def update_integration(
         ensure_writable(ctx)
         integration = lock_integration(ctx, integration_id)
         version: int | None = None
+        # ``None`` for a stored section that can't be carried: any valid one counts as a change.
+        current: dict[str, Any] = {"name": integration.name}
         if "configuration" in changes:
-            cleaned["configuration"], version = _configuration(
+            cleaned["configuration"], version, current["configuration"] = _configuration(
                 integration, changes["configuration"]
             )
-        changed = [
-            field for field, value in cleaned.items() if getattr(integration, field) != value
-        ]
+        changed = [field for field, value in cleaned.items() if current[field] != value]
         if not changed:
             return integration
         for field in changed:
@@ -127,10 +134,14 @@ def update_integration(
     raise IntegrationNameConflict()
 
 
-def _configuration(integration: Integration, values: object) -> tuple[dict[str, Any], int]:
-    """The checked section as stored and the schema version it was checked against.
+def _configuration(
+    integration: Integration, values: object
+) -> tuple[dict[str, Any], int, Mapping[str, Any] | None]:
+    """The checked section as stored, the schema version it was checked against and the stored one.
 
-    ``validate_fields`` runs with the integration's environment.
+    ``validate_fields`` runs with the integration's environment. The stored one is in the current
+    version, or ``None`` when it can't be carried: then any valid section is written, so a full
+    edit recovers it even with the same values (AC-INT-49, design.md §12.3).
     """
     adapter_cls = get_registry().get(integration.provider_code)
     environment = ProviderEnvironment(integration.environment)
@@ -139,7 +150,18 @@ def _configuration(integration: Integration, values: object) -> tuple[dict[str, 
     )
     if errors:
         raise ValidationError(errors)
-    return writes.storable(clean), adapter_cls.field_schema.version
+    try:
+        stored: Mapping[str, Any] | None = current_or_log(
+            adapter_cls,
+            FieldSection.CONFIGURATION,
+            integration.configuration,
+            stored_version=integration.field_schema_version,
+            integration=integration,
+            operation=EDIT,
+        )
+    except FieldDataOutdated:
+        stored = None
+    return writes.storable(clean), adapter_cls.field_schema.version, stored
 
 
 def _save(integration: Integration, fields: list[str]) -> bool:
