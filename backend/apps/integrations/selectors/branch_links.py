@@ -11,6 +11,10 @@ never found nor listed (AC-INT-20).
   so a page never repeats or skips one.
 - ``get_link(ctx, link_id)``: one link, active or not, or ``404 not_found`` with the same body for
   one of another organization and one that does not exist (RN-INT-09).
+
+Both bring the link's integration in the same query (``select_related``): its representation reads
+the provider code to carry ``data`` to the current schema (design.md §12.8), and a page must not
+cost one more query per link.
 """
 
 from __future__ import annotations
@@ -35,7 +39,7 @@ def list_links(
     integration_id: uuid.UUID | None = None,
     is_active: bool | None = None,
 ) -> QuerySet[BranchLink]:
-    links = BranchLink.objects.for_tenant(ctx)
+    links = BranchLink.objects.for_tenant(ctx).select_related("integration")
     if branch_id is not None:
         links = links.filter(branch=get_branch(ctx, branch_id))
     if integration_id is not None:
@@ -46,7 +50,9 @@ def list_links(
 
 
 def get_link(ctx: TenantContext, link_id: uuid.UUID) -> BranchLink:
-    link = BranchLink.objects.for_tenant(ctx).filter(pk=link_id).first()
+    link = (
+        BranchLink.objects.for_tenant(ctx).select_related("integration").filter(pk=link_id).first()
+    )
     if link is None:
         raise NotFound(BRANCH_LINK_NOT_FOUND)
     return link

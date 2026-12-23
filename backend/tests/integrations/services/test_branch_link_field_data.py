@@ -22,6 +22,7 @@ from django.db import DatabaseError, IntegrityError, connection, transaction
 from django.db.migrations.executor import MigrationExecutor
 from django.db.migrations.operations import RunSQL
 from django.test import Client
+from django.test.utils import CaptureQueriesContext
 from pytest_django.fixtures import Settings as SettingsWrapper
 from structlog.testing import capture_logs
 
@@ -177,6 +178,25 @@ def test_AC_INT_47_branch_link_data_read_in_current_shape(
     assert before[1] == 1
     assert recorded.events == []
     assert outdated(logs) == []
+
+
+def queries_to_list(client: Client, organization: Organization) -> int:
+    owner = member(organization, Role.OWNER)
+    with CaptureQueriesContext(connection) as queries:
+        listed = get(client, owner, organization.id, LINKS)
+    assert listed.status_code == 200
+    assert all(view["data"] == dict(DATA_V2) for view in listed.json()["results"])
+    return len(queries.captured_queries)
+
+
+def test_AC_INT_47_branch_link_listing_reads_no_integration_per_link(client: Client) -> None:
+    one, three = new_org("A"), new_org("B")
+    linked_in_v1(one)
+    for _ in range(3):
+        linked_in_v1(three)
+
+    # The provider code comes with each link (``select_related``): no query per link.
+    assert queries_to_list(client, three) == queries_to_list(client, one)
 
 
 def test_AC_INT_48_create_branch_link_stores_current_version(
