@@ -314,9 +314,11 @@ Organización `suspended` (SPEC-02 §4.1): lectura igual; toda escritura de esta
   guarda con la versión actual; persistir la migración de lo que nadie editó es del comando de RF-INT-16. Ningún valor
   secreto pasa por una migración. Si una sección no se puede llevar a la versión actual, lo guardado no se modifica ni
   se pierde, ninguna operación con el proveedor usa esos datos y el detalle muestra solo los campos que el esquema actual
-  declara no secretos; editar la configuración o reemplazar las credenciales la deja en la versión actual. Qué más
-  pasa en ese caso es Q-456 (`design.md` toma a)); si una versión puede exigir un dato que no se deriva de lo guardado,
-  Q-455 (a)); volver a una versión anterior, Q-454 (a)); si alcanza también a los datos del vínculo, Q-453 (a)).
+  declara no secretos; editar la configuración o reemplazar las credenciales la deja en la versión actual. Decididas
+  por el dueño (2026-12-23): una migración que falla falla cerrado (Q-456 a)); una versión no puede exigir un dato
+  obligatorio que no se derive de lo guardado (Q-455 a)); datos escritos por una versión más nueva que la del código
+  desplegado no se usan (Q-454 a)); y la regla alcanza también a los datos del vínculo entre una `Branch` y la
+  integración (Q-453 a)).
 
 ## 7. Requisitos funcionales
 - **RF-INT-01** Exponer a `owner`/`admin` el catálogo de providers registrados y habilitados con el esquema de campos
@@ -378,7 +380,7 @@ Organización `suspended` (SPEC-02 §4.1): lectura igual; toda escritura de esta
   `cash_register.reactivated`, `branch_link.created`, `branch_link.deactivated` (Q-410), `branch_link.reactivated`
   (Q-429), `integration.webhook_key_regenerated` (Q-415), `integration.credentials_reencrypted` (Q-418: por
   organización, con la cantidad y los identificadores de clave, que no son secretos; actor: el operador de
-  plataforma, `C-08`), `integration.field_data_migrated` (RF-INT-16, 1.0.10: por organización, con la cantidad, el
+  plataforma, `C-08`), `integration.field_data_migrated` (RF-INT-16, 1.0.10: por organización y por proveedor, con la cantidad, el
   proveedor y las versiones, nunca valores ni nombres de campos; actor: el operador de plataforma),
   `transition.rejected` (`C-05`). Si cada prueba de conexión se audita: Q-419 (`design.md`: solo
   los cambios de estado, supuesto a)). Nombres definitivos en `design.md §6.4`.
@@ -528,7 +530,7 @@ Transición inválida → rechazada con `invalid_transition` y auditada (RN-INT-
 - Versión nueva de un adaptador que quita, renombra, vuelve obligatorio o cambia el tipo de un campo: los datos
   guardados se leen llevados a la versión actual con la migración que entrega el adaptador, sin escribir; el comando de
   RF-INT-16 los persiste; si no se pueden migrar, no se pierden ni se usan (RN-INT-28). Un proceso viejo que encuentra
-  datos de una versión más nueva que la de su adaptador (despliegue gradual o vuelta atrás) tampoco los usa (Q-454).
+  datos de una versión más nueva que la de su adaptador (despliegue gradual o vuelta atrás) tampoco los usa (Q-454 a)).
 - Rol cambiado a mitad de sesión: rige desde la request siguiente (RN-TEN-08).
 
 ## 13. Criterios de aceptación
@@ -791,7 +793,7 @@ Transición inválida → rechazada con `invalid_transition` y auditada (RN-INT-
   distinto de cero; **cuando** corre la simulación **entonces** no se escribe nada; **cuando** corre el comando
   **entonces** todas las secciones quedan en la versión 3 con los valores migrados, los secretos cifrados, la clave,
   la fecha de actualización y la versión del juego de credenciales no cambian, y queda un evento
-  `integration.field_data_migrated` por organización, sin valores; **y** una segunda corrida no cambia nada ni emite
+  `integration.field_data_migrated` por organización y por proveedor, sin valores; **y** una segunda corrida no cambia nada ni emite
   eventos; **y dado** una fila cuyo paso falla **entonces** no se escribe, se cuenta, queda un log de error, no entra en
   el evento y el comando termina con código distinto de cero; **y** un operador fuera de la lista permitida se rechaza
   sin escribir.
@@ -862,9 +864,9 @@ y Q-432 a); el 2026-12-13, durante la implementación, Q-437 a), Q-438 a), Q-439
 *Designed*.** Abiertas, tomadas como supuesto en `design.md §11.2`: Q-413, Q-414, Q-416, Q-417, Q-419 y Q-422.
 Q-420 bloquea SPEC-11. Decididas que aplican: Q-001, Q-006, Q-010, Q-014, Q-215, Q-220 (b). Q-015 queda resuelta
 por Q-415 en lo que toca a este módulo (la ruta es de SPEC-07).
-**1.0.10:** Q-452 a) decidida por el dueño (2026-12-22), aplicada en RN-INT-28 y RF-INT-16. Abiertas por `/design`,
-tomadas como supuesto a) en `design.md §11.2`: Q-454, Q-455 y Q-456 (no bloquean); Q-453 bloquea solo `T-INT-61`
-(datos del vínculo).
+**1.0.10:** Q-452 a) decidida por el dueño (2026-12-22), aplicada en RN-INT-28 y RF-INT-16. Q-453 a), Q-454 a),
+Q-455 a) y Q-456 a), surgidas en `/design`, decididas por el dueño el 2026-12-23 (`design.md §11.2`); Q-453 a)
+incluye los datos del vínculo (`T-INT-61`).
 
 ## 17. Trazabilidad
 Se completa al generar `tasks.md`. **1.0.10:** Q-452 a) → RN-INT-28, RF-INT-16, RNF-INT-03 (`integration.field_data_migrated`),
@@ -888,12 +890,12 @@ AC-INT-47 a AC-INT-50 (`T-INT-56..61`), SPEC-03 RF-ENG-06 y AC-ENG-37 (`T-ENG-37
 | 1.0.7 | 2026-12-18 | Solo `design.md §6.1`. Q-449 a): las respuestas de `/api/integrations/…`, que pueden llevar el identificador de webhooks, responden `Cache-Control: no-store`. Sin cambios en RN, RF, RNF ni AC (27 RN, 15 RF, 10 RNF, 46 AC) | Decisión del dueño del 2026-12-18 sobre la duda de `T-INT-13` (#189); código en `T-INT-54` |
 | 1.0.8 | 2026-12-22 | Solo `design.md` (§3.2, §3.7, §3.9, §3.10, §4.6, §6.1, §6.2, §6.4 y §6.5): lo pone al día con el código (H-5 de `verification.md`). Archivos partidos por `C-14`; razones de `CashRegisterNotUsable` y errores de programación de `provider_session`; reglas de UI de `T-INT-43..55`; logs `reencrypt_audit_failed`, `platform_operator_refused`, `branch_link_not_saved` y `cash_register_not_saved`; orden de los errores del alta de vínculo y de Caja; `pos_key` con `name_key`; `connection_test` y alcance de `Cache-Control: no-store`; `os_user` y `changed_fields` en la auditoría; `allowed_actions` de cada representación. Sin cambios en RN, RF, RNF ni AC (27 RN, 15 RF, 10 RNF, 46 AC) | Decisión del dueño del 2026-12-22: H-5 se corrige antes de *Verified*; seguimientos de `tasks.md` y de la revisión de #279 |
 | 1.0.9 | 2026-12-22 | Solo `design.md` §3.10 y §4.4: la respuesta de la prueba a pedido no lleva `account_unconfirmed`, como el código y el contrato (H-15); el log `provider_not_registered` se describe como está hoy, citando H-3. Sin cambios en RN, RF, RNF ni AC (27 RN, 15 RF, 10 RNF, 46 AC) | Decisión del dueño del 2026-12-22 sobre H-15 (quitarlo del diseño); revisión de #292 |
-| 1.0.10 | 2026-12-23 | Sigue *Approved*. **Se agregan una RN, un RF y cuatro AC; cambian RF-INT-04 y RNF-INT-03** (28 RN, 16 RF, 10 RNF, 50 AC). Nueva RN-INT-28 (Q-452 a)): los datos guardados del esquema (configuración y datos no secretos de las credenciales) llevan la versión del esquema con que se escribieron; se leen llevados a la versión actual con la migración que entrega el adaptador, sin escribir; toda escritura de una sección entera guarda la versión actual; si no se pueden migrar, no se pierden ni se usan y editarlos o reemplazarlos los arregla. Nuevo RF-INT-16: comando del operador que persiste la migración (idempotente, simulación y verificación). RF-INT-04: el formulario parte de los datos migrados. RNF-INT-03 suma `integration.field_data_migrated`. §4 suma la fila del comando (solo el operador de plataforma). §9 (versión en `Integration` y en el juego), §12 (caso nuevo), §15 (riesgo), §16 y §17 al día. Nuevos AC-INT-47 (lectura migrada sin escribir), AC-INT-48 (escrituras con la versión actual), AC-INT-49 (migración que no se puede hacer) y AC-INT-50 (comando). `design.md` §12 (nueva) y §1, §2, §3.2, §3.10, §5, §5.3, §6.4, §9, §10, §11.1 y §11.2; ADR-0015 *Propuesto*. SPEC-03 1.0.10 (RF-ENG-06, AC-ENG-37). Nuevas Q-453 a Q-456 (supuesto a) en `design.md §11.2`; Q-453 bloquea solo `T-INT-61`). Tareas nuevas `T-INT-56..61`. H-11 queda diseñado. **Pendiente: OK del dueño** sobre esta versión, los AC nuevos y ADR-0015 | Decisión del dueño del 2026-12-22 (Q-452 a)): diseñar la migración antes de SPEC-05; `/design` por Carril S |
+| 1.0.10 | 2026-12-23 | Sigue *Approved*. **Se agregan una RN, un RF y cuatro AC; cambian RF-INT-04 y RNF-INT-03** (28 RN, 16 RF, 10 RNF, 50 AC). Nueva RN-INT-28 (Q-452 a)): los datos guardados del esquema (configuración y datos no secretos de las credenciales) llevan la versión del esquema con que se escribieron; se leen llevados a la versión actual con la migración que entrega el adaptador, sin escribir; toda escritura de una sección entera guarda la versión actual; si no se pueden migrar, no se pierden ni se usan y editarlos o reemplazarlos los arregla. Nuevo RF-INT-16: comando del operador que persiste la migración (idempotente, simulación y verificación). RF-INT-04: el formulario parte de los datos migrados. RNF-INT-03 suma `integration.field_data_migrated`. §4 suma la fila del comando (solo el operador de plataforma). §9 (versión en `Integration` y en el juego), §12 (caso nuevo), §15 (riesgo), §16 y §17 al día. Nuevos AC-INT-47 (lectura migrada sin escribir), AC-INT-48 (escrituras con la versión actual), AC-INT-49 (migración que no se puede hacer) y AC-INT-50 (comando). `design.md` §12 (nueva) y §1, §2, §3.2, §3.10, §5, §5.3, §6.4, §9, §10, §11.1 y §11.2; ADR-0015. SPEC-03 1.0.10 (RF-ENG-06, AC-ENG-37). Nuevas Q-453 a Q-456, decididas por el dueño el 2026-12-23, todas a) (`design.md §11.2`; Q-453 a) incluye los datos del vínculo, `T-INT-61`). Tareas nuevas `T-INT-56..61`. H-11 queda diseñado. En la revisión de #301: el error de migración se lanza fuera del `except` (sin `__context__`), el contexto lleva solo los secretos que el esquema actual declara, nota de RLS (Q-215) en la guarda de la migración 0005, log `field_data_outdated` en ERROR y el evento por organización y por proveedor. **OK del dueño (2026-12-23)** sobre esta versión y los AC nuevos; ADR-0015 *Aceptado* el mismo día | Decisión del dueño del 2026-12-22 (Q-452 a)): diseñar la migración antes de SPEC-05; `/design` por Carril S |
 
 ---
 **Hecho:** *Approved* 1.0.0 (2026-11-27, por el dueño): `design.md` y ADR-0003 (*Aceptado*); SPEC-03 0.3.0 con
 Q-421 y Q-428. 1.0.1 (2026-12-03): solo `design.md §10` (puerto de cobros como ruta fija). 1.0.2 (2026-12-04): solo `design.md`,
 alineado con el diseño de SPEC-03 (Q-433 a)). 1.0.3 (2026-12-13): Q-437 a Q-440. 1.0.4 (2026-12-15): Q-441 a Q-445. 1.0.5 (2026-12-16): Q-446. 1.0.6 (2026-12-16): aclaración de Q-443 a). 1.0.7 (2026-12-18): Q-449 a). 1.0.8 (2026-12-22): `design.md` al día con el código (H-5). 1.0.9 (2026-12-22): H-15. 1.0.10 (2026-12-23): Q-452 a), versión del esquema y migración de los datos guardados (RN-INT-28,
-RF-INT-16, AC-INT-47 a 50; pendiente el OK del dueño). `tasks.md` listo (#166).
+RF-INT-16, AC-INT-47 a 50; OK del dueño y ADR-0015 *Aceptado* el 2026-12-23). `tasks.md` listo (#166).
 **Pendiente:** Q-420 con SPEC-11; supuestos abiertos de §16; SPEC-03 *Approved* para `T-INT-20..52` (Q-433).
 **Siguiente rol:** backend-dev en `T-INT-12..19` (no usan el motor).

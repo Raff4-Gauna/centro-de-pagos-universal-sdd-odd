@@ -1,6 +1,6 @@
 # ADR-0015 — Versión del esquema de campos y migración de los datos guardados
 
-- **Estado:** Propuesto
+- **Estado:** Aceptado (por el dueño, 2026-12-23)
 - **Fecha:** 2026-12-23
 - **Specs afectadas:** SPEC-03 (RF-ENG-06, AC-ENG-37; `design.md` §3.4, §3.6, §3.8, §9), SPEC-04 (RN-INT-28,
   RF-INT-04, RF-INT-16, RNF-INT-03; AC-INT-47 a AC-INT-50; `design.md §12`), SPEC-05 y siguientes (todo adaptador que
@@ -66,7 +66,7 @@ siguen resolviendo con la organización suspendida), y que un `GET` no escribe.
    valor.
 
 ## Decisión
-Se elige **A.2 + B.1 + C.3 + D.1** (D.1 es supuesto de diseño hasta que el dueño decida Q-454).
+Se elige **A.2 + B.1 + C.3 + D.1** (D.1 es Q-454 a), decidida por el dueño el 2026-12-23).
 
 1. **Contrato (SPEC-03).** `FieldSchema.version: int = 1` (1…32767). `BaseAdapter.field_migrations:
    Mapping[int, FieldMigration]`, vacío por defecto: la clave `n` es el paso de `n` a `n + 1`; un paso es una función
@@ -74,26 +74,32 @@ Se elige **A.2 + B.1 + C.3 + D.1** (D.1 es supuesto de diseño hasta que el due�
    `bool`, `None`; un `decimal` como su texto). Sin red, sin Django, sin log, sin descifrar. El registry rechaza al
    iniciar una cadena incompleta (faltan pasos, sobran claves, un valor que no es invocable) o una versión fuera de
    rango. `engine/field_migrations.py::migrate_fields` aplica la cadena en orden y envuelve cualquier falla en
-   `FieldMigrationError` (sección, versiones y tipo de falla; nunca un valor ni el mensaje del paso). Los pasos no se
-   borran nunca: un dato guardado en la versión 1 siempre se puede llevar a la actual.
+   `FieldMigrationError` (sección, versiones y tipo de falla; nunca un valor ni el mensaje del paso), lanzado **fuera**
+   del bloque `except` para que no quede `__context__` con la excepción del paso (como `ambiguous_after_write`,
+   T-ENG-34; `from None` solo lo oculta). Los pasos no se borran nunca: un dato guardado en la versión 1 siempre se
+   puede llevar a la actual. Que un paso no loguee es una regla de contrato verificada por la suite (AC-ENG-37).
 2. **Versión guardada (SPEC-04).** `field_schema_version smallint NOT NULL`, `db_default=1`, `CHECK >= 1`, por tabla
    (B.1). El valor por defecto es seguro: hasta esta versión del código todos los adaptadores están en la versión 1, y
    un proceso viejo que inserta durante el despliegue escribe datos de la versión 1. La migración 0005 es reversible;
    su vuelta se niega si alguna fila tiene una versión mayor que 1 (bajarla haría pasar esos datos por la versión 1).
+   Con RLS (Q-215) esa guarda necesita correr con bypass, o no vería filas ocultas.
 3. **Lectura (04).** Antes de construir el `IntegrationContext` y antes de armar el detalle, cada sección se lleva en
    memoria a la versión actual y se valida campo por campo contra el esquema actual (`domain/field_data.py`, puro). Una
-   lectura **nunca escribe**.
+   lectura **nunca escribe**. El contexto lleva solo los secretos que el esquema actual declara. Los datos del vínculo
+   (`BranchLink.data`) siguen el mismo mecanismo (Q-453 a)).
 4. **Escritura (04).** Alta, `PATCH` con `configuration`, reemplazo y reactivación con juego nuevo ya reescriben la
    sección entera validada contra el esquema actual: guardan además la versión actual.
 5. **Comando.** `integrations_migrate_field_data --operator <email> [--provider <code>] [--batch-size N] [--dry-run]
    [--check]` persiste la migración por organización y por fila (lock, re-chequeo de la versión bajo el lock, una sola
-   `UPDATE` de la sección y su versión), audita `integration.field_data_migrated` por organización (actor operador) y
+   `UPDATE` de la sección y su versión), audita `integration.field_data_migrated` (uno por organización y proveedor
+   con secciones migradas; actor operador) y
    sale con código distinto de cero si queda alguna fila sin migrar o alguna falló. Se corre después de confirmar la
    versión nueva en producción.
-6. **Falla (supuesto Q-456 a)).** Un paso que lanza, un resultado que no valida contra el esquema actual o una versión
+6. **Falla (Q-456 a)).** Un paso que lanza, un resultado que no valida contra el esquema actual o una versión
    guardada mayor que la del adaptador: no se escribe nada, la operación que necesitaba el contexto falla con un error
-   tipado sin llamar al proveedor (como `cipher_key_missing`, ADR-0003 §5), log de error sin valores ni nombres de
-   campo, sin cambio de estado y sin auditoría. Editar la configuración o reemplazar las credenciales, que reescriben la
+   tipado sin llamar al proveedor (como `cipher_key_missing`, ADR-0003 §5), log `integrations.field_data_outdated` de
+   nivel **ERROR** en todos los caminos (resolución, detalle, comando), sin valores ni nombres de campo, sin cambio de
+   estado y sin auditoría. Editar la configuración o reemplazar las credenciales, que reescriben la
    sección entera, la dejan en la versión actual.
 7. **Suite de contrato (SPEC-03).** El harness de cada adaptador da una muestra de datos guardados por cada versión,
    de la 1 a la actual; la suite exige una muestra por versión y que cada una, llevada a la actual, valide contra el
@@ -110,7 +116,9 @@ un detalle leídos de procesos con versiones distintas durante un despliegue.
 tabla; una validación campo por campo en cada resolución de contexto (pura y barata); una lectura falla cerrado si el
 autor cambió el esquema **sin** subir la versión (es su error, queda en el log y en `--check`).
 
-**Queda pendiente:** Q-453 (si alcanza a los datos del vínculo; `T-INT-61` espera), Q-454 (volver atrás; supuesto
-D.1), Q-455 (un dato nuevo obligatorio que no se puede derivar; supuesto: no se admite, la suite lo detecta con la
-muestra) y Q-456 (falla de migración; supuesto 6). Si algún día hace falta podar pasos viejos, se agrega una versión
-mínima soportada con su propio ADR, después de un `--check` en cero.
+**Decididas por el dueño (2026-12-23):** Q-453 a) (alcanza a los datos del vínculo, `T-INT-61`), Q-454 a) (sin pasos
+de vuelta, D.1), Q-455 a) (no se admite un dato nuevo obligatorio que no se derive de lo guardado; la suite lo detecta
+con la muestra) y Q-456 a) (falla cerrada, punto 6).
+
+**Queda pendiente:** si algún día hace falta podar pasos viejos, se agrega una versión mínima soportada con su propio
+ADR, después de un `--check` en cero.

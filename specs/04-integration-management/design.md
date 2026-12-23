@@ -5,10 +5,11 @@ actualizado: 2026-12-23
 ---
 # Diseño — Módulo de Gestión de Integraciones (integraciones, credenciales, vínculos y Cajas)
 
-> **1.0.10 (2026-12-23; pendiente el OK del dueño):** versión del esquema de campos y migración de los datos guardados
+> **1.0.10 (2026-12-23; OK del dueño el 2026-12-23):** versión del esquema de campos y migración de los datos guardados
 > (Q-452 a), RN-INT-28, RF-INT-16, AC-INT-47 a AC-INT-50; cierra en el diseño H-11 de `verification.md`). Nueva **§12**;
-> tocan §1, §2, §3.2, §3.10, §5, §5.3, §6.4, §9, §10, §11.1 y §11.2. Decisión no obvia: **ADR-0015** (*Propuesto*).
-> Contrato del motor: SPEC-03 1.0.10 (RF-ENG-06, AC-ENG-37). Supuestos: Q-453 a Q-456 a) (§11.2). Tareas:
+> tocan §1, §2, §3.2, §3.10, §5, §5.3, §6.4, §9, §10, §11.1 y §11.2. Decisión no obvia: **ADR-0015** (*Aceptado*,
+> 2026-12-23). Contrato del motor: SPEC-03 1.0.10 (RF-ENG-06, AC-ENG-37). Decididas por el dueño el 2026-12-23: Q-453
+> a Q-456 a) (§11.2). Tareas:
 > `T-INT-56..61` y `T-ENG-37`, `T-ENG-38`.
 
 > Parte de `spec.sdd.md` **1.0.0 (*Approved*)** y de `clarifications.md` (Q-401…Q-432). No cambia reglas de negocio:
@@ -157,7 +158,7 @@ apps/integrations/
 │                           La falta del flag de un provider la detecta el loader del motor (§3.6)
 ├── errors.py               excepciones API (§6.2)
 ├── migrations/             0001_integration · 0002_credential_set · 0003_branch_link · 0004_cash_register
-│                           0005_field_schema_version (1.0.10) · 0006_branch_link_field_schema_version (si Q-453 a))
+│                           0005_field_schema_version (1.0.10) · 0006_branch_link_field_schema_version (Q-453 a))
 └── tests/                  domain/ · services/ · api/ · commands/ · security/
 ```
 Estimaciones (`C-14`, ~400): los más grandes son `domain/connection.py` (~180), `services/replace_credentials.py`
@@ -397,7 +398,7 @@ Logger `apps.integrations` (structlog JSON, `request_id`/`task_id` y `organizati
 | `integrations.platform_operator_refused` | `command`, `os_user` (WARNING): `--operator` fuera de la allowlist en el comando de re-cifrado (código 2); cada módulo nombra su evento con `apps.common.platform_operators.checked_operator` |
 | `integrations.branch_link_not_saved` | `integration_id`, `branch_id`, `provider_code`, `reason` (WARNING; el `code` del error, o `error`): modo `create`, el proveedor creó el Store y la fila no se guardó (§4.6, §11.1) |
 | `integrations.cash_register_not_saved` | los mismos campos: modo `create`, el proveedor creó el POS y la Caja no se guardó (§4.6, §11.1) |
-| `integrations.field_data_outdated` | `integration_id` (o `branch_link_id`), `provider_code`, `section`, `from_version`, `to_version`, `kind` (`step_failed`/`invalid_result`/`newer_than_adapter`), `operation` (`resolve`/`read_detail`/`edit`/`command`) — ERROR en `resolve` y `command`, WARNING en lecturas de la API; nunca valores ni nombres de campos (§12.4) |
+| `integrations.field_data_outdated` | `integration_id` (o `branch_link_id`), `provider_code`, `section`, `from_version`, `to_version`, `kind` (`step_failed`/`invalid_result`/`newer_than_adapter`), `operation` (`resolve`/`read_detail`/`edit`/`command`) — ERROR en todas las operaciones (son datos que el sistema no puede usar, ADR-0015 §6); nunca valores ni nombres de campos (§12.4) |
 | `integrations.field_data_audit_failed` | `rows`, `provider_code` (ERROR, sin valores): una organización del comando no pudo emitir `integration.field_data_migrated`; se relanza el error (como `reencrypt_audit_failed`, §12.5) |
 | `integrations.field_data_migrated_batch` | `provider_code`, `to_version`, `rows`, `skipped`, `failed`, `unregistered`, `dry_run`, `duration_ms` (por corrida del comando, §12.5; sin `organization_id` por fila) |
 
@@ -682,7 +683,7 @@ Todas `ON DELETE RESTRICT`. Un test inserta por SQL una fila que mezcla organiza
 `0004_cash_register`. Solo esquema, sin datos; `RunSQL` siempre con `reverse_sql`; nombres descriptivos
 (`lint_migrations`); ida y vuelta en el job `migrations` de CI. Bajar a `zero` no pierde datos ajenos (tablas nuevas,
 sin columnas en tablas de otras apps). **1.0.10:** `0005_field_schema_version` (dos `AddField` con `db_default=1` y
-dos `CheckConstraint`; vuelta con guarda, §12.2) y, si Q-453 a), `0006_branch_link_field_schema_version`. Ninguna
+dos `CheckConstraint`; vuelta con guarda, §12.2) y, por Q-453 a), `0006_branch_link_field_schema_version`. Ninguna
 copia ni transforma datos: la migración de los datos del esquema es del adaptador y del comando, no de Django (ADR-0015).
 
 ## 6. Contratos de API
@@ -911,7 +912,7 @@ Cobertura de los 50 AC (46 + AC-INT-47 a 50 de la 1.0.10): todos tienen al menos
 | Secreto en el `MutationCache` del navegador | `gcTime: 0` + `reset()` (§3.9); test de frontend |
 | El identificador de webhooks en claro | No autentica (la firma sí, `C-07`); 256 bits; sin logs; regenerable (ADR-0003 §8) |
 | Fuga por logs con nombres de campo del esquema | Nunca se loguean valores ni nombres de campos; reglas de §3.10 |
-| Datos guardados con un esquema viejo (Q-452 a)) | §12 y ADR-0015 (*Propuesto*): versión por tabla, pasos puros del adaptador, lectura migrada sin escribir, comando con `--check`; falla cerrada sin pérdida |
+| Datos guardados con un esquema viejo (Q-452 a)) | §12 y ADR-0015 (*Aceptado*): versión por tabla, pasos puros del adaptador, lectura migrada sin escribir, comando con `--check`; falla cerrada sin pérdida |
 | `context/07 §3` muestra la ruta `(dashboard)/integraciones/` | El código de SPEC-02 usa `/configuracion/*` y `context/07 §5.3` ubica "Integraciones" en Configuración: se usa `/configuracion/integraciones` (cambio pendiente en `context/07`, §11.3) |
 
 ### 11.2 Supuestos por preguntas abiertas
@@ -923,10 +924,14 @@ Cobertura de los 50 AC (46 + AC-INT-47 a 50 de la 1.0.10): todos tienen al menos
 | Q-417 | a): la prueba es `WRITE` (rechazada con la org suspendida) | b): `ActionKind.READ` y la prueba no escribe estado con la org suspendida |
 | Q-419 | a): solo se auditan los cambios de estado; todas las pruebas, a log; `6/min` por integración | b): emitir un evento por prueba y quitar el throttle |
 | Q-422 | a): un provider fuera del registry o con flag apagado no es utilizable para cobros nuevos (`provider_unavailable`), sigue visible, sus `pending` se procesan; sin adaptador registrado, toda operación falla con error tipado y log de error | b)/c): un cambio en `selectors/usability.py` |
-| Q-453 | a): los datos del vínculo (`BranchLink.data`) siguen el mismo mecanismo (§12.8); `T-INT-61` espera la decisión | b): nada cambia en `BranchLink`; se borra `T-INT-61` y el detalle del vínculo sigue mostrando lo guardado |
-| Q-454 | a): sin pasos de vuelta; un proceso cuyo adaptador es más viejo que la versión guardada falla cerrado sobre esa fila (`newer_than_adapter`, §12.4) | b): `field_migrations` pasa a pares (ida, vuelta), el registry exige los dos y el comando suma `--to-version N`; ADR-0015 cambia |
-| Q-455 | a): una versión no puede exigir un dato que no se deriva de lo guardado; el autor lo declara opcional (la suite de contrato falla con su muestra, AC-ENG-37); si igual pasa, es `invalid_result` (§12.4) | b): un `reason` nuevo "faltan datos" que deja la integración no utilizable hasta completarlos (cambian `selectors/usability.py`, §4.2 y la UI) |
-| Q-456 | a): la falla de migración no cambia el estado ni audita; la resolución falla con `FieldDataOutdated` (como `cipher_key_missing`), el detalle muestra los campos declarados no secretos y editar o reemplazar recupera (§12.4) | b): además, un flag `fields_outdated` en `management` y un aviso en el detalle (cambia el contrato y `IntegrationDetailScreen`) |
+
+**Decididas por el dueño (2026-12-23), surgidas del diseño de Q-452 a):**
+| Q | Decisión | Dónde |
+|---|---|---|
+| Q-453 | a): los datos del vínculo (`BranchLink.data`) siguen el mismo mecanismo | §12.8, `T-INT-61` |
+| Q-454 | a): sin pasos de vuelta; un proceso cuyo adaptador es más viejo que la versión guardada falla cerrado sobre esa fila (`newer_than_adapter`) | §12.4, §12.6, ADR-0015 D.1 |
+| Q-455 | a): una versión no puede exigir un dato obligatorio que no se derive de lo guardado; el autor lo declara opcional (la suite de contrato falla con su muestra, AC-ENG-37); si igual pasa, es `invalid_result` | §12.1, §12.4 |
+| Q-456 | a): la falla de migración no cambia el estado ni audita; la resolución falla con `FieldDataOutdated` (como `cipher_key_missing`), el detalle muestra los campos declarados no secretos y editar o reemplazar recupera | §12.4 |
 
 Decididas por el dueño el 2026-11-27 (revisión del PR #158), ya no son supuestos:
 | Q | Decisión | Dónde |
@@ -1003,18 +1008,25 @@ field_migrations: ClassVar[Mapping[int, FieldMigration]] = MappingProxyType({}) 
   exactamente `1 … version-1`; un valor que no es invocable. Con `version=1`, el mapa tiene que estar vacío.
 - `migrate_fields`: `from_version == version` → copia; `from_version > version` → `newer_than_adapter`; si no, aplica
   los pasos `from_version … version-1` en orden. Cada paso recibe un `MappingProxyType` de una copia (no puede mutar lo
-  leído); si lanza cualquier `Exception` → `step_failed` (`from None`: el mensaje puede llevar valores); si devuelve
+  leído); si lanza cualquier `Exception` → `step_failed`, que se lanza **fuera** del bloque `except` (se captura, se
+  anota el `kind` y se sale del `except` antes del `raise`, como `ambiguous_after_write` en T-ENG-34): así no queda
+  `__context__` ni `__cause__` con la excepción del paso, cuyo mensaje puede llevar valores (`from None` solo lo
+  oculta del traceback, `C-06`); si devuelve
   algo que no es un `Mapping` de nombres válidos (`^[a-z][a-z0-9_]{0,63}$`) a `StoredValue` (un `float` o un `Decimal`
   no lo son) → `invalid_result`.
-- Un paso solo ve valores **no secretos**: `configuration`, `public_fields` o (Q-453) `BranchLink.data`. Los secretos
-  cifrados no pasan por ninguna migración; un secreto nuevo o renombrado no se migra (Q-455).
+- Un paso solo ve valores **no secretos**: `configuration`, `public_fields` o (Q-453 a)) `BranchLink.data`. Los
+  secretos cifrados no pasan por ninguna migración; un secreto nuevo o renombrado no se migra (Q-455 a)).
+- Un paso **no loguea**: es una regla de contrato (SPEC-03 `design.md §3.6`), y la suite de contrato falla si al correr
+  la muestra un paso emite un registro de log (`T-ENG-38`).
+- `current_section` traduce `FieldMigrationError` a `FieldDataOutdated` con la misma regla: fuera del `except`, sin
+  encadenar.
 
 ### 12.2 Datos: la versión por tabla (migración 0005)
 | Tabla | Columna nueva | Constraint | Qué versiona |
 |---|---|---|---|
 | `integrations_integration` | `field_schema_version smallint NOT NULL`, `db_default=1` | `integration_field_schema_version_positive` (`>= 1`) | `configuration` |
 | `integrations_credentialset` | `field_schema_version smallint NOT NULL`, `db_default=1` | `credentialset_field_schema_version_positive` (`>= 1`) | `public_fields` |
-| `integrations_branchlink` (solo si Q-453 a), `0006`) | igual | `branch_link_field_schema_version_positive` | `data` |
+| `integrations_branchlink` (Q-453 a), `0006`) | igual | `branch_link_field_schema_version_positive` | `data` |
 
 - **Por qué por tabla y no una sola columna:** editar la configuración no toca las credenciales y reemplazar las
   credenciales no toca la configuración; con una sola versión, cada escritura tendría que reescribir las dos secciones y
@@ -1027,6 +1039,10 @@ field_migrations: ClassVar[Mapping[int, FieldMigration]] = MappingProxyType({}) 
   error con un texto fijo si alguna fila de las dos tablas tiene `field_schema_version > 1`. Bajar la columna con datos
   de una versión mayor haría que el código anterior los lea como de la versión 1. Con todo en 1 (siempre en CI), la
   vuelta pasa. SQL crudo en una migración, como las FK compuestas de §5.1.
+- **Nota (RLS, Q-215):** la guarda es un `SELECT` del rol de la migración; hoy no hay RLS y ve todas las filas. Cuando
+  Q-215 active RLS sobre estas tablas, la guarda no vería las filas ocultas por la política y dejaría pasar la vuelta:
+  va a necesitar un bypass (rol con `BYPASSRLS` o `SET row_security = off` con un rol que lo permita). Vale lo mismo
+  para la guarda de `0006`. No se hace nada ahora.
 - Índices: ninguno nuevo. El comando filtra por `provider_code` y versión dentro de una organización; el índice
   `(organization_id, status, name)` y la `UNIQUE (integration_id)` del juego alcanzan para el volumen de §3 de
   `clarifications.md` (pocas integraciones por organización).
@@ -1054,8 +1070,8 @@ respaldo del detalle cuando `current_section` falla.
 **Lecturas (nunca escriben):**
 | Dónde | Qué cambia | Con falla |
 |---|---|---|
-| `services/resolve_context.py::open_stored` | después de `get_registry().get` y **antes** de `_open` (no se descifra nada si falla): `configuration` y `public_fields` por `current_section`; `Credentials` = públicos migrados + secretos descifrados; `_configuration` (decimales a `Decimal`) sobre lo migrado | log `integrations.field_data_outdated` (ERROR, `operation=resolve`) + `context_resolved` `result=field_data_outdated` (ERROR); relanza `FieldDataOutdated` |
-| `api/representation.py` (`management.configuration`, `management.credentials.public_fields`) | `current_section` por sección, con el adaptador del registry | `declared_only` + log `field_data_outdated` (WARNING, `operation=read_detail`); `200` igual |
+| `services/resolve_context.py::open_stored` | después de `get_registry().get` y **antes** de `_open` (no se descifra nada si falla): `configuration` y `public_fields` por `current_section`; `Credentials` = públicos migrados + **solo los secretos que el esquema actual declara** (un secreto guardado que el esquema actual ya no declara se descarta después de descifrar y no llega al adaptador); `_configuration` (decimales a `Decimal`) sobre lo migrado | log `integrations.field_data_outdated` (ERROR, `operation=resolve`) + `context_resolved` `result=field_data_outdated` (ERROR); relanza `FieldDataOutdated` |
+| `api/representation.py` (`management.configuration`, `management.credentials.public_fields`) | `current_section` por sección, con el adaptador del registry | `declared_only` + log `field_data_outdated` (ERROR, `operation=read_detail`); `200` igual |
 | `services/update_integration.py` (`PATCH` con `configuration`) | "cambió" se compara contra la vista migrada (`current_section`; si falla, contra lo guardado); se escribe `configuration` **y** `field_schema_version` actual | sin falla propia: la sección entera se reemplaza por una validada (recupera la integración) |
 
 Con el proveedor fuera del registry (Q-422 a)) no hay esquema: el detalle muestra lo guardado como hoy y la resolución
@@ -1071,7 +1087,7 @@ nombre no toca datos ni versiones; un `PATCH` cuya configuración es igual a la 
 **Concurrencia:** cada sección y su versión cambian en la misma `UPDATE`; una lectura sin lock ve el par viejo o el
 nuevo, nunca mezclado. El comando toma los locks en el mismo orden que el reemplazo (integración y después juego).
 
-### 12.4 Errores y logs (falla cerrada, supuesto Q-456 a))
+### 12.4 Errores y logs (falla cerrada, Q-456 a))
 | `kind` | Cuándo | Efecto |
 |---|---|---|
 | `step_failed` | un paso lanza | ninguna escritura; la resolución falla; el detalle cae a `declared_only` |
@@ -1108,7 +1124,8 @@ nuevo, nunca mezclado. El comando toma los locks en el mismo orden que el reempl
 - **Cuenta y salida:** `migrated` (secciones escritas), `skipped` (ya al día bajo el lock), `failed` (por `kind`; log
   `field_data_outdated` ERROR con `operation=command`), `unregistered` (proveedor fuera del registry: no hay a qué
   migrar; se informa y no cambia el código de salida, Q-422 a)). Código 1 si `failed > 0`; 0 si no.
-- **Auditoría:** al terminar cada organización, un `integration.field_data_migrated` por proveedor con `migrated > 0`
+- **Auditoría:** al terminar cada organización, un `integration.field_data_migrated` por organización y por proveedor
+  con `migrated > 0`
   (`provider_code`, `count`, `from_versions`, `to_version`, `os_user`; actor `AuditActor.platform_operator`), en su
   propia transacción, como `services/reencrypt.py` (ADR-0003 §6). Si no se puede emitir: log
   `integrations.field_data_audit_failed` (ERROR, `rows`, `provider_code`) y se relanza el error. Las fallidas no cuentan.
@@ -1141,17 +1158,16 @@ nuevo, nunca mezclado. El comando toma los locks en el mismo orden que el reempl
 |---|---|---|
 | Dominio | `backend/tests/integrations/domain/test_field_data.py` | cadena 1→3; versión actual sin pasos; cada `kind`; campo que pasa a secreto; secreto obligatorio ausente; valores secretos nunca llegan al paso (el paso de prueba falla si ve un nombre secreto); `declared_only`; mensajes y `repr` sin valores ni nombres |
 | Migración | `backend/tests/integrations/services/test_field_schema_version.py` | default 1 al insertar sin la columna; `CHECK`; vuelta con la guarda (falla con una fila en 2, pasa con todo en 1) |
-| Servicio/API | `backend/tests/integrations/services/{test_field_data_reads,test_field_data_writes}.py`, `backend/tests/integrations/api/test_field_data_detail.py` | AC-INT-47 (resolución y detalle migrados, fila igual, sin eventos); AC-INT-48 (cada escritura con la versión actual; nombre solo; configuración igual a la vista); AC-INT-49 (falla cerrada sin llamadas al adaptador, detalle filtrado, recuperación por `PATCH` y por reemplazo) |
+| Servicio/API | `backend/tests/integrations/services/{test_field_data_reads,test_field_data_writes}.py`, `backend/tests/integrations/api/test_field_data_detail.py` | AC-INT-47 (resolución y detalle migrados, fila igual, sin eventos; el contexto no lleva un secreto guardado que el esquema actual no declara); AC-INT-48 (cada escritura con la versión actual; nombre solo; configuración igual a la vista); AC-INT-49 (falla cerrada sin llamadas al adaptador, detalle filtrado, recuperación por `PATCH` y por reemplazo) |
 | Comando | `backend/tests/integrations/services/test_migrate_field_data.py`, `backend/tests/integrations/commands/test_migrate_field_data_command.py` | AC-INT-50 completo; concurrencia: un `PATCH` y la corrida por hilos (`transaction=True`) terminan con la configuración del `PATCH` |
 | Seguridad | `backend/tests/integrations/security/test_no_secret_leaks.py` (casos nuevos) | valor sintético conocido en `public_fields` y en un secreto: ningún log, error ni evento de la migración lo contiene |
 | Contrato | SPEC-03 (`T-ENG-38`) | AC-ENG-37 |
 
-### 12.8 Datos del vínculo (Q-453, supuesto a))
+### 12.8 Datos del vínculo (Q-453 a), decidida por el dueño el 2026-12-23)
 Mismo mecanismo para `BranchLink.data` (sección `branch_link`): columna en `0006`, `create_branch_link` escribe la
 versión actual, la representación del vínculo pasa `data` por `current_section` (con `declared_only` de respaldo) y el
 comando suma la sección `branch_link` por vínculo. `ensure_store` solo recibe `data` al crear el vínculo, así que no hay
-camino de resolución que migrar. Va en `T-INT-61`, bloqueada por Q-453 (la decisión del dueño nombró `configuration` y
-`public_fields`).
+camino de resolución que migrar. Va en `T-INT-61`.
 
 ### 12.9 UI: el aviso de T-INT-55 y H-11
 - **Sin cambios de contrato ni de frontend:** la forma de `management` no cambia y `API_VERSION` no sube. Con §12.3, el
@@ -1174,9 +1190,9 @@ camino de resolución que migrar. Va en `T-INT-61`, bloqueada por Q-453 (la deci
 | Falla cerrada y logs (§12.4) | RN-INT-28, RNF-INT-01, RNF-INT-04 | AC-INT-49 |
 | Comando y servicio (§12.5) | RF-INT-16, RNF-INT-03, RNF-INT-02 (mismo patrón operativo) | AC-INT-50 |
 | `integration.field_data_migrated` en `AUDIT_TRIGGERS` | RNF-INT-03, RN-INT-17 | AC-INT-50, AC-INT-23 |
-| Datos del vínculo (§12.8) | RN-INT-28 (si Q-453 a)), RN-INT-23 | (AC-INT-47 a 50 extendidos en `T-INT-61`) |
+| Datos del vínculo (§12.8) | RN-INT-28 (Q-453 a)), RN-INT-23 | (AC-INT-47 a 50 extendidos en `T-INT-61`) |
 
-Sin huecos para RN-INT-28 y RF-INT-16. Lo único condicionado es la sección `branch_link` (Q-453).
+Sin huecos para RN-INT-28 y RF-INT-16 (la sección `branch_link` queda incluida por Q-453 a)).
 
 ### 12.11 Descartado
 - **`RunPython` en `apps/integrations/migrations/` por versión de cada adaptador:** código de un proveedor fuera de
@@ -1196,5 +1212,5 @@ Sin huecos para RN-INT-28 y RF-INT-16. Lo único condicionado es la sección `br
 **Hecho:** diseño completo: cada RN/RF/RNF con destino (§2), datos con constraints e índices (§5), contratos (§6),
 seguridad (§7), UI (§3.9), pruebas por AC (§9); ADR-0003 *Aceptado* (2026-11-27).
 **Pendiente / dudas:** supuestos abiertos de §11.2. (El diseño de SPEC-03 confirmó §3.6; aplicado el 2026-12-04,
-spec 1.0.2.) **1.0.10:** §12 (Q-452 a)) espera el OK del dueño junto con ADR-0015; Q-453 a Q-456 abiertas (supuesto a)).
+spec 1.0.2.) **1.0.10:** §12 (Q-452 a)) con el OK del dueño y ADR-0015 *Aceptado* (2026-12-23); Q-453 a Q-456 decididas a).
 **Siguiente rol sugerido:** task-planner (`/tasks 04-integration-management`, después de las tareas de SPEC-03).

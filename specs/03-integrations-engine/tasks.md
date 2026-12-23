@@ -21,8 +21,8 @@ Reglas: rebanada vertical · ≤ ~300 líneas de diff · mergeable sola · cita 
 > termine la operación pasa a `ProviderUnknown` (la conversión, en `run_hook`, la implementa `T-ENG-34`; `T-ENG-35` la
 > prueba por el cliente).
 > **Ampliación 1.0.10 (2026-12-23):** `T-ENG-37` y `T-ENG-38`, versión del esquema y pasos de migración (RF-ENG-06,
-> AC-ENG-37, `design.md §3.6`, ADR-0015 *Propuesto*), por Q-452 a) de SPEC-04. **DoR: OK del dueño sobre la spec 1.0.10
-> (de 03 y de 04) y ADR-0015.** `T-ENG-38` depende además de `T-INT-57` (04). Desbloquean `T-INT-56..61` de 04.
+> AC-ENG-37, `design.md §3.6`, ADR-0015 *Aceptado*), por Q-452 a) de SPEC-04. **DoR: lista** (OK del dueño sobre la spec
+> 1.0.10 de 03 y de 04 y ADR-0015 *Aceptado*, 2026-12-23). `T-ENG-38` depende además de `T-INT-57` (04). Desbloquean `T-INT-56..61` de 04.
 
 ## Convenciones de esta lista
 - **Rutas:** relativas a `backend/` salvo que empiecen con `backend/tests/`, `scripts/` o `specs/`. El motor vive en
@@ -102,7 +102,7 @@ Donde el diseño y esta lista difieren, manda esta tabla (no cambia reglas ni la
 
 ## Resumen
 
-> 38 tareas (30 del plan original; `T-ENG-31`, separada de `T-ENG-12`; `T-ENG-32`, de `T-ENG-13`; `T-ENG-33`, de `T-ENG-20`; `T-ENG-34..36`, de la spec 1.0.9; `T-ENG-37` y `T-ENG-38`, de la 1.0.10, esperan el OK del dueño). Las tres con DoR lista: OK de 1.0.9 y ADR-0014 aceptado (2026-12-23); Q-334 y Q-335 decididas. La columna **Evidencia** es
+> 38 tareas (30 del plan original; `T-ENG-31`, separada de `T-ENG-12`; `T-ENG-32`, de `T-ENG-13`; `T-ENG-33`, de `T-ENG-20`; `T-ENG-34..36`, de la spec 1.0.9; `T-ENG-37` y `T-ENG-38`, de la 1.0.10, con DoR lista: OK del dueño y ADR-0015 aceptado el 2026-12-23). Las tres con DoR lista: OK de 1.0.9 y ADR-0014 aceptado (2026-12-23); Q-334 y Q-335 decididas. La columna **Evidencia** es
 > obligatoria para `✅` y para `⛔` y la verifica `scripts/check_spec_state.py`.
 
 | ID | Título | AC | Capa | Archivos esperados (ver detalle) | Depende de | Agente | Tamaño | Zona roja | Estado | Evidencia |
@@ -807,7 +807,11 @@ T-ENG-26 · RNF-ENG-03 → T-ENG-30.
 ### T-ENG-37 — Versión del esquema y pasos de migración (`FieldSchema.version`, `field_migrations`, `migrate_fields`)
 - **AC:** AC-ENG-37 (registry y `migrate_fields`). RF-ENG-06 (1.0.10); RN-ENG-21 (cambio compatible); ADR-0015; design
   §3.4, §3.6 ("Versión y pasos de migración"), §3.8. **Zona roja:** sí (contrato del adaptador). **Depende:** T-ENG-15
-  (validación al registrar), T-ENG-18 (`fake_adapter_class`). **DoR:** OK del dueño sobre la spec 1.0.10 y ADR-0015.
+  (validación al registrar), T-ENG-18 (`fake_adapter_class`). **DoR:** lista (OK del dueño sobre la spec 1.0.10 y
+  ADR-0015 *Aceptado*, 2026-12-23).
+- **Regla de implementación (C-06):** `migrate_fields` lanza `FieldMigrationError` **fuera** del bloque `except` que
+  captura la excepción del paso (como `ambiguous_after_write`, T-ENG-34): `raise … from None` no alcanza, porque deja
+  `__context__` en el objeto aunque no lo muestre.
 - **Archivos:** `engine/fields.py` (`FieldSchema.version`, validado en `__post_init__`), `engine/field_migrations.py`
   (nuevo, ~90: `StoredValue`, `FieldMigration`, `FieldMigrationError`, `migrate_fields`), `engine/adapter_core.py`
   (`field_migrations` con `MappingProxyType({})` por defecto), `engine/registry.py` (`_problem`: la cadena),
@@ -819,8 +823,9 @@ T-ENG-26 · RNF-ENG-03 → T-ENG-30.
   `test_AC_ENG_37_registry_accepts_complete_chain`, `test_AC_ENG_37_registry_rejects_incomplete_chain` (parametrizado:
   falta un paso, clave de más, no invocable, pasos con versión 1, no es `Mapping`; el mensaje nombra la clase y no el
   contenido), `test_AC_ENG_37_migrate_applies_steps_in_order`, `test_AC_ENG_37_step_gets_a_read_only_copy`,
-  `test_AC_ENG_37_step_exception_is_step_failed_without_values` (`str`, `repr` y `__cause__`/`__context__` sin el
-  mensaje), `test_AC_ENG_37_invalid_result_float_decimal_or_bad_name`, `test_AC_ENG_37_newer_than_adapter`,
+  `test_AC_ENG_37_step_exception_is_step_failed_without_values` (`str` y `repr` sin el mensaje del paso; `__cause__`
+  **y `__context__` son `None`**; una mutación que pase el `raise`
+  adentro del `except` con `from None` tiene que hacer fallar el test), `test_AC_ENG_37_invalid_result_float_decimal_or_bad_name`, `test_AC_ENG_37_newer_than_adapter`,
   `test_AC_ENG_37_fake_adapter_is_version_one_without_steps`.
 - **Fuera:** la suite de contrato (T-ENG-38); validar contra el esquema actual, la versión guardada y cuándo se migra
   (SPEC-04, `T-INT-56..58`).
@@ -837,7 +842,11 @@ T-ENG-26 · RNF-ENG-03 → T-ENG-30.
   `test_AC_ENG_37_every_sample_reaches_current_schema_valid` (por adaptador registrado),
   `test_AC_ENG_37_missing_sample_fails_the_suite` y `test_AC_ENG_37_broken_step_fails_the_suite` (con el adaptador de
   prueba de `backend/tests/fakes/field_migrations.py` y un harness propio del test, como
-  `test_RN_ENG_21_registered_adapter_without_harness_fails`).
+  `test_RN_ENG_21_registered_adapter_without_harness_fails`), `test_AC_ENG_37_step_that_logs_fails_the_suite` (el caso
+  de la suite corre la cadena de cada muestra con la captura de logs activa, `caplog` para `logging` y la captura de
+  `structlog`, y falla si un paso emite cualquier registro; el test usa una variante del adaptador de prueba cuyo paso
+  loguea y comprueba que el caso falla). Un log que el paso solo emite con otros datos no lo ve la muestra: queda como
+  regla documentada (design §3.6, "Pureza") y de revisión.
 - **Fuera:** el harness de Mercado Pago (SPEC-05 lo aporta con sus muestras).
 - **DoD extra:** la suite sigue corriendo sobre `settings.INTEGRATIONS_PROVIDERS` ∪ `{fake}`; ningún valor de
   `context/09` ni `context/10` en las muestras.

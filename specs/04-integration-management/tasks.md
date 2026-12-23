@@ -19,11 +19,12 @@ Reglas: rebanada vertical · ≤ ~300 líneas de diff · mergeable sola · cita 
 > **Migraciones en serie:** `T-INT-01 → T-INT-02 → T-INT-03 → T-INT-04` (0001 → 0002 → 0003 → 0004). Ninguna otra
 > tarea crea migraciones; si alguna lo necesitara, cuelga de la última mergeada y nunca corre en paralelo con otra
 > que cree una (dos hojas en `integrations` hacen fallar `makemigrations --check`). **1.0.10:** `T-INT-56` crea 0005 y
-> `T-INT-61` (si Q-453 a)) crea 0006, en ese orden.
+> `T-INT-61` (Q-453 a)) crea 0006, en ese orden.
 > **Ampliación 1.0.10 (2026-12-23, Q-452 a)):** `T-INT-56..61`, versión del esquema y migración de los datos guardados
-> (RN-INT-28, RF-INT-16, AC-INT-47 a 50, `design.md §12`, ADR-0015 *Propuesto*). Dependen de `T-ENG-37` (y la suite, de
-> `T-ENG-38`) en `specs/03-integrations-engine/tasks.md`. **DoR de las seis: OK del dueño sobre la spec 1.0.10 y
-> ADR-0015**; `T-INT-61` además espera Q-453. Supuestos Q-454, Q-455 y Q-456 a) (`design.md §11.2`). Van antes de SPEC-05.
+> (RN-INT-28, RF-INT-16, AC-INT-47 a 50, `design.md §12`, ADR-0015 *Aceptado*). Dependen de `T-ENG-37` (y la suite, de
+> `T-ENG-38`) en `specs/03-integrations-engine/tasks.md`. **DoR de las seis: lista** (OK del dueño sobre la spec 1.0.10
+> y ADR-0015 *Aceptado*, 2026-12-23; Q-453 a Q-456 decididas a), `design.md §11.2`); cada una espera además sus
+> dependencias. Van antes de SPEC-05.
 
 ## Convenciones de esta lista
 - **Rutas:** relativas a `backend/` salvo que empiecen con `frontend/`, `scripts/`, `infra/` o `specs/`.
@@ -157,7 +158,7 @@ Donde el diseño y el código de `main`, o el orden real, difieren, manda esta t
 | T-INT-58 | Lecturas migradas: resolución, detalle y comparación del `PATCH` | AC-INT-47, AC-INT-48 (`PATCH` igual a la vista), AC-INT-49 | Servicio/API | `selectors/{credentials,integrations}.py`, `services/{resolve_context,update_integration}.py`, `api/representation.py` | T-INT-56, T-INT-57 | backend-dev | L | Sí | ☐ | — |
 | T-INT-59 | Servicio de migración persistida (`services/migrate_field_data.py`) | AC-INT-50 (servicio), AC-INT-23 (evento nuevo) | Servicio | `services/{migrate_field_data,audit}.py`, `domain/audit_events.py`, `backend/tests/architecture/allowlists.py` | T-INT-56, T-INT-57 | backend-dev | L | Sí | ☐ | — |
 | T-INT-60 | Comando `integrations_migrate_field_data`, `--check` y `--dry-run` | AC-INT-50 (comando) | Comando | `management/commands/integrations_migrate_field_data.py` | T-INT-59 | backend-dev | M | Sí | ☐ | — |
-| T-INT-61 | Datos del vínculo con versión (migración 0006) | AC-INT-47, AC-INT-48, AC-INT-49, AC-INT-50 (sección `branch_link`) | DB/Servicio | `models/branch_link.py`, `migrations/0006_branch_link_field_schema_version.py`, `services/{create_branch_link,migrate_field_data}.py`, `api/serializers/branch_links.py` | T-INT-58, T-INT-60 | backend-dev | L | Sí | ⛔ | Q-453 |
+| T-INT-61 | Datos del vínculo con versión (migración 0006) | AC-INT-47, AC-INT-48, AC-INT-49, AC-INT-50 (sección `branch_link`) | DB/Servicio | `models/branch_link.py`, `migrations/0006_branch_link_field_schema_version.py`, `services/{create_branch_link,migrate_field_data}.py`, `api/serializers/branch_links.py` | T-INT-58, T-INT-60 | backend-dev | L | Sí | ☐ | — |
 
 ## Cobertura AC → tareas
 | AC | Tareas |
@@ -208,7 +209,7 @@ Donde el diseño y el código de `main`, o el orden real, difieren, manda esta t
 | AC-INT-44 | T-INT-05, T-INT-14, T-INT-15, T-INT-26, T-INT-31 |
 | AC-INT-45 | T-INT-09, T-INT-28, T-INT-31, T-INT-34, T-INT-35, T-INT-36, T-INT-53 |
 | AC-INT-46 | T-INT-17, T-INT-19, T-INT-37, T-INT-39 |
-| AC-INT-47 | T-INT-57 (dominio), T-INT-58, T-INT-61 (vínculo, Q-453) |
+| AC-INT-47 | T-INT-57 (dominio), T-INT-58, T-INT-61 (vínculo, Q-453 a)) |
 | AC-INT-48 | T-INT-56 (escrituras y migración 0005), T-INT-58 (`PATCH` igual a la vista migrada), T-INT-61 (vínculo) |
 | AC-INT-49 | T-INT-57 (dominio), T-INT-58, T-INT-61 (vínculo) |
 | AC-INT-50 | T-INT-59 (servicio), T-INT-60 (comando), T-INT-61 (vínculo) |
@@ -219,7 +220,7 @@ T-INT-46 · RF-INT-06 → T-INT-10, T-INT-11, T-INT-33, T-INT-34, T-INT-48 · RF
 RF-INT-09 → T-INT-04, T-INT-18, T-INT-19, T-INT-39, T-INT-40, T-INT-50 · RF-INT-10 → T-INT-03, T-INT-16, T-INT-17,
 T-INT-37, T-INT-38, T-INT-49 · RF-INT-11 → T-INT-18, T-INT-35, T-INT-36 · RF-INT-12 → T-INT-07, T-INT-42 · RF-INT-13 →
 T-INT-27 · RF-INT-14 → T-INT-12, T-INT-13, T-INT-22, T-INT-47 · RF-INT-15 → T-INT-14, T-INT-15 · RF-INT-16 → T-INT-59,
-T-INT-60 (y T-INT-61 para el vínculo). **RN-INT-28 (1.0.10)** → T-INT-56, T-INT-57, T-INT-58 (y T-INT-61, Q-453); su parte
+T-INT-60 (y T-INT-61 para el vínculo). **RN-INT-28 (1.0.10)** → T-INT-56, T-INT-57, T-INT-58 (y T-INT-61, Q-453 a)); su parte
 del contrato del motor, `T-ENG-37` y `T-ENG-38` (AC-ENG-37) en `specs/03-integrations-engine/tasks.md`.
 
 **RNF → tareas:** RNF-INT-01 → T-INT-41 (y el DoD de credenciales; T-INT-58 suma los caminos de la migración) · RNF-INT-02 → T-INT-05, T-INT-06, T-INT-14,
@@ -242,11 +243,11 @@ suspendida, resultado de la prueba, cuenta ya conectada) → en cada tarea de UI
   real"; acá solo se usa el `FakeAdapter` (design §9).
 - **Supuestos abiertos** (design §11.2) que tocan tareas: Q-413 a) → T-INT-04, T-INT-19; Q-414 a) → T-INT-30; Q-417 a)
   → T-INT-29; Q-419 a) → T-INT-28, T-INT-29; Q-422 a) → T-INT-35. Si el dueño decide otra opción, cambia la tarea
-  indicada (design §11.2 dice cómo). **1.0.10:** Q-454 a) → T-INT-57 (`newer_than_adapter`), T-INT-60; Q-455 a) →
-  T-INT-57 (secreto obligatorio ausente es `invalid_result`), `T-ENG-38`; Q-456 a) → T-INT-58. Q-453 bloquea T-INT-61
-  (si es b), se borra la fila).
+  indicada (design §11.2 dice cómo). **1.0.10 (decididas por el dueño el 2026-12-23):** Q-454 a) → T-INT-57
+  (`newer_than_adapter`), T-INT-60; Q-455 a) → T-INT-57 (secreto obligatorio ausente es `invalid_result`), `T-ENG-38`;
+  Q-456 a) → T-INT-58; Q-453 a) → T-INT-61.
 - **AC-INT-47 a 50 sin la sección `branch_link`** quedan cubiertos por `T-INT-56..60`; `T-INT-61` los extiende al
-  vínculo solo si Q-453 a). **Ningún cambio de frontend:** H-11 se cierra en el backend (design §12.9).
+  vínculo (Q-453 a)). **Ningún cambio de frontend:** H-11 se cierra en el backend (design §12.9).
 
 ## Orden y paralelismo
 | Ola | Tareas | Notas |
@@ -256,7 +257,7 @@ suspendida, resultado de la prueba, cuenta ya conectada) → en cada tarea de UI
 | 2 (tras los `T-ENG-NN`) | T-INT-20 → T-INT-21 → T-INT-22 → T-INT-23 · T-INT-24 → {T-INT-25, T-INT-26 → {T-INT-27, T-INT-28 → T-INT-29}} · T-INT-30 | Desde acá hace falta el motor de SPEC-03 (cada fila del resumen dice qué `T-ENG-NN`) |
 | 3 (tras los `T-ENG-NN`) | T-INT-31 → {T-INT-32, T-INT-35 → T-INT-36} · T-INT-33 → T-INT-34 · {T-INT-34, T-INT-36} → T-INT-53 · T-INT-37 → {T-INT-38, T-INT-39 → T-INT-40} | Con T-INT-35/36/53, SPEC-06 tiene los contratos de §3.7 |
 | 4 (tras los `T-ENG-NN`) | T-INT-41 → T-INT-42 · T-INT-43 → {T-INT-45, T-INT-46 → {T-INT-47, T-INT-48 → T-INT-55}} · T-INT-44 · T-INT-49 → T-INT-50 · T-INT-51 → T-INT-52 · T-INT-54 | T-INT-43 va después de T-TEN-41 (Q-434). Después de T-INT-52: verificación (paso 6) y validación manual de §14 |
-| 5 (1.0.10, tras `T-ENG-37`) | {T-INT-56, T-INT-57} → {T-INT-58, T-INT-59 → T-INT-60} → T-INT-61 (⛔ Q-453) | `T-INT-56` y `T-INT-57` no comparten archivos: en paralelo. `T-INT-58` y `T-INT-59` tampoco (la de lecturas toca `selectors/` y `resolve_context`; la del comando, servicio nuevo y auditoría). `T-INT-61` crea 0006 después de 0005. Antes de SPEC-05 |
+| 5 (1.0.10, tras `T-ENG-37`) | {T-INT-56, T-INT-57} → {T-INT-58, T-INT-59 → T-INT-60} → T-INT-61 | `T-INT-56` y `T-INT-57` no comparten archivos: en paralelo. `T-INT-58` y `T-INT-59` tampoco (la de lecturas toca `selectors/` y `resolve_context`; la del comando, servicio nuevo y auditoría). `T-INT-61` crea 0006 después de 0005. Antes de SPEC-05 |
 
 ---
 
@@ -1048,8 +1049,8 @@ suspendida, resultado de la prueba, cuenta ya conectada) → en cada tarea de UI
 - **Pruebas:** `EditIntegrationDialog.test.tsx`: `configuration` se manda completa (design §6.1), sin la acción no hay botón, nombre repetido, un solo
   envío por doble clic, no se cierra en vuelo. Desvíos: ver "De T-INT-55" en "Seguimientos técnicos".
 
-> **Ampliación 1.0.10 (Q-452 a), `design.md §12`, ADR-0015).** DoR común: OK del dueño sobre la spec 1.0.10 y ADR-0015,
-> y `T-ENG-37` mergeada. Todas usan el adaptador de prueba en la versión 3 de `backend/tests/fakes/field_migrations.py`
+> **Ampliación 1.0.10 (Q-452 a), `design.md §12`, ADR-0015).** DoR común: **lista** (OK del dueño sobre la spec
+> 1.0.10 y ADR-0015 *Aceptado*, 2026-12-23; Q-453 a Q-456 decididas a)); para empezar, `T-ENG-37` mergeada. Todas usan el adaptador de prueba en la versión 3 de `backend/tests/fakes/field_migrations.py`
 > (lo crea `T-ENG-37`); ninguna cambia el `FakeAdapter` (sigue en la versión 1), el contrato OpenAPI ni `API_VERSION`.
 > DoD común: ningún valor ni nombre de campo en logs, errores ni eventos (RNF-INT-01, design §3.10); valores sintéticos.
 
@@ -1082,7 +1083,8 @@ suspendida, resultado de la prueba, cuenta ya conectada) → en cada tarea de UI
   también en la versión actual. `validate_fields` no corre.
 - **Fuera:** quién llama (T-INT-58, T-INT-59); logs (los emite quien llama).
 - **Pruebas:** `test_AC_INT_47_chain_one_to_three_renames_and_derives`, `test_AC_INT_47_current_version_validates_without_steps`,
-  `test_AC_INT_49_step_failure_is_outdated_without_values` (mensaje y `repr`), `test_AC_INT_49_invalid_result_cases`
+  `test_AC_INT_49_step_failure_is_outdated_without_values` (mensaje y `repr`; `FieldDataOutdated` se lanza fuera del
+  `except`, con `__cause__` y `__context__` en `None`), `test_AC_INT_49_invalid_result_cases`
   (parametrizado: campo desconocido, campo que pasó a secreto, obligatorio ausente, tipo incorrecto, secreto obligatorio
   ausente, `float` en el resultado), `test_AC_INT_49_newer_than_adapter`, `test_RN_INT_28_step_never_sees_secret_values`,
   `test_RN_INT_28_declared_only_keeps_declared_non_secret_fields`.
@@ -1101,7 +1103,8 @@ suspendida, resultado de la prueba, cuenta ya conectada) → en cada tarea de UI
 - **Fuera:** frontend (sin cambios, design §12.9); el comando; el vínculo.
 - **Pruebas:** `test_AC_INT_47_resolve_gives_adapter_current_shape_without_writing`,
   `test_AC_INT_47_detail_shows_current_shape_without_writing`, `test_AC_INT_47_reads_emit_no_audit_events`,
-  `test_AC_INT_48_patch_equal_to_migrated_view_writes_nothing`, `test_AC_INT_49_resolve_fails_closed_without_adapter_calls`
+  `test_AC_INT_47_context_carries_only_declared_secrets` (un secreto guardado que el esquema actual no declara no llega
+  al adaptador), `test_AC_INT_48_patch_equal_to_migrated_view_writes_nothing`, `test_AC_INT_49_resolve_fails_closed_without_adapter_calls`
   (parametrizado por `kind`; nada descifrado), `test_AC_INT_49_failure_logs_error_without_values_or_field_names`,
   `test_AC_INT_49_detail_falls_back_to_declared_fields`, `test_AC_INT_49_full_patch_or_replace_recovers`,
   `test_RNF_INT_01_migration_paths_leak_no_secret`.
@@ -1121,7 +1124,7 @@ suspendida, resultado de la prueba, cuenta ya conectada) → en cada tarea de UI
   `CredentialSet.version`, `ciphertext` ni `key_id`.
 - **Fuera:** CLI, `--check` y salida (T-INT-60); el vínculo (T-INT-61).
 - **Pruebas:** `test_AC_INT_50_migrates_every_section_of_a_and_b` (incluye una desconectada y una organización
-  suspendida), `test_AC_INT_50_secrets_key_and_dates_unchanged`, `test_AC_INT_50_one_event_per_organization_without_values`,
+  suspendida), `test_AC_INT_50_secrets_key_and_dates_unchanged`, `test_AC_INT_50_one_event_per_organization_and_provider_without_values`,
   `test_AC_INT_50_second_run_changes_nothing`, `test_AC_INT_50_failed_row_is_skipped_counted_and_logged`,
   `test_AC_INT_50_row_already_current_under_lock_is_skipped`, `test_AC_INT_50_concurrent_patch_keeps_the_patch` (hilos,
   `transaction=True`), `test_RF_INT_16_unregistered_provider_is_counted_not_failed`, `test_RF_INT_16_dry_run_writes_nothing`.
@@ -1140,9 +1143,9 @@ suspendida, resultado de la prueba, cuenta ya conectada) → en cada tarea de UI
   `test_AC_INT_50_operator_outside_allowlist_is_rejected`, `test_RF_INT_16_provider_filter_limits_the_run`.
 
 ### T-INT-61 — Datos del vínculo con versión (migración 0006)
-- **AC:** AC-INT-47, AC-INT-48, AC-INT-49, AC-INT-50 (sección `branch_link`). RN-INT-28 (con Q-453 a)), RN-INT-23;
-  design §12.8. **Zona roja:** sí (migración). **Depende:** T-INT-58, T-INT-60. **⛔ Q-453** (si el dueño decide b), la
-  fila se borra).
+- **AC:** AC-INT-47, AC-INT-48, AC-INT-49, AC-INT-50 (sección `branch_link`). RN-INT-28 (Q-453 a), decidida por el
+  dueño el 2026-12-23), RN-INT-23; design §12.8. **Zona roja:** sí (migración). **Depende:** T-INT-58, T-INT-60.
+  **DoR:** lista.
 - **Archivos:** `models/branch_link.py` (`field_schema_version`, constraint `branch_link_field_schema_version_positive`),
   `migrations/0006_branch_link_field_schema_version.py` (con la misma guarda de vuelta que 0005),
   `services/create_branch_link.py` (versión actual), `api/serializers/branch_links.py` (o donde se arme `data`:

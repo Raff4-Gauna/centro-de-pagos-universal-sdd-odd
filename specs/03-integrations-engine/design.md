@@ -5,9 +5,9 @@ actualizado: 2026-12-23
 ---
 # Diseño — Módulo de Motor de Integraciones
 
-> **1.0.10 (2026-12-23; pendiente el OK del dueño):** versión del esquema de campos y pasos de migración de los datos
+> **1.0.10 (2026-12-23; OK del dueño el 2026-12-23):** versión del esquema de campos y pasos de migración de los datos
 > guardados (RF-ENG-06, AC-ENG-37), por **Q-452 a) de SPEC-04**. Tocan §2.2, §2.3, §3.1, §3.4, §3.6 (nuevo apartado
-> "Versión y pasos de migración"), §3.8 y §9. Decisión no obvia: **ADR-0015** (*Propuesto*). Cuándo se aplica, la
+> "Versión y pasos de migración"), §3.8 y §9. Decisión no obvia: **ADR-0015** (*Aceptado*, 2026-12-23). Cuándo se aplica, la
 > versión guardada y qué pasa si falla: SPEC-04 `design.md §12`. Tareas: `T-ENG-37`, `T-ENG-38`.
 
 > **1.0.9 (2026-12-22; OK del dueño del 2026-12-23):** tope total por operación y `timeout` explícito de gunicorn
@@ -474,20 +474,27 @@ field_migrations: ClassVar[Mapping[int, FieldMigration]] = MappingProxyType({}) 
 ```
 - **Un paso por versión, para todas las secciones:** el mismo paso recibe la sección y sus valores, y devuelve la
   sección migrada (o la misma, si esa versión no la toca). Mover un dato de una sección a otra no se admite: es quitar
-  uno y agregar otro (Q-455 de 04 decide si puede ser obligatorio).
-- **Solo valores no secretos:** 04 pasa `configuration`, los no secretos de `credentials` (`public_fields`) y, si Q-453
-  de 04 lo confirma, los datos del vínculo. Los secretos cifrados nunca pasan por un paso: un secreto nuevo o renombrado
+  uno y agregar otro, y el dato nuevo no puede ser obligatorio si no se deriva de lo guardado (Q-455 a) de 04).
+- **Solo valores no secretos:** 04 pasa `configuration`, los no secretos de `credentials` (`public_fields`) y los datos
+  del vínculo (Q-453 a) de 04). Los secretos cifrados nunca pasan por un paso: un secreto nuevo o renombrado
   no se migra.
 - **`migrate_fields`:** `from_version == version` → copia; `from_version > version` → `newer_than_adapter`; si no,
   aplica `field_migrations[from_version] … field_migrations[version - 1]` en orden. Cada paso recibe un
-  `MappingProxyType` de una copia; cualquier `Exception` que lance → `step_failed` (`raise … from None`: su mensaje puede
-  llevar valores); un resultado que no es un `Mapping` de nombres válidos (`^[a-z][a-z0-9_]{0,63}$`) a `StoredValue`
+  `MappingProxyType` de una copia; cualquier `Exception` que lance → `step_failed`. Su mensaje puede llevar valores, así
+  que `FieldMigrationError` se lanza **fuera** del bloque `except` (se captura, se anota que falló y el `raise` va
+  después del bloque), como `ambiguous_after_write` (T-ENG-34): `raise … from None` solo oculta `__context__` del
+  traceback pero lo deja en el objeto, y un `logger.exception` o un `traceback` que lo recorra lo mostraría (`C-06`).
+  El error resultante tiene `__cause__` y `__context__` en `None`; un resultado que no es un `Mapping` de nombres válidos (`^[a-z][a-z0-9_]{0,63}$`) a `StoredValue`
   (un `bool` sí; un `float` o un `Decimal`, no) → `invalid_result`. El motor **no** valida contra el esquema actual:
   qué es válido lo decide 04 (`domain/field_validation.py`, RN-INT-28).
 - **Los pasos no se borran:** el registry exige la cadena completa desde la 1. Podar pasos viejos necesitaría un ADR
   (versión mínima soportada) después de que SPEC-04 compruebe con `--check` que no queda nada guardado en esas versiones.
 - **Pureza:** un paso vive en `providers/<x>/` (p. ej. `providers/<x>/field_migrations.py`) y le alcanzan las reglas de
-  arquitectura existentes (AC-ENG-03, AC-ENG-28): no importa red ni otras apps. No hay regla nueva.
+  arquitectura existentes (AC-ENG-03, AC-ENG-28): no importa red ni otras apps. Además, **un paso no loguea** (ve
+  valores guardados y un log los sacaría del paso): es regla de contrato y la suite la verifica corriendo cada paso de
+  la cadena con la muestra del harness bajo captura de logs (`logging` y `structlog`); si el paso emite algún registro,
+  falla (`T-ENG-38`). Un log que solo se emite con otros datos no se detecta: esa parte queda como regla documentada y
+  de revisión.
 - **Suite de contrato (§9):** el harness da una muestra guardada por versión y la suite la lleva a la actual con
   `current_section` de 04; es la verificación con datos de "toda versión tiene su migración" (la del registry es solo
   estructural).
@@ -906,8 +913,8 @@ contrato público.
 | Cliente HTTP (`httpx.MockTransport`) | Construcción sin timeouts; un solo pedido ante 503/429/timeout; tabla de estados por lectura/escritura; `Retry-After` (segundos y fecha); `ConnectError` → `connection_failed`; cuerpo > 1 MiB o JSON inválido; log `provider_request` sin URL/query/headers/cuerpo | AC-ENG-04, 08, 25 (timeout de lectura), 26 |
 | Tope total (1.0.9, §3.13) | Cuerpo que gotea (generador asíncrono, cada trozo antes de `read`) en lectura y escritura: termina en ≤ T + tolerancia con la clase de la tabla; segundo pedido con el tope agotado no llega al transporte (`connection_failed` tras una lectura, `ProviderUnknown(timeout)` tras una escritura); `ConnectError` en un pedido posterior a una escritura → `ProviderUnknown(timeout)`; 503, 429 o timeout de lectura de un pedido que sale después de una escritura, JSON inválido decodificado con `.json()` después de una escritura y `ProviderUnavailable`/`ProviderRateLimited` lanzado por el gancho después de un pedido posterior a una escritura → `ProviderUnknown` (Q-335 a), en `run_hook`); 429 o 5xx del primer pedido que escribe → su clasificación vigente; operación anidada que escribe deja la marca visible para la de afuera; tope que vence durante la conexión de una escritura → `ProviderUnknown(timeout)`; `ConnectTimeout` de la fase declarada con tope de sobra → `connection_failed`; *loop* cerrado sin tareas pendientes; cliente fuera de una operación usa `operation`; *loop* ya corriendo → `AdapterContractError` sin enviar; `ContextVar` restaurado al salir y el más cercano gana; `HttpTimeouts.operation` fuera de rango y registry que lo rechaza; `timeout` de gunicorn contra `MAX_OPERATION_TIME` + margen | AC-ENG-35, 36 |
 | Fake (comportamiento) | Cada simulación de RF-ENG-05; registro de operaciones | AC-ENG-06, 10, 13, 14, 18, 19, 20, 21, 22, 23, 24, 30 |
-| Contrato (adaptadores) | `contract/test_contract.py` parametrizado por **cada** código de `settings.INTEGRATIONS_PROVIDERS` ∪ `{fake}`; `harnesses.py` tiene un harness por código y la suite falla si falta uno (RN-ENG-21). Casos: esquema declarado y válido; `test_connection` dos veces sin mutaciones (Fake: `world.operations`; real: pedidos registrados por un transporte que graba, todos `mutating=False`); `provider_idempotency_value` determinista; `list_stores` sin efectos; `ensure_*` con recurso existente; firma con un byte alterado; marcador de cuerpo crudo ausente. Un caso cuya capacidad el adaptador no declara se marca `skip` con motivo (spec §12), nunca pasa en silencio. *(1.0.10)* El harness suma `stored_samples() -> Mapping[int, StoredSample]` (por versión, de la 1 a la actual: los valores no secretos de cada sección y los nombres de los secretos guardados); la suite falla si falta una versión y pasa cada muestra por `domain/field_data.py::current_section` de 04 (que la lleva a la actual con `migrate_fields` y la valida contra el esquema actual): la misma función que usa 04 al leer (RN-INT-28), así que "válido" significa lo mismo en la suite y en producción | AC-ENG-09, 11, 12, 13, 22, 23, 31, 37 |
-| Versión del esquema (1.0.10) | `FieldSchema.version` (rango, tipo); `migrate_fields` con el adaptador de prueba en la versión 3 (cadena, copia que el paso no puede mutar, cada `kind`, `str`/`repr` sin valores); registry (paso faltante, clave de más, no invocable, pasos con versión 1) | AC-ENG-37 |
+| Contrato (adaptadores) | `contract/test_contract.py` parametrizado por **cada** código de `settings.INTEGRATIONS_PROVIDERS` ∪ `{fake}`; `harnesses.py` tiene un harness por código y la suite falla si falta uno (RN-ENG-21). Casos: esquema declarado y válido; `test_connection` dos veces sin mutaciones (Fake: `world.operations`; real: pedidos registrados por un transporte que graba, todos `mutating=False`); `provider_idempotency_value` determinista; `list_stores` sin efectos; `ensure_*` con recurso existente; firma con un byte alterado; marcador de cuerpo crudo ausente. Un caso cuya capacidad el adaptador no declara se marca `skip` con motivo (spec §12), nunca pasa en silencio. *(1.0.10)* El harness suma `stored_samples() -> Mapping[int, StoredSample]` (por versión, de la 1 a la actual: los valores no secretos de cada sección y los nombres de los secretos guardados); la suite falla si falta una versión y pasa cada muestra por `domain/field_data.py::current_section` de 04 (que la lleva a la actual con `migrate_fields` y la valida contra el esquema actual): la misma función que usa 04 al leer (RN-INT-28), así que "válido" significa lo mismo en la suite y en producción; con la captura de logs activa, un paso que emite un registro al correr la muestra hace fallar la suite | AC-ENG-09, 11, 12, 13, 22, 23, 31, 37 |
+| Versión del esquema (1.0.10) | `FieldSchema.version` (rango, tipo); `migrate_fields` con el adaptador de prueba en la versión 3 (cadena, copia que el paso no puede mutar, cada `kind`, `str`/`repr` sin valores, `__cause__` y `__context__` en `None` en `step_failed`); registry (paso faltante, clave de más, no invocable, pasos con versión 1) | AC-ENG-37 |
 | Arquitectura | Frontera del motor; red en `providers/`; AC-PLT-14 y AC-PLT-31 existentes | AC-ENG-03, 07, 28 |
 | Aislamiento entre organizaciones | No aplica al motor (no lee datos de negocio); lo cubren 04 (`resolve_integration_context`) y 06/07 | — |
 | E2E / manual | Ninguno propio; el humo de 04 (`T-INT-52`) usa el Fake | — |
