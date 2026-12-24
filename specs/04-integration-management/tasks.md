@@ -1,6 +1,6 @@
 ---
 spec: SPEC-04
-actualizado: 2026-12-23
+actualizado: 2026-12-24
 ---
 # Tareas — Módulo de Gestión de Integraciones (integraciones, credenciales, vínculos y Cajas)
 
@@ -25,6 +25,10 @@ Reglas: rebanada vertical · ≤ ~300 líneas de diff · mergeable sola · cita 
 > `T-ENG-38`) en `specs/03-integrations-engine/tasks.md`. **DoR de las seis: lista** (OK del dueño sobre la spec 1.0.10
 > y ADR-0015 *Aceptado*, 2026-12-23; Q-453 a Q-456 decididas a), `design.md §11.2`); cada una espera además sus
 > dependencias. Van antes de SPEC-05.
+> **Ampliación 1.0.13 (2026-12-24, Q-457 a), H-16):** `T-INT-62` (backend y contrato) y `T-INT-63` (pantallas):
+> `409 field_data_outdated` en vez de `500` cuando una operación de la API no puede llevar los datos guardados a la
+> versión actual (AC-INT-49, `design.md §12.4` "Respuesta por HTTP", §3.9, §6.1, §6.2). **DoR de las dos: lista**
+> (decisión del dueño del 2026-12-24); `T-INT-63` espera a `T-INT-62`. Ninguna crea migraciones.
 
 ## Convenciones de esta lista
 - **Rutas:** relativas a `backend/` salvo que empiecen con `frontend/`, `scripts/`, `infra/` o `specs/`.
@@ -92,7 +96,7 @@ Donde el diseño y el código de `main`, o el orden real, difieren, manda esta t
 
 ## Resumen
 
-> 61 tareas (`T-INT-53` se sumó el 2026-12-13 por Q-439 y Q-440; `T-INT-54`, el 2026-12-18 por Q-449; `T-INT-55`, el 2026-12-19 por Q-450; `T-INT-56..61`, el 2026-12-23 por Q-452 a), spec 1.0.10): `T-INT-01` a `T-INT-19` no usan el motor (mergeadas); `T-INT-20..42` y `T-INT-44..52` dependen de los
+> 63 tareas (`T-INT-53` se sumó el 2026-12-13 por Q-439 y Q-440; `T-INT-54`, el 2026-12-18 por Q-449; `T-INT-55`, el 2026-12-19 por Q-450; `T-INT-56..61`, el 2026-12-23 por Q-452 a), spec 1.0.10; `T-INT-62` y `T-INT-63`, el 2026-12-24 por Q-457 a), spec 1.0.13): `T-INT-01` a `T-INT-19` no usan el motor (mergeadas); `T-INT-20..42` y `T-INT-44..52` dependen de los
 > `T-ENG-NN` de SPEC-03 (☐ desde 2026-12-04, Q-433 a)); `T-INT-43` depende además de `T-TEN-41` de SPEC-02 (Q-434 a)). La columna **Evidencia** es obligatoria para `✅` y para `⛔` y la verifica
 > `scripts/check_spec_state.py`.
 
@@ -159,6 +163,8 @@ Donde el diseño y el código de `main`, o el orden real, difieren, manda esta t
 | T-INT-59 | Servicio de migración persistida (`services/migrate_field_data.py`) | AC-INT-50 (servicio), AC-INT-23 (evento nuevo) | Servicio | `services/{migrate_field_data,audit}.py`, `domain/audit_events.py`, `backend/tests/architecture/allowlists.py` | T-INT-56, T-INT-57 | backend-dev | L | Sí | ✅ | #306 · 120b460 |
 | T-INT-60 | Comando `integrations_migrate_field_data`, `--check` y `--dry-run` | AC-INT-50 (comando) | Comando | `management/commands/integrations_migrate_field_data.py` | T-INT-59 | backend-dev | M | Sí | ✅ | #308 · aa9d23d |
 | T-INT-61 | Datos del vínculo con versión (migración 0006) | AC-INT-47, AC-INT-48, AC-INT-49, AC-INT-50 (sección `branch_link`) | DB/Servicio | `models/branch_link.py`, `migrations/0006_branch_link_field_schema_version.py`, `services/{create_branch_link,migrate_field_data,migrate_branch_link_data,check_field_data}.py`, `api/serializers/branch_links.py` | T-INT-58, T-INT-60 | backend-dev | L | Sí | ✅ | #309 · f50064c |
+| T-INT-62 | `409 field_data_outdated` en las operaciones que arman el contexto del proveedor (contrato) | AC-INT-49 (por HTTP) | Servicio/API | `apps/integrations/errors.py`, `apps/common/api/{problems,schema}.py`, `services/{provider_resources,test_connection,replace_credentials,integration_lifecycle}.py`, `api/{integration_actions,integration_lifecycle,branch_links,cash_registers}.py`, `api/serializers/provider_lookup.py`, contrato | T-INT-58, T-INT-61 | backend-dev | M | Sí | ☐ | — |
+| T-INT-63 | Frontend: texto de `field_data_outdated` en las pantallas afectadas | AC-INT-49 (pantallas) | UI | `frontend/src/modules/integrations/lib/{integration-action-errors,connection-messages,branch-link-errors,cash-register-errors}.ts`, `frontend/src/types/api.d.ts` | T-INT-62 | frontend-dev | S | Sí | ☐ | — |
 
 ## Cobertura AC → tareas
 | AC | Tareas |
@@ -211,7 +217,7 @@ Donde el diseño y el código de `main`, o el orden real, difieren, manda esta t
 | AC-INT-46 | T-INT-17, T-INT-19, T-INT-37, T-INT-39 |
 | AC-INT-47 | T-INT-57 (dominio), T-INT-58, T-INT-61 (vínculo, Q-453 a)) |
 | AC-INT-48 | T-INT-56 (escrituras y migración 0005), T-INT-58 (`PATCH` igual a la vista migrada), T-INT-61 (vínculo) |
-| AC-INT-49 | T-INT-57 (dominio), T-INT-58, T-INT-61 (vínculo) |
+| AC-INT-49 | T-INT-57 (dominio), T-INT-58, T-INT-61 (vínculo), T-INT-62 (`409 field_data_outdated` por HTTP, Q-457 a)), T-INT-63 (pantallas) |
 | AC-INT-50 | T-INT-59 (servicio), T-INT-60 (comando), T-INT-61 (vínculo) |
 
 **RF → tareas:** RF-INT-01 → T-INT-21, T-INT-44 · RF-INT-02 → T-INT-24, T-INT-25, T-INT-45 · RF-INT-03 → T-INT-22,
@@ -220,7 +226,8 @@ T-INT-46 · RF-INT-06 → T-INT-10, T-INT-11, T-INT-33, T-INT-34, T-INT-48 · RF
 RF-INT-09 → T-INT-04, T-INT-18, T-INT-19, T-INT-39, T-INT-40, T-INT-50 · RF-INT-10 → T-INT-03, T-INT-16, T-INT-17,
 T-INT-37, T-INT-38, T-INT-49 · RF-INT-11 → T-INT-18, T-INT-35, T-INT-36 · RF-INT-12 → T-INT-07, T-INT-42 · RF-INT-13 →
 T-INT-27 · RF-INT-14 → T-INT-12, T-INT-13, T-INT-22, T-INT-47 · RF-INT-15 → T-INT-14, T-INT-15 · RF-INT-16 → T-INT-59,
-T-INT-60 (y T-INT-61 para el vínculo). **RN-INT-28 (1.0.10)** → T-INT-56, T-INT-57, T-INT-58 (y T-INT-61, Q-453 a)); su parte
+T-INT-60 (y T-INT-61 para el vínculo). **RN-INT-28 (1.0.10)** → T-INT-56, T-INT-57, T-INT-58 (y T-INT-61, Q-453 a);
+T-INT-62 y T-INT-63, Q-457 a)); su parte
 del contrato del motor, `T-ENG-37` y `T-ENG-38` (AC-ENG-37) en `specs/03-integrations-engine/tasks.md`.
 
 **RNF → tareas:** RNF-INT-01 → T-INT-41 (y el DoD de credenciales; T-INT-58 suma los caminos de la migración) · RNF-INT-02 → T-INT-05, T-INT-06, T-INT-14,
@@ -248,6 +255,10 @@ suspendida, resultado de la prueba, cuenta ya conectada) → en cada tarea de UI
   Q-456 a) → T-INT-58; Q-453 a) → T-INT-61.
 - **AC-INT-47 a 50 sin la sección `branch_link`** quedan cubiertos por `T-INT-56..60`; `T-INT-61` los extiende al
   vínculo (Q-453 a)). **Ningún cambio de frontend:** H-11 se cierra en el backend (design §12.9).
+- **1.0.13 (Q-457 a), decidida por el dueño el 2026-12-24):** la parte de AC-INT-49 que dice qué responde la API
+  (`409 field_data_outdated`) la cubren `T-INT-62` (backend y contrato) y `T-INT-63` (pantallas). Hasta que se
+  mergee `T-INT-62`, AC-INT-49 queda cubierto solo a nivel servicio y las siete operaciones siguen respondiendo `500`
+  (H-16).
 
 ## Orden y paralelismo
 | Ola | Tareas | Notas |
@@ -258,6 +269,7 @@ suspendida, resultado de la prueba, cuenta ya conectada) → en cada tarea de UI
 | 3 (tras los `T-ENG-NN`) | T-INT-31 → {T-INT-32, T-INT-35 → T-INT-36} · T-INT-33 → T-INT-34 · {T-INT-34, T-INT-36} → T-INT-53 · T-INT-37 → {T-INT-38, T-INT-39 → T-INT-40} | Con T-INT-35/36/53, SPEC-06 tiene los contratos de §3.7 |
 | 4 (tras los `T-ENG-NN`) | T-INT-41 → T-INT-42 · T-INT-43 → {T-INT-45, T-INT-46 → {T-INT-47, T-INT-48 → T-INT-55}} · T-INT-44 · T-INT-49 → T-INT-50 · T-INT-51 → T-INT-52 · T-INT-54 | T-INT-43 va después de T-TEN-41 (Q-434). Después de T-INT-52: verificación (paso 6) y validación manual de §14 |
 | 5 (1.0.10, tras `T-ENG-37`) | {T-INT-56, T-INT-57} → {T-INT-58, T-INT-59 → T-INT-60} → T-INT-61 | `T-INT-56` y `T-INT-57` no comparten archivos: en paralelo. `T-INT-58` y `T-INT-59` tampoco (la de lecturas toca `selectors/` y `resolve_context`; la del comando, servicio nuevo y auditoría). `T-INT-61` crea 0006 después de 0005. Antes de SPEC-05 |
+| 6 (1.0.13, Q-457 a)) | T-INT-62 → T-INT-63 | `T-INT-63` usa los tipos que regenera `T-INT-62`. Sin migraciones. Antes de *Verified* de 04 (cierra H-16) |
 
 ---
 
@@ -1157,6 +1169,75 @@ suspendida, resultado de la prueba, cuenta ya conectada) → en cada tarea de UI
 - **Pruebas:** `test_AC_INT_47_branch_link_data_read_in_current_shape`, `test_AC_INT_48_create_branch_link_stores_current_version`,
   `test_AC_INT_49_branch_link_data_falls_back_to_declared`, `test_AC_INT_50_command_migrates_branch_link_data`,
   `test_RNF_INT_06_reverse_0006_refuses_with_version_above_one`.
+
+> **Ampliación 1.0.13 (Q-457 a), H-16 de `verification.md`, `design.md §12.4` "Respuesta por HTTP").** DoR común:
+> **lista** (decisión del dueño del 2026-12-24; spec 1.0.13 con AC-INT-49 cambiado, sin AC nuevo). Usan el adaptador de
+> prueba en la versión 3 de `backend/tests/fakes/field_migrations.py` (o una fila guardada en una versión mayor que la
+> del adaptador) para provocar `FieldDataOutdated`. DoD común: ningún valor, nombre de campo, sección, versión ni `kind`
+> en la respuesta (RNF-INT-01, design §3.10); valores sintéticos.
+
+### T-INT-62 — `409 field_data_outdated` en las operaciones que arman el contexto del proveedor (contrato)
+- **AC:** AC-INT-49 (la respuesta por HTTP). RN-INT-28; RF-INT-04, RF-INT-05, RF-INT-06, RF-INT-09, RF-INT-10;
+  RNF-INT-01, RNF-INT-09; **Q-457 a)** (decidida por el dueño el 2026-12-24); cierra **H-16** de `verification.md`
+  junto con `T-INT-63`; design §12.4 ("Respuesta por HTTP"), §6.1, §6.2. **Zona roja:** sí (contrato público, resolución
+  de credenciales, `apps/common/api/{problems,schema}.py`). **Depende:** T-INT-58, T-INT-61. **DoR:** lista.
+- **Archivos:** `apps/integrations/errors.py` (`FieldDataOutdatedConflict`: `409`, `default_code="field_data_outdated"`,
+  `default_detail` fijo de design §12.4; context manager `field_data_refused()` que lo lanza fuera del `except`),
+  `apps/common/api/problems.py` (`TITLES["field_data_outdated"]`), `services/provider_resources.py`
+  (`provider_refusals` traduce también `FieldDataOutdated`: cubre las altas de vínculo y de Caja y las dos listas),
+  `services/test_connection.py` (`_context`), `services/replace_credentials.py` (`_candidate`),
+  `services/integration_lifecycle.py` (`reactivate_with_credentials`), `api/integration_actions.py` (`TEST_CONFLICT`,
+  `_REPLACE_CONFLICT`, `LOOKUP_CONFLICT`), `api/integration_lifecycle.py` (el `409` de `reactivate/`),
+  `api/branch_links.py` (`_CREATE_CONFLICT`), `api/cash_registers.py` (`_CREATE_CONFLICT`),
+  `api/serializers/provider_lookup.py` (descripción de los códigos de las listas), `apps/common/api/schema.py`
+  (`API_VERSION` menor), `specs/_contracts/openapi.yaml` y `frontend/src/types/api.d.ts` (regenerados),
+  `backend/tests/integrations/api/test_field_data_conflict.py` (nuevo; si pasa de ~400 líneas, se parte en
+  `test_field_data_conflict_integrations.py` y `test_field_data_conflict_links.py`).
+- **Cambios:** design §12.4: la falla sale en el mismo punto que hoy (antes de descifrar y de llamar al adaptador), con
+  otro código. `resolve_context` y `provider_gateway` **no cambian**: siguen lanzando `FieldDataOutdated` (SPEC-06/07).
+  Los logs `field_data_outdated` y `context_resolved` no cambian. El `TITLES` nuevo lo exige el test de códigos de
+  `problems.py`.
+- **Fuera:** pantallas (T-INT-63); el detalle y `data` del vínculo (siguen en `200`, design §12.3, §12.8); el `PATCH`.
+- **Pruebas** (una por operación, con su ID): `test_AC_INT_49_test_connection_answers_field_data_outdated`,
+  `test_AC_INT_49_replace_credentials_answers_field_data_outdated`,
+  `test_AC_INT_49_reactivate_with_credentials_answers_field_data_outdated`,
+  `test_AC_INT_49_provider_stores_answers_field_data_outdated`, `test_AC_INT_49_provider_pos_answers_field_data_outdated`,
+  `test_AC_INT_49_create_branch_link_answers_field_data_outdated` (parametrizado `create`/`import`),
+  `test_AC_INT_49_create_cash_register_answers_field_data_outdated` (parametrizado `create`/`import`). Cada una comprueba:
+  `409`, `application/problem+json`, `code` y `detail` fijos, sin valores sintéticos ni nombres de campos en el cuerpo;
+  la fila, el juego y `connection_status` sin cambios; ningún evento de auditoría; el adaptador sin llamadas; el log
+  `field_data_outdated` emitido. Además: `test_Q_457_precedence_is_unchanged` (parametrizado: suspendida,
+  `invalid_transition`, `integration_without_credentials`, `resource_inactive`, `400` del body siguen ganando),
+  `test_Q_457_operations_without_provider_context_are_unchanged` (reactivar una inactiva, vínculo `manual`/`none`, Caja
+  `manual`, `provider-pos` sin Store `200 []`, detalle `200`), `test_Q_457_conflict_is_not_chained`
+  (`__cause__`/`__context__` en `None`), `test_Q_457_openapi_documents_field_data_outdated` (las siete operaciones lo
+  listan en su `409`), `test_RNF_INT_01_field_data_conflict_leaks_no_value`.
+- **DoD extra:** `export_openapi` y `openapi:types` corridos y commiteados; `API_VERSION` sube un menor; la suite
+  cross-tenant no cambia (no hay rutas nuevas); los tests existentes de AC-INT-49 a nivel servicio siguen en verde.
+
+### T-INT-63 — Frontend: texto de `field_data_outdated` en las pantallas afectadas
+- **AC:** AC-INT-49 (lo que ve `owner`/`admin`). RN-INT-28; RF-INT-04, RF-INT-05, RF-INT-06, RF-INT-09, RF-INT-10;
+  **Q-457 a)**; cierra **H-16** con `T-INT-62`; design §3.9 ("Datos guardados desactualizados"). **Zona roja:** sí
+  (`CredentialsDialog` maneja credenciales). **Depende:** T-INT-62. **DoR:** lista.
+- **Archivos:** `frontend/src/modules/integrations/lib/integration-action-errors.ts` (el texto, único, y el caso en
+  `actionRefusalOf`: vacía el formulario y solo deja cerrar), `lib/connection-messages.ts` (`testErrorText`),
+  `lib/branch-link-errors.ts` (`linkRefusalOf` y `lookupErrorText`), `lib/cash-register-errors.ts`
+  (`registerRefusalOf` y `posLookupErrorText`), sus `*.test.ts`, y `frontend/src/types/api.d.ts` si `T-INT-62` no lo
+  dejó al día (`pnpm openapi:types`). Los componentes (`ConnectionTestButton`, `CredentialsDialog`, `BranchLinkDialog`,
+  `BranchLinkStoreField`, `CashRegisterDialog`) no deberían cambiar: ya muestran lo que devuelven esas funciones; si
+  alguno necesita ajuste, se lista en el PR.
+- **Cambios:** design §3.9: un texto propio (no el `detail`), sin valores ni nombres de campos, que dice que los datos
+  guardados no son compatibles con la versión actual del proveedor y que hay que editar la configuración desde el detalle
+  de la integración ("Editar") y, si sigue, reemplazar las credenciales. `Alert` de error; no es resultado incierto, no
+  ofrece reintentar.
+- **Fuera:** el backend (T-INT-62); un aviso en el detalle (el detalle sigue en `200`, Q-456 a)).
+- **Pruebas:** `test_AC_INT_49_connection_test_shows_field_data_outdated_text`,
+  `test_AC_INT_49_credentials_refusal_field_data_outdated_clears_and_only_closes` (reemplazo y reactivación),
+  `test_AC_INT_49_branch_link_create_and_store_lookup_show_field_data_outdated_text`,
+  `test_AC_INT_49_cash_register_create_and_pos_lookup_show_field_data_outdated_text`,
+  `test_Q_457_field_data_outdated_is_not_uncertain` (no cae en `lib/uncertain.ts`), `test_Q_457_text_names_no_field`.
+- **DoD extra:** `pnpm test`, `pnpm typecheck` y lint en verde; la validación manual (`verification.md §6`) suma un paso
+  con el adaptador de prueba si el dueño lo pide.
 
 ## Seguimientos técnicos (de las revisiones, sin tarea)
 

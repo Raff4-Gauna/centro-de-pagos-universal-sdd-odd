@@ -3,9 +3,9 @@ id: SPEC-04
 modulo: integration-management
 estado: Approved
 track: S
-version: 1.0.12
+version: 1.0.13
 depende_de: [SPEC-02, SPEC-03]
-actualizado: 2026-12-23
+actualizado: 2026-12-24
 ---
 
 # Módulo de Gestión de Integraciones
@@ -778,12 +778,16 @@ Transición inválida → rechazada con `invalid_transition` y auditada (RN-INT-
   **cuando** se edita solo su nombre **entonces** sus datos y sus versiones no cambian; **y cuando** se edita su
   configuración con los mismos valores que muestra el detalle (ya en la versión 3) **entonces** no se escribe nada y no
   se emite `integration.updated`.
-- **AC-INT-49** (RN-INT-28; Q-456 a)) **Dado** una integración de A cuya configuración (o cuyos datos no secretos) no
+- **AC-INT-49** (RN-INT-28; Q-456 a), Q-457 a)) **Dado** una integración de A cuya configuración (o cuyos datos no secretos) no
   se pueden llevar a la versión actual, en cada uno de estos casos: el paso lanza una excepción; el resultado tiene un
   campo que el esquema actual no declara, o que ahora es secreto, o le falta uno obligatorio; el juego no tiene un
   campo secreto que el esquema actual exige; o la versión guardada es mayor que la del adaptador **cuando** el sistema
   resuelve su contexto **entonces** falla con un error tipado, el adaptador no recibe ninguna llamada, la fila no
-  cambia, queda un log de error sin valores ni nombres de campos y ningún evento de auditoría; **cuando** un `owner`
+  cambia, queda un log de error sin valores ni nombres de campos y ningún evento de auditoría; **cuando** esa
+  resolución la pide una operación de la API (probar la conexión, reemplazar las credenciales, reactivar una
+  desconectada, listar los Stores o los POS del proveedor, o crear un vínculo o una Caja en un modo que llama al
+  proveedor) **entonces** la respuesta es un conflicto tipado (`409`, `field_data_outdated`) con un texto fijo que pide
+  editar la configuración de la integración, sin valores ni nombres de campos, y no un error interno; **cuando** un `owner`
   lee el detalle **entonces** recibe `200` con solo los campos que el esquema actual declara no secretos; **y cuando**
   un `admin` edita la configuración completa (o reemplaza las credenciales) con valores válidos **entonces** se acepta
   y esa sección queda en la versión actual y se resuelve otra vez.
@@ -867,10 +871,13 @@ por Q-415 en lo que toca a este módulo (la ruta es de SPEC-07).
 **1.0.10:** Q-452 a) decidida por el dueño (2026-12-22), aplicada en RN-INT-28 y RF-INT-16. Q-453 a), Q-454 a),
 Q-455 a) y Q-456 a), surgidas en `/design`, decididas por el dueño el 2026-12-23 (`design.md §11.2`); Q-453 a)
 incluye los datos del vínculo (`T-INT-61`).
+**1.0.13:** Q-457 a), surgida en la verificación de la serie Q-452 (H-16), decidida por el dueño el 2026-12-24: `409
+field_data_outdated` (AC-INT-49).
 
 ## 17. Trazabilidad
 Se completa al generar `tasks.md`. **1.0.10:** Q-452 a) → RN-INT-28, RF-INT-16, RNF-INT-03 (`integration.field_data_migrated`),
 AC-INT-47 a AC-INT-50 (`T-INT-56..61`), SPEC-03 RF-ENG-06 y AC-ENG-37 (`T-ENG-37`, `T-ENG-38`); ADR-0015.
+**1.0.13:** Q-457 a) → AC-INT-49 (`T-INT-62` backend, `T-INT-63` frontend).
 
 ## 18. Historial de cambios
 | Versión | Fecha | Cambio | Motivo |
@@ -893,11 +900,13 @@ AC-INT-47 a AC-INT-50 (`T-INT-56..61`), SPEC-03 RF-ENG-06 y AC-ENG-37 (`T-ENG-37
 | 1.0.10 | 2026-12-23 | Sigue *Approved*. **Se agregan una RN, un RF y cuatro AC; cambian RF-INT-04 y RNF-INT-03** (28 RN, 16 RF, 10 RNF, 50 AC). Nueva RN-INT-28 (Q-452 a)): los datos guardados del esquema (configuración y datos no secretos de las credenciales) llevan la versión del esquema con que se escribieron; se leen llevados a la versión actual con la migración que entrega el adaptador, sin escribir; toda escritura de una sección entera guarda la versión actual; si no se pueden migrar, no se pierden ni se usan y editarlos o reemplazarlos los arregla. Nuevo RF-INT-16: comando del operador que persiste la migración (idempotente, simulación y verificación). RF-INT-04: el formulario parte de los datos migrados. RNF-INT-03 suma `integration.field_data_migrated`. §4 suma la fila del comando (solo el operador de plataforma). §9 (versión en `Integration` y en el juego), §12 (caso nuevo), §15 (riesgo), §16 y §17 al día. Nuevos AC-INT-47 (lectura migrada sin escribir), AC-INT-48 (escrituras con la versión actual), AC-INT-49 (migración que no se puede hacer) y AC-INT-50 (comando). `design.md` §12 (nueva) y §1, §2, §3.2, §3.10, §5, §5.3, §6.4, §9, §10, §11.1 y §11.2; ADR-0015. SPEC-03 1.0.10 (RF-ENG-06, AC-ENG-37). Nuevas Q-453 a Q-456, decididas por el dueño el 2026-12-23, todas a) (`design.md §11.2`; Q-453 a) incluye los datos del vínculo, `T-INT-61`). Tareas nuevas `T-INT-56..61`. H-11 queda diseñado. En la revisión de #301: el error de migración se lanza fuera del `except` (sin `__context__`), el contexto lleva solo los secretos que el esquema actual declara, nota de RLS (Q-215) en la guarda de la migración 0005, log `field_data_outdated` en ERROR y el evento por organización y por proveedor. **OK del dueño (2026-12-23)** sobre esta versión y los AC nuevos; ADR-0015 *Aceptado* el mismo día | Decisión del dueño del 2026-12-22 (Q-452 a)): diseñar la migración antes de SPEC-05; `/design` por Carril S |
 | 1.0.11 | 2026-12-23 | Solo `design.md` §12.3 y §3.10: si la configuración guardada no se puede migrar, todo `PATCH` válido con `configuration` cuenta como cambio y la reescribe en la versión actual (con `integration.updated`), aunque el body coincida con lo guardado; el log `field_data_outdated` documenta `stored_version` y la `operation` del reemplazo y la reactivación. Sin cambios en RN, RF, RNF ni AC (28 RN, 16 RF, 10 RNF, 50 AC); precisa cómo se cumple AC-INT-49 | Decisión del dueño del 2026-12-23 ("contar como cambio"); revisión de #307 |
 | 1.0.12 | 2026-12-23 | Editorial. Sigue *Approved*. §9: la fila del vínculo `Branch` ↔ `Integration` dice que sus datos llevan la versión del esquema con que se escribieron (`field_schema_version`), como ya fijan Q-453 a) y `design.md §12.8` y como hace la migración 0006 (`T-INT-61`, #309). **Sin cambios en RN, RF, RNF ni AC** (28 RN, 16 RF, 10 RNF, 50 AC) | Seguimiento no bloqueante 1 del `reviewer` sobre #301; verificación de la serie Q-452 |
+| 1.0.13 | 2026-12-24 | Sigue *Approved*. Q-457 a): **cambia AC-INT-49** (no se agrega ningún AC): cuando una operación de la API necesita el contexto del proveedor y los datos guardados no se pueden llevar a la versión actual, responde `409 field_data_outdated` con un texto fijo que pide editar la configuración, en vez de `500`. Sigue fallando cerrado (sin escrituras, sin eventos, sin valores); el detalle y los datos del vínculo siguen respondiendo `200` con los campos declarados. Cambio de contrato (código nuevo en `problems.py`, `409` en el OpenAPI de las operaciones afectadas, `API_VERSION` sube). `design.md` §6.1, §6.2, §3.9, §12.4, §12.9 y §12.10. Tareas `T-INT-62` (backend) y `T-INT-63` (frontend). Sin cambios en RN, RF ni RNF (28 RN, 16 RF, 10 RNF, 50 AC) | Decisión del dueño del 2026-12-24 sobre H-16 de `verification.md` (Q-457 a)) |
 
 ---
 **Hecho:** *Approved* 1.0.0 (2026-11-27, por el dueño): `design.md` y ADR-0003 (*Aceptado*); SPEC-03 0.3.0 con
 Q-421 y Q-428. 1.0.1 (2026-12-03): solo `design.md §10` (puerto de cobros como ruta fija). 1.0.2 (2026-12-04): solo `design.md`,
 alineado con el diseño de SPEC-03 (Q-433 a)). 1.0.3 (2026-12-13): Q-437 a Q-440. 1.0.4 (2026-12-15): Q-441 a Q-445. 1.0.5 (2026-12-16): Q-446. 1.0.6 (2026-12-16): aclaración de Q-443 a). 1.0.7 (2026-12-18): Q-449 a). 1.0.8 (2026-12-22): `design.md` al día con el código (H-5). 1.0.9 (2026-12-22): H-15. 1.0.10 (2026-12-23): Q-452 a), versión del esquema y migración de los datos guardados (RN-INT-28,
-RF-INT-16, AC-INT-47 a 50; OK del dueño y ADR-0015 *Aceptado* el 2026-12-23). `tasks.md` listo (#166).
+RF-INT-16, AC-INT-47 a 50; OK del dueño y ADR-0015 *Aceptado* el 2026-12-23). 1.0.13 (2026-12-24): Q-457 a), `409
+field_data_outdated` (AC-INT-49). `tasks.md` listo (#166).
 **Pendiente:** Q-420 con SPEC-11; supuestos abiertos de §16; SPEC-03 *Approved* para `T-INT-20..52` (Q-433).
 **Siguiente rol:** backend-dev en `T-INT-12..19` (no usan el motor).
