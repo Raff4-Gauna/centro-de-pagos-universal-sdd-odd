@@ -13,6 +13,7 @@ nothing; a link that can't be carried is not written, is counted and logged with
 from __future__ import annotations
 
 import getpass
+from collections.abc import Callable
 from typing import Any
 
 import pytest
@@ -24,12 +25,14 @@ from structlog.testing import capture_logs
 from apps.common.audit.sinks import RecordingSink
 from apps.common.tenancy.context import OrgStatus
 from apps.integrations.services import migrate_branch_link_data as links_service
+from apps.integrations.services import migrate_field_data as service
 from apps.integrations.services.check_field_data import check_field_data
 from apps.integrations.services.migrate_field_data import migrate_field_data
 from apps.tenancy.services.platform_org import Operator
 from tests.integrations.commands.test_migrate_field_data_command import line_of, run
 from tests.integrations.services.test_branch_link_field_data import (
     BROKEN_ADAPTER,
+    DATA_V1,
     DATA_V2,
     LINKS_ADAPTER,
     STORED,
@@ -187,3 +190,68 @@ def test_AC_INT_50_check_counts_branch_link_sections() -> None:
     assert logged == {(str(broken.pk), "step_failed"), (str(newer.pk), "newer_than_adapter")}
     assert all("integration_id" not in log for log in outdated(logs))
     assert [value for value in STORED if value in repr(logs)] == []
+
+
+def second_link_interrupted(monkeypatch: pytest.MonkeyPatch) -> list[Any]:
+    """The run stops (``KeyboardInterrupt``) when it gets to its second link."""
+    real: Callable[..., Any] = links_service.carry_link
+    carried: list[Any] = []
+
+    def interrupted(*args: Any) -> Any:
+        carried.append(args[2])
+        if len(carried) == 2:
+            raise KeyboardInterrupt
+        return real(*args)
+
+    monkeypatch.setattr(links_service, "carry_link", interrupted)
+    return carried
+
+
+def test_AC_INT_50_run_cut_among_links_audits_what_it_committed(
+    monkeypatch: pytest.MonkeyPatch, recorded: RecordingSink
+) -> None:
+    organization = new_org("A")
+    pair = (linked_in_v1(organization), linked_in_v1(organization))
+    first, second = sorted(pair, key=lambda link: link.pk)
+    carried = second_link_interrupted(monkeypatch)
+
+    with pytest.raises(KeyboardInterrupt):
+        migrate_field_data(OPERATOR)
+
+    assert carried == [first.pk, second.pk]
+    assert (stored(first)[:2], stored(second)[:2]) == ((dict(DATA_V2), 2), (dict(DATA_V1), 1))
+    [event] = events(recorded)
+    assert (event.organization_id, event.metadata["count"]) == (organization.id, 1)
+    assert event.metadata["from_versions"] == [1]
+
+    monkeypatch.undo()  # launched again: only what was left
+    recorded.clear()
+    report = migrate_field_data(OPERATOR)
+
+    assert (report.migrated, report.skipped) == (1, 0)
+    assert stored(second)[:2] == (dict(DATA_V2), 2)
+    assert [e.metadata["count"] for e in events(recorded)] == [1]
+
+
+def test_AC_INT_50_run_cut_among_links_keeps_the_error_if_its_event_fails(
+    monkeypatch: pytest.MonkeyPatch, recorded: RecordingSink
+) -> None:
+    organization = new_org("A")
+    linked_in_v1(organization)
+    linked_in_v1(organization)
+    second_link_interrupted(monkeypatch)
+
+    def audit_down(*args: Any, **kwargs: Any) -> Any:
+        raise RuntimeError("audit sink down")
+
+    monkeypatch.setattr(service, "record_event", audit_down)
+
+    # The interrupt, not the audit failure, is what the operator sees.
+    with capture_logs() as logs, pytest.raises(KeyboardInterrupt):
+        migrate_field_data(OPERATOR)
+
+    errors = [log for log in logs if log["log_level"] == "error"]
+    assert [(log["event"], log["rows"], log["provider_code"]) for log in errors] == [
+        ("integrations.field_data_audit_failed", 1, CODE)
+    ]
+    assert events(recorded) == []

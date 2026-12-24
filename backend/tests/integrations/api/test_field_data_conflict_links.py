@@ -188,6 +188,8 @@ PRECEDENCE: dict[str, tuple[Case, int, str]] = {
     "register_conflict": (_name_taken, 409, "conflict"),
     "register_without_store": (_without_store, 400, "validation_error"),
 }
+# The field and code of the ``400`` cases: a ``400`` of another field would not be the same order.
+FIELD_ERRORS: dict[str, dict[str, str]] = {"register_without_store": {"mode": "not_available"}}
 
 
 @pytest.mark.parametrize("case", sorted(PRECEDENCE))
@@ -195,6 +197,9 @@ def test_Q_457_precedence_is_unchanged(client: Client, org_a: Organization, case
     run, status, code = PRECEDENCE[case]
     response = run(client, org_a, owner_of(org_a))
     assert (response.status_code, response.json()["code"]) == (status, code)
+    if case in FIELD_ERRORS:
+        errors = {error["field"]: error["code"] for error in response.json()["errors"]}
+        assert errors == FIELD_ERRORS[case]
     assert base.calls() == []
 
 

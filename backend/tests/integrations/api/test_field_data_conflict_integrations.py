@@ -48,6 +48,7 @@ from apps.tenancy.models import Organization
 from tests.fakes.engine import registry_override
 from tests.fakes.field_migrations import (
     CONFIGURATION_V1,
+    CONFIGURATION_V3,
     MIGRATED_ADAPTER,
     MIGRATED_SCHEMA,
     MIGRATIONS,
@@ -258,6 +259,24 @@ def test_AC_INT_49_provider_stores_answers_field_data_outdated(
 ) -> None:
     integration, user = outdated(new_integration(org_a, NAME)), owner_of(org_a)
     check_refused(org_a, lambda: stores(client, user, org_a, integration), recorded, opened)
+
+
+def test_AC_INT_49_only_public_fields_outdated_answer_field_data_outdated(
+    client: Client, org_a: Organization, recorded: RecordingSink, opened: list[object]
+) -> None:
+    """A sound configuration and a set whose public data can't be carried: the same ``409``."""
+    integration, user = new_integration(org_a, NAME), owner_of(org_a)
+    Integration.objects.unscoped(PLATFORM).filter(pk=integration.pk).update(
+        provider_code=MIGRATED_ADAPTER.provider_code,
+        configuration=dict(CONFIGURATION_V3),
+        field_schema_version=MIGRATED_SCHEMA.version,
+    )
+    CredentialSet.objects.unscoped(PLATFORM).filter(integration_id=integration.pk).update(
+        field_schema_version=MIGRATED_SCHEMA.version + 1
+    )
+    logs = check_refused(org_a, lambda: probe(client, user, org_a, integration), recorded, opened)
+    sections = {entry["section"] for entry in logs if entry["event"] == OUTDATED}
+    assert sections == {"credentials"}
 
 
 # --- design.md §12.4: raised outside the except block (C-06) ---

@@ -271,6 +271,23 @@ def test_AC_INT_49_branch_link_data_falls_back_to_declared(
     assert [value for value in STORED if value in repr(logs)] == []
 
 
+def test_AC_INT_47_branch_link_of_unregistered_provider_is_read_as_stored(
+    client: Client, recorded: RecordingSink
+) -> None:
+    """Its provider left the registry: no schema to carry it with, so it comes back as stored."""
+    organization = new_org("A")
+    link = linked_in_v1(organization, "fake_links_gone", {"location": PLACE, "note": OLD_NOTE})
+    before = stored(link)
+
+    with capture_logs() as logs:
+        views = read(client, organization, link)
+
+    assert [view["data"] for view in views] == [{"location": PLACE, "note": OLD_NOTE}] * 2
+    assert stored(link) == before
+    assert recorded.events == []
+    assert outdated(logs) == []
+
+
 def test_RN_INT_28_branch_link_without_column_gets_version_one() -> None:
     link = linked_in_v1(new_org("A"))
     other_branch = new_branch(Organization.objects.unscoped(PLATFORM).get(pk=link.organization_id))
