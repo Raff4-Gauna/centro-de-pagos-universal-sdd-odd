@@ -17,7 +17,7 @@ fase: 03 y 04 verificados Con hallazgos (sin bloqueantes); 00, 01 y 02 con verif
 
 | Módulo | Spec | Tareas | Código | Nota |
 |---|---|---|---|---|
-| 00-platform | Approved 1.0.26 | 42 ✅ (42) | 42 de 42 tareas | Verificación **Con hallazgos** (falta AC-PLT-01); ruleset activo |
+| 00-platform | Approved 1.0.27 | 42 ✅ (42) | 42 de 42 tareas | Verificación **Con hallazgos** (falta AC-PLT-01); ruleset activo |
 | 01-identity-access | Approved 1.0.2 | 33 ✅ (33) | 33 de 33 tareas | Verificación conjunta **Con hallazgos** (#153): 38 ✔; Q-130 y Q-131 decididas; se cierra con 02 (Q-108) |
 | 02-tenancy-rbac | Approved 1.0.6 | 41 ✅ (41) | 41 de 41 tareas | Verificación conjunta **Con hallazgos** (#153): 40 ✔ (AC-TEN-17 cerrado por T-TEN-40, #155); T-TEN-41 (#273, Q-434 a)) suma las acciones de integraciones a `allowed_actions`; falta la validación manual de la UI; Q-229 abierta, no bloquea |
 | 03-integrations-engine | Approved 1.0.10 | 38 ✅ (38) | 38 de 38 tareas | Todas mergeadas (#201 a #238; `T-ENG-34..36` #297 a #299, tope total por operación, ADR-0014; `T-ENG-37..38` #302 y #304, versiones de esquema, ADR-0015). Verificación (#239, actualizada en #300 y #310, sobre `f50064c`): **Con hallazgos, sin bloqueantes**, 37 AC ✔; hallazgos nuevos O-39 a O-42. Falta el OK del dueño para *Verified* (O-30) |
@@ -122,11 +122,11 @@ repetir esa verificación.
   corrige la evidencia de H-20 en `verification.md` de 04 (no bloqueante del `reviewer` de #322).
 - **Decisiones del dueño (2026-12-24):** antes de *Verified* de 04 se corrigen solo los refactors (H-14, H-18 a H-20, H-25;
   H-19 es informativo y queda abierto); H-7, H-8 y H-9 no se corrigen antes de *Verified*.
-- **Seguimientos nuevos (no bloqueantes):** la tabla de vínculos de `branch-link-errors.test.ts` compara con `toContain`;
-  la función compartida vive en `branch-link-errors.ts` (moverla si aparece una tercera búsqueda); `arguments.py` sin test
-  unitario propio; `rolldown` subió de minor dentro del grupo de patches (#288); `@next/safe-image-optimization` 0.0.5 nuevo
-  por `next` 16.5.3; `eslint-config-next` 16.5.3 limita `typescript` a `<6.1`; spec 00 §8 no lista `pyjwt[crypto]`,
-  `cryptography` ni `httpx`.
+- **Seguimientos nuevos (no bloqueantes):** la función compartida vive en `branch-link-errors.ts` (moverla si aparece una
+  tercera búsqueda); `rolldown` subió de minor dentro del grupo de patches (#288); `@next/safe-image-optimization` 0.0.5 nuevo
+  por `next` 16.5.3; `eslint-config-next` 16.5.3 limita `typescript` a `<6.1`. Cerrados por Carril O (worklog
+  `2026-12-24-followups.md`, spec 00 1.0.27): la tabla de `lookupErrorText` compara con `toBe`, `positive_int` tiene test
+  propio y spec 00 §8 lista `pyjwt[crypto]`, `cryptography` y `httpx`.
 - **Pendiente / dudas:** validación manual de 04 (§6, 40 pasos) y *Verified* de 03 y 04; validación manual de 02 y
   *Verified* de 01 y 02 (Q-108); Q-229; AC-PLT-01; supuestos Q-413, Q-414, Q-416, Q-417, Q-419, Q-422 (H-3) y Q-420;
   Dependabot #67, #318, #319 y #320 (dueño); S-001 sin ejecutar.

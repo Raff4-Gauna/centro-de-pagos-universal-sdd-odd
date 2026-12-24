@@ -15,7 +15,14 @@
   `pyproject.toml`; `check_spec_state` sin drift; gitleaks sin hallazgos; CI en verde.
 
 ## Qué se hizo
-Ver el PR.
+- `lib/branch-link-errors.test.ts`: la tabla de `lookupErrorText` compara con `toBe`, con las frases completas de espera
+  (antes, prefijos con `toContain`). Una mutación que agrega texto al final de la frase de espera hace fallar dos casos.
+- `tests/integrations/commands/test_arguments.py` (nuevo): `positive_int` acepta enteros de 1 o más y rechaza `0`,
+  negativos, texto, vacío y decimales con el mensaje exacto y sin traceback encadenado. Mutaciones `< 1` → `< 0` y sin
+  `from None` hacen fallar 1 y 4 casos.
+- `specs/00-platform/design.md §8`: la fila de runtime del backend suma `pyjwt[crypto]` 2.15.1, `cryptography` 50.0.2 y
+  `httpx` 0.29.0 (las de `backend/pyproject.toml`); `actualizado:` pasa a 2026-12-24. Spec 00 1.0.27 con Historial.
+- `context/11-estado-actual.md`: spec 00 1.0.27 y fuera los tres seguimientos cerrados.
 
 ## Resultado
 Ver el PR.
