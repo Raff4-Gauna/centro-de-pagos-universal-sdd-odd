@@ -102,8 +102,11 @@ repetir esa verificación.
 - No marcar `Verified` ni `Aprobada` sin OK del dueño.
 - No tocar código de producción en una sesión de reconciliación.
 - Actualizar este archivo antes de cerrar (`/handoff`).
-- Drift transitorio tolerado: el PR de una tarea no puede citar su propio SHA de merge; su fila queda 🟡 hasta el PR
-  siguiente (tarea o handoff), que la pasa a ✅.
+- Drift transitorio tolerado (no es la norma): el PR de una tarea no puede citar su propio SHA de merge; su fila queda
+  🟡 hasta el PR siguiente (tarea o handoff), que la pasa a ✅. Se corrige en el primer PR posterior.
+- Seguimientos de dependencias (no bloquean `deps-audit`): `minimatch` 10.2.6 con dos advisories moderados
+  (GHSA-g3hv-75wg-m249, GHSA-c859-jr93-m5j4; el fix exige `minimatch` 11); `tldts-core` 7.4.20 marcado `deprecated`
+  (pide >=7.4.22); quitar el override de `cross-spawn` cuando `eslint` traiga 7.1.x por sí solo.
 
 ## 6. Pie de la última sesión
 
