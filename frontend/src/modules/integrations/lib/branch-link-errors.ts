@@ -1,7 +1,11 @@
 import { ApiError, type ProblemFieldError } from "@/lib/problem";
 
 import { connectionReasonText } from "./connection-messages";
-import { type ActionField, type ActionRefusal } from "./integration-action-errors";
+import {
+  type ActionField,
+  type ActionRefusal,
+  FIELD_DATA_OUTDATED_TEXT,
+} from "./integration-action-errors";
 import { type FieldSpec, SCHEMA_FIELD_ERRORS } from "./schema-to-zod";
 import { isUncertain } from "./uncertain";
 
@@ -84,6 +88,7 @@ const FINAL_CODES: ReadonlySet<string> = new Set([
   "organization_not_found",
   "not_found",
   "invalid_transition",
+  "field_data_outdated",
 ]);
 const CODE_TEXTS: Readonly<Record<string, string>> = {
   forbidden: TEXTS.forbidden,
@@ -92,6 +97,7 @@ const CODE_TEXTS: Readonly<Record<string, string>> = {
   invalid_transition: TEXTS.invalid_transition,
   conflict: TEXTS.conflict,
   provider_unavailable: TEXTS.provider_unavailable,
+  field_data_outdated: FIELD_DATA_OUTDATED_TEXT,
 };
 
 function refusal(
@@ -193,6 +199,8 @@ export function lookupErrorText(error: unknown): string {
       return TEXTS.modeGone;
     case "provider_unavailable":
       return TEXTS.lookupUnavailable;
+    case "field_data_outdated":
+      return FIELD_DATA_OUTDATED_TEXT;
     case "forbidden":
       return TEXTS.lookupForbidden;
     default:

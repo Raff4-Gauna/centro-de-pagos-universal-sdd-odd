@@ -3,9 +3,16 @@ import { describe, expect, it } from "vitest";
 import { ApiError, type ProblemFieldError } from "@/lib/problem";
 
 import { ALFA } from "../components/create-integration.test-helpers";
-import { refusedConnectionText } from "./connection-messages";
-import { ACTION_ERROR_TEXTS as TEXTS, actionRefusalOf } from "./integration-action-errors";
+import { linkRefusalOf, lookupErrorText } from "./branch-link-errors";
+import { posLookupErrorText, registerRefusalOf } from "./cash-register-errors";
+import { refusedConnectionText, testErrorText } from "./connection-messages";
+import {
+  ACTION_ERROR_TEXTS as TEXTS,
+  actionRefusalOf,
+  FIELD_DATA_OUTDATED_TEXT,
+} from "./integration-action-errors";
 import { SCHEMA_FIELD_ERRORS } from "./schema-to-zod";
+import { isUncertain } from "./uncertain";
 
 // What a failed action on an integration says (RF-INT-04, RF-INT-06, design.md §6.2): fixed texts
 // only, and an uncertain answer is never a failure nor a success.
@@ -106,5 +113,59 @@ describe("actionRefusalOf (RF-INT-04, RF-INT-06)", () => {
     expect(actionRefusalOf(apiError(409, "pending_charges"), "lifecycle", after).message).toBe(
       TEXTS.pending_charges,
     );
+  });
+});
+
+// `409 field_data_outdated` (AC-INT-49, Q-457 a), design.md §3.9): one text of the UI's own, the
+// same on every screen, that says where the way out is and never offers to repeat.
+describe("field_data_outdated (AC-INT-49, Q-457 a))", () => {
+  const outdated = () => apiError(409, "field_data_outdated");
+
+  it.each(["replace", "reactivate"] as const)(
+    "test_AC_INT_49_credentials_refusal_field_data_outdated_clears_and_only_closes_%s",
+    (kind) => {
+      for (const afterUncertain of [false, true]) {
+        // `final`: the dialog empties the form and only lets close (CredentialsDialog).
+        expect(actionRefusalOf(outdated(), kind, { afterUncertain, specs })).toEqual({
+          message: FIELD_DATA_OUTDATED_TEXT,
+          fields: [],
+          final: true,
+          uncertain: false,
+        });
+      }
+    },
+  );
+
+  it("test_Q_457_field_data_outdated_is_not_uncertain", () => {
+    const error = outdated();
+    expect(isUncertain(error)).toBe(false);
+    const refusals = [
+      actionRefusalOf(error, "replace", { afterUncertain: true }),
+      linkRefusalOf(error, "create", { afterUncertain: true }),
+      registerRefusalOf(error, "create", { mode: "import", afterUncertain: true }),
+    ];
+    for (const refused of refusals) {
+      expect(refused).toMatchObject({ uncertain: false, final: true });
+      expect(refused.message).toBe(FIELD_DATA_OUTDATED_TEXT);
+    }
+    for (const text of [testErrorText(error), lookupErrorText(error), posLookupErrorText(error)]) {
+      expect(text).toBe(FIELD_DATA_OUTDATED_TEXT);
+    }
+  });
+
+  it("test_Q_457_text_names_no_field", () => {
+    const text = FIELD_DATA_OUTDATED_TEXT;
+    // Two sentences: what happened, and where the way out is (the detail's "Editar", then the
+    // credentials), without fields, sections, versions or the answer's own words.
+    expect(text.split(". ")).toHaveLength(2);
+    expect(text).toMatch(/^Los datos guardados de esta integración no son compatibles/);
+    expect(text).toMatch(/detalle de la integración.*«Editar».*reemplazá sus credenciales\.$/);
+    expect(text).not.toMatch(/[a-z]+_[a-z]+|configuration|credentials|public|versión \d|raw-/);
+    expect(text).not.toMatch(/mercado|payway|clover/i);
+    expect(text).not.toMatch(/intent|probá de nuevo|reintent/i);
+    for (const { name, label } of specs) {
+      expect(text).not.toContain(name);
+      expect(text).not.toContain(label);
+    }
   });
 });

@@ -1,6 +1,10 @@
 import { ApiError, type ProblemFieldError } from "@/lib/problem";
 
-import { connectionReasonText, refusedConnectionText } from "./connection-messages";
+import {
+  connectionReasonText,
+  FIELD_DATA_OUTDATED_TEXT,
+  refusedConnectionText,
+} from "./connection-messages";
 import { type FieldSpec, SCHEMA_FIELD_ERRORS } from "./schema-to-zod";
 import { isUncertain } from "./uncertain";
 
@@ -23,6 +27,11 @@ export type ActionRefusal = Readonly<{
   final: boolean;
   uncertain: boolean;
 }>;
+
+// The text of `409 field_data_outdated` (AC-INT-49, Q-457 a), design.md §3.9) is defined once in
+// connection-messages.ts, the module every error helper here already builds on (defining it here
+// would make an import cycle with it), and given to the other screens from here.
+export { FIELD_DATA_OUTDATED_TEXT };
 
 export const ACTION_ERROR_TEXTS = {
   forbidden: "No tenés permiso para cambiar esta integración. No cambió nada.",
@@ -66,6 +75,7 @@ const FINAL_CODES: ReadonlySet<string> = new Set([
   "organization_not_found",
   "not_found",
   "invalid_transition",
+  "field_data_outdated",
 ]);
 const CODE_TEXTS: Readonly<Record<string, string>> = {
   forbidden: TEXTS.forbidden,
@@ -76,6 +86,7 @@ const CODE_TEXTS: Readonly<Record<string, string>> = {
   pending_charges: TEXTS.pending_charges,
   account_mismatch: TEXTS.account_mismatch,
   account_already_connected: TEXTS.account_already_connected,
+  field_data_outdated: FIELD_DATA_OUTDATED_TEXT,
 };
 
 function refusal(

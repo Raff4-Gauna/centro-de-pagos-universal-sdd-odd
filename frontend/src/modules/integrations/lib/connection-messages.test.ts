@@ -4,6 +4,7 @@ import { ApiError } from "@/lib/problem";
 
 import {
   connectionReasonText,
+  FIELD_DATA_OUTDATED_TEXT,
   refusedConnectionText,
   testErrorText,
   untestedConnectionText,
@@ -123,5 +124,9 @@ describe("connection messages (design.md §3.9, §6.2)", () => {
 
   it("test_RF_INT_05_anything_that_is_not_an_answer_is_an_unknown_result", () => {
     expect(testErrorText(new SyntaxError("raw-html"))).toMatch(/No pudimos saber/);
+  });
+
+  it("test_AC_INT_49_connection_test_shows_field_data_outdated_text", () => {
+    expect(testErrorText(apiError(409, "field_data_outdated"))).toBe(FIELD_DATA_OUTDATED_TEXT);
   });
 });
