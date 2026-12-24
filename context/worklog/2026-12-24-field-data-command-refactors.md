@@ -19,7 +19,17 @@
   `check_spec_state` sin drift; gitleaks sin hallazgos; CI en verde.
 
 ## Qué se hizo
-(se completa al cerrar)
+- H-18: `report_check` de `integrations_migrate_field_data` envuelve `check_field_data` igual que `handle` envuelve la
+  corrida (`CommandError` que nombra solo el tipo, código 1, `from None`); el docstring del comando lo dice en los códigos
+  de salida. Test nuevo `test_AC_INT_50_check_names_only_the_type_of_a_failure`, escrito antes del cambio: falló sin el
+  envoltorio y vuelve a fallar con la mutación que lo quita.
+- H-20: `positive_int` pasa a `backend/apps/integrations/management/arguments.py` (fuera de `commands/`); los dos
+  comandos lo importan de ahí. Ningún test lo importaba del módulo viejo; ningún test de arquitectura restringe
+  `management/`.
+- H-25: comentario de defensa en profundidad y `# pragma: no cover - <motivo>` (la convención de
+  `domain/field_validation.py`) en la rama que no se alcanza de `_secrets_ok`; la rama se queda.
+- `specs/04-integration-management/verification.md` (H-18, H-20 y H-25 resueltos; H-19 sigue abierto) y
+  `context/11-estado-actual.md §3`.
 
 ## Resultado
 Ver el PR.
