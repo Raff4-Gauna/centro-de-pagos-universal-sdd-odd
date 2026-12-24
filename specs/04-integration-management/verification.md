@@ -2,10 +2,10 @@
 spec: SPEC-04
 fecha: 2026-12-23
 resultado: Con hallazgos     # Aprobada | Con hallazgos | Rechazada
-alcance: completo (T-INT-01..61, las 61 tareas; la pasada del 2026-12-23 suma T-INT-56..61 de la spec 1.0.10)
+alcance: completo (T-INT-01..63, las 63 tareas; la pasada del 2026-12-23 suma T-INT-56..61 de la spec 1.0.10; el cierre de H-16 del 2026-12-24 suma T-INT-62/63 con la evidencia de sus PR, §2.2)
 verificado_por: qa-verifier; revisión transversal del módulo por el reviewer (§7)
-version_spec: 1.0.12
-commit_verificado: f50064c3d015b7c0f2e9f4452370e74378ed7e2e     # 779f494 para T-INT-01..55 (§2); f50064c para T-INT-56..61 (§2.1)
+version_spec: 1.0.13
+commit_verificado: f50064c3d015b7c0f2e9f4452370e74378ed7e2e     # 779f494 para T-INT-01..55 (§2); f50064c para T-INT-56..61 (§2.1); T-INT-62/63 sin corrida propia, evidencia de #313 y #314 (§2.2)
 ---
 
 # Verificación — Módulo de Gestión de Integraciones (SPEC-04)
@@ -21,6 +21,11 @@ commit_verificado: f50064c3d015b7c0f2e9f4452370e74378ed7e2e     # 779f494 para T
 > (#302) y `T-ENG-38` (#304) de SPEC-03. Suma AC-INT-47 a AC-INT-50 (§1), la corrida (§2.1), RF-INT-16 y RN-INT-28 (§3), las
 > pruebas transversales de la serie y una sonda HTTP (§5.12), tres pasos manuales del comando (§6, 38 a 40) y H-16 a H-25
 > (§8). **H-11 queda resuelto.** Sin cambios de código ni de tests; solo una edición editorial de la spec (1.0.12, §9).
+>
+> **Cierre de H-16 (2026-12-24, `main` en `e138021`):** Q-457 a) (dueño, 2026-12-24), spec y design 1.0.13: #312 `ff48fba`
+> (diseño), #313 `e264d59` (`T-INT-62`: `409 field_data_outdated` en las siete operaciones, `API_VERSION` 0.37.0) y #314
+> `e138021` (`T-INT-63`: el texto en las pantallas). Suma los tests por HTTP y de pantallas a AC-INT-49 (§1), la evidencia
+> (§2.2) y H-26 a H-30 (§8). **H-16 queda resuelto.** Este cierre no repite corridas: cita lo que reportaron los PR y su CI.
 
 **Conteo:** 50 AC (`AC-INT-01` a `AC-INT-50`): **50 ✔ · 0 ⚠ · 0 ✘** (2026-12-23: la spec 1.0.10 suma AC-INT-47 a AC-INT-50, los cuatro ✔ sobre `f50064c`, §2.1). Antes, 46 AC: **46 ✔** (2026-12-22). Sobre `779f494` eran 45 ✔ y 1 ⚠:
 AC-INT-14, cuyo test simulaba el timeout y no colgaba de verdad; lo comprobé con una sonda propia (§5.6), que además mostró
@@ -90,7 +95,7 @@ criterio completo cubierto por tests que leí (ejercen el criterio, no solo lo n
 | AC-INT-46 | `services/test_create_branch_link_activity.py::test_AC_INT_46_*` (6, incluida la desactivación concurrente bajo lock), `services/test_create_cash_register_activity.py::test_AC_INT_46_*` (5), `services/test_cash_register_usability.py::test_AC_INT_46_*`, `api/test_branch_links_*`/`test_cash_registers_*::test_AC_INT_46_*` (reactivar con integración o `Branch` inactiva se acepta y no es utilizable hasta que vuelvan) | ✔ | — |
 | AC-INT-47 | Dominio: `domain/test_field_data.py::test_AC_INT_47_chain_one_to_three_renames_and_derives`, `…_current_version_validates_without_steps`, `…_optional_empty_values_are_left_out`. Resolución: `services/test_field_data_reads.py::test_AC_INT_47_resolve_gives_adapter_current_shape_without_writing` (configuración y credenciales en la forma de la versión 3, secretos iguales, fila en la versión 1) y `…_reads_emit_no_audit_events`; el candidato de un reemplazo o una reactivación también (`test_field_data_reads_lifecycle.py`, caso `migrated`). Detalle como `owner`: `api/test_field_data_detail.py::test_AC_INT_47_detail_shows_current_shape_without_writing` (detalle y listado, sin escribir ni eventos). Vínculo: `services/test_branch_link_field_data.py::test_AC_INT_47_branch_link_data_read_in_current_shape` y `…_branch_link_listing_reads_no_integration_per_link` | ✔ | — |
 | AC-INT-48 | `services/test_field_data_writes.py::test_AC_INT_48_create_stores_current_version_in_both_sections`, `…_patch_configuration_stores_current_version`, `…_replace_and_reactivate_store_current_version`, `…_name_only_patch_keeps_data_and_versions`; `services/test_field_data_reads.py::test_AC_INT_48_patch_equal_to_migrated_view_writes_nothing` (sin escritura ni `integration.updated`); vínculo: `services/test_branch_link_field_data.py::test_AC_INT_48_create_branch_link_stores_current_version`. La columna y su guarda: `services/test_field_schema_version.py::test_RN_INT_28_insert_without_column_gets_version_one`, `…_version_below_one_is_rejected` (integración y juego); vínculo: `services/test_branch_link_field_data.py::test_RN_INT_28_branch_link_without_column_gets_version_one`, `…_branch_link_version_below_one_is_rejected` | ✔ | — |
-| AC-INT-49 | Dominio: `domain/test_field_data.py::test_AC_INT_49_step_failure_is_outdated_without_values`, `…_invalid_result_cases` (campo no declarado, ahora secreto antes y después de los pasos, obligatorio ausente, `float`), `…_validation_failure_spans_stored_to_current`, `…_newer_than_adapter`. Resolución: `services/test_field_data_reads.py::test_AC_INT_49_resolve_fails_closed_without_adapter_calls` (parametrizado: `step_raises`, `float_result`, `unknown_field`, `now_secret`, `required_secret_missing`, `newer_than_adapter`; error tipado, ninguna llamada al adaptador, fila igual, sin eventos), `…_failure_logs_error_without_values_or_field_names` (`ERROR`, `stored_version`, sin `__context__`), `…_full_patch_or_replace_recovers`, `…_patch_equal_to_stored_recovers_when_migration_fails` (1.0.11); `test_field_data_reads_lifecycle.py::test_AC_INT_49_replace_and_reactivate_test_migrated_configuration_or_fail_closed`. Detalle como `owner`: `api/test_field_data_detail.py::test_AC_INT_49_detail_falls_back_to_declared_fields` (`200`, solo lo declarado no secreto), `…_detail_checks_required_secrets_by_name`. Vínculo: `…::test_AC_INT_49_branch_link_data_falls_back_to_declared` | ✔ | Por HTTP, una operación que resuelve el contexto con datos que no se pueden migrar responde `500` (H-16): falla cerrado, como pide el AC, pero sin un error del contrato |
+| AC-INT-49 | Dominio: `domain/test_field_data.py::test_AC_INT_49_step_failure_is_outdated_without_values`, `…_invalid_result_cases` (campo no declarado, ahora secreto antes y después de los pasos, obligatorio ausente, `float`), `…_validation_failure_spans_stored_to_current`, `…_newer_than_adapter`. Resolución: `services/test_field_data_reads.py::test_AC_INT_49_resolve_fails_closed_without_adapter_calls` (parametrizado: `step_raises`, `float_result`, `unknown_field`, `now_secret`, `required_secret_missing`, `newer_than_adapter`; error tipado, ninguna llamada al adaptador, fila igual, sin eventos), `…_failure_logs_error_without_values_or_field_names` (`ERROR`, `stored_version`, sin `__context__`), `…_full_patch_or_replace_recovers`, `…_patch_equal_to_stored_recovers_when_migration_fails` (1.0.11); `test_field_data_reads_lifecycle.py::test_AC_INT_49_replace_and_reactivate_test_migrated_configuration_or_fail_closed`. Detalle como `owner`: `api/test_field_data_detail.py::test_AC_INT_49_detail_falls_back_to_declared_fields` (`200`, solo lo declarado no secreto), `…_detail_checks_required_secrets_by_name`. Vínculo: `…::test_AC_INT_49_branch_link_data_falls_back_to_declared`. **Por HTTP (1.0.13, `T-INT-62`):** `api/test_field_data_conflict_integrations.py::test_AC_INT_49_test_connection_answers_field_data_outdated`, `…_replace_credentials_answers_field_data_outdated`, `…_reactivate_with_credentials_answers_field_data_outdated`, `…_provider_stores_answers_field_data_outdated`, `test_Q_457_conflict_is_not_chained`, `test_Q_457_other_errors_pass_through_unchanged`; `api/test_field_data_conflict_links.py::test_AC_INT_49_provider_pos_answers_field_data_outdated`, `…_create_branch_link_answers_field_data_outdated`, `…_create_cash_register_answers_field_data_outdated`, `test_Q_457_precedence_is_unchanged` (7 casos), `test_Q_457_operations_without_provider_context_are_unchanged`, `test_Q_457_openapi_documents_field_data_outdated`. **Pantallas (`T-INT-63`):** `lib/connection-messages.test.ts` (`test_AC_INT_49_connection_test_shows_field_data_outdated_text`), `lib/integration-action-errors.test.ts` (`test_AC_INT_49_credentials_refusal_field_data_outdated_clears_and_only_closes_%s`, `test_Q_457_field_data_outdated_is_not_uncertain`, `test_Q_457_text_names_no_field`), `lib/branch-link-errors.test.ts` (`test_AC_INT_49_branch_link_create_and_store_lookup_show_field_data_outdated_text`), `lib/cash-register-errors.test.ts` (`test_AC_INT_49_cash_register_create_and_pos_lookup_show_field_data_outdated_text`) | ✔ | Desde la 1.0.13 (#313), las siete operaciones que arman el contexto con datos que no se pueden migrar responden `409 field_data_outdated` con el texto fijo, sin valores ni nombres de campos, sin escribir ni llamar al adaptador (antes, `500 internal_error`: H-16, resuelto). Huecos no bloqueantes: H-26 a H-29 |
 | AC-INT-50 | Servicio: `services/test_migrate_field_data.py::test_AC_INT_50_migrates_every_section_of_a_and_b` (A con una conectada y una desconectada, B suspendida), `…_secrets_key_and_dates_unchanged`, `…_one_event_per_organization_and_provider_without_values`, `…_second_run_changes_nothing`, `…_failed_row_is_skipped_counted_and_logged`, `…_row_already_current_under_lock_is_skipped`, `…_audit_failure_is_logged_and_raised`, `…_concurrent_patch_keeps_the_patch`. Comando: `commands/test_migrate_field_data_command.py::test_AC_INT_50_check_reports_remaining_and_fails`, `…_check_passes_when_done`, `…_check_counts_invalid_data_at_current_version`, `…_check_counts_newer_than_adapter`, `…_exit_code_nonzero_on_failed_row`, `…_dry_run_writes_nothing`, `…_dry_run_exits_1_on_failing_sections`, `…_operator_outside_allowlist_is_rejected`, `…_run_and_dry_run_without_operator_exit_2`, `…_interrupted_run_says_it_can_be_resumed`. Vínculo: `services/test_migrate_branch_link_data.py::test_AC_INT_50_command_migrates_branch_link_data`, `…_branch_link_is_locked_and_skipped_when_current`, `…_failed_branch_link_is_counted_and_logged`, `…_check_counts_branch_link_sections` | ✔ | — |
 
 ## 2. Ejecución (2026-12-21, sobre `779f494`)
@@ -135,6 +140,22 @@ contra PostgreSQL y Redis descartables propios. La misma corrida verifica AC-ENG
 | Sonda HTTP (temporal, borrada) | un test fuera de la suite con el adaptador de prueba en la versión 3 y la configuración guardada en la versión 4 (`newer_than_adapter`), como `admin` | `POST …/test-connection/`, `PUT …/credentials/` y `GET …/provider-stores/`: los tres **`500` `internal_error`**; la fila sigue en la versión 4 y el juego en la versión 1; logs `field_data_outdated` y `context_resolved` en `ERROR`; ni la respuesta ni los logs llevan valores ni nombres de campos (H-16) |
 | Estado | `python scripts/check_spec_state.py` (con T-INT-61 en ✅) | `03-integrations-engine: 38 tareas (38 ✅); 37 AC (37 con test que nombra el AC …)`, `04-integration-management: 61 tareas (61 ✅); 57 AC (57 con test que nombra el AC …)` (57 = los 50 de 04 más 7 referencias cruzadas, H-12); `OK: sin drift.` |
 | Frontend | — | No se repitió: la serie no toca el frontend (H-11 se resolvió en el backend) |
+
+### 2.2 Cierre de H-16 (2026-12-24, `main` en `e138021`)
+
+Sin corridas propias: los números son los que reportaron los PR y su CI (`gh`).
+
+| Qué | Fuente | Resultado |
+|---|---|---|
+| Backend completo | descripción de #313 (`T-INT-62`) | **6366 passed** (21 más que en `f50064c`); 7 mutaciones, todas muertas; ruff, format y mypy limpios |
+| Frontend completo | descripción de #314 (`T-INT-63`) | `pnpm test`: **1224 passed** (13 más que en `779f494`) |
+| CI del head de #313 | `b6edc46`, run `ci` 51592183488 | **success** en `lint`, `file-size`, `secrets`, `deps-audit`, `typecheck`, `architecture`, `tests`, `coverage`, `migrations` y `build`; `zona-roja` en verde |
+| CI del head de #314 | `d96e2ca`, run `ci` 51597066237 | **success** en los mismos jobs; `zona-roja` en verde |
+| CI de `main` | run `ci` 51595444452 sobre `e264d59` (#313) | **success** |
+| CI de `main` sobre `e138021` | run `ci` 51599344139 | **success** en `lint`, `file-size`, `secrets`, `deps-audit`, `typecheck`, `architecture`, `tests`, `coverage`, `migrations` y `build` |
+| Contrato | #313 | `API_VERSION` 0.36.0 → 0.37.0; `openapi.yaml` y `api.d.ts` regenerados (en `api.d.ts` solo cambian descripciones) |
+| Cobertura | — | No la tomé: los PR no reportan porcentajes y no corrí la suite. El job `coverage` de CI pasó en los dos heads |
+| Estado | `python scripts/check_spec_state.py` (con T-INT-63 en ✅) | `04-integration-management: 63 tareas (63 ✅); 57 AC (57 con test que nombra el AC …)`; `OK: sin drift.` |
 
 ## 3. RF, RN y RNF sin AC propio
 
@@ -254,7 +275,9 @@ momento y anotados en "Seguimientos técnicos" de `tasks.md`:
       sin valores ni nombres de campos; la sonda HTTP tampoco los muestra. ✔
     - *Migraciones:* 0005 y 0006 reversibles, ida y vuelta en el job `migrations` de CI (§2.1). ✔ (de CI)
     - *Sonda HTTP:* §2.1. Con una configuración que no se puede migrar, prueba de conexión, reemplazo de credenciales y
-      búsqueda de Stores responden `500`, sin llamar al adaptador ni escribir (H-16).
+      búsqueda de Stores respondían `500`, sin llamar al adaptador ni escribir (H-16). Desde #313 (1.0.13) las siete
+      operaciones responden `409 field_data_outdated`; lo fijan los tests por HTTP de AC-INT-49 (§1), no una sonda (H-16,
+      resuelto).
 
 ## 6. Validación funcional manual (la hace el dueño)
 
@@ -332,8 +355,11 @@ que dice la fila. Su primer veredicto fue RECHAZADO solo porque `deps-audit` fal
 por Carril O (H-14).
 
 **Serie Q-452:** cada tarea se revisó en su PR sobre el diff completo (§4, punto 6); `T-ENG-37` y `T-ENG-38` en SPEC-03. La
-revisión transversal de #289 no cubre `T-INT-56..61`. Sus no bloqueantes abiertos son H-16 a H-24; H-25 es de esta
-verificación.
+revisión transversal de #289 no cubre `T-INT-56..63`. Sus no bloqueantes abiertos son H-17 a H-24; H-25 es de esta
+verificación. `T-INT-62` (#313) y `T-INT-63` (#314) tuvieron veredicto APROBADO sobre su head; sus no bloqueantes abiertos
+son H-26 a H-29. Los no bloqueantes editoriales de #312 (orden del alta de Caja en §12.4, logs del reemplazo y la
+reactivación, ubicación de `LOOKUP_CONFLICT`, qué ven las listas antes de `T-INT-63` en §12.9, pie con el texto confirmado
+y listas de secciones de la 1.0.13) los aplicó #313; los de #314 sobre `design.md` los aplica este cierre (H-30).
 
 ## 8. Hallazgos
 
@@ -356,7 +382,7 @@ Ninguno bloquea `Verified` por sí solo; el dueño decide cuáles quiere antes.
 | H-13 | Info | Ninguna pantalla se vio en un navegador real ni con un lector de pantalla | UI | §6 |
 | H-14 | Baja | `lookupErrorText` y `posLookupErrorText` casi iguales (revisión transversal, §7) | `lib/branch-link-errors.ts`, `lib/cash-register-errors.ts` | Unificarlas (Carril O) |
 | H-15 | Baja | `design.md §4.4` dice que `POST …/test-connection/` responde también `account_unconfirmed`; el código (`ConnectionTestResultSerializer`) y el contrato no lo incluyen, y ningún RF ni AC lo pide. Quedó sin tocar en 1.0.8 | `design.md §4.4`, `api/integration_actions.py` | Quitarlo de §4.4 en la próxima edición del diseño, o sumarlo al contrato si la UI lo necesita (decide el dueño) · Resuelto en 1.0.9 (2026-12-22): se quitó de §4.4 (decisión del dueño). |
-| H-16 | Media | `FieldDataOutdated` no tiene respuesta en el contrato: toda operación que resuelve el contexto de una integración cuya configuración (o cuyos datos no secretos) no se pueden migrar responde `500 internal_error`. Falla cerrado, como pide AC-INT-49 (sin llamar al adaptador, sin escribir, sin valores), pero el usuario no sabe que tiene que editar la configuración. Medido en la sonda de §2.1 con la prueba de conexión, el reemplazo de credenciales y la búsqueda de Stores; por lectura de código, también la reactivación con juego nuevo, crear un vínculo con Store y crear una Caja (revisión de #307) | `services/resolve_context.py:172,250`, `apps/common/api/exceptions.py`; ninguna respuesta del contrato lo traduce (`api/representation.py:157` y `api/serializers/branch_links.py:98` lo capturan solo para el respaldo del detalle, AC-INT-49) | RN-INT-28, AC-INT-49, RNF-INT-09 | Una `Q-xxx` (cambia el contrato): un `409` con `reason` ("editá la configuración primero") y su texto en la UI, antes de SPEC-05, que es cuando un adaptador real puede subir de versión · **Decidido (Q-457 a), dueño, 2026-12-24); se cierra con T-INT-62/63.** `409 field_data_outdated` (código propio, sin `reason`) con un texto fijo que pide editar la configuración; spec 1.0.13 (AC-INT-49), `design.md §12.4` "Respuesta por HTTP". El diseño suma una séptima operación a las seis de este hallazgo: `GET …/provider-pos/`. Sigue abierto hasta que se mergeen las dos tareas. |
+| H-16 | Media | `FieldDataOutdated` no tiene respuesta en el contrato: toda operación que resuelve el contexto de una integración cuya configuración (o cuyos datos no secretos) no se pueden migrar responde `500 internal_error`. Falla cerrado, como pide AC-INT-49 (sin llamar al adaptador, sin escribir, sin valores), pero el usuario no sabe que tiene que editar la configuración. Medido en la sonda de §2.1 con la prueba de conexión, el reemplazo de credenciales y la búsqueda de Stores; por lectura de código, también la reactivación con juego nuevo, crear un vínculo con Store y crear una Caja (revisión de #307) | `services/resolve_context.py:172,250`, `apps/common/api/exceptions.py`; ninguna respuesta del contrato lo traduce (`api/representation.py:157` y `api/serializers/branch_links.py:98` lo capturan solo para el respaldo del detalle, AC-INT-49) | RN-INT-28, AC-INT-49, RNF-INT-09 | Una `Q-xxx` (cambia el contrato): un `409` con `reason` ("editá la configuración primero") y su texto en la UI, antes de SPEC-05, que es cuando un adaptador real puede subir de versión · **Decidido (Q-457 a), dueño, 2026-12-24); se cierra con T-INT-62/63.** `409 field_data_outdated` (código propio, sin `reason`) con un texto fijo que pide editar la configuración; spec 1.0.13 (AC-INT-49), `design.md §12.4` "Respuesta por HTTP". El diseño suma una séptima operación a las seis de este hallazgo: `GET …/provider-pos/`. **Resuelto** (2026-12-24): #312 `ff48fba` (diseño 1.0.13), #313 `e264d59` (`T-INT-62`: `409 field_data_outdated` en las siete operaciones, cuerpo fijo, `API_VERSION` 0.37.0) y #314 `e138021` (`T-INT-63`: texto en las pantallas, variante con «Editar» confirmada por el dueño). Evidencia: AC-INT-49 ✔ con los tests por HTTP y de pantallas (§1, §2.2). |
 | H-17 | Baja | Falta un test por HTTP del detalle cuando un campo público pasa a secreto y la migración falla (hoy el caso `now_secret` está en dominio y en la resolución, no en `GET`) (revisión de #307) | `tests/integrations/api/test_field_data_detail.py` | Sumar el caso a ese archivo (Carril O, tests) |
 | H-18 | Baja | `--check` no envuelve las excepciones del servicio: una falla de base sale con el traceback completo, a diferencia de la corrida, que solo nombra el tipo (C-06) (revisión de #308) | `management/commands/integrations_migrate_field_data.py:129` | Envolverla como en `handle` (`CommandError` con el tipo y código 1) |
 | H-19 | Info | Primer `.iterator()` de `apps/` (cursores del lado del servidor): con un pooler en modo transacción (PgBouncer) hace falta `DISABLE_SERVER_SIDE_CURSORS` (revisión de #308) | `services/check_field_data.py:119,124,131` | Tenerlo en cuenta si se agrega un pooler (hosting, Q-065) |
@@ -366,13 +392,17 @@ Ninguno bloquea `Verified` por sí solo; el dueño decide cuáles quiere antes.
 | H-23 | Baja (doc) | `rows` en `integrations.field_data_audit_failed` y `field_data_migrated_batch` cuenta secciones, no filas (revisión de #306) | `design.md §3.10` | Aclararlo en la próxima edición del diseño (con Historial) |
 | H-24 | Baja | Huecos de tests de `T-INT-61`: lectura de un vínculo cuyo proveedor salió del registry (cubierta por líneas, sin un test que la afirme); la corrida cortada a mitad de los vínculos (líneas 203-206, sin cubrir) y el evento de una corrida cortada cuando la auditoría también falla (318-321, sin cubrir); la carrera del vínculo se prueba con `monkeypatch`, no con hilos (basta mientras `data` del vínculo no se edite, design §12.7); desactivar y reactivar un vínculo hace una consulta diferida más (revisión de #309) | `api/serializers/branch_links.py:93`, `services/migrate_field_data.py:203-206,318-321`, `services/branch_links.py:86` | Tests propios (Carril O); el de hilos, si se agrega la edición de `data` del vínculo |
 | H-25 | Info | `domain/field_data.py:123` ("el resultado trae un campo que ahora es secreto") no se ejecuta en toda la suite: `validate_section` ya rechaza todo nombre que el esquema no declara no secreto, así que el caso "ahora es secreto" de AC-INT-49 sale por ahí, con el mismo `invalid_result` (lo prueban `test_AC_INT_49_invalid_result_cases` y el caso `now_secret` de la resolución). Como nunca se ejecuta, ningún test depende de ella (coverage de esta verificación, §2.1) | `apps/integrations/domain/field_data.py:121-123` | Ninguna urgente; si se toca el archivo, quitar la rama o dejarla documentada como defensa |
+| H-26 | Baja | El caso `register_without_store` de `test_Q_457_precedence_is_unchanged` solo afirma `400 validation_error`; no comprueba que el error sea del campo `mode` con `not_available`, así que un `400` de otro campo también pasaría (revisión de #313) | `tests/integrations/api/test_field_data_conflict_links.py:189,197` | Afirmar el campo y el código (Carril O, tests) |
+| H-27 | Baja | La precedencia del `409 field_data_outdated` no tiene casos `403` (rol), `404` (otra organización) ni `429` (throttle). Van antes por construcción, pero falta un test cross-tenant con una integración desactualizada que dé `404` y no `409` (que el `409` no revele que existe) (revisión de #313) | `tests/integrations/api/test_field_data_conflict_links.py:178` | Sumar esos casos (Carril O, tests; C-02, AC-INT-16) |
+| H-28 | Baja | Por HTTP solo se prueba la configuración no migrable; el caso de la segunda frase del texto (solo los `public_fields` del juego no se pueden migrar, con la configuración sana) no tiene test por HTTP. Comparte la traducción, así que el riesgo es bajo (revisión de #313) | `tests/integrations/api/test_field_data_conflict_integrations.py:127` | Un test por HTTP de ese caso (Carril O, tests) |
+| H-29 | Baja | Sin test de componente de `field_data_outdated` en `CredentialsDialog`: vaciar el formulario y dejar solo "Cerrar" queda cubierto por transitividad (`refused.final`), no directamente (revisión de #314) | `frontend/src/modules/integrations/components/CredentialsDialog.test.tsx:280` | Sumar el caso al `it.each` de `test_RN_INT_04_a_final_refusal_%s_empties_the_form` (Carril O, tests) |
+| H-30 | Baja (doc) | `design.md`: §12.9 seguía diciendo "Hasta que `T-INT-63` se mergee…"; la aclaración de §3.9 (dónde vive el texto y la variante confirmada) no tenía línea en el historial; `design.md` no figura en los archivos de la ficha de `T-INT-63` (consecuencia directa, declarada en el PR) (revisión de #314). Además §12.7 nombraba `test_field_data_conflict.py`, que no existe | `design.md:16`, §3.9, §12.7, §12.9; `tasks.md:167` | **Resuelto** (2026-12-24, este cierre): §12.9 en pasado, §12.7 con los archivos reales y una cláusula editorial en la nota de la 1.0.13 que nombra §3.9, sin cambio de versión. La ficha no se toca (la tarea ya está ✅) |
 
 ### 8.1 Seguimientos técnicos de `tasks.md`, agrupados
 
 - **Conviene resolver antes de `Verified`:** H-5 (diseño al día con Historial, incluidas las reglas de UI de T-INT-43..55
   para §3.9 y los logs de §3.10); H-2 y H-6 (tests faltantes); la frase de `Cache-Control` de §6.1 (#279).
-- **Antes de SPEC-05:** H-3/Q-422, H-16 (respuesta para `FieldDataOutdated`; decidido, Q-457 a); se cierra con
-  T-INT-62/63), H-4; seguimientos de T-INT-38
+- **Antes de SPEC-05:** H-3/Q-422, H-4; (H-16 resuelto el 2026-12-24 por #313 y #314); seguimientos de T-INT-38
   (`require_text` admite un sustituto suelto en el nombre de un Store), T-INT-41 (`provider_error_code` con forma de
   token, hash del secreto), "De #245" (valores no `string` en `credentials`), "De #262" (`$` en `pattern`, `choice`
   guardada que ya no se ofrece).
@@ -401,10 +431,15 @@ dueño. No hay tareas a reabrir; las 55 filas pasan a 🧪 solo con su OK. **Act
 **Con hallazgos, sin bloqueantes**. 50 AC ✔: AC-INT-47 a AC-INT-50 se suman con `T-INT-56..61`, ejecutados en verde con la
 suite completa del backend (6345 pasan; §2.1). H-11 queda resuelto. Nuevos H-16 a H-25, ninguno bloqueante; el principal es
 H-16 (media: `500` en vez de un error del contrato cuando los datos guardados no se pueden migrar), que conviene decidir
-antes de SPEC-05. Las 61 filas pasan a 🧪 solo con el OK del dueño.
+antes de SPEC-05. Las 61 filas pasan a 🧪 solo con el OK del dueño. **Actualización 2026-12-24 (cierre de H-16, `main` en
+`e138021`):** sigue **Con hallazgos, sin bloqueantes**. Q-457 a) (dueño): #312 (diseño 1.0.13), #313 (`T-INT-62`, `409
+field_data_outdated` en las siete operaciones, `API_VERSION` 0.37.0) y #314 (`T-INT-63`, texto en las pantallas). AC-INT-49
+sigue ✔, ahora también por HTTP y en pantallas (§1, §2.2). H-16 resuelto; nuevos H-26 a H-29 (tests) y H-30 (doc,
+resuelto en este cierre). Las 63 filas pasan a 🧪 solo con el OK del dueño.
 
 **Falta para `Verified`:**
 1. La validación manual de §6 (dueño).
 2. ~~La revisión del diff completo del módulo por el `reviewer`~~: hecha, sin bloqueantes (§7).
 3. Que el dueño decida qué hallazgos quiere antes (recomendado: H-5, H-2, H-6) y cuáles pasan como seguimiento (H-3
-   antes de SPEC-05; H-1 quedó resuelto el 2026-12-23; H-16 antes de SPEC-05).
+   antes de SPEC-05; H-1 quedó resuelto el 2026-12-23; H-16, el 2026-12-24). Abiertos al 2026-12-24: H-3, H-4, H-6
+   (parte de frontend: #282, #283, #285), H-7 a H-10, H-12 a H-14, H-17 a H-29.
