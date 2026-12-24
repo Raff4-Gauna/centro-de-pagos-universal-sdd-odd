@@ -22,8 +22,9 @@ back with it (ADR-0003 §6). The command then says the run is incomplete and can
 
 Exit codes: ``0`` done (no section failed, or ``--check`` with nothing left); ``1`` some section
 could not be migrated (logged as ``integrations.field_data_outdated``; a ``--dry-run`` that
-finds one too), the run stopped before the end, or ``--check`` with some section left; ``2`` a bad
-argument (argparse's own code, and ours for a missing ``--operator`` or one not in the allowlist).
+finds one too), the run or ``--check`` stopped before the end (only the error's type is named),
+or ``--check`` with some section left; ``2`` a bad argument (argparse's own code, and ours for a
+missing ``--operator`` or one not in the allowlist).
 Every count is of sections (a configuration, a credential set or a branch link's data), except
 ``unregistered``, of integrations. Output carries provider codes, versions, ``kind`` and counts
 only: never a value, a field name, an integration or link id nor the operator's email (C-06,
@@ -126,7 +127,15 @@ class Command(BaseCommand):
         return Operator(email=email, os_user=os_user())
 
     def report_check(self, provider: str | None, batch_size: int) -> None:
-        providers = check_field_data(provider_code=provider, chunk_size=batch_size)
+        try:
+            providers = check_field_data(provider_code=provider, chunk_size=batch_size)
+        except Exception as error:
+            # The error's text could carry data: only its type is named (C-06), as in the run.
+            raise CommandError(
+                f"The check stopped before the end ({type(error).__name__}); it wrote nothing. "
+                "Run it again.",
+                returncode=INCOMPLETE_EXIT,
+            ) from None
         for each in providers:
             self.stdout.write(
                 f"{each.provider_code}: version={each.version or '-'} "

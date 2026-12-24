@@ -316,6 +316,24 @@ def test_AC_INT_50_interrupted_run_says_it_can_be_resumed(
     assert_no_value(out, err, log_text(logs))
 
 
+def test_AC_INT_50_check_names_only_the_type_of_a_failure(monkeypatch: pytest.MonkeyPatch) -> None:
+    """H-18: an error of the check is wrapped as the run's: its type, exit 1, nothing chained."""
+
+    def failing(*args: Any, **kwargs: Any) -> None:
+        raise RuntimeError(f"database down {STEP_MESSAGE}")
+
+    monkeypatch.setattr(command, "check_field_data", failing)
+    with pytest.raises(CommandError) as raised:
+        call_command(NAME, "--check", stdout=StringIO(), stderr=StringIO())
+
+    error = raised.value
+    assert error.returncode == 1
+    assert "(RuntimeError)" in str(error)
+    assert error.__cause__ is None
+    assert error.__suppress_context__
+    assert_no_value(str(error))
+
+
 def test_RF_INT_16_provider_filter_limits_the_run(recorded: RecordingSink) -> None:
     organization = new_org("A")
     mine = stored_in_v1(organization)
