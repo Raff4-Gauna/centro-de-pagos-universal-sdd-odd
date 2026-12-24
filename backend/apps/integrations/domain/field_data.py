@@ -119,8 +119,10 @@ def _secrets_ok(
 ) -> bool:
     """Steps (2) and (4): no value of a now secret field, and every required secret is sealed."""
     secrets = [spec for spec in specs if spec.secret]
+    # Defense in depth, kept on purpose (a credentials check): today ``validate_section`` already
+    # rejects a name it is not given as non-secret, so ``current_section`` never gets here with one.
     if any(spec.name in migrated for spec in secrets):
-        return False
+        return False  # pragma: no cover - unreachable while step (3) runs first
     if section is not FieldSection.CREDENTIALS:
         return True
     return all(spec.name in secret_names for spec in secrets if spec.required)
