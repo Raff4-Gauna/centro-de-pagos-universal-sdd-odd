@@ -406,9 +406,12 @@ por estado de conexión sale de los logs (§3.10).
   desconectada, `lib/integration-action-errors.ts::actionRefusalOf`: vacía el formulario y solo deja cerrar, como
   `invalid_transition`), `BranchLinkDialog` y `BranchLinkStoreField` (alta de vínculo y "Buscar" Stores,
   `lib/branch-link-errors.ts`) y `CashRegisterDialog` (alta de Caja y "Buscar" puntos de venta,
-  `lib/cash-register-errors.ts`). El texto vive en un solo lugar (`lib/integration-action-errors.ts`) y lo importan los
-  otros tres. Como la sucursal no tiene "Editar" de la integración, el texto nombra dónde está la salida (el detalle de
-  la integración, "Editar", `EditIntegrationDialog`), sin nombrar campos ni secciones.
+  `lib/cash-register-errors.ts`). El texto vive en un solo lugar (`lib/connection-messages.ts::FIELD_DATA_OUTDATED_TEXT`,
+  porque definirlo en `lib/integration-action-errors.ts` arma un ciclo de imports; ese módulo lo reexporta y de ahí lo
+  toman los de vínculo y Caja). Como la sucursal no tiene "Editar" de la integración, el texto nombra dónde está la
+  salida, sin nombrar campos ni secciones. Texto confirmado por el dueño el 2026-12-24: "Los datos guardados de esta
+  integración no son compatibles con la versión actual del proveedor. Desde el detalle de la integración, usá «Editar» y
+  guardá su configuración; si el aviso sigue, reemplazá sus credenciales."
 
 ### 3.10 Observabilidad (`C-16`, RNF-INT-04)
 Logger `apps.integrations` (structlog JSON, `request_id`/`task_id` y `organization_id` ya ligados). Eventos:
