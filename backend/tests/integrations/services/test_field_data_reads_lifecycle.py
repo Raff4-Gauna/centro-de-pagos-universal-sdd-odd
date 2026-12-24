@@ -18,13 +18,13 @@ from structlog.testing import capture_logs
 
 from apps.common.audit.sinks import RecordingSink
 from apps.common.tenancy.current import tenant_scope
-from apps.integrations.domain.field_data import FieldDataOutdated
 from apps.integrations.engine import (
     ConnectionResult,
     ConnectionStatus,
     IntegrationContext,
     Operation,
 )
+from apps.integrations.errors import FieldDataOutdatedConflict
 from apps.integrations.models import Integration
 from apps.integrations.providers.fake.world import world
 from apps.integrations.services import integration_lifecycle, replace_credentials, writes
@@ -114,7 +114,10 @@ def test_AC_INT_49_replace_and_reactivate_test_migrated_configuration_or_fail_cl
         if not outdated:
             call()
             continue
-        with capture_logs() as logs, pytest.raises(FieldDataOutdated):
+        with (
+            capture_logs() as logs,
+            pytest.raises(FieldDataOutdatedConflict),
+        ):  # 409 by the API (Q-457 a))
             call()
         kinds = [entry["kind"] for entry in logs if entry["event"] == reads.OUTDATED]
         assert kinds == ["newer_than_adapter"]

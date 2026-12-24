@@ -67,7 +67,7 @@ from apps.integrations.engine import (
     ProviderEnvironment,
     get_registry,
 )
-from apps.integrations.errors import AccountAlreadyConnected, save_rejected
+from apps.integrations.errors import AccountAlreadyConnected, field_data_refused, save_rejected
 from apps.integrations.models import CredentialSet, Integration
 from apps.integrations.selectors.integrations import get_integration, lock_integration
 from apps.integrations.services import writes
@@ -212,14 +212,19 @@ def _candidate(
     environment: ProviderEnvironment,
     values: dict[str, CleanValue],
 ) -> IntegrationContext:
-    """The context the adapter tests: the stored integration with the new set, in memory."""
+    """The context the adapter tests: the stored integration with the new set, in memory.
+
+    A configuration that can't be carried is ``409 field_data_outdated`` (design.md §12.4).
+    """
+    with field_data_refused():
+        configuration = migrated_configuration(adapter_cls, integration)
     return IntegrationContext(
         integration_id=integration.pk,
         organization_id=ctx.organization_id,
         environment=environment,
         account_id=integration.account_id,
         credentials=writes.candidate_credentials(values),
-        configuration=migrated_configuration(adapter_cls, integration),
+        configuration=configuration,
     )
 
 

@@ -21,9 +21,9 @@ other key is ``400`` ``unknown_field`` and nothing runs.
   left stored on the integration (``connection_status``/``connection_reason``), as ``PUT
   …/credentials/`` does, not from the provider's answer. The refusals of the service (``400
   validation_error``/``connection_test_failed``, ``409 account_mismatch``/
-  ``account_already_connected``/``conflict``) reach the exception handler as they are. No
-  credential value comes back nor reaches an error (RN-INT-04). The throttle is the platform's
-  only (design.md §6.3).
+  ``account_already_connected``/``conflict``/``field_data_outdated``) reach the exception handler
+  as they are. No credential value comes back nor reaches an error (RN-INT-04). The throttle is
+  the platform's only (design.md §6.3).
 
 Mounted with ``as_view({"post": ...})``, not with ``@action``: see ``api/integration_actions.py``.
 """
@@ -53,6 +53,7 @@ from apps.integrations.api.serializers.integrations import (
     IntegrationReactivateSerializer,
     IntegrationSerializer,
 )
+from apps.integrations.api.serializers.provider_lookup import FIELD_DATA_OUTDATED
 from apps.integrations.domain.permissions import INTEGRATIONS_ACTIONS, IntegrationsAction
 from apps.integrations.models import Integration
 from apps.integrations.selectors.integrations import get_integration
@@ -83,7 +84,7 @@ _REACTIVATE_CONFLICT = problem(
     "code: invalid_transition (ya está activa, o trae credentials y no está desconectada) · "
     "conflict (la integración cambió durante la prueba) · account_mismatch (las credenciales son "
     "de otra cuenta) · account_already_connected (el cuerpo es siempre el mismo) · "
-    "organization_suspended"
+    f"{FIELD_DATA_OUTDATED}, solo con credentials · organization_suspended"
 )
 
 

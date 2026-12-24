@@ -74,6 +74,8 @@ TITLES: Mapping[str, str] = {
     "capability_not_supported": "Operación no admitida por el proveedor",
     "provider_rejected": "Rechazado por el proveedor",
     "provider_unavailable": "Proveedor no disponible",
+    # SPEC-04 (design.md §12.4, Q-457 a)): stored data that can't be carried to the current schema.
+    "field_data_outdated": "Datos de la integración desactualizados",
     INTERNAL_ERROR: "Error interno",
 }
 

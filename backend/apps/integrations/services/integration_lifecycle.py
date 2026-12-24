@@ -84,6 +84,7 @@ from apps.integrations.errors import (
     IntegrationChangedMeanwhile,
     InvalidTransition,
     credentials_required,
+    field_data_refused,
     integration_not_found,
     name_taken,
     save_rejected,
@@ -220,6 +221,8 @@ def reactivate_with_credentials(
     values = writes.checked_credentials(adapter_cls, credentials, environment=environment)
     if not name_is_free(ctx, integration.name):
         raise name_taken()
+    with field_data_refused():  # 409 field_data_outdated (design.md §12.4)
+        configuration = migrated_configuration(adapter_cls, integration)
 
     candidate = IntegrationContext(
         integration_id=integration.pk,
@@ -227,7 +230,7 @@ def reactivate_with_credentials(
         environment=environment,
         account_id=integration.account_id,
         credentials=writes.candidate_credentials(values),
-        configuration=migrated_configuration(adapter_cls, integration),
+        configuration=configuration,
     )
     outcome = writes.run_connection_test(
         adapter_cls, candidate, operation=REACTIVATE_OPERATION, integration_id=integration.pk

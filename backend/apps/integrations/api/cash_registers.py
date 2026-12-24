@@ -67,7 +67,10 @@ from apps.integrations.api.serializers.cash_registers import (
     CashRegisterSerializer,
     cash_register_view,
 )
-from apps.integrations.api.serializers.provider_lookup import PROVIDER_UNAVAILABLE
+from apps.integrations.api.serializers.provider_lookup import (
+    FIELD_DATA_OUTDATED,
+    PROVIDER_UNAVAILABLE,
+)
 from apps.integrations.domain.permissions import INTEGRATIONS_ACTIONS, IntegrationsAction
 from apps.integrations.models.cash_register import NAME_MAX_LENGTH
 from apps.integrations.selectors.cash_registers import (
@@ -124,7 +127,8 @@ _CREATE_CONFLICT = problem(
     "code: resource_inactive (con reason: integration_inactive o branch_inactive) · "
     "branch_link_required (con reason: missing o inactive) · conflict (otra caja activa de la "
     "misma sucursal e integración tiene ese nombre, o el POS ya está en otra caja, también "
-    "inactiva) · capability_not_supported · provider_rejected (con reason: auth_invalid, "
+    f"inactiva) · capability_not_supported · {FIELD_DATA_OUTDATED}, en create o import · "
+    "provider_rejected (con reason: auth_invalid, "
     "provider_validation, provider_rejected, provider_not_found, too_many_resources o "
     f"pos_store_mismatch) · {_SUSPENDED}"
 )

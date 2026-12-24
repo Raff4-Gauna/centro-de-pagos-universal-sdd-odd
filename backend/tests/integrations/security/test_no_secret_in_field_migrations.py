@@ -19,6 +19,7 @@ from apps.common.tenancy.current import tenant_scope
 from apps.integrations.api.representation import integration_views
 from apps.integrations.domain.credential_cipher import seal
 from apps.integrations.domain.field_data import FieldDataOutdated
+from apps.integrations.errors import FieldDataOutdatedConflict
 from apps.integrations.keyring import get_keyring
 from apps.integrations.models import CredentialSet, Integration
 from apps.integrations.services.replace_credentials import replace_credentials
@@ -61,7 +62,7 @@ def test_RNF_INT_01_migration_paths_leak_no_secret(watch: Watch) -> None:
         integration_views(admin, rows.all())
         update_integration(admin, integration.pk, {"configuration": {"max_items": 5}})
         rows.update(provider_code=MIGRATED_ADAPTER.provider_code, field_schema_version=4)
-        with pytest.raises(FieldDataOutdated) as replacing:
+        with pytest.raises(FieldDataOutdatedConflict) as replacing:
             replace_credentials(admin, integration.pk, credentials=new_set())
         errors.append(f"{replacing.value} {replacing.value!r}")
 

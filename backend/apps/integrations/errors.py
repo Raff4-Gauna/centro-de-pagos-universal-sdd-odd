@@ -20,9 +20,19 @@ capability_not_supported``, ``409 provider_rejected`` with its closed ``reason``
 provider_unavailable`` with ``Retry-After``. A list alone adds ``409
 integration_without_credentials`` (T-INT-38). ``provider_refused`` is the one translation of the
 engine's errors into them: a ``reason`` of the engine outside §6.2 is never shown.
+
+Stored data that can't be carried to the adapter's current schema version (design.md §12.4,
+Q-457 a)): an operation of the API that builds the provider's context answers ``409
+field_data_outdated`` (``FieldDataOutdatedConflict``), with a fixed ``detail`` that never says the
+section, the versions, the ``kind``, a field nor a value. ``field_data_refused`` is the one
+translation, at the boundary of the services that serve the API: ``resolve_context`` and
+``provider_session`` keep raising ``FieldDataOutdated`` for SPEC-06 and SPEC-07.
 """
 
 from __future__ import annotations
+
+from collections.abc import Iterator
+from contextlib import contextmanager
 
 from rest_framework import status
 from rest_framework.exceptions import APIException, ErrorDetail, NotFound, ValidationError
@@ -34,6 +44,7 @@ from apps.integrations.domain.errors import (
     RejectCode,
     ResourceInactiveReason,
 )
+from apps.integrations.domain.field_data import FieldDataOutdated
 from apps.integrations.engine import (
     CapabilityNotSupported,
     ErrorReason,
@@ -57,6 +68,7 @@ __all__ = [
     "CapabilityMissing",
     "ConnectionTestFailed",
     "CredentialsMissing",
+    "FieldDataOutdatedConflict",
     "IntegrationChangedMeanwhile",
     "IntegrationNameConflict",
     "InvalidTransition",
@@ -64,6 +76,7 @@ __all__ = [
     "OperationUnavailable",
     "ResourceInactive",
     "credentials_required",
+    "field_data_refused",
     "integration_not_found",
     "name_taken",
     "provider_refused",
@@ -213,6 +226,39 @@ class OperationUnavailable(APIException):
     default_code = "provider_unavailable"
     default_detail = "El proveedor no respondió; no se guardó nada."
     wait = PROVIDER_RETRY_AFTER  # the platform's handler sends it as Retry-After
+
+
+class FieldDataOutdatedConflict(APIException):
+    """``409 field_data_outdated``: the stored data can't be used in the current schema (§12.4)."""
+
+    status_code = status.HTTP_409_CONFLICT
+    default_code = "field_data_outdated"
+    default_detail = (
+        "Los datos guardados de esta integración no son compatibles con la versión actual del "
+        "proveedor. Editá la configuración de la integración y guardala; si el aviso sigue, "
+        "reemplazá sus credenciales."
+    )
+
+
+@contextmanager
+def field_data_refused() -> Iterator[None]:
+    """``FieldDataOutdated`` from the block as ``FieldDataOutdatedConflict``; the rest as it came.
+
+    The error was logged where it was raised (``field_data_outdated``). The conflict is raised
+    outside the ``except`` block; the ``with`` that runs this is still handling the original, so
+    its ``__context__`` is cleared as it leaves: nothing chained (C-06).
+    """
+    try:
+        yield
+    except FieldDataOutdated:
+        pass
+    else:
+        return
+    conflict = FieldDataOutdatedConflict()
+    try:
+        raise conflict
+    finally:
+        conflict.__context__ = None
 
 
 _VALIDATION_REASONS = {

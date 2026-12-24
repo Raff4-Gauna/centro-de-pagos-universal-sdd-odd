@@ -66,7 +66,7 @@ from apps.integrations.domain.lifecycle import (
     decide_integration_event,
 )
 from apps.integrations.engine import IntegrationContext, Operation, get_registry
-from apps.integrations.errors import save_rejected
+from apps.integrations.errors import field_data_refused, save_rejected
 from apps.integrations.models import CredentialSet, Integration
 from apps.integrations.selectors.integrations import get_integration, lock_integration
 from apps.integrations.services import writes
@@ -157,9 +157,13 @@ def _refuse_untestable(ctx: TenantContext, integration: Integration, current: st
 
 
 def _context(ctx: TenantContext, integration_id: uuid.UUID) -> IntegrationContext | None:
-    """The decrypted context of the set; ``None`` if a disconnection deleted it meanwhile."""
+    """The decrypted context of the set; ``None`` if a disconnection deleted it meanwhile.
+
+    Stored data that can't be carried is ``409 field_data_outdated`` (design.md §12.4).
+    """
     try:
-        return resolve_integration_context(ctx, integration_id, operation=_RESOLVE_OPERATION)
+        with field_data_refused():
+            return resolve_integration_context(ctx, integration_id, operation=_RESOLVE_OPERATION)
     except IntegrationWithoutCredentials:
         return None
 

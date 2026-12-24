@@ -2183,7 +2183,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description code: resource_inactive (con reason: integration_inactive o branch_inactive) · conflict (ya hay un vínculo de las dos, también inactivo, o el Store está en otro vínculo) · capability_not_supported · provider_rejected (con reason: auth_invalid, provider_validation, provider_rejected, provider_not_found o too_many_resources) · organization_suspended */
+            /** @description code: resource_inactive (con reason: integration_inactive o branch_inactive) · conflict (ya hay un vínculo de las dos, también inactivo, o el Store está en otro vínculo) · capability_not_supported · field_data_outdated (los datos guardados de la integración no son compatibles con la versión actual del proveedor: se edita la configuración y, si sigue, se reemplazan las credenciales; el cuerpo es siempre el mismo), en create o import · provider_rejected (con reason: auth_invalid, provider_validation, provider_rejected, provider_not_found o too_many_resources) · organization_suspended */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -2420,7 +2420,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description code: capability_not_supported (el proveedor no administra Stores ni POS) · integration_without_credentials (desconectada) · provider_rejected (con reason: auth_invalid, provider_validation, provider_rejected, provider_not_found o too_many_resources) */
+            /** @description code: capability_not_supported (el proveedor no administra Stores ni POS) · integration_without_credentials (desconectada) · field_data_outdated (los datos guardados de la integración no son compatibles con la versión actual del proveedor: se edita la configuración y, si sigue, se reemplazan las credenciales; el cuerpo es siempre el mismo) · provider_rejected (con reason: auth_invalid, provider_validation, provider_rejected, provider_not_found o too_many_resources) */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -3123,7 +3123,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description code: resource_inactive (con reason: integration_inactive o branch_inactive) · branch_link_required (con reason: missing o inactive) · conflict (otra caja activa de la misma sucursal e integración tiene ese nombre, o el POS ya está en otra caja, también inactiva) · capability_not_supported · provider_rejected (con reason: auth_invalid, provider_validation, provider_rejected, provider_not_found, too_many_resources o pos_store_mismatch) · organization_suspended (la organización está suspendida) */
+            /** @description code: resource_inactive (con reason: integration_inactive o branch_inactive) · branch_link_required (con reason: missing o inactive) · conflict (otra caja activa de la misma sucursal e integración tiene ese nombre, o el POS ya está en otra caja, también inactiva) · capability_not_supported · field_data_outdated (los datos guardados de la integración no son compatibles con la versión actual del proveedor: se edita la configuración y, si sigue, se reemplazan las credenciales; el cuerpo es siempre el mismo), en create o import · provider_rejected (con reason: auth_invalid, provider_validation, provider_rejected, provider_not_found, too_many_resources o pos_store_mismatch) · organization_suspended (la organización está suspendida) */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -3985,7 +3985,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description code: invalid_transition (desconectada: se reactiva con credenciales nuevas) · conflict (la integración cambió durante la prueba; cargá las credenciales de nuevo) · account_mismatch (las credenciales son de otra cuenta) · account_already_connected (el cuerpo es siempre el mismo) · organization_suspended */
+            /** @description code: invalid_transition (desconectada: se reactiva con credenciales nuevas) · conflict (la integración cambió durante la prueba; cargá las credenciales de nuevo) · account_mismatch (las credenciales son de otra cuenta) · account_already_connected (el cuerpo es siempre el mismo) · field_data_outdated (los datos guardados de la integración no son compatibles con la versión actual del proveedor: se edita la configuración y, si sigue, se reemplazan las credenciales; el cuerpo es siempre el mismo) · organization_suspended */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -4249,7 +4249,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description code: capability_not_supported (el proveedor no administra Stores ni POS) · integration_without_credentials (desconectada) · provider_rejected (con reason: auth_invalid, provider_validation, provider_rejected, provider_not_found o too_many_resources) */
+            /** @description code: capability_not_supported (el proveedor no administra Stores ni POS) · integration_without_credentials (desconectada) · field_data_outdated (los datos guardados de la integración no son compatibles con la versión actual del proveedor: se edita la configuración y, si sigue, se reemplazan las credenciales; el cuerpo es siempre el mismo) · provider_rejected (con reason: auth_invalid, provider_validation, provider_rejected, provider_not_found o too_many_resources) */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -4350,7 +4350,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description code: invalid_transition (ya está activa, o trae credentials y no está desconectada) · conflict (la integración cambió durante la prueba) · account_mismatch (las credenciales son de otra cuenta) · account_already_connected (el cuerpo es siempre el mismo) · organization_suspended */
+            /** @description code: invalid_transition (ya está activa, o trae credentials y no está desconectada) · conflict (la integración cambió durante la prueba) · account_mismatch (las credenciales son de otra cuenta) · account_already_connected (el cuerpo es siempre el mismo) · field_data_outdated (los datos guardados de la integración no son compatibles con la versión actual del proveedor: se edita la configuración y, si sigue, se reemplazan las credenciales; el cuerpo es siempre el mismo), solo con credentials · organization_suspended */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -4438,7 +4438,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description code: invalid_transition (desconectada) · conflict (las credenciales cambiaron durante la prueba) · account_mismatch (otra cuenta) · account_already_connected · organization_suspended */
+            /** @description code: invalid_transition (desconectada) · conflict (las credenciales cambiaron durante la prueba) · account_mismatch (otra cuenta) · account_already_connected · field_data_outdated (los datos guardados de la integración no son compatibles con la versión actual del proveedor: se edita la configuración y, si sigue, se reemplazan las credenciales; el cuerpo es siempre el mismo) · organization_suspended */
             409: {
                 headers: {
                     [name: string]: unknown;
