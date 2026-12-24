@@ -17,7 +17,19 @@
   gitleaks sin hallazgos.
 
 ## Qué se hizo
-(se completa al cerrar)
+- `design.md`: tabla de §8 con django 5.2.20, psycopg[binary] 3.3.10, pydantic-settings 2.16.4, ruff 0.17.8,
+  pyyaml 6.0.5, next y eslint-config-next 16.5.3, `react-hook-form` 7.94.0, `@tanstack/react-query` 5.108.9,
+  `@types/react` 19.3.4, `@types/node` 24.19.5, prettier 3.10.3, postcss 8.5.35, autoprefixer 10.7.1, vite 8.4.5,
+  `@vitejs/plugin-react` 6.3.1 y `@testing-library/user-event` 14.6.15; §3.6 cita `ruff-pre-commit` v0.17.8. Django,
+  pydantic-settings, autoprefixer y `@vitejs/plugin-react` venían atrasadas desde #215 y #216 (2026-12-09). Las 55
+  versiones en negrita de las cuatro filas coinciden con `backend/pyproject.toml` (kombu con `backend/uv.lock`) y
+  `frontend/package.json` de `043b779`.
+- `spec.sdd.md` 1.0.25 → 1.0.26 con fila en "Historial de cambios".
+- Tablero: spec 00 en 1.0.26 y, de Dependabot, solo queda #67.
+- Pendiente en este PR, fuera del rol `project-steward`: `.pre-commit-config.yaml` (`rev` de `ruff-pre-commit` a
+  `580f4ecf88124e8226fb96231fe92f115d14b339`, v0.17.8), `AGENTS.md` (ruff del host en 0.17.8) y el comentario de
+  `.github/dependabot.yml` (`eslint-config-next` 16.5.3; los tres plugins que nombra siguen en 2.32.0, 6.10.2 y 7.37.5
+  en `frontend/pnpm-lock.yaml`).
 
 ## Resultado
 Ver el PR.
