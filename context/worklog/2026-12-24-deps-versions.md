@@ -26,10 +26,13 @@
   `frontend/package.json` de `043b779`.
 - `spec.sdd.md` 1.0.25 → 1.0.26 con fila en "Historial de cambios".
 - Tablero: spec 00 en 1.0.26 y, de Dependabot, solo queda #67.
-- Pendiente en este PR, fuera del rol `project-steward`: `.pre-commit-config.yaml` (`rev` de `ruff-pre-commit` a
-  `580f4ecf88124e8226fb96231fe92f115d14b339`, v0.17.8), `AGENTS.md` (ruff del host en 0.17.8) y el comentario de
-  `.github/dependabot.yml` (`eslint-config-next` 16.5.3; los tres plugins que nombra siguen en 2.32.0, 6.10.2 y 7.37.5
-  en `frontend/pnpm-lock.yaml`).
+- `.pre-commit-config.yaml`: `ruff-pre-commit` en `580f4ecf88124e8226fb96231fe92f115d14b339` (v0.17.8), la misma
+  versión que `backend/pyproject.toml` usa en CI.
+- `AGENTS.md`: ruff del host en 0.17.8.
+- `.github/dependabot.yml`: el comentario de eslint cita `eslint-config-next` 16.5.3; los tres plugins que nombra siguen
+  en 2.32.0, 6.10.2 y 7.37.5 en `frontend/pnpm-lock.yaml`.
+- Fuera de alcance (sin Q): la tabla de §8 no lista `pyjwt[crypto]`, `cryptography` ni `httpx`, fijados en
+  `backend/pyproject.toml` (ADR-0004); sumar filas no es una alineación de versiones.
 
 ## Resultado
 Ver el PR.
