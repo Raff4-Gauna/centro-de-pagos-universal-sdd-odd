@@ -77,8 +77,10 @@ fase: 03 y 04 verificados Con hallazgos (sin bloqueantes); 00, 01 y 02 con verif
    3) y asignar Q-229 (no bloquea). Después, *Verified* de 01 y 02 juntos (Q-108). Google real queda para el hosting (Q-131).
 3. **Ejecutar S-001** (Mercado Pago sandbox) antes de diseñar SPEC-05; es la próxima acción de código del roadmap. Antes
    de SPEC-05 también: H-3/Q-422 y los seguimientos de 03 para el adaptador (§6 y `verification.md §8` de 03).
-4. **Dependabot:** queda #67 (lo mergea el dueño, Q-063, toca `.github/actions/`). #265, #266, #267, #287 y #288 se
-   mergearon el 2026-12-24; versiones de los documentos alineadas en `context/worklog/2026-12-24-deps-versions.md`.
+4. **Dependabot (dueño):** #67 (Q-063, toca `.github/actions/`); #318 (Python 3.12 → 3.15 en `backend/Dockerfile`, salto
+   grande, spec 00 fija 3.12); #319 (uv 0.13.6 → 0.14.0, como #68 lo decide el dueño); #320 (Node 24.22.2 → 24.24.0: falla
+   `test_AC_PLT_25_dockerfiles` y exige tocar `frontend/.nvmrc` y `.github/actions/setup/action.yml`, Q-063). #265, #266,
+   #267, #287 y #288 se mergearon el 2026-12-24 (versiones de los documentos alineadas en #317).
 5. Incorporar el checklist de buenas prácticas de software escalable que el dueño va a pasar; mapearlo contra
    `context/12-solid-y-diseno.md` y los agentes existentes.
 
@@ -110,6 +112,26 @@ repetir esa verificación.
   (pide >=7.4.22); quitar el override de `cross-spawn` cuando `eslint` traiga 7.1.x por sí solo.
 
 ## 6. Pie de la última sesión
+
+- **Hecho (2026-12-24, Dependabot y refactors de 04):** Dependabot #288 (`e5284cc`), #267 (`4b9fad6`, `next` 16.5.3, trae el
+  fix de GHSA-v3w4-h9c5-whmh del middleware), #287 (`40fa066`, psycopg 3.3.10, ruff 0.17.8, pyyaml 6.0.5), #265 (`3780983`)
+  y #266 (`043b779`); cada uno rebasado sobre `main`, con `reviewer` APROBADO sobre el head final y pipeline en verde. Carril
+  O: #317 (`ffd3773`, versiones fijadas de spec 00 §3.6/§8, hook de pre-commit en ruff 0.17.8, spec 00 1.0.26), #321
+  (`b454958`, H-14: una sola `lookupErrorText`) y #322 (`e4855d8`, H-18: `--check` envuelve los errores del servicio; H-20:
+  `positive_int` en `management/arguments.py`; H-25: la rama inalcanzable queda documentada como defensa). Este cierre
+  corrige la evidencia de H-20 en `verification.md` de 04 (no bloqueante del `reviewer` de #322).
+- **Decisiones del dueño (2026-12-24):** antes de *Verified* de 04 se corrigen solo los refactors (H-14, H-18 a H-20, H-25;
+  H-19 es informativo y queda abierto); H-7, H-8 y H-9 no se corrigen antes de *Verified*.
+- **Seguimientos nuevos (no bloqueantes):** la tabla de vínculos de `branch-link-errors.test.ts` compara con `toContain`;
+  la función compartida vive en `branch-link-errors.ts` (moverla si aparece una tercera búsqueda); `arguments.py` sin test
+  unitario propio; `rolldown` subió de minor dentro del grupo de patches (#288); `@next/safe-image-optimization` 0.0.5 nuevo
+  por `next` 16.5.3; `eslint-config-next` 16.5.3 limita `typescript` a `<6.1`; spec 00 §8 no lista `pyjwt[crypto]`,
+  `cryptography` ni `httpx`.
+- **Pendiente / dudas:** validación manual de 04 (§6, 40 pasos) y *Verified* de 03 y 04; validación manual de 02 y
+  *Verified* de 01 y 02 (Q-108); Q-229; AC-PLT-01; supuestos Q-413, Q-414, Q-416, Q-417, Q-419, Q-422 (H-3) y Q-420;
+  Dependabot #67, #318, #319 y #320 (dueño); S-001 sin ejecutar.
+- **Siguiente rol sugerido:** el dueño (validación manual de 04, *Verified* de 03 y 04, Dependabot); después, S-001 para
+  abrir SPEC-05.
 
 - **Hecho (2026-12-24, H-16 / Q-457):** #312 (`ff48fba`, diseño: Q-457, spec y design de 04 1.0.13, `T-INT-62` y `T-INT-63`),
   #313 (`e264d59`, `T-INT-62`: `409 field_data_outdated` en las siete operaciones, `API_VERSION` 0.37.0, editoriales de la
