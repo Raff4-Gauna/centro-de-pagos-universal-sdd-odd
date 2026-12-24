@@ -4,7 +4,7 @@ import type { Control } from "react-hook-form";
 
 import type { StoreMode } from "../hooks/useBranchLinks";
 import { useProviderStores } from "../hooks/useProviderLookups";
-import { lookupErrorText } from "../lib/branch-link-errors";
+import { LINK_ERROR_TEXTS, lookupErrorText } from "../lib/branch-link-errors";
 import type { LinkOutput, LinkValues } from "../lib/branch-link-form";
 import { ImportField, ModeField, TypedField } from "./ProviderReferenceFields";
 
@@ -64,7 +64,7 @@ export function ImportStoreField({
       searchLabel={TEXTS.search}
       noneText={TEXTS.noStores}
       lookup={useProviderStores(organizationId, integrationId)}
-      errorText={lookupErrorText}
+      errorText={(error) => lookupErrorText(error, LINK_ERROR_TEXTS)}
     />
   );
 }

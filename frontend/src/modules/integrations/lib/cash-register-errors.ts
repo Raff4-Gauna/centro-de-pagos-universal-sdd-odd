@@ -1,7 +1,7 @@
 import { ApiError, type ProblemFieldError } from "@/lib/problem";
 
 import type { RegisterMode } from "../hooks/useCashRegisters";
-import { LINK_ERROR_TEXTS } from "./branch-link-errors";
+import { LINK_ERROR_TEXTS, type LookupTexts } from "./branch-link-errors";
 import { connectionReasonText } from "./connection-messages";
 import {
   type ActionField,
@@ -186,30 +186,9 @@ export function registerRefusalOf(
   }
 }
 
-// A failed `GET …/provider-pos/`: it only reads, so there is nothing uncertain about it.
-export function posLookupErrorText(error: unknown): string {
-  if (!(error instanceof ApiError)) {
-    return TEXTS.lookup;
-  }
-  if (error.status === 429) {
-    return TEXTS.wait(error.retryAfter);
-  }
-  switch (error.code) {
-    case "provider_rejected":
-      return error.reason === "too_many_resources"
-        ? connectionReasonText(error.reason)
-        : textOf(TEXTS.rejected, error.reason, TEXTS.rejectedUnknown);
-    case "integration_without_credentials":
-      return TEXTS.inactive.integration_inactive;
-    case "capability_not_supported":
-      return TEXTS.modeGone;
-    case "provider_unavailable":
-      return TEXTS.lookupUnavailable;
-    case "field_data_outdated":
-      return FIELD_DATA_OUTDATED_TEXT;
-    case "forbidden":
-      return TEXTS.lookupForbidden;
-    default:
-      return TEXTS.lookup;
-  }
-}
+// The texts of a failed `GET …/provider-pos/` (lookupErrorText). Too many points of sale to list is
+// the common text, which offers to create one instead; the register's own is for saving one.
+export const POS_LOOKUP_TEXTS: LookupTexts = {
+  ...TEXTS,
+  rejected: { ...TEXTS.rejected, too_many_resources: connectionReasonText("too_many_resources") },
+};

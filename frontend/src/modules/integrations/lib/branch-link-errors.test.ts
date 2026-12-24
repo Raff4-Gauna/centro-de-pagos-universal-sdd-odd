@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { ApiError, type ProblemFieldError } from "@/lib/problem";
 
 import { LINK_ERROR_TEXTS as TEXTS, linkRefusalOf, lookupErrorText } from "./branch-link-errors";
+import { connectionReasonText } from "./connection-messages";
 import { FIELD_DATA_OUTDATED_TEXT } from "./integration-action-errors";
 import { fieldSpec } from "./schema.test-helpers";
 
@@ -117,6 +118,12 @@ describe("lookupErrorText (Q-444, design.md §6.1)", () => {
     [apiError(429, "throttled", { retryAfter: 1 }), "Esperá 1 segundo "],
     [apiError(429, "throttled", { retryAfter: null }), "Esperá unos segundos "],
     [apiError(409, "provider_rejected", { reason: "auth_invalid" }), TEXTS.rejected.auth_invalid],
+    [
+      apiError(409, "provider_rejected", { reason: "too_many_resources" }),
+      connectionReasonText("too_many_resources"),
+    ],
+    [apiError(409, "provider_rejected", { reason: "unheard_of" }), TEXTS.rejectedUnknown],
+    [apiError(409, "provider_rejected"), TEXTS.rejectedUnknown],
     [apiError(409, "integration_without_credentials"), TEXTS.inactive.integration_inactive],
     [apiError(409, "capability_not_supported"), TEXTS.modeGone],
     [apiError(503, "provider_unavailable"), TEXTS.lookupUnavailable],
@@ -124,7 +131,7 @@ describe("lookupErrorText (Q-444, design.md §6.1)", () => {
     [apiError(500, "internal_error"), TEXTS.lookup],
     [new TypeError("raw"), TEXTS.lookup],
   ])("test_Q_444_each_failure_of_the_list_has_its_text_%#", (error, text) => {
-    expect(lookupErrorText(error)).toContain(text);
+    expect(lookupErrorText(error, TEXTS)).toContain(text);
   });
 });
 
@@ -140,6 +147,6 @@ describe("field_data_outdated (AC-INT-49, Q-457 a))", () => {
         uncertain: false,
       });
     }
-    expect(lookupErrorText(outdated)).toBe(FIELD_DATA_OUTDATED_TEXT);
+    expect(lookupErrorText(outdated, TEXTS)).toBe(FIELD_DATA_OUTDATED_TEXT);
   });
 });

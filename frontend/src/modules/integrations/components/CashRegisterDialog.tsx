@@ -19,7 +19,8 @@ import {
   renameCashRegister,
 } from "../hooks/useCashRegisters";
 import { useProviderPos } from "../hooks/useProviderLookups";
-import { posLookupErrorText, registerRefusalOf } from "../lib/cash-register-errors";
+import { lookupErrorText } from "../lib/branch-link-errors";
+import { POS_LOOKUP_TEXTS, registerRefusalOf } from "../lib/cash-register-errors";
 import {
   registerBody,
   type RegisterOutput,
@@ -81,7 +82,7 @@ function ImportPosField({
       searchLabel={TEXTS.search}
       noneText={TEXTS.noPos}
       lookup={useProviderPos(organizationId, linkId)}
-      errorText={posLookupErrorText}
+      errorText={(error) => lookupErrorText(error, POS_LOOKUP_TEXTS)}
     />
   );
 }
