@@ -1,10 +1,19 @@
 ---
 spec: SPEC-04
 estado: Aprobado         # Draft | Aprobado — aprobado por el dueño el 2026-11-27
-actualizado: 2026-12-23
+actualizado: 2026-12-24
 ---
 # Diseño — Módulo de Gestión de Integraciones (integraciones, credenciales, vínculos y Cajas)
 
+> **1.0.13 (2026-12-24; decisión del dueño el 2026-12-24, Q-457 a), H-16 de `verification.md`):** cuando una operación
+> de la API arma el contexto del proveedor y los datos guardados no se pueden llevar a la versión actual
+> (`FieldDataOutdated`), responde **`409 field_data_outdated`** con un texto fijo que pide editar la configuración, en
+> vez de `500 internal_error`. Sigue fallando cerrado y en el mismo punto (antes de descifrar y de llamar al adaptador);
+> el log `field_data_outdated` no cambia; el detalle y los datos del vínculo siguen en `200` con `declared_only`.
+> Cambio de contrato: código nuevo en `problems.py::TITLES`, `409` en el OpenAPI de siete operaciones y `API_VERSION`
+> menor. Tocan §3.9, §6.1, §6.2, §11.2, §12.3, §12.4 (nuevo apartado "Respuesta por HTTP"), §12.7, §12.9, §12.10 y
+> §12.11. AC-INT-49 cambia (spec 1.0.13); no hay AC nuevo. Tareas `T-INT-62` (backend) y `T-INT-63` (frontend).
+>
 > **1.0.11 (2026-12-23; decisión del dueño el 2026-12-23):** §12.3, fila de `update_integration.py`: si la sección
 > guardada no se puede migrar, todo `PATCH` válido con `configuration` cuenta como cambio y la reescribe en la versión
 > actual (antes se comparaba contra lo guardado y un body igual no recuperaba la integración, AC-INT-49). §3.10: el log
@@ -387,6 +396,16 @@ por estado de conexión sale de los logs (§3.10).
 - Esquemas de carga y errores (`context/07 §2`): `PageSkeleton` en el `loading.tsx` de Configuración, tarjetas y
   filas `Skeleton` con el título visible, `EmptyState`, `Alert` con "Reintentar"; `409 organization_suspended` → solo lectura; `403` → "sin permiso"; `account_already_connected` →
   "Esa cuenta ya está conectada en el Hub" (sin decir dónde). La UI nunca decide permisos: usa `allowed_actions`.
+- **Datos guardados desactualizados (1.0.13, Q-457 a), §12.4):** `409 field_data_outdated` muestra un texto propio del
+  frontend (no el `detail`), el mismo en todas las pantallas, en un `Alert` de error: no es un resultado incierto ni un
+  rechazo del proveedor, y no ofrece reintentar (repetir da lo mismo hasta editar). Lo muestran `ConnectionTestButton`
+  ("Probar conexión", `lib/connection-messages.ts::testErrorText`), `CredentialsDialog` (reemplazar y reactivar una
+  desconectada, `lib/integration-action-errors.ts::actionRefusalOf`: vacía el formulario y solo deja cerrar, como
+  `invalid_transition`), `BranchLinkDialog` y `BranchLinkStoreField` (alta de vínculo y "Buscar" Stores,
+  `lib/branch-link-errors.ts`) y `CashRegisterDialog` (alta de Caja y "Buscar" puntos de venta,
+  `lib/cash-register-errors.ts`). El texto vive en un solo lugar (`lib/integration-action-errors.ts`) y lo importan los
+  otros tres. Como la sucursal no tiene "Editar" de la integración, el texto nombra dónde está la salida (el detalle de
+  la integración, "Editar", `EditIntegrationDialog`), sin nombrar campos ni secciones.
 
 ### 3.10 Observabilidad (`C-16`, RNF-INT-04)
 Logger `apps.integrations` (structlog JSON, `request_id`/`task_id` y `organization_id` ya ligados). Eventos:
@@ -703,26 +722,27 @@ estrictas. Sin `DELETE` (`405`).
 | POST | `/api/integrations/` | `integration.create` | `{provider_code, name, environment, credentials{}, configuration{}}` | `201 Integration + connection_test{result, reason}` | 400 `validation_error` (`provider_code`: `not_available`), 400 `connection_test_failed`, 409 `conflict` (name), 409 `account_already_connected`, 409 `organization_suspended`, 403 |
 | GET | `/api/integrations/{id}/` | `integration.read` | — | `200 Integration` | 404 |
 | PATCH | `/api/integrations/{id}/` | `integration.update` | `{name?, configuration?}` (configuración completa; `environment` → `read_only`) | `200 Integration` | 400, 403, 404, 409 `conflict` |
-| PUT | `/api/integrations/{id}/credentials/` | `integration.replace_credentials` | `{credentials{}}` | `200 Integration + connection_test` | 400 `validation_error` (esquema, `too_large`), 400 `connection_test_failed`, 409 `account_mismatch` / `account_already_connected` / `invalid_transition` / `conflict` |
-| POST | `/api/integrations/{id}/test-connection/` | `integration.test_connection` | — | `200 {connection_status, connection_reason, connection_checked_at, account_id}` | 409 `account_already_connected` / `account_mismatch` / `invalid_transition` / `conflict`, 429 `throttled` |
+| PUT | `/api/integrations/{id}/credentials/` | `integration.replace_credentials` | `{credentials{}}` | `200 Integration + connection_test` | 400 `validation_error` (esquema, `too_large`), 400 `connection_test_failed`, 409 `account_mismatch` / `account_already_connected` / `invalid_transition` / `conflict` / `field_data_outdated` (§12.4) |
+| POST | `/api/integrations/{id}/test-connection/` | `integration.test_connection` | — | `200 {connection_status, connection_reason, connection_checked_at, account_id}` | 409 `account_already_connected` / `account_mismatch` / `invalid_transition` / `conflict` / `field_data_outdated` (§12.4), 429 `throttled` |
 | POST | `/api/integrations/{id}/deactivate/` | `integration.deactivate` | — | `200 Integration` | 409 `invalid_transition` |
-| POST | `/api/integrations/{id}/reactivate/` | `integration.reactivate` | `{credentials?}` (obligatorio si está desconectada) | `200 Integration` (+ `connection_test` si hubo prueba) | 400 `validation_error` (`credentials`: `required`; `name`: `taken`), 400 `connection_test_failed`, 409 `account_mismatch` / `account_already_connected` / `invalid_transition` (también con `credentials` sobre una que no está desconectada) / `conflict` |
+| POST | `/api/integrations/{id}/reactivate/` | `integration.reactivate` | `{credentials?}` (obligatorio si está desconectada) | `200 Integration` (+ `connection_test` si hubo prueba) | 400 `validation_error` (`credentials`: `required`; `name`: `taken`), 400 `connection_test_failed`, 409 `account_mismatch` / `account_already_connected` / `invalid_transition` (también con `credentials` sobre una que no está desconectada) / `conflict` / `field_data_outdated` (solo con `credentials`, §12.4) |
 | POST | `/api/integrations/{id}/disconnect/` | `integration.disconnect` | — | `200 Integration` | 409 `pending_charges` / `invalid_transition` |
 | POST | `/api/integrations/{id}/webhook-key/regenerate/` | `integration.regenerate_webhook_key` | — | `200 {webhook_route_key}` | 403, 404, 409 suspendida |
 | GET | `/api/integrations/{id}/capabilities/` | `integration.capabilities` | — | `200 {capabilities[]}` | 404 |
-| GET | `/api/integrations/{id}/provider-stores/` | `integration.provider_lookup` | — | `200 [{ref, name}]` | 409 `capability_not_supported` / `integration_without_credentials` / `provider_rejected`, 429 `throttled` (§6.3), 503 `provider_unavailable` |
+| GET | `/api/integrations/{id}/provider-stores/` | `integration.provider_lookup` | — | `200 [{ref, name}]` | 409 `capability_not_supported` / `integration_without_credentials` / `field_data_outdated` (§12.4) / `provider_rejected`, 429 `throttled` (§6.3), 503 `provider_unavailable` |
 | GET | `/api/branch-links/` | `branch_link.read` | `?branch_id&integration_id&is_active` | `200 [BranchLink]` | 404 (filtro de otra org) |
-| POST | `/api/branch-links/` | `branch_link.create` | `{branch_id, integration_id, store_mode, store_ref?, data{}}` | `201 BranchLink` | 400, 404, 409 `resource_inactive` / `conflict` / `capability_not_supported` / `provider_rejected`, 503 `provider_unavailable` |
+| POST | `/api/branch-links/` | `branch_link.create` | `{branch_id, integration_id, store_mode, store_ref?, data{}}` | `201 BranchLink` | 400, 404, 409 `resource_inactive` / `conflict` / `capability_not_supported` / `field_data_outdated` (`create`/`import`, §12.4) / `provider_rejected`, 503 `provider_unavailable` |
 | GET | `/api/branch-links/{id}/` | `branch_link.read` | — | `200 BranchLink` | 404 |
 | POST | `/api/branch-links/{id}/deactivate/` · `/reactivate/` | `branch_link.deactivate` · `.reactivate` | — | `200 BranchLink` | 409 `invalid_transition` |
 | GET | `/api/branch-links/{id}/provider-pos/` | `integration.provider_lookup` | — | `200 [{ref, name}]` (del Store del vínculo) | igual que `provider-stores` |
 | GET | `/api/cash-registers/` | `cash_register.read` | `?branch_id&integration_id&is_active` | `200 [CashRegister]` | 404 (filtro de otra org) |
-| POST | `/api/cash-registers/` | `cash_register.create` | `{branch_id, integration_id, name, mode, provider_ref?}` | `201 CashRegister` | 400, 404, 409 `resource_inactive` / `branch_link_required` / `conflict` / `capability_not_supported` / `provider_rejected`, 503 |
+| POST | `/api/cash-registers/` | `cash_register.create` | `{branch_id, integration_id, name, mode, provider_ref?}` | `201 CashRegister` | 400, 404, 409 `resource_inactive` / `branch_link_required` / `conflict` / `capability_not_supported` / `field_data_outdated` (`create`/`import`, §12.4) / `provider_rejected`, 503 |
 | GET · PATCH | `/api/cash-registers/{id}/` | `cash_register.read` · `.update` | `{name}` | `200 CashRegister` | 404, 409 `conflict` |
 | POST | `/api/cash-registers/{id}/deactivate/` · `/reactivate/` | `cash_register.deactivate` · `.reactivate` | — | `200 CashRegister` | 409 `invalid_transition`, 400 `taken` (reactivar con nombre ocupado) |
 
 **Listas del proveedor (`provider-stores`, `provider-pos`).** El orden es: `404` de la integración o del vínculo,
-`409 capability_not_supported`, `409 integration_without_credentials` y recién ahí el proveedor. El límite (§6.3) se
+`409 capability_not_supported`, `409 integration_without_credentials`, `409 field_data_outdated` (1.0.13, §12.4) y
+recién ahí el proveedor. El límite (§6.3) se
 cuenta antes que todo eso, salvo el `404` de un vínculo, que no gasta cuota. Son lecturas: también listan un vínculo
 inactivo y una integración inactiva que conserva sus credenciales. `provider-pos` sobre un vínculo con `store_ref`
 vacía responde `200 []` sin llamar al proveedor (Q-446 a)): va después de `409 capability_not_supported` y antes de
@@ -756,6 +776,7 @@ organization_required` y `404 organization_not_found` (SPEC-02).
 | `branch_link_required` | 409 | `missing`, `inactive` | Caja sin vínculo activo (RN-INT-12) |
 | `capability_not_supported` | 409 | — | modo `create`/`import` o lista sin `POS_MANAGEMENT` (si SPEC-03 lo agrega antes, se reutiliza) |
 | `provider_rejected` | 409 | `auth_invalid`, `provider_validation`, `provider_rejected`, `provider_not_found`, `too_many_resources`, `pos_store_mismatch` | el proveedor rechazó una operación de vínculo, Caja o lista; `too_many_resources`: `list_stores`/`list_pos` superó el tope del adaptador; `pos_store_mismatch`: `ensure_pos` encontró el POS en otro Store (§3.6) |
+| `field_data_outdated` | 409 | — | (1.0.13, Q-457 a)) una operación que arma el contexto del proveedor (prueba de conexión, reemplazo, reactivación con juego, listas del proveedor, alta de vínculo o de Caja en `create`/`import`) y los datos guardados no se pueden llevar a la versión actual del esquema (§12.4). Cuerpo constante: `detail` fijo que pide editar la configuración, sin valores, nombres de campos, sección, versiones ni `kind`; nada escrito, sin eventos, sin llamar al proveedor. Código nuevo porque ninguno encaja: `conflict` dice "otra escritura ganó" (el cliente reintenta) e `invalid_transition` es del estado de la entidad |
 | `provider_unavailable` | 503 | — | proveedor caído, 429 o resultado ambiguo (incluye los `reason` del motor `existence_ambiguous`, `connection_failed`, `response_unreadable` e `invalid_provider_response`, que no se exponen); nada local; con `Retry-After: 2` |
 Reutilizados: `validation_error` (códigos por campo `unknown_field`, `read_only`, `required`, `taken`,
 `not_available`, `invalid`, `too_large`),
@@ -937,6 +958,7 @@ Cobertura de los 50 AC (46 + AC-INT-47 a 50 de la 1.0.10): todos tienen al menos
 | Q-454 | a): sin pasos de vuelta; un proceso cuyo adaptador es más viejo que la versión guardada falla cerrado sobre esa fila (`newer_than_adapter`) | §12.4, §12.6, ADR-0015 D.1 |
 | Q-455 | a): una versión no puede exigir un dato obligatorio que no se derive de lo guardado; el autor lo declara opcional (la suite de contrato falla con su muestra, AC-ENG-37); si igual pasa, es `invalid_result` | §12.1, §12.4 |
 | Q-456 | a): la falla de migración no cambia el estado ni audita; la resolución falla con `FieldDataOutdated` (como `cipher_key_missing`), el detalle muestra los campos declarados no secretos y editar o reemplazar recupera | §12.4 |
+| Q-457 | a) (decidida el 2026-12-24, H-16): por HTTP, esa falla es `409 field_data_outdated` con un texto fijo que pide editar la configuración, no `500`; el resto de Q-456 a) no cambia | §6.1, §6.2, §3.9, §12.4 ("Respuesta por HTTP"), `T-INT-62`, `T-INT-63` |
 
 Decididas por el dueño el 2026-11-27 (revisión del PR #158), ya no son supuestos:
 | Q | Decisión | Dónde |
@@ -1075,7 +1097,7 @@ respaldo del detalle cuando `current_section` falla.
 **Lecturas (nunca escriben):**
 | Dónde | Qué cambia | Con falla |
 |---|---|---|
-| `services/resolve_context.py::open_stored` | después de `get_registry().get` y **antes** de `_open` (no se descifra nada si falla): `configuration` y `public_fields` por `current_section`; `Credentials` = públicos migrados + **solo los secretos que el esquema actual declara** (un secreto guardado que el esquema actual ya no declara se descarta después de descifrar y no llega al adaptador); `_configuration` (decimales a `Decimal`) sobre lo migrado | log `integrations.field_data_outdated` (ERROR, `operation=resolve`) + `context_resolved` `result=field_data_outdated` (ERROR); relanza `FieldDataOutdated` |
+| `services/resolve_context.py::open_stored` | después de `get_registry().get` y **antes** de `_open` (no se descifra nada si falla): `configuration` y `public_fields` por `current_section`; `Credentials` = públicos migrados + **solo los secretos que el esquema actual declara** (un secreto guardado que el esquema actual ya no declara se descarta después de descifrar y no llega al adaptador); `_configuration` (decimales a `Decimal`) sobre lo migrado | log `integrations.field_data_outdated` (ERROR, `operation=resolve`) + `context_resolved` `result=field_data_outdated` (ERROR); relanza `FieldDataOutdated` (las operaciones de la API la responden como `409 field_data_outdated`, §12.4, 1.0.13) |
 | `api/representation.py` (`management.configuration`, `management.credentials.public_fields`) | `current_section` por sección, con el adaptador del registry | `declared_only` + log `field_data_outdated` (ERROR, `operation=read_detail`); `200` igual |
 | `services/update_integration.py` (`PATCH` con `configuration`) | "cambió" se compara contra la vista migrada (`current_section`); **si la migración falla, todo `PATCH` válido con `configuration` cuenta como cambio** (1.0.11): se escribe aunque el body coincida con lo guardado, con `changed_fields` que incluye `configuration` e `integration.updated` como cualquier edición. Se escribe `configuration` **y** `field_schema_version` actual | sin falla propia: la sección entera se reemplaza por una validada (recupera la integración, AC-INT-49) |
 
@@ -1110,6 +1132,60 @@ nuevo, nunca mezclado. El comando toma los locks en el mismo orden que el reempl
   un rechazo del proveedor (agregar a §11.3 al redactar SPEC-06).
 - **Recuperación:** editar la configuración completa o reemplazar las credenciales escribe una sección validada contra
   el esquema actual, con la versión actual (AC-INT-49).
+
+**Respuesta por HTTP (1.0.13, Q-457 a), H-16).** Hasta la 1.0.12, `FieldDataOutdated` llegaba sin traducir a la vista y
+el manejador de SPEC-00 respondía `500 internal_error`. Desde la 1.0.13, cada operación de la API que arma el contexto
+del proveedor la responde como **`409 field_data_outdated`** (`application/problem+json`, §6.2). Lista verificada en el
+código (`resolve_integration_context`, `provider_session` → `open_stored`, `migrated_configuration`):
+
+| Operación (ruta) | Servicio y punto donde salta | Errores que van antes (en este orden) |
+|---|---|---|
+| Probar conexión (`POST /api/integrations/{id}/test-connection/`) | `services/test_connection.py::_context` → `resolve_integration_context` | permiso (`403`) y `409 organization_suspended` de la vista, throttle (`429`), `404`, `409 invalid_transition` (desconectada, también la que se desconecta entre las dos lecturas), `ProviderNotRegistered` (Q-422 a)) |
+| Reemplazar credenciales (`PUT …/credentials/`) | `services/replace_credentials.py::_candidate` → `migrated_configuration` (solo `configuration`: el juego guardado se reemplaza y no se lee) | permiso, `409 organization_suspended`, `404`, `409 invalid_transition`, `400 validation_error` del juego nuevo, `409 conflict` (juego borrado desde la primera lectura) |
+| Reactivar una desconectada con juego (`POST …/reactivate/` con `credentials`) | `services/integration_lifecycle.py::reactivate_with_credentials` → `migrated_configuration` (solo `configuration`: una desconectada no tiene juego) | permiso, `409 organization_suspended`, `404`, `409 invalid_transition`, `400 validation_error` (`credentials`: `required`, esquema), `400 validation_error` (`name`: `taken`) |
+| Stores del proveedor (`GET …/provider-stores/`) | `services/provider_lookup.py::_listed` → `provider_session` | permiso, throttle, `404`, `409 capability_not_supported`, `409 integration_without_credentials` |
+| Puntos de venta del proveedor (`GET /api/branch-links/{id}/provider-pos/`) | igual (`list_provider_pos`); un vínculo sin Store responde `200 []` sin abrir la sesión (Q-446 a)) | permiso, `404` del vínculo, throttle, `404` de la integración, `409 capability_not_supported`, `200 []` sin Store, `409 integration_without_credentials` |
+| Alta de vínculo en `store_mode` `create`/`import` (`POST /api/branch-links/`) | `services/create_branch_link.py` → `provider_session` (`ensure_store` o `list_stores`) | el orden de §4.6: permiso, `409 organization_suspended`, `404`, `400`, `409 resource_inactive`, `409 conflict` |
+| Alta de Caja en `mode` `create`/`import` (`POST /api/cash-registers/`) | `services/create_cash_register.py` → `provider_session` (`ensure_pos` o `list_pos`) | el orden de §4.6: permiso, `409 organization_suspended`, `404`, `400`, `409 resource_inactive`, `409 branch_link_required`, `409 conflict`, `400 mode: not_available` (vínculo sin Store) |
+
+No cambian (no arman el contexto del proveedor): reactivar una **inactiva** sin juego, desactivar, desconectar, el
+`PATCH` (lo recupera, §12.3), el alta de vínculo en `manual`/`none` y de Caja en `manual`, y el resto de las lecturas.
+**Siguen en `200`:** el detalle de la integración (`declared_only`, §12.3) y `data` del vínculo (§12.8): leer no es
+un error.
+
+- **Precedencia:** el `409` sale en el mismo punto en que hoy sale el `500`: después de permisos, organización
+  suspendida (la vista y, otra vez, el servicio antes del proveedor), throttle, pertenencia, validación del body y estado; **antes** de descifrar (`_open`) y de cualquier llamada al
+  adaptador. Ningún orden de §4.6 ni de §6.1 cambia: solo el código de esa falla.
+- **Dónde se traduce:** en la frontera de los servicios de 04 que sirven a la API, nunca en `resolve_context` ni en
+  `provider_session`, que siguen lanzando `FieldDataOutdated` para SPEC-06 y SPEC-07 (un cobro nuevo o un webhook no
+  son una request de `owner`/`admin` y lo tratan como error interno, bullet "Hacia SPEC-06/07"). Una sola pieza:
+  `errors.py::FieldDataOutdatedConflict` (`APIException`, `status_code=409`, `default_code="field_data_outdated"`,
+  `default_detail` fijo) y el context manager `errors.py::field_data_refused()`, que convierte `FieldDataOutdated` en
+  ese error lanzándolo **fuera del bloque `except`** (sin `__cause__` ni `__context__`, como §12.3 y los rechazos de
+  `test_connection.py`). Lo usan
+  `services/provider_resources.py::provider_refusals` (cubre las dos altas y las dos listas, que ya pasan por ahí),
+  `test_connection.py::_context`, `replace_credentials.py::_candidate` e `integration_lifecycle.py::reactivate_with_credentials`.
+  `apps/common/api/problems.py::TITLES` suma `"field_data_outdated": "Datos de la integración desactualizados"`.
+- **Texto fijo** (`default_detail`): "Los datos guardados de esta integración no son compatibles con la versión actual
+  del proveedor. Editá la configuración de la integración y guardala; si el aviso sigue, reemplazá sus credenciales."
+  Nunca lleva valores, nombres de campos, la sección, las versiones ni el `kind` (esos van solo al log). La segunda
+  frase cubre el caso en que lo que no se puede migrar son los datos no secretos del juego (`public_fields`): editar la
+  configuración no los toca y el reemplazo sí (RN-INT-28). El frontend muestra su propio texto equivalente (§3.9).
+- **Falla cerrada intacta:** nada se escribe, ningún evento de auditoría, `connection_status` no cambia, el adaptador no
+  recibe llamadas y nada se descifra (AC-INT-49). En las altas, si el modo es `create`, no se creó nada en el proveedor
+  (la sesión no abrió): no hay log `branch_link_not_saved`/`cash_register_not_saved`.
+- **Logs sin cambios:** `integrations.field_data_outdated` (ERROR, `operation=resolve`) y `integrations.context_resolved`
+  (`result=field_data_outdated`, ERROR) se emiten igual que hoy, en el servicio, antes de traducir; sigue siendo la señal
+  para el operador (y `--check`). La request deja de loguearse como `500`; no se agrega ningún log.
+- **`Cache-Control: no-store`:** el `409` de `/api/integrations/{id}/…` lo lleva como cualquier error de esas vistas
+  (§6.1, Q-449 a)).
+- **Contrato:** cada una de las siete operaciones documenta el `409` con `field_data_outdated` entre sus códigos
+  (`api/integration_actions.py`: `TEST_CONFLICT`, `_REPLACE_CONFLICT`, `LOOKUP_CONFLICT`; `api/integration_lifecycle.py`:
+  el `409` de `reactivate/`; `api/branch_links.py`: `_CREATE_CONFLICT` y la lista de POS; `api/cash_registers.py`:
+  `_CREATE_CONFLICT`; `api/serializers/provider_lookup.py`, la descripción de los códigos de las listas). `API_VERSION`
+  sube un menor (0.36.0 → 0.37.0 si nada lo sube antes; ADR-0005); se regeneran `specs/_contracts/openapi.yaml` y
+  `frontend/src/types/api.d.ts`. Un cliente viejo que no conoce el código lo ve como un `409` sin texto propio (el
+  `title`), no como un éxito.
 
 ### 12.5 Comando `integrations_migrate_field_data` (RF-INT-16)
 `manage.py integrations_migrate_field_data --operator <email> [--provider <code>] [--batch-size N] [--dry-run] [--check]`
@@ -1163,6 +1239,7 @@ nuevo, nunca mezclado. El comando toma los locks en el mismo orden que el reempl
 |---|---|---|
 | Dominio | `backend/tests/integrations/domain/test_field_data.py` | cadena 1→3; versión actual sin pasos; cada `kind`; campo que pasa a secreto; secreto obligatorio ausente; valores secretos nunca llegan al paso (el paso de prueba falla si ve un nombre secreto); `declared_only`; mensajes y `repr` sin valores ni nombres |
 | Migración | `backend/tests/integrations/services/test_field_schema_version.py` | default 1 al insertar sin la columna; `CHECK`; vuelta con la guarda (falla con una fila en 2, pasa con todo en 1) |
+| API (1.0.13, Q-457 a)) | `backend/tests/integrations/api/test_field_data_conflict.py` (`T-INT-62`) | AC-INT-49 por HTTP: cada una de las siete operaciones de §12.4 responde `409 field_data_outdated` con el `detail` fijo, sin valores ni nombres de campos; nada escrito ni auditado, adaptador sin llamadas, log `field_data_outdated` presente; precedencia (suspendida, `invalid_transition`, `integration_without_credentials`, `resource_inactive` siguen ganando); `manual`/`none`, reactivar una inactiva, el detalle y `provider-pos` sin Store no cambian; el contrato documenta el `409` |
 | Servicio/API | `backend/tests/integrations/services/{test_field_data_reads,test_field_data_writes}.py`, `backend/tests/integrations/api/test_field_data_detail.py` | AC-INT-47 (resolución y detalle migrados, fila igual, sin eventos; el contexto no lleva un secreto guardado que el esquema actual no declara); AC-INT-48 (cada escritura con la versión actual; nombre solo; configuración igual a la vista); AC-INT-49 (falla cerrada sin llamadas al adaptador, detalle filtrado, recuperación por `PATCH` y por reemplazo) |
 | Comando | `backend/tests/integrations/services/test_migrate_field_data.py`, `backend/tests/integrations/commands/test_migrate_field_data_command.py` | AC-INT-50 completo; concurrencia: un `PATCH` y la corrida por hilos (`transaction=True`) terminan con la configuración del `PATCH` |
 | Seguridad | `backend/tests/integrations/security/test_no_secret_leaks.py` (casos nuevos) | valor sintético conocido en `public_fields` y en un secreto: ningún log, error ni evento de la migración lo contiene |
@@ -1174,8 +1251,13 @@ versión actual, la representación del vínculo pasa `data` por `current_sectio
 comando suma la sección `branch_link` por vínculo. `ensure_store` solo recibe `data` al crear el vínculo, así que no hay
 camino de resolución que migrar. Va en `T-INT-61`.
 
-### 12.9 UI: el aviso de T-INT-55 y H-11
-- **Sin cambios de contrato ni de frontend:** la forma de `management` no cambia y `API_VERSION` no sube. Con §12.3, el
+### 12.9 UI: el aviso de T-INT-55, H-11 y `field_data_outdated`
+- **Contrato y frontend (1.0.13, Q-457 a)):** hasta la 1.0.12 este apartado decía "sin cambios de contrato ni de
+  frontend". Eso sigue valiendo para la lectura (la forma de `management` y de `data` del vínculo no cambia), pero la
+  1.0.13 suma el `409 field_data_outdated` a siete operaciones (§12.4, "Respuesta por HTTP"), sube `API_VERSION` y las
+  pantallas muestran su texto (§3.9, `T-INT-63`). Hasta que `T-INT-63` se mergee, esas pantallas leen el `409` como un
+  código sin texto propio (muestran el `title`), que ya es mejor que el "no pudimos confirmar" del `500`.
+- **Lectura sin cambios de contrato:** la forma de `management` no cambia. Con §12.3, el
   backend no manda ningún valor guardado que el esquema actual no declare no secreto (migrado, o filtrado si falla), así
   que `rowsOf` (`IntegrationDetailSections.tsx`) ya no recibe datos sin declarar: **H-11 se cierra en el backend**. El
   nombre técnico queda solo para un proveedor fuera del catálogo (Q-422 a)), como hoy.
@@ -1196,8 +1278,11 @@ camino de resolución que migrar. Va en `T-INT-61`.
 | Comando y servicio (§12.5) | RF-INT-16, RNF-INT-03, RNF-INT-02 (mismo patrón operativo) | AC-INT-50 |
 | `integration.field_data_migrated` en `AUDIT_TRIGGERS` | RNF-INT-03, RN-INT-17 | AC-INT-50, AC-INT-23 |
 | Datos del vínculo (§12.8) | RN-INT-28 (Q-453 a)), RN-INT-23 | (AC-INT-47 a 50 extendidos en `T-INT-61`) |
+| `409 field_data_outdated` en las siete operaciones (`errors.py`, `provider_refusals`, los tres servicios, `problems.py`, OpenAPI, §12.4) | RN-INT-28 (Q-457 a)), RF-INT-04, RF-INT-05, RF-INT-06, RF-INT-09, RF-INT-10, RN-INT-23 (listas), RNF-INT-01, RNF-INT-09 | AC-INT-49 (`T-INT-62`) |
+| Texto en las pantallas (§3.9) | RN-INT-28 (Q-457 a)), RF-INT-04, RF-INT-05, RF-INT-06, RF-INT-09, RF-INT-10 | AC-INT-49 (`T-INT-63`) |
 
-Sin huecos para RN-INT-28 y RF-INT-16 (la sección `branch_link` queda incluida por Q-453 a)).
+Sin huecos para RN-INT-28 y RF-INT-16 (la sección `branch_link` queda incluida por Q-453 a)). Q-457 a) queda cubierta
+por `T-INT-62` (contrato y backend) y `T-INT-63` (pantallas).
 
 ### 12.11 Descartado
 - **`RunPython` en `apps/integrations/migrations/` por versión de cada adaptador:** código de un proveedor fuera de
@@ -1212,10 +1297,17 @@ Sin huecos para RN-INT-28 y RF-INT-16 (la sección `branch_link` queda incluida 
   a).
 - **Una interfaz `FieldMigrator` con implementaciones:** hoy hay un solo modo de migrar (pasos puros por versión); un
   `Mapping` de funciones alcanza (ADR-0011).
+- **(1.0.13) Traducir `FieldDataOutdated` en el manejador de excepciones de `apps/common/api`:** acoplaría `common`
+  a una excepción de `integrations` (la dependencia va al revés) y la traducción alcanzaría también a caminos que no
+  son de `owner`/`admin`. **Traducirla en `resolve_context`/`provider_session`:** SPEC-06/07 recibirían un
+  `APIException` en vez de un error de dominio. **Un `detail` distinto por sección** (`configuration` → editar,
+  `credentials` → reemplazar): el dueño pidió un texto fijo; uno solo que nombra las dos salidas en orden alcanza y no
+  dice qué sección falló. **Opciones b) y c) de Q-457:** el dueño eligió a).
 
 ---
 **Hecho:** diseño completo: cada RN/RF/RNF con destino (§2), datos con constraints e índices (§5), contratos (§6),
 seguridad (§7), UI (§3.9), pruebas por AC (§9); ADR-0003 *Aceptado* (2026-11-27).
 **Pendiente / dudas:** supuestos abiertos de §11.2. (El diseño de SPEC-03 confirmó §3.6; aplicado el 2026-12-04,
 spec 1.0.2.) **1.0.10:** §12 (Q-452 a)) con el OK del dueño y ADR-0015 *Aceptado* (2026-12-23); Q-453 a Q-456 decididas a).
+**1.0.13:** Q-457 a) (`409 field_data_outdated`, §12.4); a confirmar por el dueño el texto fijo de §12.4.
 **Siguiente rol sugerido:** task-planner (`/tasks 04-integration-management`, después de las tareas de SPEC-03).
