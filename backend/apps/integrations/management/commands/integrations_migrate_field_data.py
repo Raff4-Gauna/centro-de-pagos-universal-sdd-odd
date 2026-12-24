@@ -38,7 +38,7 @@ from typing import Any
 from django.core.management.base import BaseCommand, CommandError
 
 from apps.common.platform_operators import OperatorNotAllowedError, checked_operator, os_user
-from apps.integrations.management.commands.integrations_reencrypt_credentials import positive_int
+from apps.integrations.management.arguments import positive_int
 from apps.integrations.services.check_field_data import check_field_data
 from apps.integrations.services.migrate_field_data import (
     DEFAULT_BATCH_SIZE,

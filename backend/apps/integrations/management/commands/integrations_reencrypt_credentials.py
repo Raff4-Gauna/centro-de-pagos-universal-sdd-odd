@@ -25,13 +25,14 @@ operator's email (C-06, C-16).
 
 from __future__ import annotations
 
-from argparse import ArgumentParser, ArgumentTypeError
+from argparse import ArgumentParser
 from typing import Any
 
 from django.core.management.base import BaseCommand, CommandError
 
 from apps.common.platform_operators import OperatorNotAllowedError, checked_operator, os_user
 from apps.integrations.keyring import get_keyring
+from apps.integrations.management.arguments import positive_int
 from apps.integrations.services.reencrypt import (
     DEFAULT_BATCH_SIZE,
     ReencryptResult,
@@ -43,16 +44,6 @@ from apps.tenancy.services.platform_org import Operator
 INCOMPLETE_EXIT = 1
 USAGE_EXIT = 2
 OPERATOR_REFUSED_EVENT = "integrations.platform_operator_refused"
-
-
-def positive_int(value: str) -> int:
-    try:
-        number = int(value)
-    except ValueError:
-        raise ArgumentTypeError("must be a positive integer") from None
-    if number < 1:
-        raise ArgumentTypeError("must be a positive integer")
-    return number
 
 
 def _sets(count: int) -> str:
