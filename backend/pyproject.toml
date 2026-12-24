@@ -15,7 +15,7 @@ dependencies = [
     # Celery 5.6.3 pulls kombu 5.6.2, which needs redis<6.5 (Q-059).
     "celery[redis]==5.6.3",
     "redis==6.4.0",
-    "psycopg[binary]==3.3.9",
+    "psycopg[binary]==3.3.10",
     "pydantic-settings==2.16.4",
     "structlog==26.1.0",
     "drf-spectacular==0.30.0",
@@ -31,7 +31,7 @@ dependencies = [
 
 [dependency-groups]
 dev = [
-    "ruff==0.17.6",
+    "ruff==0.17.8",
     # django-stubs 5.2.9 requires mypy<1.20.
     "mypy==1.19.1",
     # Pinned so uv does not move to django-stubs 6.x, which targets Django 6.
@@ -44,7 +44,7 @@ dev = [
     "pytest-django==4.14.0",
     "pytest-cov==7.1.0",
     "pip-audit==2.10.1",
-    "pyyaml==6.0.4",
+    "pyyaml==6.0.5",
 ]
 
 [tool.uv]
