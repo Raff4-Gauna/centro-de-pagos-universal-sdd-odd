@@ -12,7 +12,7 @@
 # Base image by exact tag + the digest of the multi-arch index (`docker buildx imagetools inspect
 # <tag>`, resolved 2026-11-05). Dependabot updates it; tag and digest change together.
 
-FROM node:24.22.2-trixie-slim@sha256:0820eaa85e07d0490446dd01d14707e17e6108a36988cf374899cd057eb3812d AS base
+FROM node:24.24.0-trixie-slim@sha256:fc3d17e5f2086c620cceb5410af6a7b1e44e6e3079865fbd991101784c896fe6 AS base
 # pnpm 12 reads pnpm_config_store_dir (not npm_config_store_dir): the store stays out of the
 # project tree, which Compose bind-mounts (no .pnpm-store/ in the host checkout).
 ENV COREPACK_ENABLE_DOWNLOAD_PROMPT=0 \
@@ -53,7 +53,7 @@ RUN pnpm build \
     && echo "$output" \
     && echo "$output" | grep -q "^client bundle clean: "
 
-FROM node:24.22.2-trixie-slim@sha256:0820eaa85e07d0490446dd01d14707e17e6108a36988cf374899cd057eb3812d AS runtime
+FROM node:24.24.0-trixie-slim@sha256:fc3d17e5f2086c620cceb5410af6a7b1e44e6e3079865fbd991101784c896fe6 AS runtime
 # HOSTNAME: the standalone server listens on it (Docker would set it to the container id).
 ENV NODE_ENV=production \
     NEXT_TELEMETRY_DISABLED=1 \
