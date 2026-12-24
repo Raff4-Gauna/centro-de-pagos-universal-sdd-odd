@@ -13,6 +13,9 @@ actualizado: 2026-12-24
 > Cambio de contrato: código nuevo en `problems.py::TITLES`, `409` en el OpenAPI de siete operaciones y `API_VERSION`
 > menor. Tocan §3.9, §6.1, §6.2, §11.2, §12.3, §12.4 (nuevo apartado "Respuesta por HTTP"), §12.7, §12.9, §12.10 y
 > §12.11. AC-INT-49 cambia (spec 1.0.13); no hay AC nuevo. Tareas `T-INT-62` (backend) y `T-INT-63` (frontend).
+> Correcciones editoriales de la revisión de #312 (en `T-INT-62`, sin cambio de comportamiento): §12.4 (orden del alta de
+> Caja como el código, logs del reemplazo y la reactivación, dónde vive `LOOKUP_CONFLICT`), §12.9 (qué ven las listas
+> antes de `T-INT-63`) y el pie (texto fijo confirmado por el dueño el 2026-12-24).
 >
 > **1.0.11 (2026-12-23; decisión del dueño el 2026-12-23):** §12.3, fila de `update_integration.py`: si la sección
 > guardada no se puede migrar, todo `PATCH` válido con `configuration` cuenta como cambio y la reescribe en la versión
@@ -1146,7 +1149,7 @@ código (`resolve_integration_context`, `provider_session` → `open_stored`, `m
 | Stores del proveedor (`GET …/provider-stores/`) | `services/provider_lookup.py::_listed` → `provider_session` | permiso, throttle, `404`, `409 capability_not_supported`, `409 integration_without_credentials` |
 | Puntos de venta del proveedor (`GET /api/branch-links/{id}/provider-pos/`) | igual (`list_provider_pos`); un vínculo sin Store responde `200 []` sin abrir la sesión (Q-446 a)) | permiso, `404` del vínculo, throttle, `404` de la integración, `409 capability_not_supported`, `200 []` sin Store, `409 integration_without_credentials` |
 | Alta de vínculo en `store_mode` `create`/`import` (`POST /api/branch-links/`) | `services/create_branch_link.py` → `provider_session` (`ensure_store` o `list_stores`) | el orden de §4.6: permiso, `409 organization_suspended`, `404`, `400`, `409 resource_inactive`, `409 conflict` |
-| Alta de Caja en `mode` `create`/`import` (`POST /api/cash-registers/`) | `services/create_cash_register.py` → `provider_session` (`ensure_pos` o `list_pos`) | el orden de §4.6: permiso, `409 organization_suspended`, `404`, `400`, `409 resource_inactive`, `409 branch_link_required`, `409 conflict`, `400 mode: not_available` (vínculo sin Store) |
+| Alta de Caja en `mode` `create`/`import` (`POST /api/cash-registers/`) | `services/create_cash_register.py` → `provider_session` (`ensure_pos` o `list_pos`) | el orden de §4.6: permiso, `409 organization_suspended`, `404`, `400`, `409 resource_inactive`, `409 branch_link_required`, `400 mode: not_available` (vínculo sin Store), `409 conflict` |
 
 No cambian (no arman el contexto del proveedor): reactivar una **inactiva** sin juego, desactivar, desconectar, el
 `PATCH` (lo recupera, §12.3), el alta de vínculo en `manual`/`none` y de Caja en `manual`, y el resto de las lecturas.
@@ -1174,15 +1177,19 @@ un error.
 - **Falla cerrada intacta:** nada se escribe, ningún evento de auditoría, `connection_status` no cambia, el adaptador no
   recibe llamadas y nada se descifra (AC-INT-49). En las altas, si el modo es `create`, no se creó nada en el proveedor
   (la sesión no abrió): no hay log `branch_link_not_saved`/`cash_register_not_saved`.
-- **Logs sin cambios:** `integrations.field_data_outdated` (ERROR, `operation=resolve`) y `integrations.context_resolved`
-  (`result=field_data_outdated`, ERROR) se emiten igual que hoy, en el servicio, antes de traducir; sigue siendo la señal
-  para el operador (y `--check`). La request deja de loguearse como `500`; no se agrega ningún log.
+- **Logs sin cambios:** se emiten los mismos que hoy, en el servicio y antes de traducir.
+  `integrations.field_data_outdated` (ERROR, `operation=resolve`) sale en las siete. `integrations.context_resolved`
+  (`result=field_data_outdated`, ERROR) sale solo donde se arma el contexto completo (`open_stored`: la prueba, las dos
+  listas y las dos altas); el reemplazo y la reactivación no lo emiten, porque la falla viene de
+  `migrated_configuration` y no de la resolución. Sigue siendo la señal para el operador (y `--check`). La request deja
+  de loguearse como `500`; no se agrega ningún log.
 - **`Cache-Control: no-store`:** el `409` de `/api/integrations/{id}/…` lo lleva como cualquier error de esas vistas
   (§6.1, Q-449 a)).
 - **Contrato:** cada una de las siete operaciones documenta el `409` con `field_data_outdated` entre sus códigos
-  (`api/integration_actions.py`: `TEST_CONFLICT`, `_REPLACE_CONFLICT`, `LOOKUP_CONFLICT`; `api/integration_lifecycle.py`:
-  el `409` de `reactivate/`; `api/branch_links.py`: `_CREATE_CONFLICT` y la lista de POS; `api/cash_registers.py`:
-  `_CREATE_CONFLICT`; `api/serializers/provider_lookup.py`, la descripción de los códigos de las listas). `API_VERSION`
+  (`api/integration_actions.py`: `TEST_CONFLICT` y `_REPLACE_CONFLICT`; `api/integration_lifecycle.py`: el `409` de
+  `reactivate/`; `api/branch_links.py` y `api/cash_registers.py`: `_CREATE_CONFLICT`;
+  `api/serializers/provider_lookup.py:LOOKUP_CONFLICT`, la descripción de los códigos de las dos listas, que
+  `provider-stores` y `provider-pos` importan, y `FIELD_DATA_OUTDATED`, el texto del código que usan las siete). `API_VERSION`
   sube un menor (0.36.0 → 0.37.0 si nada lo sube antes; ADR-0005); se regeneran `specs/_contracts/openapi.yaml` y
   `frontend/src/types/api.d.ts`. Un cliente viejo que no conoce el código lo ve como un `409` sin texto propio (el
   `title`), no como un éxito.
@@ -1256,7 +1263,9 @@ camino de resolución que migrar. Va en `T-INT-61`.
   frontend". Eso sigue valiendo para la lectura (la forma de `management` y de `data` del vínculo no cambia), pero la
   1.0.13 suma el `409 field_data_outdated` a siete operaciones (§12.4, "Respuesta por HTTP"), sube `API_VERSION` y las
   pantallas muestran su texto (§3.9, `T-INT-63`). Hasta que `T-INT-63` se mergee, esas pantallas leen el `409` como un
-  código sin texto propio (muestran el `title`), que ya es mejor que el "no pudimos confirmar" del `500`.
+  código sin texto propio: la prueba, el reemplazo, la reactivación y las altas de vínculo y de Caja muestran el `title`;
+  las dos listas (`lookupErrorText`, `posLookupErrorText`) caen en su texto genérico (`TEXTS.lookup`). Las dos cosas ya
+  son mejores que el "no pudimos confirmar" del `500`.
 - **Lectura sin cambios de contrato:** la forma de `management` no cambia. Con §12.3, el
   backend no manda ningún valor guardado que el esquema actual no declare no secreto (migrado, o filtrado si falla), así
   que `rowsOf` (`IntegrationDetailSections.tsx`) ya no recibe datos sin declarar: **H-11 se cierra en el backend**. El
@@ -1309,5 +1318,6 @@ por `T-INT-62` (contrato y backend) y `T-INT-63` (pantallas).
 seguridad (§7), UI (§3.9), pruebas por AC (§9); ADR-0003 *Aceptado* (2026-11-27).
 **Pendiente / dudas:** supuestos abiertos de §11.2. (El diseño de SPEC-03 confirmó §3.6; aplicado el 2026-12-04,
 spec 1.0.2.) **1.0.10:** §12 (Q-452 a)) con el OK del dueño y ADR-0015 *Aceptado* (2026-12-23); Q-453 a Q-456 decididas a).
-**1.0.13:** Q-457 a) (`409 field_data_outdated`, §12.4); a confirmar por el dueño el texto fijo de §12.4.
+**1.0.13:** Q-457 a) (`409 field_data_outdated`, §12.4); el texto fijo de §12.4 (dos frases) lo confirmó el dueño el
+2026-12-24.
 **Siguiente rol sugerido:** task-planner (`/tasks 04-integration-management`, después de las tareas de SPEC-03).

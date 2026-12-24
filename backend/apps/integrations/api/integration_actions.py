@@ -5,10 +5,10 @@
 No body; it runs ``services/test_connection.py`` and answers ``200 {connection_status,
 connection_reason, connection_checked_at, account_id}`` from the integration as written: the
 normalized ``reason`` only, never a credential nor the provider's body (AC-INT-13). The service's
-``409`` (``invalid_transition``, ``conflict``, ``account_mismatch``, ``account_already_connected``)
-reach the exception handler as they are. ``ConnectionTestThrottle`` (``api/throttling.py``) limits
-it per organization and integration (``429 throttled`` with ``Retry-After``, RNF-INT-08); the other
-actions of this view keep the platform's throttles only.
+``409`` (``invalid_transition``, ``conflict``, ``account_mismatch``, ``account_already_connected``,
+``field_data_outdated``) reach the exception handler as they are. ``ConnectionTestThrottle``
+(``api/throttling.py``) limits it per organization and integration (``429 throttled`` with
+``Retry-After``, RNF-INT-08); the other actions of this view keep the platform's throttles only.
 
 ``webhook-key/regenerate/`` (RN-INT-27, RF-INT-14): ``integration.regenerate_webhook_key``, owner
 and admin, ``WRITE`` (``403`` for operator and viewer, AC-INT-11; ``409 organization_suspended``,
@@ -21,10 +21,11 @@ provider, AC-INT-17). The body is strict: only ``credentials`` (any other key, `
 or ``name`` among them, is ``unknown_field`` and nothing runs). The rest is
 ``services/replace_credentials.py``; its refusals (``400 validation_error`` /
 ``connection_test_failed``, ``409 invalid_transition`` / ``conflict`` / ``account_mismatch`` /
-``account_already_connected``) reach the exception handler as they are. ``200``: the integration as
-its manager reads it plus ``connection_test{result, reason}``, the status and reason the test left
-saved, as the create answers. No credential value comes back nor reaches an error (RN-INT-04). The
-throttle is the platform's only: ``ConnectionTestThrottle`` is for the on-demand test (§6.3).
+``account_already_connected`` / ``field_data_outdated``) reach the exception handler as they are.
+``200``: the integration as its manager reads it plus ``connection_test{result, reason}``, the
+status and reason the test left saved, as the create answers. No credential value comes back nor
+reaches an error (RN-INT-04). The throttle is the platform's only: ``ConnectionTestThrottle`` is
+for the on-demand test (§6.3).
 
 ``GET …/provider-stores/`` (RN-INT-23, Q-428; T-INT-38): ``integration.provider_lookup``, owner and
 admin, ``READ`` (``403``, AC-INT-11; a suspended organization keeps it). ``200 [{ref, name}]``, not
@@ -66,6 +67,7 @@ from apps.integrations.api.base import (
 from apps.integrations.api.representation import integration_views
 from apps.integrations.api.serializers.integrations import IntegrationCreatedSerializer
 from apps.integrations.api.serializers.provider_lookup import (
+    FIELD_DATA_OUTDATED,
     LOOKUP_CONFLICT,
     LOOKUP_THROTTLED,
     PROVIDER_UNAVAILABLE,
@@ -117,7 +119,7 @@ class ConnectionTestResultSerializer(serializers.Serializer[dict[str, Any]]):
 TEST_CONFLICT = problem(
     "code: invalid_transition (desconectada) · conflict (las credenciales cambiaron durante la "
     "prueba) · account_mismatch (otra cuenta) · account_already_connected · "
-    "organization_suspended"
+    f"{FIELD_DATA_OUTDATED} · organization_suspended"
 )
 THROTTLED = problem("code: throttled (demasiadas pruebas de esta integración; con Retry-After)")
 TEST_CONNECTION = "test_connection"
@@ -133,7 +135,7 @@ _REPLACE_CONFLICT = problem(
     "code: invalid_transition (desconectada: se reactiva con credenciales nuevas) · conflict (la "
     "integración cambió durante la prueba; cargá las credenciales de nuevo) · account_mismatch "
     "(las credenciales son de otra cuenta) · account_already_connected (el cuerpo es siempre el "
-    "mismo) · organization_suspended"
+    f"mismo) · {FIELD_DATA_OUTDATED} · organization_suspended"
 )
 
 

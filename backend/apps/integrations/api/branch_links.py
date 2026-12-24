@@ -68,6 +68,7 @@ from apps.integrations.api.serializers.branch_links import (
     branch_link_view,
 )
 from apps.integrations.api.serializers.provider_lookup import (
+    FIELD_DATA_OUTDATED,
     LOOKUP_CONFLICT,
     LOOKUP_THROTTLED,
     PROVIDER_UNAVAILABLE,
@@ -116,8 +117,9 @@ _CREATE_NOT_FOUND = problem(
 _CREATE_CONFLICT = problem(
     "code: resource_inactive (con reason: integration_inactive o branch_inactive) · conflict (ya "
     "hay un vínculo de las dos, también inactivo, o el Store está en otro vínculo) · "
-    "capability_not_supported · provider_rejected (con reason: auth_invalid, provider_validation, "
-    "provider_rejected, provider_not_found o too_many_resources) · organization_suspended"
+    f"capability_not_supported · {FIELD_DATA_OUTDATED}, en create o import · provider_rejected "
+    "(con reason: auth_invalid, provider_validation, provider_rejected, provider_not_found o "
+    "too_many_resources) · organization_suspended"
 )
 _LOOKUP_FORBIDDEN = problem("code: forbidden (solo owner y admin leen los POS del proveedor)")
 _READ = INTEGRATIONS_ACTIONS[IntegrationsAction.BRANCH_LINK_READ]

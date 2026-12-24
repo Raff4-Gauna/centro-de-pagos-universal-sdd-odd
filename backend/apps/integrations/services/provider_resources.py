@@ -11,7 +11,8 @@ the same in both:
 - ``is_admitted``: with ``POS_MANAGEMENT`` the resource is created or imported, without it the
   reference comes by hand (RN-INT-12, RN-INT-23, Q-438 a)).
 - ``require_active``: the integration, then the ``Branch`` (Q-431 b)).
-- ``provider_refusals``: the engine's errors as API errors, around ``provider_session``.
+- ``provider_refusals``: the engine's errors as API errors, around ``provider_session``; stored
+  data that can't be carried is ``409 field_data_outdated`` (design.md §12.4, Q-457 a)).
 - ``require_listed``: an imported reference is one the provider lists (Q-428).
 - ``save_new``: the ``INSERT`` in a savepoint; the uniqueness constraint that refused it, if any.
 - ``log_not_saved``: the provider made the resource and the row was not saved (design.md §11.1).
@@ -41,7 +42,12 @@ from apps.integrations.engine import (
     IntegrationError,
     ProviderRef,
 )
-from apps.integrations.errors import CapabilityMissing, ResourceInactive, provider_refused
+from apps.integrations.errors import (
+    CapabilityMissing,
+    ResourceInactive,
+    field_data_refused,
+    provider_refused,
+)
 from apps.integrations.models import Integration
 from apps.integrations.services.resolve_context import IntegrationWithoutCredentials
 from apps.integrations.services.writes import Errors, refused_constraint
@@ -118,7 +124,8 @@ def require_active(integration: Integration, branch: Branch) -> None:
 def provider_refusals() -> Iterator[None]:
     """Around ``provider_session``, so it has already seen the error (RN-INT-21)."""
     try:
-        yield
+        with field_data_refused():
+            yield
     except IntegrationWithoutCredentials:
         # Disconnected since the check: an active integration always has its set (spec §10).
         raise ResourceInactive(ResourceInactiveReason.INTEGRATION_INACTIVE) from None
