@@ -182,28 +182,40 @@ export function linkRefusalOf(
   }
 }
 
-// A failed `GET …/provider-stores/`: it only reads, so there is nothing uncertain about it.
-export function lookupErrorText(error: unknown): string {
+// What differs between the two provider lookups: the stores of a link and the points of sale of a
+// cash register. The rest of their rules are the same.
+export type LookupTexts = Readonly<{
+  lookup: string;
+  lookupUnavailable: string;
+  lookupForbidden: string;
+  modeGone: string;
+  inactive: Readonly<{ integration_inactive: string }>;
+  rejected: Readonly<Record<string, string>>;
+}>;
+
+// A failed `GET …/provider-stores/` or `GET …/provider-pos/`: it only reads, so there is nothing
+// uncertain about it.
+export function lookupErrorText(error: unknown, texts: LookupTexts): string {
   if (!(error instanceof ApiError)) {
-    return TEXTS.lookup;
+    return texts.lookup;
   }
   if (error.status === 429) {
     return TEXTS.wait(error.retryAfter);
   }
   switch (error.code) {
     case "provider_rejected":
-      return rejectedText(error.reason);
+      return textOf(texts.rejected, error.reason, TEXTS.rejectedUnknown);
     case "integration_without_credentials":
-      return TEXTS.inactive.integration_inactive;
+      return texts.inactive.integration_inactive;
     case "capability_not_supported":
-      return TEXTS.modeGone;
+      return texts.modeGone;
     case "provider_unavailable":
-      return TEXTS.lookupUnavailable;
+      return texts.lookupUnavailable;
     case "field_data_outdated":
       return FIELD_DATA_OUTDATED_TEXT;
     case "forbidden":
-      return TEXTS.lookupForbidden;
+      return texts.lookupForbidden;
     default:
-      return TEXTS.lookup;
+      return texts.lookup;
   }
 }

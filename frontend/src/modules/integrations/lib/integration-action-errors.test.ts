@@ -3,8 +3,8 @@ import { describe, expect, it } from "vitest";
 import { ApiError, type ProblemFieldError } from "@/lib/problem";
 
 import { ALFA } from "../components/create-integration.test-helpers";
-import { linkRefusalOf, lookupErrorText } from "./branch-link-errors";
-import { posLookupErrorText, registerRefusalOf } from "./cash-register-errors";
+import { LINK_ERROR_TEXTS, linkRefusalOf, lookupErrorText } from "./branch-link-errors";
+import { POS_LOOKUP_TEXTS, registerRefusalOf } from "./cash-register-errors";
 import { refusedConnectionText, testErrorText } from "./connection-messages";
 import {
   ACTION_ERROR_TEXTS as TEXTS,
@@ -148,7 +148,10 @@ describe("field_data_outdated (AC-INT-49, Q-457 a))", () => {
       expect(refused).toMatchObject({ uncertain: false, final: true });
       expect(refused.message).toBe(FIELD_DATA_OUTDATED_TEXT);
     }
-    for (const text of [testErrorText(error), lookupErrorText(error), posLookupErrorText(error)]) {
+    const lookups = [LINK_ERROR_TEXTS, POS_LOOKUP_TEXTS].map((texts) =>
+      lookupErrorText(error, texts),
+    );
+    for (const text of [testErrorText(error), ...lookups]) {
       expect(text).toBe(FIELD_DATA_OUTDATED_TEXT);
     }
   });

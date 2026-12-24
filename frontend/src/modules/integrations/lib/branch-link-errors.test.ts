@@ -131,7 +131,7 @@ describe("lookupErrorText (Q-444, design.md §6.1)", () => {
     [apiError(500, "internal_error"), TEXTS.lookup],
     [new TypeError("raw"), TEXTS.lookup],
   ])("test_Q_444_each_failure_of_the_list_has_its_text_%#", (error, text) => {
-    expect(lookupErrorText(error)).toContain(text);
+    expect(lookupErrorText(error, TEXTS)).toContain(text);
   });
 });
 
@@ -147,6 +147,6 @@ describe("field_data_outdated (AC-INT-49, Q-457 a))", () => {
         uncertain: false,
       });
     }
-    expect(lookupErrorText(outdated)).toBe(FIELD_DATA_OUTDATED_TEXT);
+    expect(lookupErrorText(outdated, TEXTS)).toBe(FIELD_DATA_OUTDATED_TEXT);
   });
 });

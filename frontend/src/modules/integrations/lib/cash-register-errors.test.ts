@@ -2,8 +2,9 @@ import { describe, expect, it } from "vitest";
 
 import { ApiError, type ProblemFieldError } from "@/lib/problem";
 
+import { lookupErrorText } from "./branch-link-errors";
 import {
-  posLookupErrorText,
+  POS_LOOKUP_TEXTS,
   REGISTER_ERROR_TEXTS as TEXTS,
   registerRefusalOf,
 } from "./cash-register-errors";
@@ -127,7 +128,7 @@ describe("registerRefusalOf (RF-INT-09, design.md §6.2)", () => {
   );
 });
 
-describe("posLookupErrorText (Q-444, Q-446, design.md §6.1)", () => {
+describe("lookupErrorText with POS_LOOKUP_TEXTS (Q-444, Q-446, design.md §6.1)", () => {
   it.each([
     ["429", apiError(429, "throttled", { retryAfter: 9 }), TEXTS.wait(9)],
     ["403", apiError(403, "forbidden"), TEXTS.lookupForbidden],
@@ -162,7 +163,7 @@ describe("posLookupErrorText (Q-444, Q-446, design.md §6.1)", () => {
     ],
     ["no_reason", apiError(409, "provider_rejected"), TEXTS.rejectedUnknown],
   ])("test_Q_444_%s_has_its_text", (_case, error, text) => {
-    expect(posLookupErrorText(error)).toBe(text);
+    expect(lookupErrorText(error, POS_LOOKUP_TEXTS)).toBe(text);
   });
 });
 
@@ -179,6 +180,6 @@ describe("field_data_outdated (AC-INT-49, Q-457 a))", () => {
         });
       }
     }
-    expect(posLookupErrorText(outdated)).toBe(FIELD_DATA_OUTDATED_TEXT);
+    expect(lookupErrorText(outdated, POS_LOOKUP_TEXTS)).toBe(FIELD_DATA_OUTDATED_TEXT);
   });
 });
