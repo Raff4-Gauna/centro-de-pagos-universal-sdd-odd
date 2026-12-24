@@ -187,7 +187,7 @@ cambia su esquema: los migra quien cambia el esquema). No cambia la spec de 04; 
 dueño (2026-12-23):** Q-453 a) (también los datos del vínculo; desbloquea `T-INT-61`), Q-454 a), Q-455 a) y Q-456 a),
 todas con la recomendación (`design.md §11.2`).
 **Surgida en la verificación de la serie Q-452 (H-16) y decidida por el dueño (2026-12-24):** Q-457 a) (`409
-field_data_outdated` en vez de `500`), aplicada en `spec.sdd.md` 1.0.13 (AC-INT-49) y `design.md` (§6.1, §6.2, §12.4,
+field_data_outdated` en vez de `500`; el dueño confirmó el texto fijo de dos oraciones de design §6.2 el mismo día), aplicada en `spec.sdd.md` 1.0.13 (AC-INT-49) y `design.md` (§6.1, §6.2, §12.4,
 §12.9); tareas `T-INT-62` y `T-INT-63`.
 **Recomendaciones aceptadas:** las de Q-401 a Q-412, Q-415, Q-418, Q-421, Q-423 a Q-430, Q-432 y Q-452 a Q-457 (con la opción de
 cada una arriba). **No aceptada:** Q-431, recomendada a) y decidida **b)** por el dueño.
