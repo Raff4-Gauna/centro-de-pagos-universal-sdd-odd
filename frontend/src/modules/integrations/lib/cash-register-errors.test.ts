@@ -150,6 +150,17 @@ describe("posLookupErrorText (Q-444, Q-446, design.md §6.1)", () => {
       apiError(409, "provider_rejected", { reason: "auth_invalid" }),
       TEXTS.rejected.auth_invalid,
     ],
+    [
+      "pos_store_mismatch",
+      apiError(409, "provider_rejected", { reason: "pos_store_mismatch" }),
+      TEXTS.rejected.pos_store_mismatch,
+    ],
+    [
+      "unknown_reason",
+      apiError(409, "provider_rejected", { reason: "unheard_of" }),
+      TEXTS.rejectedUnknown,
+    ],
+    ["no_reason", apiError(409, "provider_rejected"), TEXTS.rejectedUnknown],
   ])("test_Q_444_%s_has_its_text", (_case, error, text) => {
     expect(posLookupErrorText(error)).toBe(text);
   });
