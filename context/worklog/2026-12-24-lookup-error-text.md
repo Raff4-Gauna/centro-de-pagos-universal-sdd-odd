@@ -13,7 +13,17 @@
   `check_spec_state` sin drift; gitleaks sin hallazgos; CI en verde.
 
 ## Qué se hizo
-(se completa al cerrar)
+- Antes del refactor, tests de las ramas que faltaban (pasan con el código anterior): `reason` desconocido o ausente
+  en las dos funciones, `too_many_resources` en la de vínculos y `pos_store_mismatch` en la de Cajas
+  (`lib/branch-link-errors.test.ts`, `lib/cash-register-errors.test.ts`).
+- Una sola `lookupErrorText(error, texts)` en `lib/branch-link-errors.ts`, con el tipo `LookupTexts` (solo lo que
+  difiere entre las dos listas). `posLookupErrorText` desaparece: `lib/cash-register-errors.ts` exporta
+  `POS_LOOKUP_TEXTS`, que conserva el texto común de `too_many_resources` en la lista de puntos de venta. Los llamadores
+  (`BranchLinkStoreField.tsx`, `CashRegisterDialog.tsx`) y los tests pasan los textos; ningún texto esperado cambió.
+- Verificación: suite completa del frontend, `lint`, `typecheck` y prettier en verde; dos mutaciones (un caso de la
+  función compartida y la tabla de `POS_LOOKUP_TEXTS`) hacen fallar los tests.
+- `specs/04-integration-management/verification.md`: H-14 resuelto (§8) y fuera de la lista de abiertos;
+  `context/11-estado-actual.md §3`: fuera de la lista de abiertos.
 
 ## Resultado
 Ver el PR.

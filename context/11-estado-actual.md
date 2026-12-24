@@ -71,7 +71,7 @@ fase: 03 y 04 verificados Con hallazgos (sin bloqueantes); 00, 01 y 02 con verif
 
 1. **Dueño, cerrar 03 y 04:** *Verified* de 03 (sabiendo O-30 y que RN-ENG-17 se verifica en SPEC-07); la validación manual
    de 04 (`specs/04-integration-management/verification.md §6`, 40 pasos, con el proveedor falso de `infra/README.md`),
-   elegir qué hallazgos abiertos se corrigen antes (H-3, H-4, H-6 en su parte de frontend, H-7 a H-10, H-12 a H-14 y H-17
+   elegir qué hallazgos abiertos se corrigen antes (H-3, H-4, H-6 en su parte de frontend, H-7 a H-10, H-12, H-13 y H-17
    a H-29; `verification.md §8`) y *Verified* de 04. Las 63 filas pasan a 🧪 solo con ese OK.
 2. **Dueño, cerrar 01 y 02:** la validación manual de la UI de 02 (`specs/02-tenancy-rbac/verification.md §5`, pasos 1 a
    3) y asignar Q-229 (no bloquea). Después, *Verified* de 01 y 02 juntos (Q-108). Google real queda para el hosting (Q-131).
