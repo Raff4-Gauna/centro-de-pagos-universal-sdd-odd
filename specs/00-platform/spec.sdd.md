@@ -3,9 +3,9 @@ id: SPEC-00
 modulo: platform
 estado: Approved
 track: S
-version: 1.0.25
+version: 1.0.26
 depende_de: []
-actualizado: 2026-12-23
+actualizado: 2026-12-24
 ---
 
 # Módulo de Plataforma (fundaciones)
@@ -268,3 +268,4 @@ Se completa al generar `tasks.md`.
 | 1.0.23 | 2026-11-27 | Ajuste de diseño en `design.md §3.6` y `§8`, sin cambios en RN/RF/AC: la tabla de versiones refleja django 5.2.19, psycopg[binary] 3.3.9, pydantic-settings 2.16.3, ruff 0.17.6 y pyyaml 6.0.4 (#147); next y eslint-config-next 16.4.6, postcss 8.5.33, vite 8.3.8 y `@testing-library/user-event` 14.6.13 (#116); `@vitejs/plugin-react` 6.3.0 (#73); el hook `ruff-pre-commit` pasa a v0.17.6, igual que CI. uv 0.13.6 y `pnpm/action-setup` v6.1.0 no cambian (#68 y #67 siguen abiertos) | Parches de Dependabot mergeados el 2026-11-27 (precedente: #62 → #64) |
 | 1.0.24 | 2026-11-28 | Ajuste de diseño en `design.md §8`, sin cambios en RN/RF/AC: las tres de MUI quedan alineadas en 9.6.0 (`@mui/material` por #163; `@mui/icons-material` y `@mui/material-nextjs` en este PR); `@types/react` 19.3.1 (#159), `autoprefixer` 10.7.0 (#161), `prettier` 3.10.1 (#162) y `react-hook-form` 7.92.0 (#164); `react-hook-form` y `zod` salen de "No se agregan" (los agregó T-TEN-32, Q-239). Número provisional: #68 trae otra 1.0.24 y se renumera al mergear | Parches de Dependabot del 2026-11-27/28 (precedente #156) |
 | 1.0.25 | 2026-12-23 | Ajuste de diseño en `design.md §3.2.3` (línea "Servidor"), sin cambios en RN/RF/AC: gunicorn fija `timeout = 45` explícito en `backend/config/gunicorn.conf.py`, con un comentario que cita RNF-ENG-01 y SPEC-03 `design.md §3.13`; el valor es el máximo de operación del motor (30 s) más un margen de 15 s, y lo ata el test de AC-ENG-36 de SPEC-03 (T-ENG-36) | SPEC-03 1.0.9 (H-1 de la verificación de SPEC-04, Q-334 a) del dueño, ADR-0014) |
+| 1.0.26 | 2026-12-24 | Ajuste de diseño en `design.md §3.6` y `§8`, sin cambios en RN/RF/AC: la tabla de versiones refleja psycopg[binary] 3.3.10, ruff 0.17.8 y pyyaml 6.0.5 (#287); next 16.5.3 (#267) y eslint-config-next 16.5.3 (#265); `@tanstack/react-query` 5.108.9, `@types/node` 24.19.5, `@types/react` 19.3.4, prettier 3.10.3, postcss 8.5.35, vite 8.4.5 y `@testing-library/user-event` 14.6.15 (#288); `react-hook-form` 7.94.0 (#266); y, atrasadas desde el 2026-12-09, django 5.2.20 y pydantic-settings 2.16.4 (#215), autoprefixer 10.7.1 y `@vitejs/plugin-react` 6.3.1 (#216); el hook `ruff-pre-commit` pasa a v0.17.8, igual que CI. `pnpm/action-setup` no cambia (#67 sigue abierto) | Parches de Dependabot mergeados el 2026-12-24 (`context/worklog/2026-12-24-deps-versions.md`; precedente: 1.0.23) |
