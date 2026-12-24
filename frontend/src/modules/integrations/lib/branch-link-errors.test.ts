@@ -115,8 +115,14 @@ describe("linkRefusalOf (RF-INT-10, RN-INT-23)", () => {
 
 describe("lookupErrorText (Q-444, design.md §6.1)", () => {
   it.each([
-    [apiError(429, "throttled", { retryAfter: 1 }), "Esperá 1 segundo "],
-    [apiError(429, "throttled", { retryAfter: null }), "Esperá unos segundos "],
+    [
+      apiError(429, "throttled", { retryAfter: 1 }),
+      "Se pidió muchas veces la lista de esta integración. Esperá 1 segundo antes de volver a buscar.",
+    ],
+    [
+      apiError(429, "throttled", { retryAfter: null }),
+      "Se pidió muchas veces la lista de esta integración. Esperá unos segundos antes de volver a buscar.",
+    ],
     [apiError(409, "provider_rejected", { reason: "auth_invalid" }), TEXTS.rejected.auth_invalid],
     [
       apiError(409, "provider_rejected", { reason: "too_many_resources" }),
@@ -131,7 +137,7 @@ describe("lookupErrorText (Q-444, design.md §6.1)", () => {
     [apiError(500, "internal_error"), TEXTS.lookup],
     [new TypeError("raw"), TEXTS.lookup],
   ])("test_Q_444_each_failure_of_the_list_has_its_text_%#", (error, text) => {
-    expect(lookupErrorText(error, TEXTS)).toContain(text);
+    expect(lookupErrorText(error, TEXTS)).toBe(text);
   });
 });
 
