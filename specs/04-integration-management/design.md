@@ -16,6 +16,10 @@ actualizado: 2026-12-24
 > Correcciones editoriales de la revisión de #312 (en `T-INT-62`, sin cambio de comportamiento): §12.4 (orden del alta de
 > Caja como el código, logs del reemplazo y la reactivación, dónde vive `LOOKUP_CONFLICT`), §12.9 (qué ven las listas
 > antes de `T-INT-63`) y el pie (texto fijo confirmado por el dueño el 2026-12-24).
+> Con `T-INT-63` (#314) y después de su merge (2026-12-24, editorial, sin cambio de versión): §3.9 dice dónde vive el
+> texto de `field_data_outdated` (`lib/connection-messages.ts`, para evitar un ciclo de imports) y lo muestra en la
+> variante confirmada por el dueño; §12.9 pasa a pasado lo que veían las pantallas antes de esa tarea, y §12.7 nombra
+> los archivos reales de los tests por HTTP (`test_field_data_conflict_{integrations,links}.py`).
 >
 > **1.0.11 (2026-12-23; decisión del dueño el 2026-12-23):** §12.3, fila de `update_integration.py`: si la sección
 > guardada no se puede migrar, todo `PATCH` válido con `configuration` cuenta como cambio y la reescribe en la versión
@@ -1249,7 +1253,7 @@ un error.
 |---|---|---|
 | Dominio | `backend/tests/integrations/domain/test_field_data.py` | cadena 1→3; versión actual sin pasos; cada `kind`; campo que pasa a secreto; secreto obligatorio ausente; valores secretos nunca llegan al paso (el paso de prueba falla si ve un nombre secreto); `declared_only`; mensajes y `repr` sin valores ni nombres |
 | Migración | `backend/tests/integrations/services/test_field_schema_version.py` | default 1 al insertar sin la columna; `CHECK`; vuelta con la guarda (falla con una fila en 2, pasa con todo en 1) |
-| API (1.0.13, Q-457 a)) | `backend/tests/integrations/api/test_field_data_conflict.py` (`T-INT-62`) | AC-INT-49 por HTTP: cada una de las siete operaciones de §12.4 responde `409 field_data_outdated` con el `detail` fijo, sin valores ni nombres de campos; nada escrito ni auditado, adaptador sin llamadas, log `field_data_outdated` presente; precedencia (suspendida, `invalid_transition`, `integration_without_credentials`, `resource_inactive` siguen ganando); `manual`/`none`, reactivar una inactiva, el detalle y `provider-pos` sin Store no cambian; el contrato documenta el `409` |
+| API (1.0.13, Q-457 a)) | `backend/tests/integrations/api/test_field_data_conflict_{integrations,links}.py` (`T-INT-62`) | AC-INT-49 por HTTP: cada una de las siete operaciones de §12.4 responde `409 field_data_outdated` con el `detail` fijo, sin valores ni nombres de campos; nada escrito ni auditado, adaptador sin llamadas, log `field_data_outdated` presente; precedencia (suspendida, `invalid_transition`, `integration_without_credentials`, `resource_inactive` siguen ganando); `manual`/`none`, reactivar una inactiva, el detalle y `provider-pos` sin Store no cambian; el contrato documenta el `409` |
 | Servicio/API | `backend/tests/integrations/services/{test_field_data_reads,test_field_data_writes}.py`, `backend/tests/integrations/api/test_field_data_detail.py` | AC-INT-47 (resolución y detalle migrados, fila igual, sin eventos; el contexto no lleva un secreto guardado que el esquema actual no declara); AC-INT-48 (cada escritura con la versión actual; nombre solo; configuración igual a la vista); AC-INT-49 (falla cerrada sin llamadas al adaptador, detalle filtrado, recuperación por `PATCH` y por reemplazo) |
 | Comando | `backend/tests/integrations/services/test_migrate_field_data.py`, `backend/tests/integrations/commands/test_migrate_field_data_command.py` | AC-INT-50 completo; concurrencia: un `PATCH` y la corrida por hilos (`transaction=True`) terminan con la configuración del `PATCH` |
 | Seguridad | `backend/tests/integrations/security/test_no_secret_leaks.py` (casos nuevos) | valor sintético conocido en `public_fields` y en un secreto: ningún log, error ni evento de la migración lo contiene |
@@ -1265,10 +1269,10 @@ camino de resolución que migrar. Va en `T-INT-61`.
 - **Contrato y frontend (1.0.13, Q-457 a)):** hasta la 1.0.12 este apartado decía "sin cambios de contrato ni de
   frontend". Eso sigue valiendo para la lectura (la forma de `management` y de `data` del vínculo no cambia), pero la
   1.0.13 suma el `409 field_data_outdated` a siete operaciones (§12.4, "Respuesta por HTTP"), sube `API_VERSION` y las
-  pantallas muestran su texto (§3.9, `T-INT-63`). Hasta que `T-INT-63` se mergee, esas pantallas leen el `409` como un
-  código sin texto propio: la prueba, el reemplazo, la reactivación y las altas de vínculo y de Caja muestran el `title`;
-  las dos listas (`lookupErrorText`, `posLookupErrorText`) caen en su texto genérico (`TEXTS.lookup`). Las dos cosas ya
-  son mejores que el "no pudimos confirmar" del `500`.
+  pantallas muestran su texto (§3.9, `T-INT-63`, mergeada en #314). Entre `T-INT-62` y `T-INT-63`, esas pantallas leían el
+  `409` como un código sin texto propio: la prueba, el reemplazo, la reactivación y las altas de vínculo y de Caja
+  mostraban el `title`; las dos listas (`lookupErrorText`, `posLookupErrorText`) caían en su texto genérico
+  (`TEXTS.lookup`). Desde `T-INT-63` muestran el texto de §3.9.
 - **Lectura sin cambios de contrato:** la forma de `management` no cambia. Con §12.3, el
   backend no manda ningún valor guardado que el esquema actual no declare no secreto (migrado, o filtrado si falla), así
   que `rowsOf` (`IntegrationDetailSections.tsx`) ya no recibe datos sin declarar: **H-11 se cierra en el backend**. El

@@ -1,8 +1,8 @@
 ---
-actualizado: 2026-12-23
-ultimo_commit: 025d13c
-ultimo_pr: "#310"
-modulo_activo: 04-integration-management (61 de 61 tareas mergeadas y verificado Con hallazgos; espera la decisión de H-16, la validación manual y Verified del dueño)
+actualizado: 2026-12-24
+ultimo_commit: e138021
+ultimo_pr: "#314"
+modulo_activo: 04-integration-management (63 de 63 tareas mergeadas y verificado Con hallazgos; H-16 resuelto; espera la validación manual y Verified del dueño)
 fase: 03 y 04 verificados Con hallazgos (sin bloqueantes); 00, 01 y 02 con verificación Con hallazgos
 ---
 
@@ -13,7 +13,7 @@ fase: 03 y 04 verificados Con hallazgos (sin bloqueantes); 00, 01 y 02 con verif
 > estado viejas): si contradicen a este archivo, gana este.
 
 
-## 1. Dónde estamos (2026-12-23)
+## 1. Dónde estamos (2026-12-24)
 
 | Módulo | Spec | Tareas | Código | Nota |
 |---|---|---|---|---|
@@ -21,7 +21,7 @@ fase: 03 y 04 verificados Con hallazgos (sin bloqueantes); 00, 01 y 02 con verif
 | 01-identity-access | Approved 1.0.2 | 33 ✅ (33) | 33 de 33 tareas | Verificación conjunta **Con hallazgos** (#153): 38 ✔; Q-130 y Q-131 decididas; se cierra con 02 (Q-108) |
 | 02-tenancy-rbac | Approved 1.0.6 | 41 ✅ (41) | 41 de 41 tareas | Verificación conjunta **Con hallazgos** (#153): 40 ✔ (AC-TEN-17 cerrado por T-TEN-40, #155); T-TEN-41 (#273, Q-434 a)) suma las acciones de integraciones a `allowed_actions`; falta la validación manual de la UI; Q-229 abierta, no bloquea |
 | 03-integrations-engine | Approved 1.0.10 | 38 ✅ (38) | 38 de 38 tareas | Todas mergeadas (#201 a #238; `T-ENG-34..36` #297 a #299, tope total por operación, ADR-0014; `T-ENG-37..38` #302 y #304, versiones de esquema, ADR-0015). Verificación (#239, actualizada en #300 y #310, sobre `f50064c`): **Con hallazgos, sin bloqueantes**, 37 AC ✔; hallazgos nuevos O-39 a O-42. Falta el OK del dueño para *Verified* (O-30) |
-| 04-integration-management | Approved 1.0.12 | 61 ✅ (61) | 61 de 61 tareas | Todas mergeadas (#167 a #286; serie Q-452 `T-INT-56..61`, #303 y #305 a #309, migraciones 0005 y 0006). Verificación (#289, actualizada en #300 y #310, sobre `f50064c`): **Con hallazgos, sin bloqueantes**, 50 AC propios ✔ (el chequeo cuenta 57 con las referencias cruzadas, H-12); H-1, H-2, H-5, H-11 y H-15 resueltos; nuevos H-16 a H-25 (H-16, media, pide decisión). Falta la validación manual (§6, 40 pasos) y el OK del dueño para *Verified*; bloquea a 06 |
+| 04-integration-management | Approved 1.0.13 | 63 ✅ (63) | 63 de 63 tareas | Todas mergeadas (#167 a #286; serie Q-452 `T-INT-56..61`, #303 y #305 a #309, migraciones 0005 y 0006; Q-457 `T-INT-62..63`, #313 y #314). Contrato 0.37.0. Verificación (#289, actualizada en #300, #310 y en el cierre de H-16 sobre `e138021`): **Con hallazgos, sin bloqueantes**, 50 AC propios ✔ (el chequeo cuenta 57 con las referencias cruzadas, H-12); H-1, H-2, H-5, H-11, H-15, H-16 y H-30 resueltos; abiertos H-3, H-4, H-6 (parte), H-7 a H-10, H-12 a H-14 y H-17 a H-29. Falta la validación manual (§6, 40 pasos) y el OK del dueño para *Verified*; bloquea a 06 |
 | 05-mercadopago-adapter | Draft | — | 0 % | Depende del spike S-001 |
 | 06-charges | Draft | — | 0 % | Núcleo del dinero; hereda AC-CHG-18 de AC-TEN-28 (Q-244) |
 | 07–14 | Por redactar / Futuro | — | 0 % | Ver `specs/ROADMAP.md` |
@@ -47,9 +47,10 @@ fase: 03 y 04 verificados Con hallazgos (sin bloqueantes); 00, 01 y 02 con verif
   (#301), 1.0.11 (#307: una configuración que no se puede migrar cuenta como cambio en el `PATCH`, recuperación de
   AC-INT-49) y 1.0.12 (#310, editorial). Spec 00 en 1.0.25 (#298, `timeout = 45` de gunicorn). Verificaciones: #300 (H-1
   resuelto, RNF-INT-08 ✔) y #310 (Q-452: H-11 resuelto; suite backend 6345 en verde sobre `f50064c`).
-- **H-16 (media, pide decisión del dueño antes de SPEC-05):** `FieldDataOutdated` responde `500 internal_error` en toda
-  operación que resuelve el contexto con datos guardados que no se pueden migrar. Falla cerrado (AC-INT-49), pero el
-  contrato no tiene un error tipado. Recomendado: una `Q-xxx` para un `409` con `reason` ("editá la configuración primero").
+- **H-16 resuelto (2026-12-24, Q-457 a)):** las siete operaciones que arman el contexto del proveedor con datos guardados
+  que no se pueden migrar responden `409 field_data_outdated` con un texto fijo (antes, `500`): #312 (diseño, spec 04
+  1.0.13), #313 (`T-INT-62`, backend y contrato 0.37.0; suite backend 6366 en verde según el PR) y #314 (`T-INT-63`,
+  pantallas; frontend 1224 en verde según el PR).
 - **04 (hasta 1.0.7):** las 1.0.3 a 1.0.7 aplican Q-437 a Q-449; la 1.0.7 es `Cache-Control: no-store`, T-INT-54.
   Las 55 tareas originales en `main` (#167 a #286), cada una con `reviewer` APROBADO sobre el head; contrato 0.36.0. Backend y
   pantallas de Configuración (integraciones, detalle, credenciales, webhooks, ciclo de vida, vínculos y Cajas por
@@ -60,7 +61,7 @@ fase: 03 y 04 verificados Con hallazgos (sin bloqueantes); 00, 01 y 02 con verif
 
 ## 2. Qué está terminado y NO se debe rehacer
 
-- Tareas mergeadas: `T-PLT-01..42`, `T-IDA-00..32`, `T-TEN-01..41`, `T-INT-01..61`, `T-ENG-01..38` (detalle y
+- Tareas mergeadas: `T-PLT-01..42`, `T-IDA-00..32`, `T-TEN-01..41`, `T-INT-01..63`, `T-ENG-01..38` (detalle y
   evidencia en el `tasks.md` de cada módulo).
 - No reabrir una tarea `✅` sin evidencia nueva (test que falla, bug reproducible o cambio de spec aprobado).
 - No re-especificar 00 a 04: están `Approved`. Un cambio de comportamiento va por “Historial de cambios”.
@@ -68,18 +69,16 @@ fase: 03 y 04 verificados Con hallazgos (sin bloqueantes); 00, 01 y 02 con verif
 
 ## 3. Qué sigue, en orden
 
-1. **Dueño, H-16:** decidir si se abre una `Q-xxx` para que `FieldDataOutdated` responda un `409` con `reason` (cambia el
-   contrato; recomendado antes de SPEC-05, que es cuando un adaptador real puede subir de versión). Ningún agente cambia el
-   contrato sin esa decisión.
-2. **Dueño, cerrar 03 y 04:** *Verified* de 03 (sabiendo O-30 y que RN-ENG-17 se verifica en SPEC-07); la validación manual
+1. **Dueño, cerrar 03 y 04:** *Verified* de 03 (sabiendo O-30 y que RN-ENG-17 se verifica en SPEC-07); la validación manual
    de 04 (`specs/04-integration-management/verification.md §6`, 40 pasos, con el proveedor falso de `infra/README.md`),
-   elegir qué hallazgos se corrigen antes (H-3, H-6, H-16 a H-25) y *Verified* de 04. Las 61 filas pasan a 🧪 solo con ese OK.
-3. **Dueño, cerrar 01 y 02:** la validación manual de la UI de 02 (`specs/02-tenancy-rbac/verification.md §5`, pasos 1 a
+   elegir qué hallazgos abiertos se corrigen antes (H-3, H-4, H-6 en su parte de frontend, H-7 a H-10, H-12 a H-14 y H-17
+   a H-29; `verification.md §8`) y *Verified* de 04. Las 63 filas pasan a 🧪 solo con ese OK.
+2. **Dueño, cerrar 01 y 02:** la validación manual de la UI de 02 (`specs/02-tenancy-rbac/verification.md §5`, pasos 1 a
    3) y asignar Q-229 (no bloquea). Después, *Verified* de 01 y 02 juntos (Q-108). Google real queda para el hosting (Q-131).
-4. **Ejecutar S-001** (Mercado Pago sandbox) antes de diseñar SPEC-05; es la próxima acción de código del roadmap. Antes
+3. **Ejecutar S-001** (Mercado Pago sandbox) antes de diseñar SPEC-05; es la próxima acción de código del roadmap. Antes
    de SPEC-05 también: H-3/Q-422 y los seguimientos de 03 para el adaptador (§6 y `verification.md §8` de 03).
-5. **Dependabot:** #67 (lo mergea el dueño, Q-063, toca `.github/actions/`), #265, #266, #267, #287 y #288 (sin revisar).
-6. Incorporar el checklist de buenas prácticas de software escalable que el dueño va a pasar; mapearlo contra
+4. **Dependabot:** #67 (lo mergea el dueño, Q-063, toca `.github/actions/`), #265, #266, #267, #287 y #288 (sin revisar).
+5. Incorporar el checklist de buenas prácticas de software escalable que el dueño va a pasar; mapearlo contra
    `context/12-solid-y-diseno.md` y los agentes existentes.
 
 **Sigue pendiente de 00:** la corrida manual de AC-PLT-01 por el dueño (`specs/00-platform/verification.md §4`) y
@@ -103,8 +102,24 @@ repetir esa verificación.
 - No marcar `Verified` ni `Aprobada` sin OK del dueño.
 - No tocar código de producción en una sesión de reconciliación.
 - Actualizar este archivo antes de cerrar (`/handoff`).
+- Drift transitorio tolerado: el PR de una tarea no puede citar su propio SHA de merge; su fila queda 🟡 hasta el PR
+  siguiente (tarea o handoff), que la pasa a ✅.
 
 ## 6. Pie de la última sesión
+
+- **Hecho (2026-12-24, H-16 / Q-457):** #312 (`ff48fba`, diseño: Q-457, spec y design de 04 1.0.13, `T-INT-62` y `T-INT-63`),
+  #313 (`e264d59`, `T-INT-62`: `409 field_data_outdated` en las siete operaciones, `API_VERSION` 0.37.0, editoriales de la
+  revisión de #312) y #314 (`e138021`, `T-INT-63`: el texto en las pantallas). Cada PR con `reviewer` APROBADO sobre el
+  head y pipeline en verde. Este cierre: T-INT-63 a ✅, H-16 resuelto en `verification.md` de 04 (§1, §2.2, §8), H-26 a
+  H-30 (de las revisiones de #313 y #314; H-30 resuelto acá), §12.9 y §12.7 del design al día (editorial, sin versión).
+- **Decisiones del dueño (2026-12-24):** Q-457 a) (`409` tipado, sin `reason`); texto fijo de la API en dos frases
+  ("…Editá la configuración de la integración y guardala; si el aviso sigue, reemplazá sus credenciales."); en las
+  pantallas, la variante con «Editar» ("Desde el detalle de la integración, usá «Editar» y guardá su configuración; si el
+  aviso sigue, reemplazá sus credenciales.").
+- **Pendiente / dudas:** validación manual de 04 (§6, 40 pasos) y *Verified* de 03 y 04; validación manual de 02 y
+  *Verified* de 01 y 02 (Q-108); Q-229; AC-PLT-01; supuestos Q-413, Q-414, Q-416, Q-417, Q-419, Q-422 (H-3) y Q-420;
+  Dependabot #67 (dueño) y #265–#267, #287, #288; S-001 sin ejecutar.
+- **Siguiente rol sugerido:** el dueño (*Verified* de 03 y 04, validaciones manuales); después, S-001 para abrir SPEC-05.
 
 - **Hecho (2026-12-22/23, H-1 y Q-452):** Carril O y documentos: #292 (`a888138`, `design.md` de 04 al día, H-5), #293
   (`af18aa0`, reglas de resultado incierto de tres diálogos), #294 (`57fae29`, proveedor que cuelga de verdad y casos de
@@ -176,30 +191,3 @@ repetir esa verificación.
   `json=`, `Retry-After` sin tope, 409, rutas con marcadores, `integration_id`, harness real).
 - **Siguiente rol sugerido:** backend-dev con `/implement T-ENG-28`; el dueño, `Cache-Control`, validación manual de 02 y
   merge de #67 y #68.
-
-- **Hecho (2026-12-03/04):** `T-INT-12..19` mergeadas, cada una con `reviewer` APROBADO sobre el head, `zona-roja`
-  re-ejecutado y pipeline completo en verde: #188 (`6dd9f75`), #189 (`0cf92aa`), #190 (`4067cad`), #191 (`a28c3c1`),
-  #192 (`6e10a08`), #193 (`5f195e1`), #194 (`b949442`), #195 (`6503abc`). Antes: #187 (`11bd6ef`, Carril O):
-  `check_spec_state.py` toma el merge más viejo que nombra una tarea.
-- **Decisiones del dueño (2026-12-03/04):** `--check` de `integrations_reencrypt_credentials` corre sin `--operator`
-  (ADR-0003 §5.4); desvíos aceptados en T-INT-12 (`test_restricted_scopes.py`), T-INT-13 (tests de versión con
-  `API_VERSION`), T-INT-16 (helpers de `cases/` eligen por nombre de seed), T-INT-17 (el test de AC-IDA-32 admite
-  `deactivate`/`reactivate` bajo `branches`, `branch-links`, `cash-registers` e `integrations`; AC-IDA-32 no cambia)
-  y T-INT-19 (`test_cash_registers_read.py`). Cada tarea con rutas nuevas sube `API_VERSION` (`schema.py`).
-- **Seguimientos de 04 sin tarea:** en "Seguimientos técnicos" de su `tasks.md`; para la próxima edición de
-  `design.md` (con Historial): `os_user` en `integration.credentials_reencrypted` (§6.4), logs
-  `integrations.reencrypt_audit_failed` e `integrations.platform_operator_refused` (§3.10), `changed_fields` de
-  `cash_register.updated` (§6.4) y las razones de `CashRegisterNotUsable` (§3.7). SPEC-06 debe volver a chequear la
-  Caja dentro de su transacción (el selector lee sin lock).
-- **Drift transitorio tolerado (no es la norma):** el PR de una tarea no puede citar su propio SHA de merge, así que
-  su fila queda 🟡 hasta que el PR siguiente (tarea o handoff) la pasa a ✅. Se corrige en el primer PR posterior.
-- **Seguimientos de dependencias (no bloquean `deps-audit`):** `minimatch` 10.2.6 con dos advisories moderados
-  (GHSA-g3hv-75wg-m249, GHSA-c859-jr93-m5j4; el fix exige `minimatch` 11); `tldts-core` 7.4.20 marcado `deprecated`
-  (pide >=7.4.22); quitar el override de `cross-spawn` cuando `eslint` traiga 7.1.x por sí solo.
-- **Pendiente / dudas:** `Cache-Control: no-store` (antes de T-INT-22); validación manual de la UI de 02 y `Verified`
-  de 01 y 02 (Q-108); Q-229; #67 y #68 (los mergea el dueño); Dependabot #179–#182 sin revisar; Q-220 en los textos de
-  02 y `context/07`; supuestos abiertos de 04 (Q-413, Q-414, Q-416, Q-417, Q-419, Q-422) y Q-420 (SPEC-11); Q-028
-  (SPEC-12); AC-PLT-01; S-001 sin ejecutar. Sin commitear en el árbol local (no son de este PR):
-  `frontend/next-env.d.ts` (modificado por Next) y `.vscode/`.
-- **Siguiente rol sugerido:** backend-dev con `/implement T-ENG-01` (motor de SPEC-03); el dueño,
-  `Cache-Control`, validación manual de 02 y merge de #67 y #68.

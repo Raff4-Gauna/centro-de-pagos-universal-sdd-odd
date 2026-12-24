@@ -164,7 +164,7 @@ Donde el diseño y el código de `main`, o el orden real, difieren, manda esta t
 | T-INT-60 | Comando `integrations_migrate_field_data`, `--check` y `--dry-run` | AC-INT-50 (comando) | Comando | `management/commands/integrations_migrate_field_data.py` | T-INT-59 | backend-dev | M | Sí | ✅ | #308 · aa9d23d |
 | T-INT-61 | Datos del vínculo con versión (migración 0006) | AC-INT-47, AC-INT-48, AC-INT-49, AC-INT-50 (sección `branch_link`) | DB/Servicio | `models/branch_link.py`, `migrations/0006_branch_link_field_schema_version.py`, `services/{create_branch_link,migrate_field_data,migrate_branch_link_data,check_field_data}.py`, `api/serializers/branch_links.py` | T-INT-58, T-INT-60 | backend-dev | L | Sí | ✅ | #309 · f50064c |
 | T-INT-62 | `409 field_data_outdated` en las operaciones que arman el contexto del proveedor (contrato) | AC-INT-49 (por HTTP) | Servicio/API | `apps/integrations/errors.py`, `apps/common/api/{problems,schema}.py`, `services/{provider_resources,test_connection,replace_credentials,integration_lifecycle}.py`, `api/{integration_actions,integration_lifecycle,branch_links,cash_registers}.py`, `api/serializers/provider_lookup.py`, contrato | T-INT-58, T-INT-61 | backend-dev | M | Sí | ✅ | #313 · e264d59 |
-| T-INT-63 | Frontend: texto de `field_data_outdated` en las pantallas afectadas | AC-INT-49 (pantallas) | UI | `frontend/src/modules/integrations/lib/{integration-action-errors,connection-messages,branch-link-errors,cash-register-errors}.ts`, `frontend/src/types/api.d.ts` | T-INT-62 | frontend-dev | S | Sí | 🟡 | PR pendiente |
+| T-INT-63 | Frontend: texto de `field_data_outdated` en las pantallas afectadas | AC-INT-49 (pantallas) | UI | `frontend/src/modules/integrations/lib/{integration-action-errors,connection-messages,branch-link-errors,cash-register-errors}.ts`, `frontend/src/types/api.d.ts` | T-INT-62 | frontend-dev | S | Sí | ✅ | #314 · e138021 |
 
 ## Cobertura AC → tareas
 | AC | Tareas |
@@ -256,9 +256,9 @@ suspendida, resultado de la prueba, cuenta ya conectada) → en cada tarea de UI
 - **AC-INT-47 a 50 sin la sección `branch_link`** quedan cubiertos por `T-INT-56..60`; `T-INT-61` los extiende al
   vínculo (Q-453 a)). **Ningún cambio de frontend:** H-11 se cierra en el backend (design §12.9).
 - **1.0.13 (Q-457 a), decidida por el dueño el 2026-12-24):** la parte de AC-INT-49 que dice qué responde la API
-  (`409 field_data_outdated`) la cubren `T-INT-62` (backend y contrato) y `T-INT-63` (pantallas). Hasta que se
-  mergee `T-INT-62`, AC-INT-49 queda cubierto solo a nivel servicio y las siete operaciones siguen respondiendo `500`
-  (H-16).
+  (`409 field_data_outdated`) la cubren `T-INT-62` (backend y contrato, #313 `e264d59`) y `T-INT-63` (pantallas,
+  #314 `e138021`). Hasta el merge de `T-INT-62`, AC-INT-49 quedaba cubierto solo a nivel servicio y las siete
+  operaciones respondían `500` (H-16, resuelto).
 
 ## Orden y paralelismo
 | Ola | Tareas | Notas |
