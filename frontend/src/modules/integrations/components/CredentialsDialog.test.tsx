@@ -9,7 +9,11 @@ import { json, problem } from "@/modules/tenancy/components/branches.test-helper
 import { ACME, activeOrganizationResult } from "@/modules/tenancy/components/tenancy.test-helpers";
 import { useActiveOrganization } from "@/modules/tenancy/context/ActiveOrgProvider";
 
-import { refusedConnectionText, untestedConnectionText } from "../lib/connection-messages";
+import {
+  FIELD_DATA_OUTDATED_TEXT,
+  refusedConnectionText,
+  untestedConnectionText,
+} from "../lib/connection-messages";
 import { ACTION_ERROR_TEXTS as ERRORS } from "../lib/integration-action-errors";
 import { SCHEMA_FIELD_ERRORS } from "../lib/schema-to-zod";
 import { pathOf, SECRET } from "./create-integration.test-helpers";
@@ -284,6 +288,11 @@ describe("CredentialsDialog (RF-INT-04, RN-INT-04, RN-INT-22, design.md §3.9)",
       ERRORS.organization_suspended,
     ],
     ["gone", () => problem(404, "not_found", "raw-title"), ERRORS.not_found],
+    [
+      "field_data_outdated",
+      () => problem(409, "field_data_outdated", "raw-title"),
+      FIELD_DATA_OUTDATED_TEXT,
+    ],
   ])("test_RN_INT_04_a_final_refusal_%s_empties_the_form", async (_case, refuse, text) => {
     await open(detailBackend({ shown: REPLACING, routes: { [PUT]: refuse } }));
     const dialog = await openDialog();

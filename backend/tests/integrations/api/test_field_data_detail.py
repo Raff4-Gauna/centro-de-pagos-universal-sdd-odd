@@ -142,3 +142,29 @@ def test_AC_INT_49_detail_checks_required_secrets_by_name(client: Client) -> Non
     assert {(entry["section"], entry["kind"]) for entry in outdated} == {
         ("credentials", "invalid_result")
     }
+
+
+def test_AC_INT_49_detail_hides_a_public_field_that_became_secret(client: Client) -> None:
+    """A stored public field the current schema declares secret: ``200`` without its value."""
+    organization = new_org("A")
+    integration = stored_in_v1(organization)
+    CredentialSet.objects.unscoped(PLATFORM).filter(integration_id=integration.pk).update(
+        public_fields={"api_token": "fake-now-secret-9c1d", "account_name": "fake-acct"}
+    )
+    before = stored(integration)
+
+    with capture_logs() as logs:
+        managements = details(client, organization, integration)
+
+    for management in managements:
+        credentials = management["credentials"]
+        # Only what version 3 declares non-secret; ``api_token`` is secret, ``account_name`` gone.
+        assert credentials["public_fields"] == {}
+        assert "fake-now-secret-9c1d" not in str(management)
+        assert management["configuration"] == dict(CONFIGURATION_V3)
+    assert stored(integration) == before
+    outdated = [entry for entry in logs if entry["event"] == OUTDATED]
+    assert {(e["operation"], e["section"], e["kind"]) for e in outdated} == {
+        ("read_detail", "credentials", "invalid_result")
+    }
+    assert "fake-now-secret-9c1d" not in str(logs)
