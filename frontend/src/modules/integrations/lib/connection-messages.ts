@@ -81,6 +81,14 @@ export function untestedConnectionText(reason: string | null): string {
   return UNTESTED.get(reason ?? "") ?? "El proveedor dio una respuesta que no pudimos interpretar.";
 }
 
+// `409 field_data_outdated` (AC-INT-49, Q-457 a), design.md §3.9, §12.4): the stored data cannot be
+// brought to the provider's current schema. The one text of every screen that meets it, defined only
+// here (integration-action-errors.ts hands it to the others). It names where the way out is (the
+// detail's "Editar", then the credentials), never a field, and it is final: repeating gives the
+// same until the data is edited. Not uncertain.
+export const FIELD_DATA_OUTDATED_TEXT =
+  "Los datos guardados de esta integración no son compatibles con la versión actual del proveedor. Desde el detalle de la integración, usá «Editar» y guardá su configuración; si el aviso sigue, reemplazá sus credenciales.";
+
 const TEST_ERRORS: Readonly<Record<string, string>> = {
   account_mismatch: connectionReasonText("account_mismatch"),
   account_already_connected: connectionReasonText("account_already_connected"),
@@ -89,6 +97,7 @@ const TEST_ERRORS: Readonly<Record<string, string>> = {
     "La integración está desconectada: para probarla hay que volver a cargar sus credenciales.",
   organization_suspended: "La empresa está suspendida: no se puede probar la conexión.",
   forbidden: "No tenés permiso para probar la conexión de esta integración.",
+  field_data_outdated: FIELD_DATA_OUTDATED_TEXT,
 };
 const UNKNOWN_RESULT =
   "No pudimos saber el resultado de la prueba. Revisá el estado de la conexión o probá de nuevo.";

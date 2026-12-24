@@ -8,6 +8,7 @@ import {
   registerRefusalOf,
 } from "./cash-register-errors";
 import { connectionReasonText } from "./connection-messages";
+import { FIELD_DATA_OUTDATED_TEXT } from "./integration-action-errors";
 
 // What a failed request about a cash register says (RF-INT-09, design.md §4.6, §6.1, §6.2).
 type Extra = { fieldErrors?: ProblemFieldError[]; reason?: string; retryAfter?: number | null };
@@ -151,5 +152,22 @@ describe("posLookupErrorText (Q-444, Q-446, design.md §6.1)", () => {
     ],
   ])("test_Q_444_%s_has_its_text", (_case, error, text) => {
     expect(posLookupErrorText(error)).toBe(text);
+  });
+});
+
+describe("field_data_outdated (AC-INT-49, Q-457 a))", () => {
+  it("test_AC_INT_49_cash_register_create_and_pos_lookup_show_field_data_outdated_text", () => {
+    const outdated = apiError(409, "field_data_outdated");
+    for (const mode of ["create", "import"] as const) {
+      for (const afterUncertain of [false, true]) {
+        expect(registerRefusalOf(outdated, "create", { mode, afterUncertain })).toEqual({
+          message: FIELD_DATA_OUTDATED_TEXT,
+          fields: [],
+          final: true,
+          uncertain: false,
+        });
+      }
+    }
+    expect(posLookupErrorText(outdated)).toBe(FIELD_DATA_OUTDATED_TEXT);
   });
 });

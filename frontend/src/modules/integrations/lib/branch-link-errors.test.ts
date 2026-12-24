@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { ApiError, type ProblemFieldError } from "@/lib/problem";
 
 import { LINK_ERROR_TEXTS as TEXTS, linkRefusalOf, lookupErrorText } from "./branch-link-errors";
+import { FIELD_DATA_OUTDATED_TEXT } from "./integration-action-errors";
 import { fieldSpec } from "./schema.test-helpers";
 
 // What a failed request about a link says (RF-INT-10, design.md §4.6, §6.1, §6.2): fixed texts.
@@ -124,5 +125,21 @@ describe("lookupErrorText (Q-444, design.md §6.1)", () => {
     [new TypeError("raw"), TEXTS.lookup],
   ])("test_Q_444_each_failure_of_the_list_has_its_text_%#", (error, text) => {
     expect(lookupErrorText(error)).toContain(text);
+  });
+});
+
+describe("field_data_outdated (AC-INT-49, Q-457 a))", () => {
+  it("test_AC_INT_49_branch_link_create_and_store_lookup_show_field_data_outdated_text", () => {
+    const outdated = apiError(409, "field_data_outdated");
+    // Creating and importing are the same request: repeating it gives the same until editing.
+    for (const afterUncertain of [false, true]) {
+      expect(linkRefusalOf(outdated, "create", { afterUncertain, specs })).toEqual({
+        message: FIELD_DATA_OUTDATED_TEXT,
+        fields: [],
+        final: true,
+        uncertain: false,
+      });
+    }
+    expect(lookupErrorText(outdated)).toBe(FIELD_DATA_OUTDATED_TEXT);
   });
 });

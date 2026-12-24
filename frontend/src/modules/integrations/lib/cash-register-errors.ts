@@ -3,7 +3,11 @@ import { ApiError, type ProblemFieldError } from "@/lib/problem";
 import type { RegisterMode } from "../hooks/useCashRegisters";
 import { LINK_ERROR_TEXTS } from "./branch-link-errors";
 import { connectionReasonText } from "./connection-messages";
-import type { ActionField, ActionRefusal } from "./integration-action-errors";
+import {
+  type ActionField,
+  type ActionRefusal,
+  FIELD_DATA_OUTDATED_TEXT,
+} from "./integration-action-errors";
 import { isUncertain } from "./uncertain";
 
 // What a failed request about a cash register says (RF-INT-09, RN-INT-12, design.md §4.6, §6.1,
@@ -90,6 +94,7 @@ const FINAL_CODES: ReadonlySet<string> = new Set([
   "organization_not_found",
   "not_found",
   "invalid_transition",
+  "field_data_outdated",
 ]);
 const CODE_TEXTS: Readonly<Record<string, string>> = {
   forbidden: TEXTS.forbidden,
@@ -97,6 +102,7 @@ const CODE_TEXTS: Readonly<Record<string, string>> = {
   not_found: TEXTS.not_found,
   invalid_transition: TEXTS.invalid_transition,
   provider_unavailable: TEXTS.provider_unavailable,
+  field_data_outdated: FIELD_DATA_OUTDATED_TEXT,
 };
 const FIELD_TEXTS: Readonly<Record<string, string>> = {
   name: TEXTS.nameInvalid,
@@ -199,6 +205,8 @@ export function posLookupErrorText(error: unknown): string {
       return TEXTS.modeGone;
     case "provider_unavailable":
       return TEXTS.lookupUnavailable;
+    case "field_data_outdated":
+      return FIELD_DATA_OUTDATED_TEXT;
     case "forbidden":
       return TEXTS.lookupForbidden;
     default:
