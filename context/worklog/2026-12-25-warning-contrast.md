@@ -20,14 +20,15 @@
   del tema. Con `#b26a00` falla solo `warning` ("#b26a00 with #ffffff: 4.238…"); con `#a26000` pasan los seis.
 - `lib/design-tokens.ts`: `warning.main` pasa a `#a26000`; el comentario de la paleta dice la regla y dónde se prueba.
   `light`, `dark` y `contrastText` no cambian.
-- Frontend: 104 archivos y 1237 tests en verde (1231 más los 6 nuevos); lint, typecheck y prettier en verde.
+- Frontend: 104 archivos y 1237 tests en verde (1231 más los 6 nuevos); lint, typecheck y prettier en verde. Después
+  del rebase sobre `main` con H-31/H-32 (`31959c1`), 106 archivos y 1263 tests (1257 más los 6 nuevos), todo en verde.
 - **Navegador:** Edge sin interfaz con axe-core 4.14.0 (regla `color-contrast`) sobre el stack descartable
   (`manual04/pw/axe_warning.py`), en la lista de integraciones y en los detalles "Cuenta principal" y "Caída".
   - Antes había 1, 3 y 4 violaciones: el chip "Error de conexión", blanco sobre `#b26a00` (4,23), y los botones
     "Desactivar", "Desconectar" y "Regenerar" sobre `#f5f6f7` (3,91).
   - Después no hay ninguna, y los cuatro elementos se dibujan con `rgb(162, 96, 0)`.
 - **Documentos:** la nota de SPEC-00 de §6.1 de `verification.md` de 04 y el tablero. La rama se apiló sobre la de
-  H-31/H-32 para no chocar en esas líneas, y se rebasa sobre `main` después de su merge.
+  H-31/H-32 para no chocar en esas líneas, y se rebasó sobre `main` después de su merge (#327, `31959c1`).
 
 ## Resultado
 Ver el PR.
