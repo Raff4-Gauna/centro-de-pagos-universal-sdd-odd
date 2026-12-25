@@ -15,7 +15,19 @@
   lint, typecheck y prettier, axe-core sobre una pantalla con avisos `warning` en el stack descartable, y CI en verde.
 
 ## Qué se hizo
-_(se completa al cerrar)_
+- Worklog antes del cambio. Test primero: `test_RF_PLT_15_%s_reads_at_4_5_to_1_with_its_text_and_on_both_backgrounds`
+  (`lib/theme.test.ts`, uno por color de estado) calcula el contraste WCAG con el `contrastText` y con los dos fondos
+  del tema. Con `#b26a00` falla solo `warning` ("#b26a00 with #ffffff: 4.238…"); con `#a26000` pasan los seis.
+- `lib/design-tokens.ts`: `warning.main` pasa a `#a26000`; el comentario de la paleta dice la regla y dónde se prueba.
+  `light`, `dark` y `contrastText` no cambian.
+- Frontend: 104 archivos y 1237 tests en verde (1231 más los 6 nuevos); lint, typecheck y prettier en verde.
+- **Navegador:** Edge sin interfaz con axe-core 4.14.0 (regla `color-contrast`) sobre el stack descartable
+  (`manual04/pw/axe_warning.py`), en la lista de integraciones y en los detalles "Cuenta principal" y "Caída".
+  - Antes había 1, 3 y 4 violaciones: el chip "Error de conexión", blanco sobre `#b26a00` (4,23), y los botones
+    "Desactivar", "Desconectar" y "Regenerar" sobre `#f5f6f7` (3,91).
+  - Después no hay ninguna, y los cuatro elementos se dibujan con `rgb(162, 96, 0)`.
+- **Documentos:** la nota de SPEC-00 de §6.1 de `verification.md` de 04 y el tablero. La rama se apiló sobre la de
+  H-31/H-32 para no chocar en esas líneas, y se rebasa sobre `main` después de su merge.
 
 ## Resultado
 Ver el PR.

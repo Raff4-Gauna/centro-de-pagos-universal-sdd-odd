@@ -144,11 +144,17 @@ repetir esa verificación.
   vencer la espera; el aviso del diálogo de credenciales se va cuando termina una prueba (H-32, encontrado al verificar
   H-31), y el foco de lo que se quita pasa al botón. Frontend 1257 tests en verde; pasos 15 y 20 repetidos en el
   navegador antes y después (el stack descartable de la pasada del dueño queda con este código).
+- **Color `warning` (2026-12-25, Carril O, worklog `2026-12-25-warning-contrast.md`):** `warning.main` de
+  `lib/design-tokens.ts` pasa de `#b26a00` a `#a26000` (mismo tono, 9 % más oscuro). Con texto blanco da 4,99:1 y como
+  texto de un botón delineado sobre `#f5f6f7`, 4,61:1 (antes 4,24 y 3,92; WCAG AA pide 4,5:1). Lo cubre un test de
+  contraste para todos los colores de estado (`lib/theme.test.ts`). En el navegador, axe-core no da violaciones de
+  contraste en la lista y en dos detalles de integración (antes, 1, 3 y 4). Spec 00 no fija valores de la paleta y no
+  cambia.
 - **Pendiente / dudas:** validación manual de 04 (§6, 40 pasos) y *Verified* de 03 y 04; validación manual de 02 y
   *Verified* de 01 y 02 (Q-108); Q-229; AC-PLT-01; supuestos Q-413, Q-414, Q-416, Q-417, Q-419, Q-422 (H-3) y Q-420;
   Dependabot #67, #318, #319 y #320 (dueño); S-001 sin ejecutar; observaciones de SPEC-00 de la pre-pasada de 04 (color
-  `warning` debajo de 4,5:1, en un PR propio por decisión del dueño; el `<ul>` de `NavMenu.tsx` con `<a>` directos y la
-  falta de `favicon.ico` quedan como observaciones).
+  `warning` corregido el 2026-12-25; el `<ul>` de `NavMenu.tsx` con `<a>` directos y la falta de `favicon.ico` quedan
+  como observaciones, por decisión del dueño).
 - **Siguiente rol sugerido:** el dueño (validación manual de 04, *Verified* de 03 y 04, Dependabot); después, S-001 para
   abrir SPEC-05.
 
