@@ -151,13 +151,17 @@ repetir esa verificación.
   contraste para todos los colores de estado (`lib/theme.test.ts`). En el navegador, axe-core no da violaciones de
   contraste en la lista y en dos detalles de integración (antes, 1, 3 y 4). Spec 00 no fija valores de la paleta y no
   cambia. Mergeado en #328 (`819b9f7`).
+- **Contraste en hover (2026-12-25, Carril O, worklog `2026-12-25-hover-contrast.md`):** decisión del dueño sobre la
+  nota no bloqueante del `reviewer` de #328: 4,5:1 vale también con el puntero encima y queda como regla en
+  `context/07 §1`. `warning.main` pasa a `#9f5e00` y `success.main` a `#2e7c32` (mismo tono, 1,6 % y 0,4 % más oscuros):
+  en hover, 4,53:1 y 4,56:1 (antes 4,39 y 4,4997). El test de contraste de `lib/theme.test.ts` también mide el fondo de
+  hover.
 - **Pendiente / dudas:** validación manual de 04 (§6, 40 pasos) y *Verified* de 03 y 04; validación manual de 02 y
   *Verified* de 01 y 02 (Q-108); Q-229; AC-PLT-01; supuestos Q-413, Q-414, Q-416, Q-417, Q-419, Q-422 (H-3) y Q-420;
   #325 (uv 0.14.0 en lugar de Dependabot #319; lo mergea el dueño porque toca `.github/actions/`) y Dependabot #67,
   #318 y #320 (dueño); S-001 sin ejecutar; observaciones de SPEC-00 de la pre-pasada de 04 (color `warning` corregido
   el 2026-12-25; el `<ul>` de `NavMenu.tsx` con `<a>` directos y la falta de `favicon.ico` quedan como observaciones,
-  por decisión del dueño); contraste en hover de `warning` (4,39:1) y `success` (en el límite) y si 4,5:1 pasa a regla
-  de `context/07` (dueño; `verification.md §6.1` de 04, no bloqueantes del `reviewer` de #328).
+  por decisión del dueño; el contraste en hover se corrigió el 2026-12-25).
 - **Siguiente rol sugerido:** el dueño (validación manual de 04, *Verified* de 03 y 04, merge de #325 y Dependabot);
   después, S-001 para abrir SPEC-05.
 
