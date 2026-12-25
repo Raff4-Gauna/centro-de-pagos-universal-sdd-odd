@@ -1,8 +1,8 @@
 ---
-actualizado: 2026-12-24
-ultimo_commit: e138021
-ultimo_pr: "#314"
-modulo_activo: 04-integration-management (63 de 63 tareas mergeadas y verificado Con hallazgos; H-16 resuelto; espera la validación manual y Verified del dueño)
+actualizado: 2026-12-25
+ultimo_commit: 819b9f7
+ultimo_pr: "#328"
+modulo_activo: 04-integration-management (63 de 63 tareas mergeadas y verificado Con hallazgos; H-31 y H-32 resueltos; espera la validación manual y Verified del dueño)
 fase: 03 y 04 verificados Con hallazgos (sin bloqueantes); 00, 01 y 02 con verificación Con hallazgos
 ---
 
@@ -131,32 +131,35 @@ repetir esa verificación.
   tercera búsqueda); `rolldown` subió de minor dentro del grupo de patches (#288); `@next/safe-image-optimization` 0.0.5 nuevo
   por `next` 16.5.3; `eslint-config-next` 16.5.3 limita `typescript` a `<6.1`. Cerrados por Carril O (worklog
   `2026-12-24-followups.md`, spec 00 1.0.27): la tabla de `lookupErrorText` compara con `toBe`, `positive_int` tiene test
-  propio y spec 00 §8 lista `pyjwt[crypto]`, `cryptography` y `httpx`.
+  propio y spec 00 §8 lista `pyjwt[crypto]`, `cryptography` y `httpx`. Mergeado en #324 (`ae5f2d2`).
 - **Pre-pasada de 04 en navegador (2026-12-24, Carril O, worklog `2026-12-24-prepass-04.md`):** Claude recorrió los 40 pasos
   de `verification.md §6` en Edge sin interfaz (Playwright) con empresas y tokens propios: 39 como dice la tabla; el 36 pide
   un lector de pantalla (aproximación en §6.1). Nuevo H-31 (baja, UX: el resultado viejo de "Probar conexión" sigue a la
   vista junto a uno nuevo que lo contradice). Para SPEC-00 (decide el dueño): el color `warning` de
   `lib/design-tokens.ts` no llega a 4,5:1 (4,24 y 3,92), la navegación de `NavMenu.tsx` es un `<ul>` con `<a>` directos
-  y falta `favicon.ico` (404).
+  y falta `favicon.ico` (404). Mergeado en #326 (`ed165c7`).
 - **H-31 y H-32 (2026-12-25, Carril O, worklog `2026-12-24-h31-test-result.md`, spec 04 1.0.14, solo `design.md §3.9`):**
   el resultado de "Probar conexión" se quita cuando otra acción cambia la integración, pero no por la relectura con que
   termina la prueba (un `409` que avisa un cambio hecho mientras tanto sigue a la vista); el aviso del `429` se va al
   vencer la espera; el aviso del diálogo de credenciales se va cuando termina una prueba (H-32, encontrado al verificar
   H-31), y el foco de lo que se quita pasa al botón. Frontend 1257 tests en verde; pasos 15 y 20 repetidos en el
-  navegador antes y después (el stack descartable de la pasada del dueño queda con este código).
+  navegador antes y después (el stack descartable de la pasada del dueño queda con este código). Mergeado en #327
+  (`31959c1`).
 - **Color `warning` (2026-12-25, Carril O, worklog `2026-12-25-warning-contrast.md`):** `warning.main` de
   `lib/design-tokens.ts` pasa de `#b26a00` a `#a26000` (mismo tono, 9 % más oscuro). Con texto blanco da 4,99:1 y como
   texto de un botón delineado sobre `#f5f6f7`, 4,61:1 (antes 4,24 y 3,92; WCAG AA pide 4,5:1). Lo cubre un test de
   contraste para todos los colores de estado (`lib/theme.test.ts`). En el navegador, axe-core no da violaciones de
   contraste en la lista y en dos detalles de integración (antes, 1, 3 y 4). Spec 00 no fija valores de la paleta y no
-  cambia.
+  cambia. Mergeado en #328 (`819b9f7`).
 - **Pendiente / dudas:** validación manual de 04 (§6, 40 pasos) y *Verified* de 03 y 04; validación manual de 02 y
   *Verified* de 01 y 02 (Q-108); Q-229; AC-PLT-01; supuestos Q-413, Q-414, Q-416, Q-417, Q-419, Q-422 (H-3) y Q-420;
-  Dependabot #67, #318, #319 y #320 (dueño); S-001 sin ejecutar; observaciones de SPEC-00 de la pre-pasada de 04 (color
-  `warning` corregido el 2026-12-25; el `<ul>` de `NavMenu.tsx` con `<a>` directos y la falta de `favicon.ico` quedan
-  como observaciones, por decisión del dueño).
-- **Siguiente rol sugerido:** el dueño (validación manual de 04, *Verified* de 03 y 04, Dependabot); después, S-001 para
-  abrir SPEC-05.
+  #325 (uv 0.14.0 en lugar de Dependabot #319; lo mergea el dueño porque toca `.github/actions/`) y Dependabot #67,
+  #318 y #320 (dueño); S-001 sin ejecutar; observaciones de SPEC-00 de la pre-pasada de 04 (color `warning` corregido
+  el 2026-12-25; el `<ul>` de `NavMenu.tsx` con `<a>` directos y la falta de `favicon.ico` quedan como observaciones,
+  por decisión del dueño); contraste en hover de `warning` (4,39:1) y `success` (en el límite) y si 4,5:1 pasa a regla
+  de `context/07` (dueño; `verification.md §6.1` de 04, no bloqueantes del `reviewer` de #328).
+- **Siguiente rol sugerido:** el dueño (validación manual de 04, *Verified* de 03 y 04, merge de #325 y Dependabot);
+  después, S-001 para abrir SPEC-05.
 
 - **Hecho (2026-12-24, H-16 / Q-457):** #312 (`ff48fba`, diseño: Q-457, spec y design de 04 1.0.13, `T-INT-62` y `T-INT-63`),
   #313 (`e264d59`, `T-INT-62`: `409 field_data_outdated` en las siete operaciones, `API_VERSION` 0.37.0, editoriales de la

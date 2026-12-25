@@ -74,4 +74,7 @@
   `reviewer` y el dueño aceptó el 2026-12-25 que siga en Carril O.
 
 ## Resultado
-Ver el PR.
+Hecho en #327 (`31959c1`).
+
+## Preguntas nuevas (Q-xxx)
+Ninguna.

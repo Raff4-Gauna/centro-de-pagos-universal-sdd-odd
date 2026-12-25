@@ -25,4 +25,7 @@
 - `context/11-estado-actual.md`: spec 00 1.0.27 y fuera los tres seguimientos cerrados.
 
 ## Resultado
-Ver el PR.
+Hecho en #324 (`ae5f2d2`).
+
+## Preguntas nuevas (Q-xxx)
+Ninguna.
