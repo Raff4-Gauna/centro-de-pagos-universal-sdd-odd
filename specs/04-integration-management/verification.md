@@ -349,8 +349,8 @@ propias ("Prepase A" y "Prepase B"; admin, operator y viewer invitados desde Col
 distintos de los de la tabla, para no gastar los datos de la pasada del dueño. Cada paso se comprobó por los textos de la
 pantalla, las llamadas a la API con su código y, donde hacía falta, una captura.
 
-**Resultado: 39 de 40 pasos dan lo esperado (1 a 35 y 37 a 40).** El 36 necesita un lector de pantalla real y queda para
-el dueño. Notas por paso:
+**Resultado: 39 de 40 pasos dan lo esperado (1 a 35 y 37 a 40).** El 36 necesita un lector de pantalla real. La pasada
+del dueño sigue pendiente entera (los 40 pasos). Notas por paso:
 
 | Paso | Nota |
 |---|---|
@@ -364,9 +364,9 @@ el dueño. Notas por paso:
 | 37 | Además de DOM, URL y `sessionStorage`, tampoco en `localStorage`; lo mismo con la "Clave de avisos" |
 | 38 a 40 | Salidas y códigos como la tabla; el 39 deja `integrations.platform_operator_refused`; el 40 no emite `integration.field_data_migrated` (sí el log operativo `integrations.field_data_migrated_batch`) |
 
-**Fuera de 04 (SPEC-00, para el dueño):** el color `warning` de `frontend/src/lib/design-tokens.ts` (`#b26a00`) da 4,23:1
-con texto blanco (chip "Error de conexión") y 3,91:1 en los botones `outlined` sobre el fondo `#f5f6f7` ("Desactivar",
-"Desconectar", "Regenerar"); WCAG AA pide 4,5:1 y `context/07` no fija un mínimo. La navegación principal
+**Fuera de 04 (SPEC-00, para el dueño):** el color `warning` de `frontend/src/lib/design-tokens.ts` (`#b26a00`) da 4,24:1
+con texto blanco (chip "Error de conexión") y 3,92:1 en los botones `outlined` sobre el fondo `#f5f6f7` ("Desactivar",
+"Desconectar", "Regenerar"); WCAG AA pide 4,5:1 (axe-core los informa truncados: 4,23 y 3,91) y `context/07` no fija un mínimo. La navegación principal
 (`frontend/src/components/shell/NavMenu.tsx`) es un `<ul>` con `<a>` como hijos directos (axe `list`). `/favicon.ico` da 404 en cada página.
 
 ## 7. Revisión de código (reviewer)
@@ -426,7 +426,7 @@ Ninguno bloquea `Verified` por sí solo; el dueño decide cuáles quiere antes.
 | H-28 | Baja | Por HTTP solo se prueba la configuración no migrable; el caso de la segunda frase del texto (solo los `public_fields` del juego no se pueden migrar, con la configuración sana) no tiene test por HTTP. Comparte la traducción, así que el riesgo es bajo (revisión de #313) | `tests/integrations/api/test_field_data_conflict_integrations.py:127` | Un test por HTTP de ese caso (Carril O, tests) · **Resuelto** (2026-12-24, Carril O, worklog `2026-12-24-field-data-test-gaps`, solo tests): `test_AC_INT_49_only_public_fields_outdated_answer_field_data_outdated` (`api/test_field_data_conflict_integrations.py`): configuración en la versión actual y el juego en una versión más nueva que el adaptador; la prueba de conexión responde el `409 field_data_outdated` con el texto fijo, falla cerrado y el log es solo de la sección `credentials`. Falla si la resolución toma el juego como si estuviera en la versión actual |
 | H-29 | Baja | Sin test de componente de `field_data_outdated` en `CredentialsDialog`: vaciar el formulario y dejar solo "Cerrar" queda cubierto por transitividad (`refused.final`), no directamente (revisión de #314) | `frontend/src/modules/integrations/components/CredentialsDialog.test.tsx:280` | Sumar el caso al `it.each` de `test_RN_INT_04_a_final_refusal_%s_empties_the_form` (Carril O, tests) · **Resuelto** (2026-12-24, Carril O, worklog `2026-12-24-field-data-test-gaps`, solo tests): caso `field_data_outdated` en el `it.each` de `test_RN_INT_04_a_final_refusal_%s_empties_the_form` (`CredentialsDialog.test.tsx`): el aviso muestra `FIELD_DATA_OUTDATED_TEXT`, el formulario queda sin el secreto y sin el botón de guardar. Falla si `field_data_outdated` sale de `FINAL_CODES` |
 | H-30 | Baja (doc) | `design.md`: §12.9 seguía diciendo "Hasta que `T-INT-63` se mergee…"; la aclaración de §3.9 (dónde vive el texto y la variante confirmada) no tenía línea en el historial; `design.md` no figura en los archivos de la ficha de `T-INT-63` (consecuencia directa, declarada en el PR) (revisión de #314). Además §12.7 nombraba `test_field_data_conflict.py`, que no existe | `design.md:16`, §3.9, §12.7, §12.9; `tasks.md:167` | **Resuelto** (2026-12-24, este cierre): §12.9 en pasado, §12.7 con los archivos reales y una cláusula editorial en la nota de la 1.0.13 que nombra §3.9, sin cambio de versión. La ficha no se toca (la tarea ya está ✅) |
-| H-31 | Baja (UX) | El resultado de "Probar conexión" (el `Alert` de `ConnectionTestButton`) queda a la vista después de otras acciones, aunque las contradiga: tras reemplazar las credenciales con una prueba que sale bien se ven a la vez "El proveedor no respondió. Probá de nuevo en unos minutos." y "Credenciales reemplazadas. La prueba de conexión salió bien." (paso 20); el "Esperá 49 segundos" de un `429` queda fijo (paso 15). `design.md` no dice cuándo se limpia (pre-pasada, §6.1) | `components/ConnectionTestButton.tsx`, `components/IntegrationDetailScreen.tsx` | Limpiar el resultado cuando otra acción cambia la conexión o las credenciales |
+| H-31 | Baja (UX) | El resultado de "Probar conexión" (el `Alert` de `ConnectionTestButton`) queda a la vista después de otras acciones, aunque las contradiga: tras reemplazar las credenciales con una prueba que sale bien se ven a la vez "El proveedor no respondió. Probá de nuevo en unos minutos." y "Credenciales reemplazadas. La prueba de conexión salió bien." (paso 20); el "Esperá 49 segundos" de un `429` queda fijo (paso 15). `design.md` no dice cuándo se limpia (pre-pasada, §6.1) | `components/ConnectionTestButton.tsx`, `components/IntegrationDetailScreen.tsx` | Limpiar el resultado cuando termina otra acción del detalle (reemplazar, reactivar, regenerar…) y el aviso del `429` cuando vence la espera, conservando lo que hoy es intencional (`ConnectionTestButton.tsx:15-16`: si la prueba informa una suspensión, su resultado queda a la vista aunque el botón desaparezca) |
 
 ### 8.1 Seguimientos técnicos de `tasks.md`, agrupados
 

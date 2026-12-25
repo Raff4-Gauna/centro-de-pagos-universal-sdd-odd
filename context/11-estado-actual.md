@@ -132,11 +132,13 @@ repetir esa verificación.
   de `verification.md §6` en Edge sin interfaz (Playwright) con empresas y tokens propios: 39 como dice la tabla; el 36 pide
   un lector de pantalla (aproximación en §6.1). Nuevo H-31 (baja, UX: el resultado viejo de "Probar conexión" sigue a la
   vista junto a uno nuevo que lo contradice). Para SPEC-00 (decide el dueño): el color `warning` de
-  `lib/design-tokens.ts` no llega a 4,5:1 (4,23 y 3,91), la navegación de `NavMenu.tsx` es un `<ul>` con `<a>` directos
+  `lib/design-tokens.ts` no llega a 4,5:1 (4,24 y 3,92), la navegación de `NavMenu.tsx` es un `<ul>` con `<a>` directos
   y falta `favicon.ico` (404).
 - **Pendiente / dudas:** validación manual de 04 (§6, 40 pasos) y *Verified* de 03 y 04; validación manual de 02 y
   *Verified* de 01 y 02 (Q-108); Q-229; AC-PLT-01; supuestos Q-413, Q-414, Q-416, Q-417, Q-419, Q-422 (H-3) y Q-420;
-  Dependabot #67, #318, #319 y #320 (dueño); S-001 sin ejecutar.
+  Dependabot #67, #318, #319 y #320 (dueño); S-001 sin ejecutar; observaciones de SPEC-00 de la pre-pasada de 04 (color
+  `warning` debajo de 4,5:1, `<ul>` de `NavMenu.tsx` con `<a>` directos, falta `favicon.ico`; decide el dueño si van a
+  `specs/00-platform/`).
 - **Siguiente rol sugerido:** el dueño (validación manual de 04, *Verified* de 03 y 04, Dependabot); después, S-001 para
   abrir SPEC-05.
 
