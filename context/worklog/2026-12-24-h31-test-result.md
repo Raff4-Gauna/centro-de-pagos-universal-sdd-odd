@@ -32,6 +32,11 @@
   Suma al alcance `hooks/useIntegration.ts` (el momento en que termina la prueba), `components/CredentialsDialog.tsx`,
   `ConnectionTestButton.test.tsx` (ese fixture) y `ConnectionTestButton.result.test.tsx` (nuevo en `7fd7d88`). Se
   verifica igual: tests que fallan antes y pasan después, mutaciones y los pasos 15 y 20 en el navegador.
+- **Ampliación 2 (2026-12-24, después de `cd3e97f`):** los tests de H-32 quedaron en `CredentialsDialogNotice.test.tsx`
+  (nuevo; con ellos `ConnectionTestButton.result.test.tsx` llegaba a unas 400 líneas). `frontend-dev` encontró que, si se
+  aprieta «Probar conexión» sin mover el foco (lector de pantalla en modo exploración, toque en iOS, control por voz), el
+  aviso de credenciales tiene el foco cuando la prueba lo quita y el foco cae al `body`. Como en H-31, el foco pasa al
+  botón del propio aviso («Reemplazar credenciales» o «Reactivar»), si está; si el aviso no tenía el foco, no se mueve.
 
 ## Qué se hizo
 _(se completa al cerrar)_
