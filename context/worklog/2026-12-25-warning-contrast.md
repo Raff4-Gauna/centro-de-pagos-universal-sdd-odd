@@ -31,4 +31,8 @@
   H-31/H-32 para no chocar en esas líneas, y se rebasó sobre `main` después de su merge (#327, `31959c1`).
 
 ## Resultado
-Ver el PR.
+Hecho en #328 (`819b9f7`). El `reviewer` señaló como no bloqueante el contraste en hover (4,39:1 sobre `#f5f6f7`);
+queda para el dueño (`verification.md §6.1` de 04).
+
+## Preguntas nuevas (Q-xxx)
+Ninguna.
