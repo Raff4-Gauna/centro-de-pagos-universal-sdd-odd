@@ -26,7 +26,6 @@ import {
 } from "./integration-detail.test-helpers";
 import { DETAIL_TEXTS, IntegrationDetailScreen } from "./IntegrationDetailScreen";
 import { SECTION_TEXTS } from "./IntegrationDetailSections";
-import { management } from "./integrations.test-helpers";
 
 // "Probar conexión" (RF-INT-05, RN-INT-10, design.md §4.4) inside the real detail, with a list of
 // the company mounted beside it, as Inicio and the list screen are.
@@ -170,7 +169,7 @@ describe("ConnectionTestButton (RF-INT-05, RN-INT-10, design.md §4.4)", () => {
       network.respond = detailBackend({
         shown: detail({
           connection_status: "connection_error",
-          management: management({ connection_reason: "account_mismatch" }),
+          management: { ...detail().management!, connection_reason: "account_mismatch" },
         }),
       });
       return problem(409, "account_mismatch", "x", { detail: "raw-detail" });
@@ -181,6 +180,9 @@ describe("ConnectionTestButton (RF-INT-05, RN-INT-10, design.md §4.4)", () => {
     expect(alert).toHaveTextContent(connectionReasonText("account_mismatch"));
     expect(alert).toHaveClass(SEVERITIES.error);
     expect(await screen.findByText("Error de conexión")).toBeVisible();
+    // The reading again that brought the saved state is over: the result is still there.
+    await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+    expect(screen.getByRole("alert")).toHaveTextContent(connectionReasonText("account_mismatch"));
     expect(document.body.innerHTML).not.toContain("raw-detail");
   });
 

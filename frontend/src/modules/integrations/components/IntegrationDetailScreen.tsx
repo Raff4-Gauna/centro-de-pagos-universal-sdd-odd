@@ -3,7 +3,7 @@
 import MuiLink from "@mui/material/Link";
 import Typography from "@mui/material/Typography";
 import NextLink from "next/link";
-import type { ReactNode } from "react";
+import { type ReactNode, useCallback, useState } from "react";
 
 import { EmptyState } from "@/components/EmptyState";
 import { ErrorNotice } from "@/components/ErrorNotice";
@@ -97,12 +97,17 @@ function Forbidden() {
 function Shown({
   organizationId,
   integration,
+  refreshedAt,
   refresh,
 }: Readonly<{
   organizationId: string;
   integration: Integration;
+  refreshedAt: number;
   refresh: ReactNode;
 }>) {
+  // Tests requested from here that ended: from each one on, its result is what counts (H-32).
+  const [testsDone, setTestsDone] = useState(0);
+  const onTested = useCallback(() => setTestsDone((done) => done + 1), []);
   const { management } = integration;
   if (management === undefined) {
     return <Forbidden />;
@@ -118,10 +123,16 @@ function Shown({
         integrationId={integration.id}
         allowed={integration.allowed_actions.includes(TEST_ACTION)}
         resultKey={testResultKey(integration, management)}
+        refreshedAt={refreshedAt}
+        onTested={onTested}
       />
       <div className="tw-flex tw-flex-wrap tw-items-center tw-gap-2">
         <EditIntegrationAction organizationId={organizationId} integration={integration} />
-        <CredentialsAction organizationId={organizationId} integration={integration} />
+        <CredentialsAction
+          organizationId={organizationId}
+          integration={integration}
+          testsDone={testsDone}
+        />
         <IntegrationLifecycleActions organizationId={organizationId} integration={integration} />
       </div>
       <IntegrationDetailSections
@@ -159,7 +170,16 @@ function LoadedDetail({
     />
   ) : null;
   if (query.data !== undefined) {
-    return <Shown organizationId={organizationId} integration={query.data} refresh={notice} />;
+    // A reading again that fails ends the wait of a test's result too (ConnectionTestButton).
+    const refreshedAt = Math.max(query.dataUpdatedAt, query.errorUpdatedAt);
+    return (
+      <Shown
+        organizationId={organizationId}
+        integration={query.data}
+        refreshedAt={refreshedAt}
+        refresh={notice}
+      />
+    );
   }
   return notice === null ? (
     <PageSkeleton variant="detail" />

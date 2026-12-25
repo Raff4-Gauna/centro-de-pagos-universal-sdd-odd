@@ -1,7 +1,7 @@
 "use client";
 
 import { queryOptions, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 
 import {
   apiClient,
@@ -78,6 +78,9 @@ export async function testConnection(
 // fails at once instead of waiting paused and testing by itself later. Whatever the answer, every
 // list and detail of the company's integrations (Inicio's too) and its `allowed_actions` are read
 // again: a `409` writes the state too (design.md §4.2), and the company may have been suspended.
+// `settledAt()` is when the last answer arrived (null while a test runs), taken before that reading
+// again starts: the first reading of the detail completed from then on is the one that ends the
+// test (design.md §3.9). It is a function to call outside render, as the ref it reads.
 export function useTestConnection(
   organizationId: string,
   integrationId: string,
@@ -85,10 +88,14 @@ export function useTestConnection(
 ) {
   const queryClient = useQueryClient();
   const running = useRef(false);
+  const answeredAt = useRef<number | null>(null);
   const mutation = useMutation<ConnectionTestResult, Error, void>({
     mutationFn: () => testConnection(client, organizationId, integrationId),
     networkMode: "always",
+    // It runs before the mutation takes its final state (query-core `Mutation.execute`): the time
+    // is there when the result first shows, even with the reading again in the same render.
     onSettled: () => {
+      answeredAt.current = Date.now();
       running.current = false;
       for (const queryKey of [
         orgQueryKey(organizationId, "integrations"),
@@ -98,13 +105,15 @@ export function useTestConnection(
       }
     },
   });
+  const settledAt = useCallback(() => answeredAt.current, []);
   const start = () => {
     if (!running.current) {
       running.current = true;
+      answeredAt.current = null;
       mutation.mutate();
     }
   };
-  return { ...mutation, start };
+  return { ...mutation, start, settledAt };
 }
 
 export type WebhookRouteKey = components["schemas"]["WebhookRouteKey"];

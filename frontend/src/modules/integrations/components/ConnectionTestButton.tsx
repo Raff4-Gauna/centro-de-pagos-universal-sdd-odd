@@ -17,8 +17,9 @@ import { isUncertain } from "../lib/uncertain";
 // `allowed_actions`; the result stays after it goes away (a suspension reported by the test
 // itself). When the answer arrives the focus goes to the result only if nothing has it: a browser
 // takes it from the disabled button, and a person who went elsewhere keeps it. The result goes
-// away when `resultKey` changes (another action finished) and no test is running, and the notice
-// of a `429` when its `Retry-After` ends; if it had the focus, the button takes it.
+// away when `resultKey` changes (another action finished) after the reading again that ends its
+// test, and the notice of a `429` when its `Retry-After` ends; if it had the focus, the button
+// takes it. Each finished test is told with `onTested`, whatever its result.
 export const CONNECTION_TEST_TEXTS = {
   test: "Probar conexión",
   testing: "Probando la conexión con el proveedor. Puede tardar unos segundos.",
@@ -71,6 +72,10 @@ export type ConnectionTestButtonProps = Readonly<{
   allowed: boolean;
   // Changes only when another action changed the integration (IntegrationDetailScreen.tsx).
   resultKey: string;
+  // When the detail was last read, well or not (its `dataUpdatedAt` or `errorUpdatedAt`).
+  refreshedAt: number;
+  // Once per finished test: the notice of the credentials goes (design.md §3.9, H-32).
+  onTested: () => void;
 }>;
 
 export function ConnectionTestButton({
@@ -78,16 +83,21 @@ export function ConnectionTestButton({
   integrationId,
   allowed,
   resultKey,
+  refreshedAt,
+  onTested,
 }: ConnectionTestButtonProps) {
   const test = useTestConnection(organizationId, integrationId);
   const alertRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const seenKey = useRef(resultKey);
+  // The finished test was told, and its result met the reading again that ends the test.
+  const told = useRef(false);
+  const read = useRef(false);
   const waitTimer = useRef<number | undefined>(undefined);
   const shown = shownOf(test);
   const settled = test.isSuccess || test.isError;
   const wait = waitOf(test.error);
-  const { reset } = test;
+  const { reset, settledAt } = test;
 
   // Takes the result away; the focus it had goes to the button, if there is one.
   const clear = useCallback(() => {
@@ -105,17 +115,28 @@ export function ConnectionTestButton({
     }
   }, [settled, test.submittedAt]);
 
-  // A running test is not cut short: a key that changes meanwhile counts as seen, and the result
-  // shows when it arrives.
+  // `submittedAt` tells the tests apart: an answer that arrives before the press is rendered shows
+  // with no render in between, and `settled` does not change from the previous result.
   useEffect(() => {
-    if (seenKey.current === resultKey) {
-      return;
+    if (settled && !told.current) {
+      told.current = true;
+      onTested();
     }
-    seenKey.current = resultKey;
-    if (settled) {
+  }, [settled, test.submittedAt, onTested]);
+
+  // The key judges the result only after the reading again that ends its test (the first one
+  // completed from its answer on, well or not). Before that, and while a test runs, a change counts
+  // as seen: a running test is not cut short, and a `409` keeps the change it reports.
+  useEffect(() => {
+    if (settled && read.current && seenKey.current !== resultKey) {
       clear();
     }
-  }, [resultKey, settled, clear]);
+    seenKey.current = resultKey;
+    const answeredAt = settledAt();
+    if (settled && answeredAt !== null && refreshedAt >= answeredAt) {
+      read.current = true;
+    }
+  }, [resultKey, refreshedAt, settled, settledAt, clear]);
 
   useEffect(() => {
     if (wait === null) {
@@ -126,10 +147,13 @@ export function ConnectionTestButton({
     return () => window.clearTimeout(timer);
   }, [wait, test.error, clear]);
 
-  // A press cancels the end of the previous wait at once, not when the press is rendered: a wait
-  // ending in between would reset the test that just started and hide its result.
+  // A press starts a test that is neither told nor read yet. It cancels the end of the previous
+  // wait at once, not when the press is rendered: a wait ending in between would reset the test
+  // that just started and hide its result.
   const submit = () => {
     window.clearTimeout(waitTimer.current);
+    told.current = false;
+    read.current = false;
     test.start();
   };
 

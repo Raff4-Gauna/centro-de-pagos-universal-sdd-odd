@@ -262,13 +262,21 @@ export function CredentialsDialog({
 // The button the detail shows, its dialog and what saving said. The dialog keeps the mode it was
 // opened with: the integration is read again behind it, and after an uncertain answer its status
 // may be another one. Following it would turn "Reactivar" into a replacement, or the other way.
+// What saving said goes when the dialog opens again and when a test from the detail ends
+// (`testsDone` grows, design.md §3.9, H-32): from then on the result of that test is what counts.
 export function CredentialsAction({
   organizationId,
   integration,
-}: Readonly<{ organizationId: string; integration: Integration }>) {
+  testsDone,
+}: Readonly<{ organizationId: string; integration: Integration; testsDone: number }>) {
   const alertRef = useRef<HTMLDivElement>(null);
   const [opened, setOpened] = useState<CredentialsMode | null>(null);
   const [saved, setSaved] = useState<Saved | null>(null);
+  const [testsSeen, setTestsSeen] = useState(testsDone);
+  if (testsSeen !== testsDone) {
+    setTestsSeen(testsDone);
+    setSaved(null);
+  }
   const disconnected = integration.status === "disconnected";
   const needed = disconnected ? REACTIVATE_ACTION : REPLACE_ACTION;
   const mode: CredentialsMode = disconnected ? "reactivate" : "replace";
