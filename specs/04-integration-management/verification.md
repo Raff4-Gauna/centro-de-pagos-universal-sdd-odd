@@ -378,7 +378,7 @@ con su `main` al 4 % (`palette.action.hoverOpacity`, que el tema no cambia). Sob
 quedaba en 4,39:1 con el puntero encima (antes de #328, 3,73) y `success` en el límite (4,4997:1 con la mezcla en 8
 bits). **Decisión del dueño (2026-12-25):** 4,5:1 vale también en hover y queda como regla en `context/07 §1`.
 **Corregido el 2026-12-25** (Carril O, worklog `2026-12-25-hover-contrast`): `warning.main` pasa a `#9f5e00` y
-`success.main` a `#2e7c32` (mismo tono, 1,6 % y 0,4 % más oscuros; 4,53:1 y 4,56:1 en hover), y el test de contraste
+`success.main` a `#2e7c32` (mismo tono, apenas más oscuros; 4,53:1 y 4,56:1 en hover), y el test de contraste
 de `lib/theme.test.ts` también mide el fondo de hover.
 
 ## 7. Revisión de código (reviewer)

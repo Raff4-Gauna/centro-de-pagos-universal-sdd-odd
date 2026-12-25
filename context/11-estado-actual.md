@@ -153,7 +153,7 @@ repetir esa verificación.
   cambia. Mergeado en #328 (`819b9f7`).
 - **Contraste en hover (2026-12-25, Carril O, worklog `2026-12-25-hover-contrast.md`):** decisión del dueño sobre la
   nota no bloqueante del `reviewer` de #328: 4,5:1 vale también con el puntero encima y queda como regla en
-  `context/07 §1`. `warning.main` pasa a `#9f5e00` y `success.main` a `#2e7c32` (mismo tono, 1,6 % y 0,4 % más oscuros):
+  `context/07 §1`. `warning.main` pasa a `#9f5e00` y `success.main` a `#2e7c32` (mismo tono, apenas más oscuros):
   en hover, 4,53:1 y 4,56:1 (antes 4,39 y 4,4997). El test de contraste de `lib/theme.test.ts` también mide el fondo de
   hover.
 - **Pendiente / dudas:** validación manual de 04 (§6, 40 pasos) y *Verified* de 03 y 04; validación manual de 02 y
