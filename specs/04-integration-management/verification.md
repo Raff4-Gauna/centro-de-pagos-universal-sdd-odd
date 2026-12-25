@@ -281,7 +281,7 @@ momento y anotados en "Seguimientos técnicos" de `tasks.md`:
 
 ## 6. Validación funcional manual (la hace el dueño)
 
-**Pendiente.** Ningún paso de esta sección se ejecutó en esta verificación (tampoco 38 a 40, sumados el 2026-12-23). Lo único que corrí por HTTP es el E2E de §5.7.
+**Pendiente.** Ningún paso de esta sección se ejecutó en esta verificación (tampoco 38 a 40, sumados el 2026-12-23). Lo único que corrí por HTTP es el E2E de §5.7. **2026-12-24:** Claude hizo una pre-pasada en un navegador real (§6.1); no reemplaza esta validación.
 
 **Requisitos.** El stack de desarrollo con el proveedor `fake` encendido, como dice `infra/README.md` de `main` (PR #280,
 `1270974`), sección **"El proveedor `fake` y el E2E de integraciones"**: el override fuera del repo con
@@ -341,6 +341,34 @@ con cada link. Desde Colaboradores de A, invitar a un `admin`, un `operator` y u
 | 39 | El mismo comando con `--dry-run` sin `--operator`; después con `--dry-run --operator otro@example.test` (fuera de `PLATFORM_OPERATOR_EMAILS`) | Los dos terminan con código 2 sin escribir; el segundo deja `integrations.platform_operator_refused` en el log |
 | 40 | Con `--operator <su email de PLATFORM_OPERATOR_EMAILS>`, sin `--dry-run` | Una línea `fake: to_version=1 migrated_sections=0 … failed_sections=0 …` (el `fake` aparece porque tiene datos guardados de los pasos anteriores); código 0; en la auditoría de A no aparece `integration.field_data_migrated` (no migró nada). Las integraciones y los vínculos de los pasos anteriores se ven igual |
 
+### 6.1 Pre-pasada en navegador (Claude, 2026-12-24; no reemplaza la validación del dueño)
+
+**Cómo.** Edge sin interfaz (headless) manejado con Playwright 1.66.1, sobre el stack descartable de `infra/README.md`
+(proveedor `fake`, un solo worker `gthread`, login con el proveedor OIDC falso) con `main` en `ae5f2d2`. Con empresas
+propias ("Prepase A" y "Prepase B"; admin, operator y viewer invitados desde Colaboradores) y tokens `fake-pre-…`,
+distintos de los de la tabla, para no gastar los datos de la pasada del dueño. Cada paso se comprobó por los textos de la
+pantalla, las llamadas a la API con su código y, donde hacía falta, una captura.
+
+**Resultado: 39 de 40 pasos dan lo esperado (1 a 35 y 37 a 40).** El 36 necesita un lector de pantalla real y queda para
+el dueño. Notas por paso:
+
+| Paso | Nota |
+|---|---|
+| 6, 8 | El formato del token y el decimal con coma se rechazan sin llamar a la API |
+| 9, 11, 18, 24, 28, 31 | `409` con el texto esperado; no se guarda nada |
+| 12 | La primera visita en el stack de desarrollo tarda (Next compila la ruta); con la página cargada, credenciales y configuración se ven como dice la tabla |
+| 13 | Seis pruebas `200` y la séptima `429` con "Esperá 49 segundos…" |
+| 14 | Portapapeles leído con la API del navegador: igual al identificador, sin URL |
+| 15, 20 | H-31: el resultado anterior de "Probar conexión" sigue a la vista junto al nuevo |
+| 36 (aproximación) | Los errores quedan ligados a su campo (`aria-invalid` y `aria-describedby` con el texto del error), el foco va al campo inválido al enviar, los diálogos tienen nombre accesible, el token y la "Clave de avisos" son `type=password`. axe-core 4.14.0 (WCAG 2.1 A y AA): 0 violaciones en el diálogo de alta; en la lista, el detalle y la sucursal, dos tipos que son de SPEC-00 (abajo) |
+| 37 | Además de DOM, URL y `sessionStorage`, tampoco en `localStorage`; lo mismo con la "Clave de avisos" |
+| 38 a 40 | Salidas y códigos como la tabla; el 39 deja `integrations.platform_operator_refused`; el 40 no emite `integration.field_data_migrated` (sí el log operativo `integrations.field_data_migrated_batch`) |
+
+**Fuera de 04 (SPEC-00, para el dueño):** el color `warning` de `frontend/src/lib/design-tokens.ts` (`#b26a00`) da 4,23:1
+con texto blanco (chip "Error de conexión") y 3,91:1 en los botones `outlined` sobre el fondo `#f5f6f7` ("Desactivar",
+"Desconectar", "Regenerar"); WCAG AA pide 4,5:1 y `context/07` no fija un mínimo. La navegación principal
+(`frontend/src/components/shell/NavMenu.tsx`) es un `<ul>` con `<a>` como hijos directos (axe `list`). `/favicon.ico` da 404 en cada página.
+
 ## 7. Revisión de código (reviewer)
 
 Cada PR de las 55 tareas tuvo veredicto APROBADO sobre su head (según `tasks.md`). **Revisión transversal del diff completo
@@ -380,7 +408,7 @@ Ninguno bloquea `Verified` por sí solo; el dueño decide cuáles quiere antes.
 | H-10 | Media (otro módulo) | `POST`/`PATCH /api/branches/` de SPEC-02 da `500` con U+0000 o un sustituto suelto en `name` | `tenancy/services/branches.py:93` | Tarea en 02 |
 | H-11 | Baja | Q-452 (decidida a) el 2026-12-22): el detalle muestra el valor de un dato guardado que el esquema ya no declara, con su nombre técnico | `IntegrationDetailSections.tsx` (`rowsOf`) | Decidir con Q-452, antes de SPEC-05 · Q-452 decidida a) (2026-12-22); el cambio de pantalla, si hace falta, sale del diseño de la migración. · **Diseñado en 04 1.0.10** (`design.md §12.3` y §12.9): el backend manda solo datos migrados o, si la migración falla, los campos que el esquema actual declara no secretos; sin cambio de pantalla ni de contrato. Tareas `T-INT-56..58` (OK del dueño el 2026-12-23). · **Resuelto** (2026-12-23) por la serie Q-452 (ADR-0015, design §12): #303 (`T-INT-57`, `domain/field_data.py`), #305 (`T-INT-56`, migración 0005), #307 (`T-INT-58`: la resolución, el detalle y el `PATCH` leen migrado y, si falla, el detalle muestra solo lo que el esquema actual declara no secreto), #306 y #308 (`T-INT-59`/`T-INT-60`, comando) y #309 (`T-INT-61`, datos del vínculo, migración 0006). Evidencia: AC-INT-47 a AC-INT-50 ✔ (§1, §2.1); `test_AC_INT_49_detail_falls_back_to_declared_fields` fija que el nombre técnico de un campo que ya no se declara no llega a la pantalla |
 | H-12 | Baja (herramienta) | `check_spec_state.py` cuenta 52 AC en 04: suma las referencias cruzadas (`AC-CHG-18`, `AC-ENG-03`, `AC-ENG-11`, `AC-TEN-03`, `AC-TEN-12`, `AC-TEN-37`) | `scripts/spec_state.py` (`AC_RE`) | Contar solo el prefijo del módulo (Carril O) |
-| H-13 | Info | Ninguna pantalla se vio en un navegador real ni con un lector de pantalla | UI | §6 |
+| H-13 | Info | Ninguna pantalla se vio en un navegador real ni con un lector de pantalla | UI | §6 · Parcial (2026-12-24): Claude recorrió los 40 pasos en Edge sin interfaz (§6.1); siguen la pasada del dueño y el lector de pantalla |
 | H-14 | Baja | `lookupErrorText` y `posLookupErrorText` casi iguales (revisión transversal, §7) | `lib/branch-link-errors.ts`, `lib/cash-register-errors.ts` | Unificarlas (Carril O) · **Resuelto** (2026-12-24, Carril O, worklog `2026-12-24-lookup-error-text`, sin cambiar textos): una sola `lookupErrorText(error, texts)` en `lib/branch-link-errors.ts` con el tipo `LookupTexts` (lo único que difiere: textos de lista, proveedor sin respuesta, sin permiso, modo no admitido, integración inactiva y tabla de `reason`); la de Cajas pasa `POS_LOOKUP_TEXTS` (`lib/cash-register-errors.ts`), que conserva el texto común de `too_many_resources`. Antes del cambio se sumaron los casos que faltaban (`reason` desconocido o ausente en las dos, `too_many_resources` en vínculos, `pos_store_mismatch` en Cajas) en `lib/branch-link-errors.test.ts` y `lib/cash-register-errors.test.ts`, que pasan igual antes y después; una mutación de la función compartida y otra de `POS_LOOKUP_TEXTS` hacen fallar los tests |
 | H-15 | Baja | `design.md §4.4` dice que `POST …/test-connection/` responde también `account_unconfirmed`; el código (`ConnectionTestResultSerializer`) y el contrato no lo incluyen, y ningún RF ni AC lo pide. Quedó sin tocar en 1.0.8 | `design.md §4.4`, `api/integration_actions.py` | Quitarlo de §4.4 en la próxima edición del diseño, o sumarlo al contrato si la UI lo necesita (decide el dueño) · Resuelto en 1.0.9 (2026-12-22): se quitó de §4.4 (decisión del dueño). |
 | H-16 | Media | `FieldDataOutdated` no tiene respuesta en el contrato: toda operación que resuelve el contexto de una integración cuya configuración (o cuyos datos no secretos) no se pueden migrar responde `500 internal_error`. Falla cerrado, como pide AC-INT-49 (sin llamar al adaptador, sin escribir, sin valores), pero el usuario no sabe que tiene que editar la configuración. Medido en la sonda de §2.1 con la prueba de conexión, el reemplazo de credenciales y la búsqueda de Stores; por lectura de código, también la reactivación con juego nuevo, crear un vínculo con Store y crear una Caja (revisión de #307) | `services/resolve_context.py:172,250`, `apps/common/api/exceptions.py`; ninguna respuesta del contrato lo traduce (`api/representation.py:157` y `api/serializers/branch_links.py:98` lo capturan solo para el respaldo del detalle, AC-INT-49) | RN-INT-28, AC-INT-49, RNF-INT-09 | Una `Q-xxx` (cambia el contrato): un `409` con `reason` ("editá la configuración primero") y su texto en la UI, antes de SPEC-05, que es cuando un adaptador real puede subir de versión · **Decidido (Q-457 a), dueño, 2026-12-24); se cierra con T-INT-62/63.** `409 field_data_outdated` (código propio, sin `reason`) con un texto fijo que pide editar la configuración; spec 1.0.13 (AC-INT-49), `design.md §12.4` "Respuesta por HTTP". El diseño suma una séptima operación a las seis de este hallazgo: `GET …/provider-pos/`. **Resuelto** (2026-12-24): #312 `ff48fba` (diseño 1.0.13), #313 `e264d59` (`T-INT-62`: `409 field_data_outdated` en las siete operaciones, cuerpo fijo, `API_VERSION` 0.37.0) y #314 `e138021` (`T-INT-63`: texto en las pantallas, variante con «Editar» confirmada por el dueño). Evidencia: AC-INT-49 ✔ con los tests por HTTP y de pantallas (§1, §2.2). |
@@ -398,6 +426,7 @@ Ninguno bloquea `Verified` por sí solo; el dueño decide cuáles quiere antes.
 | H-28 | Baja | Por HTTP solo se prueba la configuración no migrable; el caso de la segunda frase del texto (solo los `public_fields` del juego no se pueden migrar, con la configuración sana) no tiene test por HTTP. Comparte la traducción, así que el riesgo es bajo (revisión de #313) | `tests/integrations/api/test_field_data_conflict_integrations.py:127` | Un test por HTTP de ese caso (Carril O, tests) · **Resuelto** (2026-12-24, Carril O, worklog `2026-12-24-field-data-test-gaps`, solo tests): `test_AC_INT_49_only_public_fields_outdated_answer_field_data_outdated` (`api/test_field_data_conflict_integrations.py`): configuración en la versión actual y el juego en una versión más nueva que el adaptador; la prueba de conexión responde el `409 field_data_outdated` con el texto fijo, falla cerrado y el log es solo de la sección `credentials`. Falla si la resolución toma el juego como si estuviera en la versión actual |
 | H-29 | Baja | Sin test de componente de `field_data_outdated` en `CredentialsDialog`: vaciar el formulario y dejar solo "Cerrar" queda cubierto por transitividad (`refused.final`), no directamente (revisión de #314) | `frontend/src/modules/integrations/components/CredentialsDialog.test.tsx:280` | Sumar el caso al `it.each` de `test_RN_INT_04_a_final_refusal_%s_empties_the_form` (Carril O, tests) · **Resuelto** (2026-12-24, Carril O, worklog `2026-12-24-field-data-test-gaps`, solo tests): caso `field_data_outdated` en el `it.each` de `test_RN_INT_04_a_final_refusal_%s_empties_the_form` (`CredentialsDialog.test.tsx`): el aviso muestra `FIELD_DATA_OUTDATED_TEXT`, el formulario queda sin el secreto y sin el botón de guardar. Falla si `field_data_outdated` sale de `FINAL_CODES` |
 | H-30 | Baja (doc) | `design.md`: §12.9 seguía diciendo "Hasta que `T-INT-63` se mergee…"; la aclaración de §3.9 (dónde vive el texto y la variante confirmada) no tenía línea en el historial; `design.md` no figura en los archivos de la ficha de `T-INT-63` (consecuencia directa, declarada en el PR) (revisión de #314). Además §12.7 nombraba `test_field_data_conflict.py`, que no existe | `design.md:16`, §3.9, §12.7, §12.9; `tasks.md:167` | **Resuelto** (2026-12-24, este cierre): §12.9 en pasado, §12.7 con los archivos reales y una cláusula editorial en la nota de la 1.0.13 que nombra §3.9, sin cambio de versión. La ficha no se toca (la tarea ya está ✅) |
+| H-31 | Baja (UX) | El resultado de "Probar conexión" (el `Alert` de `ConnectionTestButton`) queda a la vista después de otras acciones, aunque las contradiga: tras reemplazar las credenciales con una prueba que sale bien se ven a la vez "El proveedor no respondió. Probá de nuevo en unos minutos." y "Credenciales reemplazadas. La prueba de conexión salió bien." (paso 20); el "Esperá 49 segundos" de un `429` queda fijo (paso 15). `design.md` no dice cuándo se limpia (pre-pasada, §6.1) | `components/ConnectionTestButton.tsx`, `components/IntegrationDetailScreen.tsx` | Limpiar el resultado cuando otra acción cambia la conexión o las credenciales |
 
 ### 8.1 Seguimientos técnicos de `tasks.md`, agrupados
 
@@ -438,12 +467,12 @@ field_data_outdated` en las siete operaciones, `API_VERSION` 0.37.0) y #314 (`T-
 sigue ✔, ahora también por HTTP y en pantallas (§1, §2.2). H-16 resuelto; nuevos H-26 a H-29 (tests) y H-30 (doc,
 resuelto en este cierre). Las 63 filas pasan a 🧪 solo con el OK del dueño. **Actualización 2026-12-24 (huecos de tests,
 Carril O):** H-17 y H-26 a H-29 resueltos y H-24 resuelto salvo la carrera con hilos y la consulta diferida, con tests nuevos
-que fallan con una mutación de producción cada uno (§8); sin cambios de código de producción ni bugs nuevos. **Actualización 2026-12-24 (refactors de los comandos, Carril O):** H-18, H-20 y H-25 resueltos (§8); H-19 sigue abierto (informativo).
+que fallan con una mutación de producción cada uno (§8); sin cambios de código de producción ni bugs nuevos. **Actualización 2026-12-24 (refactors de los comandos, Carril O):** H-18, H-20 y H-25 resueltos (§8); H-19 sigue abierto (informativo). **Actualización 2026-12-24 (pre-pasada en navegador, §6.1):** 39 de 40 pasos de §6 dan lo esperado en Edge sin interfaz; el 36 queda para el lector de pantalla. No reemplaza la validación del dueño. Nuevo H-31 (baja, UX); tres observaciones de SPEC-00 (contraste del color `warning`, lista de la navegación, `favicon`).
 
 **Falta para `Verified`:**
 1. La validación manual de §6 (dueño).
 2. ~~La revisión del diff completo del módulo por el `reviewer`~~: hecha, sin bloqueantes (§7).
 3. Que el dueño decida qué hallazgos quiere antes (recomendado: H-5, H-2, H-6) y cuáles pasan como seguimiento (H-3
    antes de SPEC-05; H-1 quedó resuelto el 2026-12-23; H-16, el 2026-12-24). Abiertos al 2026-12-24: H-3, H-4, H-6
-   (parte de frontend: #282, #283, #285), H-7 a H-10, H-12, H-13, H-19, H-21 a H-23 y H-24 (solo la carrera con hilos y la
-   consulta diferida).
+   (parte de frontend: #282, #283, #285), H-7 a H-10, H-12, H-13, H-19, H-21 a H-23, H-24 (solo la carrera con hilos y la
+   consulta diferida) y H-31.
