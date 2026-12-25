@@ -373,12 +373,13 @@ observaciones. **Corregido el 2026-12-25** (Carril O, #328 `819b9f7`, worklog `2
 `warning.main` pasa a `#a26000` (4,99:1 con texto blanco y 4,61:1 sobre `#f5f6f7`), con un test de contraste para todos
 los colores de estado en `lib/theme.test.ts`. En el navegador, axe-core sin violaciones de contraste en la lista de
 integraciones y en dos detalles (antes, 1, 3 y 4).
-**Hover (no bloqueante del `reviewer` de #328, para el dueño):** MUI 9.6.0 pinta el fondo de los botones `outlined` y
-`text` en hover con su `main` al 4 % (`palette.action.hoverOpacity`, que el tema no cambia). Sobre `#f5f6f7`, el
-texto `warning` queda en 4,39:1 con el puntero encima (antes 3,73) y `success`, que no cambió, en el límite (4,4997:1
-con la mezcla en 8 bits); sobre `#ffffff`, 4,74 y 4,88. Ni el test ni axe miden ese estado, y la decisión del dueño
-fue sobre el reposo. Queda para el dueño si 4,5:1 vale también en hover y si pasa a regla de UI en `context/07 §1`,
-que hoy no fija un mínimo de contraste.
+**Hover (no bloqueante del `reviewer` de #328):** MUI 9.6.0 pinta el fondo de los botones `outlined` y `text` en hover
+con su `main` al 4 % (`palette.action.hoverOpacity`, que el tema no cambia). Sobre `#f5f6f7`, el texto `warning`
+quedaba en 4,39:1 con el puntero encima (antes de #328, 3,73) y `success` en el límite (4,4997:1 con la mezcla en 8
+bits). **Decisión del dueño (2026-12-25):** 4,5:1 vale también en hover y queda como regla en `context/07 §1`.
+**Corregido el 2026-12-25** (Carril O, worklog `2026-12-25-hover-contrast`): `warning.main` pasa a `#9f5e00` y
+`success.main` a `#2e7c32` (mismo tono, apenas más oscuros; 4,53:1 y 4,56:1 en hover), y el test de contraste
+de `lib/theme.test.ts` también mide el fondo de hover.
 
 ## 7. Revisión de código (reviewer)
 

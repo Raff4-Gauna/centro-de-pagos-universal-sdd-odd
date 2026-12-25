@@ -19,17 +19,31 @@ function contrast(one: string, other: string): number {
   return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
 }
 
+// `color` at `opacity` over `background`, rounded to 8 bits per channel as the browser paints it.
+function over(color: string, opacity: number, background: string): string {
+  const mixed = [1, 3, 5].map((at) => {
+    const [front, back] = [color, background].map((hex) =>
+      Number.parseInt(hex.slice(at, at + 2), 16),
+    );
+    return Math.round(opacity * front + (1 - opacity) * back);
+  });
+  return `#${mixed.map((value) => value.toString(16).padStart(2, "0")).join("")}`;
+}
+
 const STATUS_COLORS = ["primary", "secondary", "error", "warning", "info", "success"] as const;
 
 describe("visual base from one tokens file (RF-PLT-15, 07 §1)", () => {
-  // WCAG 2.1 AA for normal text is 4.5:1. A status color carries its white text (contained button,
-  // chip, filled alert) and is itself the text of an outlined button, on both backgrounds.
+  // WCAG 2.1 AA for normal text is 4.5:1 (07 §1). A status color carries its white text (contained
+  // button, chip, filled alert) and is itself the text of an outlined or text button, on both
+  // backgrounds; on hover MUI paints that button's background with its `main` at `hoverOpacity`.
   it.each(STATUS_COLORS)(
-    "test_RF_PLT_15_%s_reads_at_4_5_to_1_with_its_text_and_on_both_backgrounds",
+    "test_RF_PLT_15_%s_reads_at_4_5_to_1_with_its_text_and_on_both_backgrounds_also_on_hover",
     (name) => {
       const { main, contrastText } = theme.palette[name];
       const { default: page, paper } = theme.palette.background;
-      for (const other of [contrastText, page, paper]) {
+      const hover = theme.palette.action.hoverOpacity;
+      const others = [contrastText, page, paper, over(main, hover, page), over(main, hover, paper)];
+      for (const other of others) {
         expect(contrast(main, other), `${name} ${main} with ${other}`).toBeGreaterThanOrEqual(4.5);
       }
     },

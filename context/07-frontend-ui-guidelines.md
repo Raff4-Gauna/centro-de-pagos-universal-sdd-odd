@@ -20,6 +20,11 @@
   - **Un solo archivo de tokens** (`frontend/src/lib/design-tokens.ts`) define color, radio y tipografía; el tema
     de MUI (`createTheme`) y el `tailwind.config.ts` (`theme.extend`) **leen del mismo archivo**. Así un cambio de
     color de marca se hace en un solo lugar.
+  - **Contraste mínimo 4,5:1 (WCAG 2.1 AA, texto normal)**, también con el puntero encima (decisión del dueño,
+    2026-12-25). Vale para todo el texto salvo el de controles inactivos (`text.disabled`), que WCAG exime. Para los
+    colores de estado (`main`) lo prueba `lib/theme.test.ts`: con su `contrastText`, sobre los dos fondos (`default` y
+    `paper`) y sobre el fondo de hover de los botones `outlined` y `text` (su `main` al `action.hoverOpacity` del
+    tema). Un color de marca nuevo tiene que pasar ese test.
 - Alternativa descartada: Tailwind + shadcn/ui (Radix) sin MUI. Es más liviano, pero exige construir a mano
   `DataGrid` con orden/filtro/paginación para el listado de cobros y conciliación, que es una pantalla central de
   esta app. Con el volumen de tablas y diálogos que tiene el Hub, MUI ahorra más de lo que cuesta convivir con
