@@ -46,6 +46,24 @@ const SECTION_ACTION = "integration_provider.list";
 const TEST_ACTION = "integration.test_connection";
 const REGENERATE_ACTION = "integration.regenerate_webhook_key";
 
+type Management = NonNullable<Integration["management"]>;
+
+// What only another action changes (design.md §3.9, 1.0.14): when the detail is read again with a
+// new value, the result of "Probar conexión" goes away. The test itself writes only the state and
+// the reason of the connection, the date of the test and the account, so its own reading again
+// keeps it; the actions allowed, the provider's availability and the capabilities do not count.
+function testResultKey(integration: Integration, management: Management): string {
+  return JSON.stringify([
+    integration.status,
+    integration.name,
+    management.configuration,
+    management.credentials?.updated_at ?? null,
+    management.webhook_route_key,
+    management.deactivated_at,
+    management.disconnected_at,
+  ]);
+}
+
 function Frame({ title, children }: Readonly<{ title: string; children: ReactNode }>) {
   return (
     <div className="tw-flex tw-flex-col tw-gap-4">
@@ -99,6 +117,7 @@ function Shown({
         organizationId={organizationId}
         integrationId={integration.id}
         allowed={integration.allowed_actions.includes(TEST_ACTION)}
+        resultKey={testResultKey(integration, management)}
       />
       <div className="tw-flex tw-flex-wrap tw-items-center tw-gap-2">
         <EditIntegrationAction organizationId={organizationId} integration={integration} />
