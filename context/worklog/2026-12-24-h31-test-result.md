@@ -17,6 +17,21 @@
   no antes; el foco no se pierde). Los tests que ya existen siguen en verde, incluido el de la empresa suspendida. También
   `pnpm test`, lint, typecheck y prettier; `check_spec_state` sin drift; los pasos 15 y 20 en el navegador sobre el stack
   descartable; CI en verde.
+- **Ampliación (2026-12-24, antes de seguir con el código, después de `7fd7d88`):**
+  1. La relectura del detalle con que termina la prueba (la primera que se completa después de la respuesta, salga bien o
+     no) cuenta como parte de la prueba. Sin eso, un `409 conflict` ("Las credenciales cambiaron mientras se probaba…") o
+     un `invalid_transition` (desconectada mientras tanto) se quitaría apenas aparece, porque esa relectura trae el
+     cambio. Lo señaló `frontend-dev` al terminar `7fd7d88`.
+  2. H-32 (decisión del dueño del 2026-12-24): el aviso de `CredentialsAction` (credenciales reemplazadas o reactivadas,
+     con su prueba o sin probar) solo se quitaba al volver a abrir el diálogo y podía contradecir una prueba posterior.
+     Se quita también cuando termina una prueba pedida desde el detalle.
+  3. `test_RN_INT_19_409_shows_its_text_and_the_state_that_was_saved` arma la relectura con un `management` incompleto
+     (sin configuración ni credenciales). Con la regla nueva ya no prueba lo que dice: se corrige el fixture y se afirma
+     que el aviso sigue.
+
+  Suma al alcance `hooks/useIntegration.ts` (el momento en que termina la prueba), `components/CredentialsDialog.tsx`,
+  `ConnectionTestButton.test.tsx` (ese fixture) y `ConnectionTestButton.result.test.tsx` (nuevo en `7fd7d88`). Se
+  verifica igual: tests que fallan antes y pasan después, mutaciones y los pasos 15 y 20 en el navegador.
 
 ## Qué se hizo
 _(se completa al cerrar)_

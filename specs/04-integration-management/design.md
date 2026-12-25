@@ -5,12 +5,14 @@ actualizado: 2026-12-24
 ---
 # Diseño — Módulo de Gestión de Integraciones (integraciones, credenciales, vínculos y Cajas)
 
-> **1.0.14 (2026-12-24; decisión del dueño el 2026-12-24, H-31 de `verification.md`):** §3.9, viñeta "Detalle": cuándo
-> se quita el resultado de "Probar conexión". Se quita cuando el detalle se relee con otro estado, nombre, configuración,
-> fecha de las credenciales, identificador de webhooks o fecha de desactivación o desconexión, y el aviso del `429`
-> cuando vence la espera. Lo que cambia la prueba misma no lo quita, y el resultado que informa la suspensión de la
-> empresa sigue a la vista. Antes el diseño no lo decía y el resultado quedaba a la vista aunque otra acción lo
-> contradijera (pre-pasada en navegador, pasos 15 y 20). Solo pantallas: sin cambios en RN, RF, RNF, AC ni contrato.
+> **1.0.14 (2026-12-24; decisión del dueño el 2026-12-24, H-31 y H-32 de `verification.md`):** §3.9, viñeta "Detalle":
+> cuándo se quitan el resultado de "Probar conexión" y el aviso del diálogo de credenciales. El resultado se quita
+> cuando el detalle se relee con otro estado, nombre, configuración, fecha de las credenciales, identificador de webhooks
+> o fecha de desactivación o desconexión, y el aviso del `429` cuando vence la espera. No lo quitan lo que cambia la
+> prueba misma ni lo que trae la relectura con que termina, y el resultado que informa la suspensión de la empresa sigue
+> a la vista. El aviso de credenciales se quita también cuando termina una prueba pedida desde el detalle. Antes el
+> diseño no lo decía y los dos quedaban a la vista aunque otra acción los contradijera (pre-pasada en navegador, pasos 15
+> y 20). Solo pantallas: sin cambios en RN, RF, RNF, AC ni contrato.
 >
 > **1.0.13 (2026-12-24; decisión del dueño el 2026-12-24, Q-457 a), H-16 de `verification.md`):** cuando una operación
 > de la API arma el contexto del proveedor y los datos guardados no se pueden llevar a la versión actual
@@ -379,10 +381,15 @@ por estado de conexión sale de los logs (§3.10).
   **Cuándo se quita el resultado de la prueba (1.0.14, H-31):** cuando el detalle se relee con otro estado, nombre,
   configuración, fecha de las credenciales, identificador de webhooks o fecha de desactivación o desconexión (terminó otra
   acción, en esta pestaña o en otra). Lo que cambia la prueba misma (estado y motivo de la conexión, fecha de la prueba,
-  cuenta) no lo quita, y una prueba en vuelo no se corta: su resultado se muestra al llegar. El aviso del `429` se quita
-  cuando vence la espera de `Retry-After`; sin ese dato queda hasta otra acción o la próxima prueba. Si la prueba informa
-  que la empresa quedó suspendida, su resultado sigue a la vista sin el botón. Si el resultado tenía el foco cuando se
-  quita, el foco pasa a «Probar conexión», si está.
+  cuenta) no lo quita, y una prueba en vuelo no se corta: su resultado se muestra al llegar. La relectura con que termina
+  la prueba (la primera del detalle que se completa después de su respuesta, salga bien o no) cuenta como parte de ella:
+  un `409` que avisa que las credenciales cambiaron o que la integración quedó desconectada mientras tanto sigue a la
+  vista aunque esa relectura traiga el cambio. El aviso del `429` se quita cuando vence la espera de `Retry-After`; sin
+  ese dato queda hasta otra acción o la próxima prueba. Si la prueba informa que la empresa quedó suspendida, su
+  resultado sigue a la vista sin el botón. Si el resultado tenía el foco cuando se quita, el foco pasa a «Probar
+  conexión», si está. **El aviso del diálogo de credenciales (1.0.14, H-32)** (reemplazadas o reactivadas, con su prueba
+  o sin probar) se quita al volver a abrir el diálogo, como antes, y también cuando termina una prueba pedida desde el
+  detalle, cualquiera sea su resultado: desde ahí vale el de la prueba.
 - **Regenerar el identificador:** "Regenerar" solo con `integration.regenerate_webhook_key`; la confirmación avisa que
   el actual deja de funcionar en el momento y que hay que actualizar con el nuevo la URL de notificaciones del panel del
   proveedor; no se cierra mientras regenera; el resultado incierto queda como aviso en el panel hasta que el detalle se
