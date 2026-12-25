@@ -8,7 +8,16 @@ import DialogContent from "@mui/material/DialogContent";
 import DialogContentText from "@mui/material/DialogContentText";
 import DialogTitle from "@mui/material/DialogTitle";
 import Typography from "@mui/material/Typography";
-import { type FormEvent, useEffect, useId, useMemo, useRef, useState } from "react";
+import {
+  type FormEvent,
+  useCallback,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { useForm } from "react-hook-form";
 
 import { ErrorNotice } from "@/components/ErrorNotice";
@@ -262,16 +271,37 @@ export function CredentialsDialog({
 // The button the detail shows, its dialog and what saving said. The dialog keeps the mode it was
 // opened with: the integration is read again behind it, and after an uncertain answer its status
 // may be another one. Following it would turn "Reactivar" into a replacement, or the other way.
+// What saving said goes when the dialog opens again and when a test from the detail ends
+// (`testsDone` grows, design.md §3.9, H-32): from then on the result of that test is what counts.
+// If it had the focus when a test took it away, the button takes it; the dialog moves it itself.
 export function CredentialsAction({
   organizationId,
   integration,
-}: Readonly<{ organizationId: string; integration: Integration }>) {
-  const alertRef = useRef<HTMLDivElement>(null);
+  testsDone,
+}: Readonly<{ organizationId: string; integration: Integration; testsDone: number }>) {
+  const alertRef = useRef<HTMLDivElement | null>(null);
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  // The notice had the focus when it went: read as React lets go of its node, just before it takes
+  // the node off the page. No `blur` would tell: not every browser sends one for a removed node,
+  // and React does not listen while it commits.
+  const noticeHadFocus = useRef(false);
   const [opened, setOpened] = useState<CredentialsMode | null>(null);
   const [saved, setSaved] = useState<Saved | null>(null);
+  const [testsSeen, setTestsSeen] = useState(testsDone);
+  if (testsSeen !== testsDone) {
+    setTestsSeen(testsDone);
+    setSaved(null);
+  }
   const disconnected = integration.status === "disconnected";
   const needed = disconnected ? REACTIVATE_ACTION : REPLACE_ACTION;
   const mode: CredentialsMode = disconnected ? "reactivate" : "replace";
+
+  const noticeRef = useCallback((node: HTMLDivElement | null) => {
+    if (node === null) {
+      noticeHadFocus.current = alertRef.current?.contains(document.activeElement) ?? false;
+    }
+    alertRef.current = node;
+  }, []);
 
   useEffect(() => {
     if (saved !== null) {
@@ -279,11 +309,23 @@ export function CredentialsAction({
     }
   }, [saved]);
 
+  // The notice went: its focus goes to the button, if there is one, unless the dialog opened. In
+  // the same commit that removed it, so the focus is never left on the page's body.
+  useLayoutEffect(() => {
+    if (saved === null && noticeHadFocus.current) {
+      noticeHadFocus.current = false;
+      if (opened === null) {
+        buttonRef.current?.focus();
+      }
+    }
+  }, [saved, opened]);
+
   const done = saved?.mode === "replace" ? TEXTS.replaced : TEXTS.reactivated;
   return (
     <>
       {integration.allowed_actions.includes(needed) ? (
         <Button
+          ref={buttonRef}
           variant="outlined"
           onClick={() => {
             setSaved(null);
@@ -295,7 +337,7 @@ export function CredentialsAction({
       ) : null}
       {saved === null ? null : (
         <Alert
-          ref={alertRef}
+          ref={noticeRef}
           tabIndex={-1}
           severity={saved.result.connected ? "success" : "warning"}
           className="tw-w-full"

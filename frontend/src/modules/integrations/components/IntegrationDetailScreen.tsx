@@ -3,7 +3,7 @@
 import MuiLink from "@mui/material/Link";
 import Typography from "@mui/material/Typography";
 import NextLink from "next/link";
-import type { ReactNode } from "react";
+import { type ReactNode, useCallback, useState } from "react";
 
 import { EmptyState } from "@/components/EmptyState";
 import { ErrorNotice } from "@/components/ErrorNotice";
@@ -46,6 +46,24 @@ const SECTION_ACTION = "integration_provider.list";
 const TEST_ACTION = "integration.test_connection";
 const REGENERATE_ACTION = "integration.regenerate_webhook_key";
 
+type Management = NonNullable<Integration["management"]>;
+
+// What only another action changes (design.md §3.9, 1.0.14): when the detail is read again with a
+// new value, the result of "Probar conexión" goes away. The test itself writes only the state and
+// the reason of the connection, the date of the test and the account, so its own reading again
+// keeps it; the actions allowed, the provider's availability and the capabilities do not count.
+function testResultKey(integration: Integration, management: Management): string {
+  return JSON.stringify([
+    integration.status,
+    integration.name,
+    management.configuration,
+    management.credentials?.updated_at ?? null,
+    management.webhook_route_key,
+    management.deactivated_at,
+    management.disconnected_at,
+  ]);
+}
+
 function Frame({ title, children }: Readonly<{ title: string; children: ReactNode }>) {
   return (
     <div className="tw-flex tw-flex-col tw-gap-4">
@@ -79,12 +97,17 @@ function Forbidden() {
 function Shown({
   organizationId,
   integration,
+  refreshedAt,
   refresh,
 }: Readonly<{
   organizationId: string;
   integration: Integration;
+  refreshedAt: number;
   refresh: ReactNode;
 }>) {
+  // Tests requested from here that ended: from each one on, its result is what counts (H-32).
+  const [testsDone, setTestsDone] = useState(0);
+  const onTested = useCallback(() => setTestsDone((done) => done + 1), []);
   const { management } = integration;
   if (management === undefined) {
     return <Forbidden />;
@@ -99,10 +122,17 @@ function Shown({
         organizationId={organizationId}
         integrationId={integration.id}
         allowed={integration.allowed_actions.includes(TEST_ACTION)}
+        resultKey={testResultKey(integration, management)}
+        refreshedAt={refreshedAt}
+        onTested={onTested}
       />
       <div className="tw-flex tw-flex-wrap tw-items-center tw-gap-2">
         <EditIntegrationAction organizationId={organizationId} integration={integration} />
-        <CredentialsAction organizationId={organizationId} integration={integration} />
+        <CredentialsAction
+          organizationId={organizationId}
+          integration={integration}
+          testsDone={testsDone}
+        />
         <IntegrationLifecycleActions organizationId={organizationId} integration={integration} />
       </div>
       <IntegrationDetailSections
@@ -140,7 +170,16 @@ function LoadedDetail({
     />
   ) : null;
   if (query.data !== undefined) {
-    return <Shown organizationId={organizationId} integration={query.data} refresh={notice} />;
+    // A reading again that fails ends the wait of a test's result too (ConnectionTestButton).
+    const refreshedAt = Math.max(query.dataUpdatedAt, query.errorUpdatedAt);
+    return (
+      <Shown
+        organizationId={organizationId}
+        integration={query.data}
+        refreshedAt={refreshedAt}
+        refresh={notice}
+      />
+    );
   }
   return notice === null ? (
     <PageSkeleton variant="detail" />

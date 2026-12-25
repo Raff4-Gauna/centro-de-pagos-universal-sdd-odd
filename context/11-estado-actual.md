@@ -13,7 +13,7 @@ fase: 03 y 04 verificados Con hallazgos (sin bloqueantes); 00, 01 y 02 con verif
 > estado viejas): si contradicen a este archivo, gana este.
 
 
-## 1. Dónde estamos (2026-12-24)
+## 1. Dónde estamos (2026-12-25)
 
 | Módulo | Spec | Tareas | Código | Nota |
 |---|---|---|---|---|
@@ -21,7 +21,7 @@ fase: 03 y 04 verificados Con hallazgos (sin bloqueantes); 00, 01 y 02 con verif
 | 01-identity-access | Approved 1.0.2 | 33 ✅ (33) | 33 de 33 tareas | Verificación conjunta **Con hallazgos** (#153): 38 ✔; Q-130 y Q-131 decididas; se cierra con 02 (Q-108) |
 | 02-tenancy-rbac | Approved 1.0.6 | 41 ✅ (41) | 41 de 41 tareas | Verificación conjunta **Con hallazgos** (#153): 40 ✔ (AC-TEN-17 cerrado por T-TEN-40, #155); T-TEN-41 (#273, Q-434 a)) suma las acciones de integraciones a `allowed_actions`; falta la validación manual de la UI; Q-229 abierta, no bloquea |
 | 03-integrations-engine | Approved 1.0.10 | 38 ✅ (38) | 38 de 38 tareas | Todas mergeadas (#201 a #238; `T-ENG-34..36` #297 a #299, tope total por operación, ADR-0014; `T-ENG-37..38` #302 y #304, versiones de esquema, ADR-0015). Verificación (#239, actualizada en #300 y #310, sobre `f50064c`): **Con hallazgos, sin bloqueantes**, 37 AC ✔; hallazgos nuevos O-39 a O-42. Falta el OK del dueño para *Verified* (O-30) |
-| 04-integration-management | Approved 1.0.13 | 63 ✅ (63) | 63 de 63 tareas | Todas mergeadas (#167 a #286; serie Q-452 `T-INT-56..61`, #303 y #305 a #309, migraciones 0005 y 0006; Q-457 `T-INT-62..63`, #313 y #314). Contrato 0.37.0. Verificación (#289, actualizada en #300, #310 y en el cierre de H-16 sobre `e138021`): **Con hallazgos, sin bloqueantes**, 50 AC propios ✔ (el chequeo cuenta 57 con las referencias cruzadas, H-12); H-1, H-2, H-5, H-11, H-14, H-15 a H-18, H-20, H-25 a H-30 resueltos; abiertos H-3, H-4, H-6 (parte), H-7 a H-10, H-12, H-13, H-19, H-21 a H-24 (H-24 en parte) y H-31. Pre-pasada de Claude en navegador (§6.1, 2026-12-24): 39 de 40 pasos como dice la tabla. Falta la validación manual del dueño (§6, 40 pasos) y su OK para *Verified*; bloquea a 06 |
+| 04-integration-management | Approved 1.0.14 | 63 ✅ (63) | 63 de 63 tareas | Todas mergeadas (#167 a #286; serie Q-452 `T-INT-56..61`, #303 y #305 a #309, migraciones 0005 y 0006; Q-457 `T-INT-62..63`, #313 y #314). Contrato 0.37.0. Verificación (#289, actualizada en #300, #310 y en el cierre de H-16 sobre `e138021`): **Con hallazgos, sin bloqueantes**, 50 AC propios ✔ (el chequeo cuenta 57 con las referencias cruzadas, H-12); H-1, H-2, H-5, H-11, H-14, H-15 a H-18, H-20, H-25 a H-32 resueltos (H-31 y H-32, el 2026-12-25, spec 1.0.14); abiertos H-3, H-4, H-6 (parte), H-7 a H-10, H-12, H-13, H-19 y H-21 a H-24 (H-24 en parte). Pre-pasada de Claude en navegador (§6.1, 2026-12-24): 39 de 40 pasos como dice la tabla. Falta la validación manual del dueño (§6, 40 pasos) y su OK para *Verified*; bloquea a 06 |
 | 05-mercadopago-adapter | Draft | — | 0 % | Depende del spike S-001 |
 | 06-charges | Draft | — | 0 % | Núcleo del dinero; hereda AC-CHG-18 de AC-TEN-28 (Q-244) |
 | 07–14 | Por redactar / Futuro | — | 0 % | Ver `specs/ROADMAP.md` |
@@ -72,8 +72,9 @@ fase: 03 y 04 verificados Con hallazgos (sin bloqueantes); 00, 01 y 02 con verif
 1. **Dueño, cerrar 03 y 04:** *Verified* de 03 (sabiendo O-30 y que RN-ENG-17 se verifica en SPEC-07); la validación manual
    de 04 (`specs/04-integration-management/verification.md §6`, 40 pasos, con el proveedor falso de `infra/README.md`),
    elegir qué hallazgos abiertos se corrigen antes (H-3, H-4, H-6 en su parte de frontend, H-7 a H-10, H-12, H-13, H-19,
-   H-21 a H-23, H-24 en parte y H-31; `verification.md §8`) y *Verified* de 04. La pre-pasada de Claude en Edge sin interfaz
-   (`verification.md §6.1`) dio 39 de 40 pasos como la tabla; el 36 pide un lector de pantalla. Las 63 filas pasan a 🧪 solo con ese OK.
+   H-21 a H-23 y H-24 en parte; `verification.md §8`; H-31 y H-32 ya se corrigieron) y *Verified* de 04. La pre-pasada
+   de Claude en Edge sin interfaz (`verification.md §6.1`) dio 39 de 40 pasos como la tabla; el 36 pide un lector de
+   pantalla. Las 63 filas pasan a 🧪 solo con ese OK.
 2. **Dueño, cerrar 01 y 02:** la validación manual de la UI de 02 (`specs/02-tenancy-rbac/verification.md §5`, pasos 1 a
    3) y asignar Q-229 (no bloquea). Después, *Verified* de 01 y 02 juntos (Q-108). Google real queda para el hosting (Q-131).
 3. **Ejecutar S-001** (Mercado Pago sandbox) antes de diseñar SPEC-05; es la próxima acción de código del roadmap. Antes
@@ -121,8 +122,11 @@ repetir esa verificación.
   (`b454958`, H-14: una sola `lookupErrorText`) y #322 (`e4855d8`, H-18: `--check` envuelve los errores del servicio; H-20:
   `positive_int` en `management/arguments.py`; H-25: la rama inalcanzable queda documentada como defensa). Este cierre
   corrige la evidencia de H-20 en `verification.md` de 04 (no bloqueante del `reviewer` de #322).
-- **Decisiones del dueño (2026-12-24):** antes de *Verified* de 04 se corrigen solo los refactors (H-14, H-18 a H-20, H-25;
-  H-19 es informativo y queda abierto); H-7, H-8 y H-9 no se corrigen antes de *Verified*.
+- **Decisiones del dueño (2026-12-24/25):** antes de *Verified* de 04 se corrigen solo los refactors (H-14, H-18 a H-20,
+  H-25; H-19 es informativo y queda abierto); H-7, H-8 y H-9 no se corrigen antes de *Verified*. Después de la
+  pre-pasada: también H-31 y H-32, antes de su validación manual, en Carril O aunque el cambio pasa el umbral de
+  `sdd-odd.md §4` y con el tamaño de ese PR aceptado (sobre todo tests). De las observaciones de SPEC-00, solo el color
+  `warning` (PR propio); la lista de `NavMenu` y el `favicon` quedan como observaciones.
 - **Seguimientos nuevos (no bloqueantes):** la función compartida vive en `branch-link-errors.ts` (moverla si aparece una
   tercera búsqueda); `rolldown` subió de minor dentro del grupo de patches (#288); `@next/safe-image-optimization` 0.0.5 nuevo
   por `next` 16.5.3; `eslint-config-next` 16.5.3 limita `typescript` a `<6.1`. Cerrados por Carril O (worklog
@@ -134,11 +138,17 @@ repetir esa verificación.
   vista junto a uno nuevo que lo contradice). Para SPEC-00 (decide el dueño): el color `warning` de
   `lib/design-tokens.ts` no llega a 4,5:1 (4,24 y 3,92), la navegación de `NavMenu.tsx` es un `<ul>` con `<a>` directos
   y falta `favicon.ico` (404).
+- **H-31 y H-32 (2026-12-25, Carril O, worklog `2026-12-24-h31-test-result.md`, spec 04 1.0.14, solo `design.md §3.9`):**
+  el resultado de "Probar conexión" se quita cuando otra acción cambia la integración, pero no por la relectura con que
+  termina la prueba (un `409` que avisa un cambio hecho mientras tanto sigue a la vista); el aviso del `429` se va al
+  vencer la espera; el aviso del diálogo de credenciales se va cuando termina una prueba (H-32, encontrado al verificar
+  H-31), y el foco de lo que se quita pasa al botón. Frontend 1257 tests en verde; pasos 15 y 20 repetidos en el
+  navegador antes y después (el stack descartable de la pasada del dueño queda con este código).
 - **Pendiente / dudas:** validación manual de 04 (§6, 40 pasos) y *Verified* de 03 y 04; validación manual de 02 y
   *Verified* de 01 y 02 (Q-108); Q-229; AC-PLT-01; supuestos Q-413, Q-414, Q-416, Q-417, Q-419, Q-422 (H-3) y Q-420;
   Dependabot #67, #318, #319 y #320 (dueño); S-001 sin ejecutar; observaciones de SPEC-00 de la pre-pasada de 04 (color
-  `warning` debajo de 4,5:1, `<ul>` de `NavMenu.tsx` con `<a>` directos, falta `favicon.ico`; decide el dueño si van a
-  `specs/00-platform/`).
+  `warning` debajo de 4,5:1, en un PR propio por decisión del dueño; el `<ul>` de `NavMenu.tsx` con `<a>` directos y la
+  falta de `favicon.ico` quedan como observaciones).
 - **Siguiente rol sugerido:** el dueño (validación manual de 04, *Verified* de 03 y 04, Dependabot); después, S-001 para
   abrir SPEC-05.
 

@@ -3,7 +3,7 @@ id: SPEC-04
 modulo: integration-management
 estado: Approved
 track: S
-version: 1.0.13
+version: 1.0.14
 depende_de: [SPEC-02, SPEC-03]
 actualizado: 2026-12-24
 ---
@@ -901,12 +901,14 @@ AC-INT-47 a AC-INT-50 (`T-INT-56..61`), SPEC-03 RF-ENG-06 y AC-ENG-37 (`T-ENG-37
 | 1.0.11 | 2026-12-23 | Solo `design.md` §12.3 y §3.10: si la configuración guardada no se puede migrar, todo `PATCH` válido con `configuration` cuenta como cambio y la reescribe en la versión actual (con `integration.updated`), aunque el body coincida con lo guardado; el log `field_data_outdated` documenta `stored_version` y la `operation` del reemplazo y la reactivación. Sin cambios en RN, RF, RNF ni AC (28 RN, 16 RF, 10 RNF, 50 AC); precisa cómo se cumple AC-INT-49 | Decisión del dueño del 2026-12-23 ("contar como cambio"); revisión de #307 |
 | 1.0.12 | 2026-12-23 | Editorial. Sigue *Approved*. §9: la fila del vínculo `Branch` ↔ `Integration` dice que sus datos llevan la versión del esquema con que se escribieron (`field_schema_version`), como ya fijan Q-453 a) y `design.md §12.8` y como hace la migración 0006 (`T-INT-61`, #309). **Sin cambios en RN, RF, RNF ni AC** (28 RN, 16 RF, 10 RNF, 50 AC) | Seguimiento no bloqueante 1 del `reviewer` sobre #301; verificación de la serie Q-452 |
 | 1.0.13 | 2026-12-24 | Sigue *Approved*. Q-457 a): **cambia AC-INT-49** (no se agrega ningún AC): cuando una operación de la API necesita el contexto del proveedor y los datos guardados no se pueden llevar a la versión actual, responde `409 field_data_outdated` con un texto fijo que pide editar la configuración, en vez de `500`. Sigue fallando cerrado (sin escrituras, sin eventos, sin valores); el detalle y los datos del vínculo siguen respondiendo `200` con los campos declarados. Cambio de contrato (código nuevo en `problems.py`, `409` en el OpenAPI de las operaciones afectadas, `API_VERSION` sube). `design.md` §3.9, §6.1, §6.2, §11.2, §12.3, §12.4, §12.7, §12.9, §12.10 y §12.11. Tareas `T-INT-62` (backend) y `T-INT-63` (frontend). Sin cambios en RN, RF ni RNF (28 RN, 16 RF, 10 RNF, 50 AC). Correcciones editoriales de la revisión de #312, hechas en `T-INT-62` sin cambio de comportamiento: texto fijo confirmado por el dueño, orden del alta de Caja (`400 mode: not_available` antes de `409 conflict`, como el código y §4.6), qué ven las listas antes de `T-INT-63`, dónde vive `LOOKUP_CONFLICT` y qué logs emiten el reemplazo y la reactivación | Decisión del dueño del 2026-12-24 sobre H-16 de `verification.md` (Q-457 a)) |
+| 1.0.14 | 2026-12-24 | Sigue *Approved*. Solo `design.md §3.9`, viñeta "Detalle": cuándo se quitan el resultado de "Probar conexión" y el aviso del diálogo de credenciales. El resultado se quita cuando el detalle se relee con otro estado, nombre, configuración, fecha de las credenciales, identificador de webhooks o fecha de desactivación o desconexión; el aviso del `429`, cuando vence la espera de `Retry-After`. No lo quitan lo que cambia la prueba misma ni lo que trae la relectura con que termina (un `409` que avisa un cambio hecho mientras tanto sigue a la vista), y el resultado que informa la suspensión de la empresa sigue a la vista. El aviso de credenciales se quita también cuando termina una prueba pedida desde el detalle. **Sin cambios en RN, RF, RNF, AC ni contrato** (28 RN, 16 RF, 10 RNF, 50 AC) | Decisión del dueño del 2026-12-24 sobre H-31 y H-32 de `verification.md` (pre-pasada en navegador, pasos 15 y 20): corregirlos antes de su validación manual |
 
 ---
 **Hecho:** *Approved* 1.0.0 (2026-11-27, por el dueño): `design.md` y ADR-0003 (*Aceptado*); SPEC-03 0.3.0 con
 Q-421 y Q-428. 1.0.1 (2026-12-03): solo `design.md §10` (puerto de cobros como ruta fija). 1.0.2 (2026-12-04): solo `design.md`,
 alineado con el diseño de SPEC-03 (Q-433 a)). 1.0.3 (2026-12-13): Q-437 a Q-440. 1.0.4 (2026-12-15): Q-441 a Q-445. 1.0.5 (2026-12-16): Q-446. 1.0.6 (2026-12-16): aclaración de Q-443 a). 1.0.7 (2026-12-18): Q-449 a). 1.0.8 (2026-12-22): `design.md` al día con el código (H-5). 1.0.9 (2026-12-22): H-15. 1.0.10 (2026-12-23): Q-452 a), versión del esquema y migración de los datos guardados (RN-INT-28,
 RF-INT-16, AC-INT-47 a 50; OK del dueño y ADR-0015 *Aceptado* el 2026-12-23). 1.0.13 (2026-12-24): Q-457 a), `409
-field_data_outdated` (AC-INT-49). `tasks.md` listo (#166).
+field_data_outdated` (AC-INT-49). 1.0.14 (2026-12-24): solo `design.md §3.9` (cuándo se quitan el resultado de la prueba de
+conexión y el aviso de credenciales, H-31 y H-32). `tasks.md` listo (#166).
 **Pendiente:** Q-420 con SPEC-11; supuestos abiertos de §16; SPEC-03 *Approved* para `T-INT-20..52` (Q-433).
 **Siguiente rol:** backend-dev en `T-INT-12..19` (no usan el motor).
