@@ -368,6 +368,11 @@ del dueño sigue pendiente entera (los 40 pasos). Notas por paso:
 con texto blanco (chip "Error de conexión") y 3,92:1 en los botones `outlined` sobre el fondo `#f5f6f7` ("Desactivar",
 "Desconectar", "Regenerar"); WCAG AA pide 4,5:1 (axe-core los informa truncados: 4,23 y 3,91) y `context/07` no fija un mínimo. La navegación principal
 (`frontend/src/components/shell/NavMenu.tsx`) es un `<ul>` con `<a>` como hijos directos (axe `list`). `/favicon.ico` da 404 en cada página.
+**Decisión del dueño (2026-12-24):** se corrige solo el color `warning`; la lista de `NavMenu` y el `favicon` quedan como
+observaciones. **Corregido el 2026-12-25** (Carril O, worklog `2026-12-25-warning-contrast`): `warning.main` pasa a
+`#a26000` (4,99:1 con texto blanco y 4,61:1 sobre `#f5f6f7`), con un test de contraste para todos los colores de estado
+en `lib/theme.test.ts`. En el navegador, axe-core sin violaciones de contraste en la lista de integraciones y en dos
+detalles (antes, 1, 3 y 4).
 
 ## 7. Revisión de código (reviewer)
 

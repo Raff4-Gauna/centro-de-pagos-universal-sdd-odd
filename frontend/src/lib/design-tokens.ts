@@ -1,12 +1,13 @@
 // Single source of the visual tokens (07 §1, design.md §3.3.1, RF-PLT-15): the MUI theme
 // (lib/theme.ts) and tailwind.config.ts both read from here, so a brand change is made in one place.
-// Provisional neutral palette: the Hub has no brand yet.
+// Provisional neutral palette: the Hub has no brand yet. Each status `main` reads at 4.5:1 or more
+// with its `contrastText` and on both backgrounds (WCAG 2.1 AA, theme.test.ts).
 
 export const colors = {
   primary: { main: "#37474f", light: "#62727b", dark: "#102027", contrastText: "#ffffff" },
   secondary: { main: "#546e7a", light: "#819ca9", dark: "#29434e", contrastText: "#ffffff" },
   error: { main: "#c62828", light: "#ef5350", dark: "#8e0000", contrastText: "#ffffff" },
-  warning: { main: "#b26a00", light: "#ffa726", dark: "#7a4500", contrastText: "#ffffff" },
+  warning: { main: "#a26000", light: "#ffa726", dark: "#7a4500", contrastText: "#ffffff" },
   info: { main: "#1565c0", light: "#5e92f3", dark: "#003c8f", contrastText: "#ffffff" },
   success: { main: "#2e7d32", light: "#60ad5e", dark: "#005005", contrastText: "#ffffff" },
   background: { default: "#f5f6f7", paper: "#ffffff" },
