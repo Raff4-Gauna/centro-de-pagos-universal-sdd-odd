@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -22,8 +22,9 @@ import { IntegrationDetailScreen } from "./IntegrationDetailScreen";
 
 // When the notice of saving the credentials goes (design.md §3.9, 1.0.14, H-32), inside the real
 // detail: when the dialog opens again, as before, and when a test requested from the detail ends,
-// whatever its result; never with the reading again after its own save. The rest of the dialog:
-// CredentialsDialog.test.tsx and CredentialsDialogState.test.tsx.
+// whatever its result; never with the reading again after its own save. The focus it had when a
+// test took it away goes to its button. The rest of the dialog: CredentialsDialog.test.tsx and
+// CredentialsDialogState.test.tsx.
 type Respond = (request: Request) => Response | Promise<Response>;
 const network = vi.hoisted(() => ({
   respond: (() => new Response(null, { status: 500 })) as Respond,
@@ -136,6 +137,37 @@ describe("CredentialsAction, when its notice goes away (RF-INT-04, design.md §3
       await waitFor(() => expect(screen.queryByText(NOTICE)).toBeNull());
     },
   );
+
+  // The notice takes the focus when it shows. "Probar conexión" pressed without moving the focus
+  // (a screen reader in browse mode, a tap on iOS) leaves it there until the test takes it away.
+  it("test_RF_INT_04_the_focus_of_a_notice_a_test_takes_away_goes_to_its_button", async () => {
+    const client = await open(savingUntested(REPLACED));
+    await replaceCredentials();
+    const notice = (await screen.findByText(NOTICE)).closest('[role="alert"]');
+    await readingsDone(client);
+    expect(notice).toHaveFocus();
+
+    fireEvent.click(testButton());
+    expect(await screen.findByText(CONNECTION_TEST_TEXTS.connected)).toBeVisible();
+    await waitFor(() => expect(screen.queryByText(NOTICE)).toBeNull());
+    const replace = screen.getByRole("button", { name: TEXTS.replace });
+    await waitFor(() => expect(replace).toHaveFocus());
+  });
+
+  // A click on "Probar conexión" moves the focus to it: the notice no longer has it.
+  it("test_RF_INT_04_a_test_leaves_the_focus_the_notice_did_not_have", async () => {
+    const client = await open(savingUntested(REPLACED));
+    await replaceCredentials();
+    expect(await screen.findByText(NOTICE)).toBeVisible();
+    await readingsDone(client);
+
+    await userEvent.click(testButton());
+    const answer = await screen.findByText(CONNECTION_TEST_TEXTS.connected);
+    await waitFor(() => expect(screen.queryByText(NOTICE)).toBeNull());
+    await readingsDone(client);
+    // On the button, or on the result if it took the focus from the disabled button.
+    expect([testButton(), answer.closest('[role="alert"]')]).toContain(document.activeElement);
+  });
 
   it("test_RF_INT_04_opening_the_dialog_again_takes_the_notice_away", async () => {
     const client = await open(savingUntested(REPLACED));
