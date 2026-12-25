@@ -36,11 +36,15 @@
   (nuevo; con ellos `ConnectionTestButton.result.test.tsx` llegaba a unas 400 líneas). `frontend-dev` encontró que, si se
   aprieta «Probar conexión» sin mover el foco (lector de pantalla en modo exploración, toque en iOS, control por voz), el
   aviso de credenciales tiene el foco cuando la prueba lo quita y el foco cae al `body`. Como en H-31, el foco pasa al
-  botón del propio aviso («Reemplazar credenciales» o «Reactivar»), si está; si el aviso no tenía el foco, no se mueve.
+  botón del propio aviso («Reemplazar credenciales» o «Reactivar con credenciales nuevas»), si está; si el aviso no
+  tenía el foco, no se mueve.
 
 ## Qué se hizo
 - **Orden:** worklog (`9fab814`) y regla de `design.md §3.9` (`084c6ba`) antes del código; cada ampliación, también antes
-  de su código (`2871a9d`, `465867f`). Código y tests de `frontend-dev` (`7fd7d88`, `cd3e97f`, `eb1a0ba`).
+  de su código (`2871a9d`, `465867f`). Código y tests de `frontend-dev` (`7fd7d88`, `cd3e97f`, `eb1a0ba`). Dos archivos
+  de tests entraron con el código antes de que el worklog los nombrara: `ConnectionTestButton.result.test.tsx` (en
+  `7fd7d88`, anotado en `2871a9d`) y `CredentialsDialogNotice.test.tsx` (en `cd3e97f`, anotado en `465867f`). Los dos
+  separan tests para no pasar las ~400 líneas por archivo (`C-14`).
 - **H-31:** `IntegrationDetailScreen.tsx::testResultKey` arma la clave con lo que solo cambia otra acción. `ConnectionTestButton`
   quita el resultado cuando la clave cambia después de la relectura con que termina la prueba. Esa relectura la marca el
   momento de la respuesta que guarda `useTestConnection` en `onSettled`, y el detalle le pasa `refreshedAt` (dato o error).
@@ -60,11 +64,14 @@
 - **Navegador:** Edge sin interfaz sobre el stack descartable (`manual04/pw/h31.py`), antes y después del cambio. Antes
   quedaban el resultado viejo junto a "Credenciales reemplazadas…", el aviso del `429` 45 s después de una espera de 42 s,
   el resultado después de regenerar el identificador y el aviso de credenciales junto al resultado de una prueba. Después
-  no queda ninguno, también sobre el último commit (`eb1a0ba`). Con un clic que no mueve el foco, el foco del aviso de
-  credenciales pasa a «Reemplazar credenciales» (`manual04/pw/h32focus.py`). Para ver el código nuevo hubo que reiniciar el `frontend` del stack: Turbopack no ve los cambios del
-  bind mount, como ya dice `infra/README.md`.
-- **Tamaño:** +828/−27 (unas 200 líneas de producción, 520 de tests y 130 de documentos), arriba de las ~300 de la guía
+  no queda ninguno, también sobre el último commit de código (`eb1a0ba`). Con un clic que no mueve el foco, el foco del
+  aviso de credenciales pasa a «Reemplazar credenciales» (`manual04/pw/h32focus.py`). Para ver el código nuevo hubo que
+  reiniciar el `frontend` del stack: Turbopack no ve los cambios del bind mount, como ya dice `infra/README.md`.
+- **Tamaño:** +839/−29 (unas 200 líneas de producción, 520 de tests y 140 de documentos), arriba de las ~300 de la guía
   sobre todo por los tests. El dueño lo aceptó el 2026-12-25.
+- **Carril:** el cambio pasa el umbral O → S de `.agents/workflows/sdd-odd.md §4` (~5 archivos / ~150 líneas): toca 12
+  archivos, 7 de código, con unas 200 líneas de producción. No se frenó al pasarlo, como pide esa regla; lo señaló el
+  `reviewer` y el dueño aceptó el 2026-12-25 que siga en Carril O.
 
 ## Resultado
 Ver el PR.

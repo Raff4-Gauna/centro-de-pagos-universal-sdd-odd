@@ -72,8 +72,9 @@ fase: 03 y 04 verificados Con hallazgos (sin bloqueantes); 00, 01 y 02 con verif
 1. **Dueño, cerrar 03 y 04:** *Verified* de 03 (sabiendo O-30 y que RN-ENG-17 se verifica en SPEC-07); la validación manual
    de 04 (`specs/04-integration-management/verification.md §6`, 40 pasos, con el proveedor falso de `infra/README.md`),
    elegir qué hallazgos abiertos se corrigen antes (H-3, H-4, H-6 en su parte de frontend, H-7 a H-10, H-12, H-13, H-19,
-   H-21 a H-23 y H-24 en parte; `verification.md §8`; H-31 y H-32 ya se corrigieron) y *Verified* de 04. La pre-pasada de Claude en Edge sin interfaz
-   (`verification.md §6.1`) dio 39 de 40 pasos como la tabla; el 36 pide un lector de pantalla. Las 63 filas pasan a 🧪 solo con ese OK.
+   H-21 a H-23 y H-24 en parte; `verification.md §8`; H-31 y H-32 ya se corrigieron) y *Verified* de 04. La pre-pasada
+   de Claude en Edge sin interfaz (`verification.md §6.1`) dio 39 de 40 pasos como la tabla; el 36 pide un lector de
+   pantalla. Las 63 filas pasan a 🧪 solo con ese OK.
 2. **Dueño, cerrar 01 y 02:** la validación manual de la UI de 02 (`specs/02-tenancy-rbac/verification.md §5`, pasos 1 a
    3) y asignar Q-229 (no bloquea). Después, *Verified* de 01 y 02 juntos (Q-108). Google real queda para el hosting (Q-131).
 3. **Ejecutar S-001** (Mercado Pago sandbox) antes de diseñar SPEC-05; es la próxima acción de código del roadmap. Antes
@@ -121,11 +122,11 @@ repetir esa verificación.
   (`b454958`, H-14: una sola `lookupErrorText`) y #322 (`e4855d8`, H-18: `--check` envuelve los errores del servicio; H-20:
   `positive_int` en `management/arguments.py`; H-25: la rama inalcanzable queda documentada como defensa). Este cierre
   corrige la evidencia de H-20 en `verification.md` de 04 (no bloqueante del `reviewer` de #322).
-- **Decisiones del dueño (2026-12-24):** antes de *Verified* de 04 se corrigen solo los refactors (H-14, H-18 a H-20, H-25;
-  H-19 es informativo y queda abierto); H-7, H-8 y H-9 no se corrigen antes de *Verified*. Después de la pre-pasada:
-  también H-31 y H-32, antes de su validación manual, con el tamaño de ese PR aceptado (sobre todo tests). De las
-  observaciones de SPEC-00, solo el color `warning` (PR propio); la lista de `NavMenu` y el `favicon` quedan como
-  observaciones.
+- **Decisiones del dueño (2026-12-24/25):** antes de *Verified* de 04 se corrigen solo los refactors (H-14, H-18 a H-20,
+  H-25; H-19 es informativo y queda abierto); H-7, H-8 y H-9 no se corrigen antes de *Verified*. Después de la
+  pre-pasada: también H-31 y H-32, antes de su validación manual, en Carril O aunque el cambio pasa el umbral de
+  `sdd-odd.md §4` y con el tamaño de ese PR aceptado (sobre todo tests). De las observaciones de SPEC-00, solo el color
+  `warning` (PR propio); la lista de `NavMenu` y el `favicon` quedan como observaciones.
 - **Seguimientos nuevos (no bloqueantes):** la función compartida vive en `branch-link-errors.ts` (moverla si aparece una
   tercera búsqueda); `rolldown` subió de minor dentro del grupo de patches (#288); `@next/safe-image-optimization` 0.0.5 nuevo
   por `next` 16.5.3; `eslint-config-next` 16.5.3 limita `typescript` a `<6.1`. Cerrados por Carril O (worklog

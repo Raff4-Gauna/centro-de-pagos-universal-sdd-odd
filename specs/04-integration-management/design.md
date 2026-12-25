@@ -391,7 +391,7 @@ por estado de conexión sale de los logs (§3.10).
   o sin probar) se quita al volver a abrir el diálogo, como antes, y también cuando termina una prueba pedida desde el
   detalle, cualquiera sea su resultado: desde ahí vale el de la prueba. Si el aviso tenía el foco cuando lo quita una
   prueba (se apretó «Probar conexión» sin mover el foco, como con un lector de pantalla en modo exploración), el foco
-  pasa a «Reemplazar credenciales» o «Reactivar», si está.
+  pasa a «Reemplazar credenciales» o «Reactivar con credenciales nuevas», si está.
 - **Regenerar el identificador:** "Regenerar" solo con `integration.regenerate_webhook_key`; la confirmación avisa que
   el actual deja de funcionar en el momento y que hay que actualizar con el nuevo la URL de notificaciones del panel del
   proveedor; no se cierra mientras regenera; el resultado incierto queda como aviso en el panel hasta que el detalle se
