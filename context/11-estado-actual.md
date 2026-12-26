@@ -1,7 +1,7 @@
 ---
 actualizado: 2026-12-26
-ultimo_commit: 6a5a65b
-ultimo_pr: "#336"
+ultimo_commit: 2f4d32b
+ultimo_pr: "#338"
 modulo_activo: 04-integration-management (63 de 63 tareas mergeadas y verificado Con hallazgos; H-31 y H-32 resueltos; espera la validación manual y Verified del dueño)
 fase: 03 y 04 verificados Con hallazgos (sin bloqueantes); 00, 01 y 02 con verificación Con hallazgos
 ---
@@ -120,11 +120,17 @@ repetir esa verificación.
   🟡 hasta el PR siguiente (tarea o handoff), que la pasa a ✅. Se corrige en el primer PR posterior.
 - Seguimientos de dependencias (no bloquean `deps-audit`): quitar el override de `cross-spawn` cuando `eslint` traiga
   7.1.x por sí solo (ni la 9.39.5 ni la 10.17.0 lo hacen: piden `^7.0.6`); `eslint` 9.39.5, el que usa el frontend,
-  quedó marcado `deprecated` (pide 10.x, un salto mayor que va en un cambio propio); en `backend/uv.lock`, `filelock`
-  4.2.6 (30 CVE, 5 moderados y 25 bajos; los corrige 4.3.0) y `sqlparse` 0.6.0 (1 moderado; lo corrige 0.6.1); el
+  quedó marcado `deprecated` (pide 10.x, un salto mayor que va en un cambio propio); las herramientas que instala
+  `deps-audit` para correr `pip-audit` (`scripts/audit_tool_requirements.txt`) siguen con `filelock` 4.2.6 (se regeneran
+  como pide su encabezado al subir `pip-audit`, o en un cambio propio: es lo que instala un check requerido); el
   instalador propio de `pnpm/action-setup` avisa `1 critical severity vulnerability` al arrancar, antes de instalar el
-  pnpm de `packageManager` (cambiarlo toca `.github/actions/`: dueño, Q-063). Los advisories de `minimatch` y el
-  `tldts-core` deprecado se cerraron en #336 (`6a5a65b`).
+  pnpm de `packageManager` (cambiarlo toca `.github/actions/`: dueño, Q-063); el repo no fija una antigüedad mínima de
+  publicación para las dependencias (como `minimumReleaseAge` de pnpm), y #336 trajo `minimatch` 11.0.23 y
+  `@isaacs/nonrecursive-glob-match` 1.1.13 a uno o dos días de publicados (decide el dueño si fijarla); ningún job de CI
+  verifica que `backend/uv.lock` siga al día con `backend/pyproject.toml`, porque la imagen y el setup instalan con
+  `uv sync --frozen` (un `uv lock --check` lo cubriría; si va en `ci.yml` o en `.github/actions/`, lo mergea el dueño,
+  Q-063). Los advisories de `minimatch` y el `tldts-core` deprecado se cerraron en #336 (`6a5a65b`), y los de `filelock`
+  y `sqlparse` de `backend/uv.lock`, en #338 (`2f4d32b`).
 
 ## 6. Pie de la última sesión
 
@@ -209,6 +215,14 @@ repetir esa verificación.
   (`6a5a65b`). Este cierre aplica la nota no bloqueante del `reviewer` de #335 ("generar y escanear el PNG" en §3) y la
   de #336 (las rutas de `semver` 6 y `postcss-selector-parser` del worklog, corregidas en su resultado), y aclara la
   nota de §1 de `context/09`, que apunta a la actualización de §7 que corrige §1.
+- **Advisories de Python (2026-12-26, Carril O O0, worklog `2026-12-26-deps-python-advisories.md`):** solo
+  `backend/uv.lock`, dentro de los rangos que ya declaraban los paquetes padre y con el `uv` 0.14.0 de
+  `backend/Dockerfile`: `sqlparse` 0.6.0 → 0.6.1 (CVE-2026-112307; de ejecución, la trae `django` 5.2.20) y `filelock`
+  4.2.6 → 4.7.0 (30 CVE; solo del grupo `dev`, por `pip-audit` → `cachecontrol[filecache]`). `pip-audit` sobre el lock
+  pasa de 31 hallazgos a ninguno. Con `reviewer` APROBADO sobre `01fca15` y pipeline en verde. Mergeado en #338
+  (`2f4d32b`). Este cierre aplica las dos notas no bloqueantes del `reviewer` de #337 ("peer opcional" en la corrección
+  del worklog de #336 y la antigüedad mínima de publicación en §5) y suma a §5 la observación del de #338: ningún job de
+  CI corre `uv lock --check`.
 - **Pendiente / dudas:** validación manual de 04 (§6, 40 pasos) y *Verified* de 03 y 04; validación manual de 02 y
   *Verified* de 01 y 02 (Q-108); Q-229; AC-PLT-01; supuestos Q-413, Q-414, Q-416, Q-417, Q-419, Q-422 (H-3) y Q-420;
   Dependabot #67 y #320 (dueño; #318 se cerró por decisión del dueño y #319 lo cerró Dependabot cuando entró #325); un

@@ -51,7 +51,7 @@ CI: pipeline completo en verde sobre `ed9aadf` (ver el PR).
 
 Corrección (no bloqueante del `reviewer` de #336): las rutas de dos paquetes en la intención estaban incompletas. A
 `semver` 6 lo piden con `^6.3.1` cinco paquetes: `@babel/core` (lo trae `eslint-plugin-react-hooks`, vía
-`eslint-config-next`; `styled-jsx` lo tiene solo como dependencia opcional), `@babel/helper-compilation-targets`,
+`eslint-config-next`; `styled-jsx` lo tiene solo como peer opcional), `@babel/helper-compilation-targets`,
 `eslint-plugin-import`, `eslint-plugin-react` y `node-exports-info` (vía `resolve`). A `postcss-selector-parser` lo pide
 también `tailwindcss`, de forma directa (`^6.1.2`). Los rangos citados y el lockfile no cambian.
 
