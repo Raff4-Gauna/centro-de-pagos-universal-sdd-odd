@@ -20,6 +20,9 @@
 | Usuario de prueba (comprador) | `TESTUSER1064981229` |
 | Webhooks configurados | Ninguno todavía (hay que crear uno para el tópico **`orders`**, no el que menciona el legacy) |
 
+> **2026-12-26 (S-001):** el usuario de prueba de esta tabla no sirve de comprador para la caja de §9: es la identidad
+> vendedora de §7 (ver la actualización de esa fecha en §7).
+
 ## 2. Sucursal (Store) real creada
 `GET https://api.mercadopago.com/stores/70772484`
 

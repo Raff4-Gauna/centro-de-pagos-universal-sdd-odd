@@ -1,7 +1,7 @@
 ---
 actualizado: 2026-12-26
-ultimo_commit: 58f6cea
-ultimo_pr: "#332"
+ultimo_commit: 306e55f
+ultimo_pr: "#334"
 modulo_activo: 04-integration-management (63 de 63 tareas mergeadas y verificado Con hallazgos; H-31 y H-32 resueltos; espera la validación manual y Verified del dueño)
 fase: 03 y 04 verificados Con hallazgos (sin bloqueantes); 00, 01 y 02 con verificación Con hallazgos
 ---
@@ -22,7 +22,7 @@ fase: 03 y 04 verificados Con hallazgos (sin bloqueantes); 00, 01 y 02 con verif
 | 02-tenancy-rbac | Approved 1.0.6 | 41 ✅ (41) | 41 de 41 tareas | Verificación conjunta **Con hallazgos** (#153): 40 ✔ (AC-TEN-17 cerrado por T-TEN-40, #155); T-TEN-41 (#273, Q-434 a)) suma las acciones de integraciones a `allowed_actions`; falta la validación manual de la UI; Q-229 abierta, no bloquea |
 | 03-integrations-engine | Approved 1.0.10 | 38 ✅ (38) | 38 de 38 tareas | Todas mergeadas (#201 a #238; `T-ENG-34..36` #297 a #299, tope total por operación, ADR-0014; `T-ENG-37..38` #302 y #304, versiones de esquema, ADR-0015). Verificación (#239, actualizada en #300 y #310, sobre `f50064c`): **Con hallazgos, sin bloqueantes**, 37 AC ✔; hallazgos nuevos O-39 a O-42. Falta el OK del dueño para *Verified* (O-30) |
 | 04-integration-management | Approved 1.0.14 | 63 ✅ (63) | 63 de 63 tareas | Todas mergeadas (#167 a #286; serie Q-452 `T-INT-56..61`, #303 y #305 a #309, migraciones 0005 y 0006; Q-457 `T-INT-62..63`, #313 y #314). Contrato 0.37.0. Verificación (#289, actualizada en #300, #310 y en el cierre de H-16 sobre `e138021`): **Con hallazgos, sin bloqueantes**, 50 AC propios ✔ (el chequeo cuenta 57 con las referencias cruzadas, H-12); H-1, H-2, H-5, H-11, H-14, H-15 a H-18, H-20, H-25 a H-32 resueltos (H-31 y H-32, el 2026-12-25, spec 1.0.14); abiertos H-3, H-4, H-6 (parte), H-7 a H-10, H-12, H-13, H-19 y H-21 a H-24 (H-24 en parte). Pre-pasada de Claude en navegador (§6.1, 2026-12-24): 39 de 40 pasos como dice la tabla. Falta la validación manual del dueño (§6, 40 pasos) y su OK para *Verified*; bloquea a 06 |
-| 05-mercadopago-adapter | Draft | — | 0 % | Depende del spike S-001 |
+| 05-mercadopago-adapter | Draft | — | 0 % | Depende de la segunda mitad de S-001 (la primera, sin pagos, en #334) |
 | 06-charges | Draft | — | 0 % | Núcleo del dinero; hereda AC-CHG-18 de AC-TEN-28 (Q-244) |
 | 07–14 | Por redactar / Futuro | — | 0 % | Ver `specs/ROADMAP.md` |
 
@@ -58,7 +58,8 @@ fase: 03 y 04 verificados Con hallazgos (sin bloqueantes); 00, 01 y 02 con verif
   sucursal, estado en Inicio). Proveedor falso para desarrollo documentado en `infra/README.md` (#280).
   `verification.md` (#289): backend 6124 tests, cobertura de `apps/` 98,97 %/95,20 %, frontend 1211 tests; ninguna
   pantalla se vio todavía en un navegador real (H-13). Es el bloqueo de `06-charges`. **S-001 (Mercado Pago
-  sandbox):** sin ejecutar; es el mayor riesgo abierto del roadmap.
+  sandbox):** la primera mitad (sin pagos) se hizo en #334; la segunda (pagos, webhooks y devoluciones) sigue siendo el
+  mayor riesgo abierto del roadmap.
 
 ## 2. Qué está terminado y NO se debe rehacer
 
@@ -78,13 +79,18 @@ fase: 03 y 04 verificados Con hallazgos (sin bloqueantes); 00, 01 y 02 con verif
    pantalla. Las 63 filas pasan a 🧪 solo con ese OK.
 2. **Dueño, cerrar 01 y 02:** la validación manual de la UI de 02 (`specs/02-tenancy-rbac/verification.md §5`, pasos 1 a
    3) y asignar Q-229 (no bloquea). Después, *Verified* de 01 y 02 juntos (Q-108). Google real queda para el hosting (Q-131).
-3. **Ejecutar S-001** (Mercado Pago sandbox) antes de diseñar SPEC-05; es la próxima acción de código del roadmap. Antes
+3. **Segunda mitad de S-001** (Mercado Pago sandbox, con el dueño) antes de diseñar SPEC-05. Primero, el dueño crea un
+   usuario de prueba comprador: el que `context/09 §1` da como comprador es la identidad vendedora del token de `.env`
+   (`context/09 §7`). Después, el túnel y el webhook del tópico Order con su clave secreta, el pago con ese comprador y
+   lo que falta de los pasos 4 a 11 y 13 de `specs/00-platform/spikes/S-001-mp-sandbox.md` (rechazo, pago al límite del
+   vencimiento, devoluciones, firma, comisión y neto, escanear el PNG). La primera mitad (#334) dejó la sucursal y la
+   caja de prueba (`context/09 §9`) y los insumos para el `/clarify` de SPEC-05 ("Sorpresas e impacto" del spike). Antes
    de SPEC-05 también: H-3/Q-422 y los seguimientos de 03 para el adaptador (§6 y `verification.md §8` de 03).
-4. **Dependabot (dueño):** #67 (Q-063, toca `.github/actions/`); #318 (Python 3.12 → 3.15: el dueño decidió el 2026-12-24
-   no mergearlo, salto grande que va por su cuenta); #319 (uv 0.13.6 → 0.14.0) lo cerró Dependabot el 2026-12-26: lo
-   reemplazó #325 (`ac80fd9`), que sube uv en la imagen y en CI juntos; #320 (Node 24.22.2 → 24.24.0: falla
-   `test_AC_PLT_25_dockerfiles` y exige tocar `frontend/.nvmrc` y `.github/actions/setup/action.yml`, Q-063). #265,
-   #266, #267, #287 y #288 se mergearon el 2026-12-24 (versiones de los documentos alineadas en #317).
+4. **Dependabot (dueño):** #67 (Q-063, toca `.github/actions/`); #320 (Node 24.22.2 → 24.24.0: falla
+   `test_AC_PLT_25_dockerfiles` y exige tocar `frontend/.nvmrc` y `.github/actions/setup/action.yml`, Q-063). #318
+   (Python 3.12 → 3.15) se cerró el 2026-12-26 por decisión del dueño (salto grande que va por su cuenta); #319 (uv
+   0.13.6 → 0.14.0) lo cerró Dependabot el 2026-12-26: lo reemplazó #325 (`ac80fd9`), que sube uv en la imagen y en CI
+   juntos. #265, #266, #267, #287 y #288 se mergearon el 2026-12-24 (versiones de los documentos alineadas en #317).
 5. Incorporar el checklist de buenas prácticas de software escalable que el dueño va a pasar; mapearlo contra
    `context/12-solid-y-diseno.md` y los agentes existentes.
 
@@ -131,7 +137,10 @@ repetir esa verificación.
   `warning` (PR propio); la lista de `NavMenu` y el `favicon` quedan como observaciones. El 2026-12-25: 4,5:1 vale
   también con el puntero encima (regla de `context/07 §1`), y Claude mergea #325 aunque toca `.github/actions/` (pedido
   explícito del dueño, excepción puntual solo para ese PR). El 2026-12-26: Q-063 vale también para `.github/actions/`
-  (no bloqueante del `reviewer` de #331).
+  (no bloqueante del `reviewer` de #331); cerrar #318; correr la primera mitad de S-001 con el token de prueba de
+  `.env`; crear una sucursal y una caja en el usuario de prueba de `context/09 §7`, que no veía la caja de §3, y aceptar
+  el tamaño de #334 en Carril O (casi todo fixtures), también con las 9 fixtures que se sumaron tras la revisión (48
+  archivos).
 - **Seguimientos nuevos (no bloqueantes):** la función compartida vive en `branch-link-errors.ts` (moverla si aparece una
   tercera búsqueda); `rolldown` subió de minor dentro del grupo de patches (#288); `@next/safe-image-optimization` 0.0.5 nuevo
   por `next` 16.5.3; `eslint-config-next` 16.5.3 limita `typescript` a `<6.1`. Cerrados por Carril O (worklog
@@ -170,14 +179,33 @@ repetir esa verificación.
   `ci.yml` usa `./.github/actions/setup` de la rama del PR en 9 jobs. Lo dicen Q-063 (`clarifications.md` de 00),
   `AGENTS.md` y `design.md §3.7.4` y §11.2 de 00. Sin código: `.github/zona-roja-paths.txt` ya marca `.github/**`.
   Mergeado en #332 (`58f6cea`).
+- **S-001, primera mitad sin pagos (2026-12-26, Carril O O2, worklog `2026-12-26-s001-no-payment.md`):** el token de
+  `.env` es de un usuario de prueba que no veía la caja de `context/09 §3`; con el OK del dueño se le crearon la
+  sucursal `HUBS001` y la caja `HUBS001POS001` (`context/09 §9`). Siete órdenes de prueba, todas cerradas. Respondidas
+  las preguntas 1 y 3 de `context/03 §9` y la 4 sin pago; tabla "documentado vs real" en §9.1; 43 fixtures saneadas en
+  `backend/apps/integrations/providers/mercadopago/fixtures/`. Sorpresas para SPEC-05 (detalle e impacto en el spike):
+  monto mínimo de `15.00` sin documentar, la orden no trae fecha de vencimiento, vencimiento de hasta 150 días,
+  `external_reference` ni obligatorio ni único, búsqueda por `external_reference` solo con `begin_date` y `end_date`,
+  cinco formatos de error y `403` sin token, cajas por `POST /v2/pos` con dos formas de respuesta y fechas con un offset
+  `-04:00` falso. El `qr_data` de una orden no cambia. El comprador de prueba de `context/09 §1` es la identidad
+  vendedora: falta otro. `reviewer` RECHAZADO sobre `1cda20c` (el saneado le daba un UUID falso distinto a cada copia
+  del QR de una orden), corregido y APROBADO sobre `558016b`, con pipeline en verde. Mergeado en #334 (`306e55f`). Este
+  cierre aplica los tres no bloqueantes de esa aprobación: la fila "Listar cajas" de `context/03` (§5 y §9.1: solo
+  `store_id` mostró que descarta cajas; `qr_code` va al lado de `qr`), el aviso de `context/09 §1` sobre su comprador y
+  la sorpresa 12 del spike (`list_pos` lee una forma; `ensure_pos`, las dos).
+- **#318 cerrado (2026-12-26):** Claude cerró con un comentario el Dependabot de Python 3.12 → 3.15, por decisión del
+  dueño: Python sigue en 3.12.16, la versión que fija la spec 00, y el salto va en un cambio propio.
 - **Pendiente / dudas:** validación manual de 04 (§6, 40 pasos) y *Verified* de 03 y 04; validación manual de 02 y
   *Verified* de 01 y 02 (Q-108); Q-229; AC-PLT-01; supuestos Q-413, Q-414, Q-416, Q-417, Q-419, Q-422 (H-3) y Q-420;
-  Dependabot #67 y #320 (dueño) y #318 sin mergear por decisión del dueño (#319 lo cerró Dependabot: lo reemplazó #325);
-  S-001 sin ejecutar; observaciones de SPEC-00 de la pre-pasada de 04 (color `warning` corregido el 2026-12-25; el
-  `<ul>` de `NavMenu.tsx` con `<a>` directos y la falta de `favicon.ico` quedan como observaciones, por decisión del
-  dueño; el contraste en hover se corrigió el 2026-12-25).
-- **Siguiente rol sugerido:** el dueño (validación manual de 04, *Verified* de 03 y 04, Dependabot #67 y #320); después,
-  S-001 para abrir SPEC-05.
+  Dependabot #67 y #320 (dueño; #318 se cerró por decisión del dueño y #319 lo cerró Dependabot cuando entró #325); un
+  usuario de prueba comprador (lo crea el dueño) y la segunda mitad de S-001 (pagos, webhooks, devoluciones, firma,
+  comisión y neto; con el dueño); los insumos de la primera para el `/clarify` de SPEC-05 (entre ellos, el `name` de la
+  caja: opcional en MP, obligatorio en RN-MP-12); observaciones de SPEC-00 de la pre-pasada de 04 (color `warning`
+  corregido el 2026-12-25; el `<ul>` de `NavMenu.tsx` con `<a>` directos y la falta de `favicon.ico` quedan como
+  observaciones, por decisión del dueño; el contraste en hover se corrigió el 2026-12-25).
+- **Siguiente rol sugerido:** el dueño (validación manual de 04, *Verified* de 03 y 04, Dependabot #67 y #320, crear un
+  usuario de prueba comprador y la segunda mitad de S-001 con Claude: el túnel, el webhook y los pagos); después, el
+  `/clarify` de SPEC-05 con los insumos del spike.
 
 - **Hecho (2026-12-24, H-16 / Q-457):** #312 (`ff48fba`, diseño: Q-457, spec y design de 04 1.0.13, `T-INT-62` y `T-INT-63`),
   #313 (`e264d59`, `T-INT-62`: `409 field_data_outdated` en las siete operaciones, `API_VERSION` 0.37.0, editoriales de la
