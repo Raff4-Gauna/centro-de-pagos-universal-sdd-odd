@@ -17,7 +17,7 @@ fase: 03 y 04 verificados Con hallazgos (sin bloqueantes); 00, 01 y 02 con verif
 
 | Módulo | Spec | Tareas | Código | Nota |
 |---|---|---|---|---|
-| 00-platform | Approved 1.0.28 | 42 ✅ (42) | 42 de 42 tareas | Verificación **Con hallazgos** (falta AC-PLT-01); ruleset activo |
+| 00-platform | Approved 1.0.29 | 42 ✅ (42) | 42 de 42 tareas | Verificación **Con hallazgos** (falta AC-PLT-01); ruleset activo |
 | 01-identity-access | Approved 1.0.2 | 33 ✅ (33) | 33 de 33 tareas | Verificación conjunta **Con hallazgos** (#153): 38 ✔; Q-130 y Q-131 decididas; se cierra con 02 (Q-108) |
 | 02-tenancy-rbac | Approved 1.0.6 | 41 ✅ (41) | 41 de 41 tareas | Verificación conjunta **Con hallazgos** (#153): 40 ✔ (AC-TEN-17 cerrado por T-TEN-40, #155); T-TEN-41 (#273, Q-434 a)) suma las acciones de integraciones a `allowed_actions`; falta la validación manual de la UI; Q-229 abierta, no bloquea |
 | 03-integrations-engine | Approved 1.0.10 | 38 ✅ (38) | 38 de 38 tareas | Todas mergeadas (#201 a #238; `T-ENG-34..36` #297 a #299, tope total por operación, ADR-0014; `T-ENG-37..38` #302 y #304, versiones de esquema, ADR-0015). Verificación (#239, actualizada en #300 y #310, sobre `f50064c`): **Con hallazgos, sin bloqueantes**, 37 AC ✔; hallazgos nuevos O-39 a O-42. Falta el OK del dueño para *Verified* (O-30) |
@@ -40,7 +40,8 @@ fase: 03 y 04 verificados Con hallazgos (sin bloqueantes); 00, 01 y 02 con verif
 - **`main` protegida:** ruleset `26732747` activo; cambiar ruleset y ajustes es solo del dueño.
 - **Requisito vigente para hosting (Q-065):** el puerto del backend no se expone a internet y el HTTPS queda a cargo
   del frente. **Webhooks:** ruta de entrada sin definir; abrir un `Q-xxx` al redactar ese módulo.
-- **Q-063:** todo PR que agregue o cambie un archivo de `.github/workflows/` lo mergea el dueño.
+- **Q-063:** todo PR que agregue o cambie un archivo de `.github/workflows/` o de `.github/actions/` lo mergea el
+  dueño (`.github/actions/` desde el 2026-12-26, spec 00 1.0.29).
 - **03 y 04, serie del 2026-12-23:** spec 03 en 1.0.9 (#296: tope total por operación, ADR-0014, Q-334 30 s/15 s/45 s y
   Q-335 a)) y 1.0.10 (#301: versiones del esquema de campos y migración de datos guardados, ADR-0015, Q-453 a Q-456 a));
   spec 04 en 1.0.8 (#292, `design.md` al día con el código, H-5), 1.0.9 (#295, sin `account_unconfirmed`, H-15), 1.0.10
@@ -123,13 +124,14 @@ repetir esa verificación.
   (`b454958`, H-14: una sola `lookupErrorText`) y #322 (`e4855d8`, H-18: `--check` envuelve los errores del servicio; H-20:
   `positive_int` en `management/arguments.py`; H-25: la rama inalcanzable queda documentada como defensa). Este cierre
   corrige la evidencia de H-20 en `verification.md` de 04 (no bloqueante del `reviewer` de #322).
-- **Decisiones del dueño (2026-12-24/25):** antes de *Verified* de 04 se corrigen solo los refactors (H-14, H-18 a H-20,
-  H-25; H-19 es informativo y queda abierto); H-7, H-8 y H-9 no se corrigen antes de *Verified*. Después de la
-  pre-pasada: también H-31 y H-32, antes de su validación manual, en Carril O aunque el cambio pasa el umbral de
+- **Decisiones del dueño (2026-12-24 a 2026-12-26):** antes de *Verified* de 04 se corrigen solo los refactors (H-14,
+  H-18 a H-20, H-25; H-19 es informativo y queda abierto); H-7, H-8 y H-9 no se corrigen antes de *Verified*. Después de
+  la pre-pasada: también H-31 y H-32, antes de su validación manual, en Carril O aunque el cambio pasa el umbral de
   `sdd-odd.md §4` y con el tamaño de ese PR aceptado (sobre todo tests). De las observaciones de SPEC-00, solo el color
   `warning` (PR propio); la lista de `NavMenu` y el `favicon` quedan como observaciones. El 2026-12-25: 4,5:1 vale
-  también con el puntero encima (regla de `context/07 §1`), y Claude mergea #325 aunque toca `.github/actions/`
-  (pedido explícito del dueño, solo para ese PR; Q-063 no cambia).
+  también con el puntero encima (regla de `context/07 §1`), y Claude mergea #325 aunque toca `.github/actions/` (pedido
+  explícito del dueño, excepción puntual solo para ese PR). El 2026-12-26: Q-063 vale también para `.github/actions/`
+  (no bloqueante del `reviewer` de #331).
 - **Seguimientos nuevos (no bloqueantes):** la función compartida vive en `branch-link-errors.ts` (moverla si aparece una
   tercera búsqueda); `rolldown` subió de minor dentro del grupo de patches (#288); `@next/safe-image-optimization` 0.0.5 nuevo
   por `next` 16.5.3; `eslint-config-next` 16.5.3 limita `typescript` a `<6.1`. Cerrados por Carril O (worklog
@@ -163,6 +165,10 @@ repetir esa verificación.
   0.13.6 a 0.14.0 en la imagen del backend (tag y digest de Dependabot #319) y en el setup de CI, juntos; Python sigue
   en 3.12.16. Rebasado sobre `50acc7c` (los tres commits sin cambios), con `reviewer` APROBADO sobre el head nuevo y
   pipeline en verde. Mergeado en #325 (`ac80fd9`) por Claude, a pedido del dueño.
+- **Q-063 para `.github/actions/` (2026-12-26, Carril O, worklog `2026-12-26-q063-actions.md`, spec 00 1.0.29):**
+  todo PR que agregue o cambie un archivo de `.github/actions/` lo mergea el dueño, como los de `.github/workflows/`:
+  `ci.yml` usa `./.github/actions/setup` de la rama del PR en 9 jobs. Lo dicen Q-063 (`clarifications.md` de 00),
+  `AGENTS.md` y `design.md §3.7.4` y §11.2 de 00. Sin código: `.github/zona-roja-paths.txt` ya marca `.github/**`.
 - **Pendiente / dudas:** validación manual de 04 (§6, 40 pasos) y *Verified* de 03 y 04; validación manual de 02 y
   *Verified* de 01 y 02 (Q-108); Q-229; AC-PLT-01; supuestos Q-413, Q-414, Q-416, Q-417, Q-419, Q-422 (H-3) y Q-420;
   Dependabot #67 y #320 (dueño), #318 sin mergear por decisión del dueño y #319 para cerrar (lo reemplazó #325);
