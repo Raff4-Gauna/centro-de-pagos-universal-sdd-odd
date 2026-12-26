@@ -35,9 +35,9 @@ Hecho. Local:
 - `uv lock --check` en verde con el lock nuevo.
 - Los cuatro archivos nuevos del lock (sdist y wheel de cada paquete) coinciden con PyPI en nombre, URL, sha256 y
   tamaño.
-- La mitad de Python de `audit_deps.py`, como en CI (las herramientas de `scripts/audit_tool_requirements.txt`, `uv
-  export --frozen --all-groups` y `pip-audit` contra OSV), en la imagen de Python del backend: con el lock de `main`,
-  31 hallazgos (`filelock` 30, `sqlparse` 1); con el nuevo, ninguno. En los dos casos audita 92 dependencias.
+- La mitad de Python de `audit_deps.py`, como en CI (las herramientas de `scripts/audit_tool_requirements.txt`,
+  `uv export --frozen --all-groups` y `pip-audit` contra OSV), en la imagen de Python del backend: con el lock de
+  `main`, 31 hallazgos (`filelock` 30, `sqlparse` 1); con el nuevo, ninguno. En los dos casos audita 92 dependencias.
 
 CI: pipeline completo en verde sobre `01fca15` (ver el PR).
 

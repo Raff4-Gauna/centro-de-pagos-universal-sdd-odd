@@ -1,7 +1,7 @@
 ---
 actualizado: 2026-12-26
-ultimo_commit: 2f4d32b
-ultimo_pr: "#338"
+ultimo_commit: 9d7570e
+ultimo_pr: "#340"
 modulo_activo: 04-integration-management (63 de 63 tareas mergeadas y verificado Con hallazgos; H-31 y H-32 resueltos; espera la validación manual y Verified del dueño)
 fase: 03 y 04 verificados Con hallazgos (sin bloqueantes); 00, 01 y 02 con verificación Con hallazgos
 ---
@@ -120,17 +120,16 @@ repetir esa verificación.
   🟡 hasta el PR siguiente (tarea o handoff), que la pasa a ✅. Se corrige en el primer PR posterior.
 - Seguimientos de dependencias (no bloquean `deps-audit`): quitar el override de `cross-spawn` cuando `eslint` traiga
   7.1.x por sí solo (ni la 9.39.5 ni la 10.17.0 lo hacen: piden `^7.0.6`); `eslint` 9.39.5, el que usa el frontend,
-  quedó marcado `deprecated` (pide 10.x, un salto mayor que va en un cambio propio); las herramientas que instala
-  `deps-audit` para correr `pip-audit` (`scripts/audit_tool_requirements.txt`) siguen con `filelock` 4.2.6 (se regeneran
-  como pide su encabezado al subir `pip-audit`, o en un cambio propio: es lo que instala un check requerido); el
-  instalador propio de `pnpm/action-setup` avisa `1 critical severity vulnerability` al arrancar, antes de instalar el
-  pnpm de `packageManager` (cambiarlo toca `.github/actions/`: dueño, Q-063); el repo no fija una antigüedad mínima de
+  quedó marcado `deprecated` (pide 10.x, un salto mayor que va en un cambio propio); el instalador propio de
+  `pnpm/action-setup` avisa `1 critical severity vulnerability` al arrancar, antes de instalar el pnpm de
+  `packageManager` (cambiarlo toca `.github/actions/`: dueño, Q-063); el repo no fija una antigüedad mínima de
   publicación para las dependencias (como `minimumReleaseAge` de pnpm), y #336 trajo `minimatch` 11.0.23 y
   `@isaacs/nonrecursive-glob-match` 1.1.13 a uno o dos días de publicados (decide el dueño si fijarla); ningún job de CI
   verifica que `backend/uv.lock` siga al día con `backend/pyproject.toml`, porque la imagen y el setup instalan con
   `uv sync --frozen` (un `uv lock --check` lo cubriría; si va en `ci.yml` o en `.github/actions/`, lo mergea el dueño,
-  Q-063). Los advisories de `minimatch` y el `tldts-core` deprecado se cerraron en #336 (`6a5a65b`), y los de `filelock`
-  y `sqlparse` de `backend/uv.lock`, en #338 (`2f4d32b`).
+  Q-063). Los advisories de `minimatch` y el `tldts-core` deprecado se cerraron en #336 (`6a5a65b`); los de `filelock` y
+  `sqlparse` de `backend/uv.lock`, en #338 (`2f4d32b`), y el `filelock` de las herramientas de `deps-audit`
+  (`scripts/audit_tool_requirements.txt`), en #340 (`9d7570e`).
 
 ## 6. Pie de la última sesión
 
@@ -152,7 +151,9 @@ repetir esa verificación.
   `.env`; crear una sucursal y una caja en el usuario de prueba de `context/09 §7`, que no veía la caja de §3, y aceptar
   el tamaño de #334 en Carril O (casi todo fixtures), también con las 9 fixtures que se sumaron tras la revisión (48
   archivos). Ese mismo día, aceptar también el tamaño de #336 en Carril O, como excepción puntual (290 líneas, 238 del
-  lockfile que genera pnpm).
+  lockfile que genera pnpm). También, que Claude mergee la regeneración de `scripts/audit_tool_requirements.txt` (el
+  `filelock` de las herramientas de `deps-audit`) con veredicto del `reviewer` y pipeline en verde: Q-063 no cubre
+  `scripts/`.
 - **Seguimientos nuevos (no bloqueantes):** la función compartida vive en `branch-link-errors.ts` (moverla si aparece una
   tercera búsqueda); `rolldown` subió de minor dentro del grupo de patches (#288); `@next/safe-image-optimization` 0.0.5 nuevo
   por `next` 16.5.3; `eslint-config-next` 16.5.3 limita `typescript` a `<6.1`. Cerrados por Carril O (worklog
@@ -223,6 +224,14 @@ repetir esa verificación.
   (`2f4d32b`). Este cierre aplica las dos notas no bloqueantes del `reviewer` de #337 ("peer opcional" en la corrección
   del worklog de #336 y la antigüedad mínima de publicación en §5) y suma a §5 la observación del de #338: ningún job de
   CI corre `uv lock --check`.
+- **Herramientas de `deps-audit` (2026-12-26, Carril O O0, worklog `2026-12-26-audit-tools-filelock.md`):**
+  `scripts/audit_tool_requirements.txt` regenerado con el procedimiento de su encabezado (el `uv` 0.14.0 de
+  `backend/Dockerfile`, con el grupo `dev` de `backend/uv.lock` como restricciones). Solo cambia `filelock`, 4.2.6 →
+  4.7.0, el mismo de `backend/uv.lock` desde #338; `pip-audit` sigue en 2.10.1. Con `reviewer` APROBADO sobre `12c7754`
+  y pipeline en verde. Mergeado en #340 (`9d7570e`) por Claude, con el OK del dueño. Este cierre une el código partido
+  del worklog de #338 (nota no bloqueante del `reviewer` de #339); el comando de `corepack` del worklog de #336 no entra
+  en 120 columnas y queda partido. También aplica la nota no bloqueante del `reviewer` de #340: §5 ya no da ese
+  `filelock` como pendiente.
 - **Pendiente / dudas:** validación manual de 04 (§6, 40 pasos) y *Verified* de 03 y 04; validación manual de 02 y
   *Verified* de 01 y 02 (Q-108); Q-229; AC-PLT-01; supuestos Q-413, Q-414, Q-416, Q-417, Q-419, Q-422 (H-3) y Q-420;
   Dependabot #67 y #320 (dueño; #318 se cerró por decisión del dueño y #319 lo cerró Dependabot cuando entró #325); un
