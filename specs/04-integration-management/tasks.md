@@ -1,6 +1,6 @@
 ---
 spec: SPEC-04
-actualizado: 2026-12-24
+actualizado: 2026-12-26
 ---
 # Tareas — Módulo de Gestión de Integraciones (integraciones, credenciales, vínculos y Cajas)
 
@@ -29,6 +29,12 @@ Reglas: rebanada vertical · ≤ ~300 líneas de diff · mergeable sola · cita 
 > `409 field_data_outdated` en vez de `500` cuando una operación de la API no puede llevar los datos guardados a la
 > versión actual (AC-INT-49, `design.md §12.4` "Respuesta por HTTP", §3.9, §6.1, §6.2). **DoR de las dos: lista**
 > (decisión del dueño del 2026-12-24); `T-INT-63` espera a `T-INT-62`. Ninguna crea migraciones.
+> **Ampliación 1.0.15 (2026-12-26, Q-422 a) y H-4, decisiones del dueño antes de su validación manual de 04):**
+> `T-INT-64` (backend y contrato: `409 provider_not_registered` en vez de `500` cuando una operación de la API busca
+> el adaptador de un provider fuera del registry; AC-INT-51, `design.md §6.2`), `T-INT-65` (backend: el motivo de
+> `credenciales inválidas` es siempre `auth_invalid`; AC-INT-32, `design.md §4.7`) y `T-INT-66` (pantallas: el texto
+> de `provider_not_registered`; AC-INT-51, `design.md §3.9`). **DoR de las tres: lista**; `T-INT-66` espera a
+> `T-INT-64`. Ninguna crea migraciones.
 
 ## Convenciones de esta lista
 - **Rutas:** relativas a `backend/` salvo que empiecen con `frontend/`, `scripts/`, `infra/` o `specs/`.
@@ -96,7 +102,7 @@ Donde el diseño y el código de `main`, o el orden real, difieren, manda esta t
 
 ## Resumen
 
-> 63 tareas (`T-INT-53` se sumó el 2026-12-13 por Q-439 y Q-440; `T-INT-54`, el 2026-12-18 por Q-449; `T-INT-55`, el 2026-12-19 por Q-450; `T-INT-56..61`, el 2026-12-23 por Q-452 a), spec 1.0.10; `T-INT-62` y `T-INT-63`, el 2026-12-24 por Q-457 a), spec 1.0.13): `T-INT-01` a `T-INT-19` no usan el motor (mergeadas); `T-INT-20..42` y `T-INT-44..52` dependen de los
+> 66 tareas (`T-INT-53` se sumó el 2026-12-13 por Q-439 y Q-440; `T-INT-54`, el 2026-12-18 por Q-449; `T-INT-55`, el 2026-12-19 por Q-450; `T-INT-56..61`, el 2026-12-23 por Q-452 a), spec 1.0.10; `T-INT-62` y `T-INT-63`, el 2026-12-24 por Q-457 a), spec 1.0.13; `T-INT-64` a `T-INT-66`, el 2026-12-26 por Q-422 a) y H-4, spec 1.0.15): `T-INT-01` a `T-INT-19` no usan el motor (mergeadas); `T-INT-20..42` y `T-INT-44..52` dependen de los
 > `T-ENG-NN` de SPEC-03 (☐ desde 2026-12-04, Q-433 a)); `T-INT-43` depende además de `T-TEN-41` de SPEC-02 (Q-434 a)). La columna **Evidencia** es obligatoria para `✅` y para `⛔` y la verifica
 > `scripts/check_spec_state.py`.
 
@@ -165,6 +171,9 @@ Donde el diseño y el código de `main`, o el orden real, difieren, manda esta t
 | T-INT-61 | Datos del vínculo con versión (migración 0006) | AC-INT-47, AC-INT-48, AC-INT-49, AC-INT-50 (sección `branch_link`) | DB/Servicio | `models/branch_link.py`, `migrations/0006_branch_link_field_schema_version.py`, `services/{create_branch_link,migrate_field_data,migrate_branch_link_data,check_field_data}.py`, `api/serializers/branch_links.py` | T-INT-58, T-INT-60 | backend-dev | L | Sí | ✅ | #309 · f50064c |
 | T-INT-62 | `409 field_data_outdated` en las operaciones que arman el contexto del proveedor (contrato) | AC-INT-49 (por HTTP) | Servicio/API | `apps/integrations/errors.py`, `apps/common/api/{problems,schema}.py`, `services/{provider_resources,test_connection,replace_credentials,integration_lifecycle}.py`, `api/{integration_actions,integration_lifecycle,branch_links,cash_registers}.py`, `api/serializers/provider_lookup.py`, contrato | T-INT-58, T-INT-61 | backend-dev | M | Sí | ✅ | #313 · e264d59 |
 | T-INT-63 | Frontend: texto de `field_data_outdated` en las pantallas afectadas | AC-INT-49 (pantallas) | UI | `frontend/src/modules/integrations/lib/{integration-action-errors,connection-messages,branch-link-errors,cash-register-errors}.ts`, `frontend/src/types/api.d.ts` | T-INT-62 | frontend-dev | S | Sí | ✅ | #314 · e138021 |
+| T-INT-64 | `409 provider_not_registered` en las operaciones que buscan el adaptador (contrato) | AC-INT-51 (por HTTP) | Servicio/API | `apps/integrations/errors.py`, `apps/common/api/{problems,schema}.py`, `selectors/catalog.py`, `services/{test_connection,replace_credentials,integration_lifecycle,update_integration,create_branch_link,create_cash_register,provider_lookup,resolve_context}.py`, `api/{integration_actions,integration_lifecycle,integrations,branch_links,cash_registers}.py`, `api/serializers/provider_lookup.py`, contrato | — | backend-dev | M | Sí | ☐ | — |
+| T-INT-65 | `auth_invalid` también cuando una operación real rechaza las credenciales | AC-INT-32 | Servicio | `services/auth_failure.py` | — | backend-dev | S | Sí | ☐ | — |
+| T-INT-66 | Frontend: texto de `provider_not_registered` en las pantallas afectadas | AC-INT-51 (pantallas) | UI | `frontend/src/modules/integrations/lib/{connection-messages,integration-action-errors,branch-link-errors,cash-register-errors}.ts` y sus tests, `lib/edit-integration-errors.test.ts` | T-INT-64 | frontend-dev | S | Sí | ☐ | — |
 
 ## Cobertura AC → tareas
 | AC | Tareas |
@@ -200,7 +209,7 @@ Donde el diseño y el código de `main`, o el orden real, difieren, manda esta t
 | AC-INT-29 | T-INT-01, T-INT-24 |
 | AC-INT-30 | T-INT-22, T-INT-23 |
 | AC-INT-31 | T-INT-09, T-INT-24, T-INT-30, T-INT-31 |
-| AC-INT-32 | T-INT-27 |
+| AC-INT-32 | T-INT-27, T-INT-65 (`auth_invalid` desde una operación real, H-4) |
 | AC-INT-33 | T-INT-10 (reactivar sin juego), T-INT-11, T-INT-33, T-INT-34, T-INT-52 |
 | AC-INT-34 | T-INT-03, T-INT-16, T-INT-17, T-INT-37, T-INT-38 |
 | AC-INT-35 | T-INT-39, T-INT-52 |
@@ -219,6 +228,7 @@ Donde el diseño y el código de `main`, o el orden real, difieren, manda esta t
 | AC-INT-48 | T-INT-56 (escrituras y migración 0005), T-INT-58 (`PATCH` igual a la vista migrada), T-INT-61 (vínculo) |
 | AC-INT-49 | T-INT-57 (dominio), T-INT-58, T-INT-61 (vínculo), T-INT-62 (`409 field_data_outdated` por HTTP, Q-457 a)), T-INT-63 (pantallas) |
 | AC-INT-50 | T-INT-59 (servicio), T-INT-60 (comando), T-INT-61 (vínculo) |
+| AC-INT-51 | T-INT-64 (`409 provider_not_registered` por HTTP, Q-422 a)), T-INT-66 (pantallas) |
 
 **RF → tareas:** RF-INT-01 → T-INT-21, T-INT-44 · RF-INT-02 → T-INT-24, T-INT-25, T-INT-45 · RF-INT-03 → T-INT-22,
 T-INT-43, T-INT-46, T-INT-51 · RF-INT-04 → T-INT-30, T-INT-31, T-INT-32, T-INT-48 · RF-INT-05 → T-INT-28, T-INT-29,
@@ -249,8 +259,9 @@ suspendida, resultado de la prueba, cuenta ya conectada) → en cada tarea de UI
 - **AC-INT-14** se apoya en el test de contrato del adaptador (SPEC-03 AC-ENG-11) para "sin efectos en un proveedor
   real"; acá solo se usa el `FakeAdapter` (design §9).
 - **Supuestos abiertos** (design §11.2) que tocan tareas: Q-413 a) → T-INT-04, T-INT-19; Q-414 a) → T-INT-30; Q-417 a)
-  → T-INT-29; Q-419 a) → T-INT-28, T-INT-29; Q-422 a) → T-INT-35. Si el dueño decide otra opción, cambia la tarea
-  indicada (design §11.2 dice cómo). **1.0.10 (decididas por el dueño el 2026-12-23):** Q-454 a) → T-INT-57
+  → T-INT-29; Q-419 a) → T-INT-28, T-INT-29. Si el dueño decide otra opción, cambia la tarea indicada
+  (design §11.2 dice cómo). Q-422 a), que tocaba T-INT-35, la decidió el dueño el 2026-12-26 (`T-INT-64`, `T-INT-66`).
+  **1.0.10 (decididas por el dueño el 2026-12-23):** Q-454 a) → T-INT-57
   (`newer_than_adapter`), T-INT-60; Q-455 a) → T-INT-57 (secreto obligatorio ausente es `invalid_result`), `T-ENG-38`;
   Q-456 a) → T-INT-58; Q-453 a) → T-INT-61.
 - **AC-INT-47 a 50 sin la sección `branch_link`** quedan cubiertos por `T-INT-56..60`; `T-INT-61` los extiende al
@@ -259,6 +270,9 @@ suspendida, resultado de la prueba, cuenta ya conectada) → en cada tarea de UI
   (`409 field_data_outdated`) la cubren `T-INT-62` (backend y contrato, #313 `e264d59`) y `T-INT-63` (pantallas,
   #314 `e138021`). Hasta el merge de `T-INT-62`, AC-INT-49 quedaba cubierto solo a nivel servicio y las siete
   operaciones respondían `500` (H-16, resuelto).
+- **1.0.15 (Q-422 a) y H-4, decididos por el dueño el 2026-12-26):** AC-INT-51 lo cubren `T-INT-64` (backend y
+  contrato) y `T-INT-66` (pantallas); el cambio de AC-INT-32 (`auth_invalid` también desde una operación real),
+  `T-INT-65`. Hasta el merge de `T-INT-64`, las ocho operaciones de AC-INT-51 responden `500` (H-3).
 
 ## Orden y paralelismo
 | Ola | Tareas | Notas |
@@ -270,6 +284,7 @@ suspendida, resultado de la prueba, cuenta ya conectada) → en cada tarea de UI
 | 4 (tras los `T-ENG-NN`) | T-INT-41 → T-INT-42 · T-INT-43 → {T-INT-45, T-INT-46 → {T-INT-47, T-INT-48 → T-INT-55}} · T-INT-44 · T-INT-49 → T-INT-50 · T-INT-51 → T-INT-52 · T-INT-54 | T-INT-43 va después de T-TEN-41 (Q-434). Después de T-INT-52: verificación (paso 6) y validación manual de §14 |
 | 5 (1.0.10, tras `T-ENG-37`) | {T-INT-56, T-INT-57} → {T-INT-58, T-INT-59 → T-INT-60} → T-INT-61 | `T-INT-56` y `T-INT-57` no comparten archivos: en paralelo. `T-INT-58` y `T-INT-59` tampoco (la de lecturas toca `selectors/` y `resolve_context`; la del comando, servicio nuevo y auditoría). `T-INT-61` crea 0006 después de 0005. Antes de SPEC-05 |
 | 6 (1.0.13, Q-457 a)) | T-INT-62 → T-INT-63 | `T-INT-63` usa los tipos que regenera `T-INT-62`. Sin migraciones. Antes de *Verified* de 04 (cierra H-16) |
+| 7 (1.0.15, Q-422 a) y H-4) | T-INT-64 → T-INT-66 · T-INT-65 | `T-INT-66` usa los tipos que regenera `T-INT-64`; `T-INT-65` no comparte archivos con ellas. Sin migraciones. Antes de *Verified* de 04 (cierran H-3 y H-4) |
 
 ---
 
@@ -1238,6 +1253,102 @@ suspendida, resultado de la prueba, cuenta ya conectada) → en cada tarea de UI
   `test_Q_457_field_data_outdated_is_not_uncertain` (no cae en `lib/uncertain.ts`), `test_Q_457_text_names_no_field`.
 - **DoD extra:** `pnpm test`, `pnpm typecheck` y lint en verde; la validación manual (`verification.md §6`) suma un paso
   con el adaptador de prueba si el dueño lo pide.
+
+### T-INT-64 — `409 provider_not_registered` en las operaciones que buscan el adaptador (contrato)
+- **AC:** AC-INT-51 (por HTTP). RN-INT-26; RF-INT-04, RF-INT-05, RF-INT-06, RF-INT-08, RF-INT-09, RF-INT-10;
+  RNF-INT-01, RNF-INT-04, RNF-INT-09; **Q-422 a)** (decidida por el dueño el 2026-12-26); cierra **H-3** de
+  `verification.md` junto con `T-INT-66`; design §6.2, §6.1, §3.10. **Zona roja:** sí (contrato público, resolución
+  de credenciales, `apps/common/api/{problems,schema}.py`). **Depende:** —. **DoR:** lista.
+- **Archivos:** `apps/integrations/errors.py` (`ProviderNotRegisteredConflict`: `409`,
+  `default_code="provider_not_registered"`, `default_detail` fijo de design §6.2), `apps/common/api/problems.py`
+  (`TITLES["provider_not_registered"]`), `selectors/catalog.py` (`registered_adapter(integration, *, operation)`: la
+  clase del adaptador o, fuera del registry, el log `integrations.provider_not_registered` en ERROR y el conflicto
+  lanzado fuera del `except`, sin encadenar), `services/test_connection.py` (después de leer el juego y antes de
+  `_context`, que descifra; si el juego ya no está, sigue ganando `invalid_transition`),
+  `services/replace_credentials.py`, `services/integration_lifecycle.py` (`reactivate_with_credentials`),
+  `services/update_integration.py` (`_configuration`), `services/create_branch_link.py` (`_clean`),
+  `services/create_cash_register.py` (`_clean`), `services/provider_lookup.py` (`_require_pos_management`),
+  `services/resolve_context.py` (`context_resolved` con `provider_not_registered` en ERROR),
+  `api/integration_actions.py` (`TEST_CONFLICT`, `_REPLACE_CONFLICT`, `LOOKUP_CONFLICT`), `api/integration_lifecycle.py`
+  (el `409` de `reactivate/`), `api/integrations.py` (`_UPDATE_CONFLICT`), `api/branch_links.py` y
+  `api/cash_registers.py` (`_CREATE_CONFLICT`), `api/serializers/provider_lookup.py` (descripción de los códigos de las
+  listas), `apps/common/api/schema.py` (`API_VERSION` menor), `specs/_contracts/openapi.yaml` y
+  `frontend/src/types/api.d.ts` (regenerados), `backend/tests/integrations/api/test_provider_not_registered.py` (nuevo;
+  si pasa de ~400 líneas, se parte en `test_provider_not_registered_integrations.py` y
+  `test_provider_not_registered_links.py`).
+- **Cambios:** design §6.2: la falla sale donde hoy se busca el adaptador (en `create_cash_register.py`, solo con un
+  modo válido), así que lo que cada operación comprueba antes sigue ganando (`404`, `organization_suspended`,
+  `invalid_transition`, un nombre inválido en el `PATCH`) y nada se descifra. `resolve_context` sigue lanzando
+  `ProviderNotRegistered` para SPEC-06 y SPEC-07 (solo cambia el nivel de su log) y `provider_gateway.py` no cambia. El
+  `TITLES` nuevo lo exige el test de códigos de `problems.py`.
+- **Fuera:** pantallas (T-INT-66); `allowed_actions` (se siguen ofreciendo, design §6.5); el detalle y la lista (siguen
+  en `200` con `provider_available=false`); el comando de migración (ya informa `unregistered`).
+- **Pruebas** (una por operación, con su ID): `test_AC_INT_51_test_connection_answers_provider_not_registered`,
+  `test_AC_INT_51_replace_credentials_answers_provider_not_registered`,
+  `test_AC_INT_51_reactivate_with_credentials_answers_provider_not_registered`,
+  `test_AC_INT_51_edit_configuration_answers_provider_not_registered`,
+  `test_AC_INT_51_provider_stores_answers_provider_not_registered`,
+  `test_AC_INT_51_provider_pos_answers_provider_not_registered`,
+  `test_AC_INT_51_create_branch_link_answers_provider_not_registered` (parametrizado por modo),
+  `test_AC_INT_51_create_cash_register_answers_provider_not_registered` (parametrizado por modo). Cada una comprueba:
+  `409`, `application/problem+json`, `code` y `detail` fijos, sin el `provider_code` en el cuerpo; la fila, el juego y
+  `connection_status` sin cambios; nada descifrado; ningún evento de auditoría; el log `provider_not_registered` en
+  ERROR. Además: `test_AC_INT_51_operations_without_adapter_still_work` (detalle `200`, `PATCH` solo del nombre,
+  desactivar, reactivar una inactiva, desconectar, regenerar la clave), `test_Q_422_precedence_is_unchanged`
+  (parametrizado por operación con lo que hoy se comprueba antes: suspendida, `404`, `invalid_transition`),
+  `test_Q_422_conflict_is_not_chained` (`__cause__`/`__context__` en `None`),
+  `test_Q_422_openapi_documents_provider_not_registered` (las ocho operaciones lo listan en su `409`),
+  `test_Q_422_context_resolved_logs_error`, `test_RNF_INT_01_provider_not_registered_leaks_no_value`.
+- **DoD extra:** `export_openapi` y `openapi:types` corridos y commiteados; `API_VERSION` sube un menor; la suite
+  cross-tenant no cambia (no hay rutas nuevas); los tests de RF-INT-03 sobre un provider fuera del registry siguen en
+  verde.
+
+### T-INT-65 — `auth_invalid` también cuando una operación real rechaza las credenciales
+- **AC:** AC-INT-32 (el motivo guardado y auditado). RN-INT-21; RF-INT-13; RNF-INT-03, RNF-INT-04; **H-4** (decisión
+  del dueño del 2026-12-26); design §4.7, §6.4, §3.10. **Zona roja:** sí (estado de las credenciales, auditoría).
+  **Depende:** —. **DoR:** lista.
+- **Archivos:** `services/auth_failure.py` (`report_provider_auth_error`: `connection_reason`, el `reason` del evento
+  `integration.connection_status_changed` y el del log `connection_status_changed` pasan a
+  `ConnectionTestFailedReason.AUTH_INVALID`, como en `services/test_connection.py::_normalized`; el `reason` del motor
+  va al log `provider_auth_failure`), `backend/tests/integrations/services/test_provider_session.py`,
+  `backend/tests/integrations/services/test_new_charge_credential_set.py` y
+  `backend/tests/integrations/services/test_integration_usability.py` (los datos guardados de prueba pasan a
+  `auth_invalid`).
+- **Cambios:** la firma de `report_provider_auth_error` no cambia (`provider_gateway.py` sigue igual). Sin migración: no
+  hay datos de producción; una fila de desarrollo con `provider_auth_error` lo conserva hasta su próxima prueba y la
+  pantalla le muestra el mismo texto (T-INT-66 deja ese caso, con un comentario).
+- **Fuera:** la prueba de conexión (ya guarda `auth_invalid`); el actor `SYSTEM` (`name="provider_auth_error"`), que
+  nombra quién hizo el cambio y no cambia; las pantallas.
+- **Pruebas:** `test_AC_INT_32_auth_error_marks_invalid_once_without_retry` (ahora con `auth_invalid` en la fila, en el
+  evento y en el log de cambio de estado) y `test_AC_INT_32_engine_reason_goes_only_to_the_failure_log` (nuevo: un
+  `ProviderAuthError` con otro `reason` del motor también guarda `auth_invalid`, y el log `provider_auth_failure` lleva
+  el del motor).
+- **DoD extra:** ningún otro test cambia de resultado; `provider_auth_error` ya no se guarda ni se audita como motivo
+  (sigue en el nombre del actor y en `ErrorReason` del motor).
+
+### T-INT-66 — Frontend: texto de `provider_not_registered` en las pantallas afectadas
+- **AC:** AC-INT-51 (lo que ve `owner`/`admin`). RN-INT-26; RF-INT-04, RF-INT-05, RF-INT-06, RF-INT-09, RF-INT-10;
+  **Q-422 a)**; cierra **H-3** con `T-INT-64`; design §3.9 ("Proveedor fuera del registry"). **Zona roja:** sí
+  (`CredentialsDialog` maneja credenciales). **Depende:** T-INT-64. **DoR:** lista.
+- **Archivos:** `frontend/src/modules/integrations/lib/connection-messages.ts` (`PROVIDER_NOT_REGISTERED_TEXT`, único,
+  en `TEST_ERRORS`; el comentario de `provider_auth_error`, H-4), `lib/integration-action-errors.ts` (lo reexporta, y
+  `CODE_TEXTS` y `FINAL_CODES`: solo deja cerrar; cubre también "Editar", porque `editRefusalOf` deriva ese código en
+  `actionRefusalOf`), `lib/branch-link-errors.ts` (`FINAL_CODES` y `CODE_TEXTS` de `linkRefusalOf`, y un `case` en
+  `lookupErrorText`, que también usan los puntos de venta con `POS_LOOKUP_TEXTS`), `lib/cash-register-errors.ts`
+  (`FINAL_CODES` y `CODE_TEXTS` de `registerRefusalOf`), sus `*.test.ts` y `lib/edit-integration-errors.test.ts`. Los
+  tipos los regenera `T-INT-64`. Los componentes no deberían cambiar; si alguno necesita ajuste, se lista en el PR.
+- **Cambios:** design §3.9: un texto propio (no el `detail`), en un `Alert` de error: "El proveedor de esta
+  integración ya no está disponible en el Hub: no se puede operar con ella. No cambió nada." No es un resultado
+  incierto y no ofrece reintentar.
+- **Fuera:** el backend (T-INT-64 y T-INT-65); ocultar acciones (design §6.5); el aviso "Proveedor no disponible" del
+  detalle, que no cambia.
+- **Pruebas:** `test_AC_INT_51_connection_test_shows_provider_not_registered_text`,
+  `test_AC_INT_51_credentials_refusal_provider_not_registered_clears_and_only_closes_%s` (reemplazo y reactivación),
+  `test_AC_INT_51_edit_refusal_provider_not_registered_only_closes`,
+  `test_AC_INT_51_branch_link_create_and_store_lookup_show_provider_not_registered_text`,
+  `test_AC_INT_51_cash_register_create_and_pos_lookup_show_provider_not_registered_text`,
+  `test_Q_422_provider_not_registered_is_not_uncertain`, `test_Q_422_text_names_no_provider`.
+- **DoD extra:** `pnpm test`, `pnpm typecheck` y lint en verde.
 
 ## Seguimientos técnicos (de las revisiones, sin tarea)
 

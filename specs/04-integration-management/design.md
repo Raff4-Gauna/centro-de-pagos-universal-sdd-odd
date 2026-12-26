@@ -1,10 +1,23 @@
 ---
 spec: SPEC-04
 estado: Aprobado         # Draft | Aprobado — aprobado por el dueño el 2026-11-27
-actualizado: 2026-12-24
+actualizado: 2026-12-26
 ---
 # Diseño — Módulo de Gestión de Integraciones (integraciones, credenciales, vínculos y Cajas)
 
+> **1.0.15 (2026-12-26; decisiones del dueño el 2026-12-26, H-3 y H-4 de `verification.md`):** Q-422 a) deja de ser
+> supuesto. Sin el adaptador registrado, las ocho operaciones de la API que lo buscan (probar la conexión, reemplazar
+> las credenciales, reactivar con un juego nuevo, el `PATCH` con `configuration`, crear un vínculo o una Caja y las dos
+> listas del proveedor) responden **`409 provider_not_registered`** con un texto fijo, en vez de `500 internal_error`:
+> nada escrito ni descifrado, sin eventos y con un log de error nuevo, `integrations.provider_not_registered`.
+> `integrations.context_resolved` con `provider_not_registered` pasa de WARNING a ERROR: es la alerta de los caminos
+> de SPEC-06 y SPEC-07, que siguen recibiendo `ProviderNotRegistered`. H-4: `report_provider_auth_error` guarda y
+> audita `auth_invalid`, el motivo que ya guarda la prueba de conexión, en vez del `provider_auth_error` del motor,
+> que queda solo en el log `provider_auth_failure`. Cambio de contrato: código nuevo en `problems.py::TITLES`, `409` en
+> el OpenAPI de ocho operaciones y `API_VERSION` menor. Tocan §3.9, §3.10, §4.7, §6.1, §6.2, §6.4, §6.5, §9 y §11.2.
+> AC-INT-51 nuevo y AC-INT-32 cambia (spec 1.0.15). Tareas `T-INT-64` (backend y contrato), `T-INT-65` (backend) y
+> `T-INT-66` (frontend).
+>
 > **1.0.14 (2026-12-24; decisión del dueño el 2026-12-24, H-31 y H-32 de `verification.md`):** §3.9, viñeta "Detalle":
 > cuándo se quitan el resultado de "Probar conexión" y el aviso del diálogo de credenciales. El resultado se quita
 > cuando el detalle se relee con otro estado, nombre, configuración, fecha de las credenciales, identificador de webhooks
@@ -55,7 +68,8 @@ actualizado: 2026-12-24
 > (2026-12-04, Q-433 a); ver su Historial). Las tareas de 04 que llaman al motor van después de las de 03.
 >
 > **Supuestos por preguntas abiertas** (sin bloqueo; §11.2 dice qué cambia si se decide otra opción): Q-413 a),
-> Q-414 a), Q-416 a), Q-417 a), Q-419 a), Q-422 a). **Decididas por el dueño el 2026-11-27 durante la revisión del
+> Q-414 a), Q-416 a), Q-417 a) y Q-419 a) (Q-422 a) dejó de ser supuesto: la decidió el dueño el 2026-12-26).
+> **Decididas por el dueño el 2026-11-27 durante la revisión del
 > PR #158** y aplicadas acá: Q-430 a) (cuenta sin confirmar, §4.2), Q-431 b) (solo sobre integración y `Branch` activas, §4.6), Q-432 a).
 
 ## 1. Resumen de la solución
@@ -257,7 +271,7 @@ en la 1.0.2, Q-433 a)). Importada solo de `apps.integrations.engine` (su `__init
 `providers/`):
 - **Registry (Δ):** métodos de **instancia**: `get_registry().get(code) -> type[BaseAdapter]` y `.codes() ->
   frozenset[str]` (RF-ENG-01); `get` de un código no registrado lanza **`ProviderNotRegistered`** (`LookupError`,
-  fuera de la taxonomía de `IntegrationError`; qué hace 04 con un provider desregistrado sigue en Q-422).
+  fuera de la taxonomía de `IntegrationError`; qué hace 04 con un provider desregistrado lo fija Q-422 a), §6.2).
 - `BaseAdapter.capabilities: frozenset[Capability]` y `.field_schema: FieldSchema` (RF-ENG-02, RF-ENG-06), más los
   atributos de clase **`display_name`** y **`environments`** que usa el catálogo (§6.1) (Δ). Atributos de clase: el
   catálogo y la validación no instancian el adaptador ni descifran nada. **Capacidades (Δ, valores):** siete, en
@@ -439,6 +453,16 @@ por estado de conexión sale de los logs (§3.10).
   salida, sin nombrar campos ni secciones. Texto confirmado por el dueño el 2026-12-24: "Los datos guardados de esta
   integración no son compatibles con la versión actual del proveedor. Desde el detalle de la integración, usá «Editar» y
   guardá su configuración; si el aviso sigue, reemplazá sus credenciales."
+- **Proveedor fuera del registry (1.0.15, Q-422 a), §6.2):** `409 provider_not_registered` muestra un texto propio
+  del frontend (no el `detail`), el mismo en todas las pantallas, en un `Alert` de error: no es un resultado incierto
+  ni un rechazo del proveedor, y no ofrece reintentar (repetir da lo mismo). Lo muestran las mismas pantallas y
+  funciones que `field_data_outdated` (`CredentialsDialog` vacía el formulario y solo deja cerrar) y además el
+  diálogo de "Editar" (`EditIntegrationForm`: `lib/edit-integration-errors.ts::editRefusalOf` deriva ese código en
+  `actionRefusalOf`, que solo deja cerrar). El texto vive en un solo lugar,
+  `lib/connection-messages.ts::PROVIDER_NOT_REGISTERED_TEXT`, por el mismo ciclo de imports. Las acciones se siguen
+  ofreciendo (§6.5): el detalle ya avisa "Proveedor no disponible" y la pantalla no distingue un flag apagado, con el
+  que esas acciones funcionan, de un provider fuera del registry. Texto confirmado por el dueño el 2026-12-26: "El
+  proveedor de esta integración ya no está disponible en el Hub: no se puede operar con ella. No cambió nada."
 
 ### 3.10 Observabilidad (`C-16`, RNF-INT-04)
 Logger `apps.integrations` (structlog JSON, `request_id`/`task_id` y `organization_id` ya ligados). Eventos:
@@ -447,7 +471,8 @@ Logger `apps.integrations` (structlog JSON, `request_id`/`task_id` y `organizati
 | `integrations.connection_test` | `integration_id` (si existe), `provider_code`, `operation` (`manual`/`create`/`replace`/`reactivate`), `result`, `reason`, `duration_ms` |
 | `integrations.connection_status_changed` | `integration_id`, `provider_code`, `from_status`, `to_status`, `reason`, `origin` (`test`/`real_operation`) — contable como métrica por estado |
 | `integrations.context_resolved` | `integration_id`, `provider_code`, `operation`, `result`, `duration_ms` |
-| `integrations.provider_auth_failure` | `integration_id`, `provider_code`, `operation`, `applied` (si el juego seguía vigente) |
+| `integrations.provider_auth_failure` | `integration_id`, `provider_code`, `operation`, `applied` (si el juego seguía vigente), `reason` (1.0.15: el del motor, solo para diagnóstico; el estado guarda `auth_invalid`, §4.7) |
+| `integrations.provider_not_registered` | `integration_id`, `provider_code`, `operation` (ERROR, 1.0.15, Q-422 a)): una operación de la API buscó el adaptador de una integración cuyo provider no está en el registry; responde `409 provider_not_registered` (§6.2) |
 | `integrations.cipher_key_missing` | `integration_id`, `cipher_key_id` (no secreto) |
 | `integrations.reencrypt_batch` | `rows`, `skipped`, `failed`, `from_key_ids`, `to_key_id`, `duration_ms` (sin `organization_id` por fila) |
 | `integrations.reencrypt_failed` | `integration_id`, `cipher_key_id` (juego que no descifra; no se escribe y el comando sale con código ≠ 0, ADR-0003 §5) |
@@ -459,9 +484,9 @@ Logger `apps.integrations` (structlog JSON, `request_id`/`task_id` y `organizati
 | `integrations.field_data_audit_failed` | `rows`, `provider_code` (ERROR, sin valores): una organización del comando no pudo emitir `integration.field_data_migrated`; se relanza el error (como `reencrypt_audit_failed`, §12.5) |
 | `integrations.field_data_migrated_batch` | `provider_code`, `to_version`, `rows`, `skipped`, `failed`, `unregistered`, `dry_run`, `duration_ms` (por corrida del comando, §12.5; sin `organization_id` por fila) |
 
-`integrations.context_resolved` lleva `result` ∈ {`resolved`, `not_found`, `without_credentials`, `provider_not_registered`
-(hoy WARNING; Q-422 a) pide log de error, H-3), `cipher_key_missing`, `decrypt_failed`, `field_data_outdated` (1.0.10, §12.4)}
-(ERROR los tres últimos). `integrations.connection_test`
+`integrations.context_resolved` lleva `result` ∈ {`resolved`, `not_found`, `without_credentials`,
+`provider_not_registered`, `cipher_key_missing`, `decrypt_failed`, `field_data_outdated` (1.0.10, §12.4)} (ERROR los
+cuatro últimos; `provider_not_registered` desde la 1.0.15, Q-422 a): antes WARNING). `integrations.connection_test`
 usa `result=stale` cuando una prueba a pedido se descarta (§4.4) y `result=error` (WARNING) si la llamada lanzó una
 excepción fuera de la taxonomía. El rechazo de `provider_session` por `IntegrationNotUsable` no se loguea (§3.7).
 Reglas de nombres (`context/08 §6`): nunca `state`, `code`, ni claves con `token`, `secret`, `credential`,
@@ -681,8 +706,10 @@ que el juego es el de `new_charge` (`id` y versión v, Q-439 a)) y las condicion
 al proveedor (§4.5); (4) recién entonces descifra (§4.8); (5) instancia el adaptador; (6) `yield`. Si el bloque lanza `ProviderAuthError`:
 `report_provider_auth_error(ctx, integration_id, credential_set_id, version=v, reason, operation)` abre su propia transacción, toma el
 lock de la fila y, **solo si el juego vigente sigue siendo ese, por `id` y versión** (un reemplazo o una reactivación posteriores no se pisan), pasa a
-`credentials_invalid` (si no lo estaba) y emite `integration.connection_status_changed` (`origin=real_operation`,
-`operation`), con actor `SYSTEM` (`name="provider_auth_error"`); no llama a `ensure_writable` (es un cambio de
+`credentials_invalid` (si no lo estaba) con `connection_reason=auth_invalid`, el motivo que guarda la prueba de conexión
+(1.0.15, H-4; el `reason` del motor va solo al log `provider_auth_failure`), y emite
+`integration.connection_status_changed` (`reason=auth_invalid`, `origin=real_operation`, `operation`), con actor
+`SYSTEM` (`name="provider_auth_error"`); no llama a `ensure_writable` (es un cambio de
 estado del sistema, como los de `SystemActor`, RN-INT-15). Después re-lanza el mismo error: no hay reintento ni
 renovación. Una operación exitosa no toca el estado.
 
@@ -754,28 +781,28 @@ estrictas. Sin `DELETE` (`405`).
 | GET | `/api/integrations/` | `integration.read` | `?status=active\|inactive\|disconnected` | `200 [Integration]` (§6.5) | 400/404 org |
 | POST | `/api/integrations/` | `integration.create` | `{provider_code, name, environment, credentials{}, configuration{}}` | `201 Integration + connection_test{result, reason}` | 400 `validation_error` (`provider_code`: `not_available`), 400 `connection_test_failed`, 409 `conflict` (name), 409 `account_already_connected`, 409 `organization_suspended`, 403 |
 | GET | `/api/integrations/{id}/` | `integration.read` | — | `200 Integration` | 404 |
-| PATCH | `/api/integrations/{id}/` | `integration.update` | `{name?, configuration?}` (configuración completa; `environment` → `read_only`) | `200 Integration` | 400, 403, 404, 409 `conflict` |
-| PUT | `/api/integrations/{id}/credentials/` | `integration.replace_credentials` | `{credentials{}}` | `200 Integration + connection_test` | 400 `validation_error` (esquema, `too_large`), 400 `connection_test_failed`, 409 `account_mismatch` / `account_already_connected` / `invalid_transition` / `conflict` / `field_data_outdated` (§12.4) |
-| POST | `/api/integrations/{id}/test-connection/` | `integration.test_connection` | — | `200 {connection_status, connection_reason, connection_checked_at, account_id}` | 409 `account_already_connected` / `account_mismatch` / `invalid_transition` / `conflict` / `field_data_outdated` (§12.4), 429 `throttled` |
+| PATCH | `/api/integrations/{id}/` | `integration.update` | `{name?, configuration?}` (configuración completa; `environment` → `read_only`) | `200 Integration` | 400, 403, 404, 409 `conflict` / `provider_not_registered` (solo con `configuration`, §6.2) |
+| PUT | `/api/integrations/{id}/credentials/` | `integration.replace_credentials` | `{credentials{}}` | `200 Integration + connection_test` | 400 `validation_error` (esquema, `too_large`), 400 `connection_test_failed`, 409 `account_mismatch` / `account_already_connected` / `invalid_transition` / `conflict` / `field_data_outdated` (§12.4) / `provider_not_registered` (§6.2) |
+| POST | `/api/integrations/{id}/test-connection/` | `integration.test_connection` | — | `200 {connection_status, connection_reason, connection_checked_at, account_id}` | 409 `account_already_connected` / `account_mismatch` / `invalid_transition` / `conflict` / `field_data_outdated` (§12.4) / `provider_not_registered` (§6.2), 429 `throttled` |
 | POST | `/api/integrations/{id}/deactivate/` | `integration.deactivate` | — | `200 Integration` | 409 `invalid_transition` |
-| POST | `/api/integrations/{id}/reactivate/` | `integration.reactivate` | `{credentials?}` (obligatorio si está desconectada) | `200 Integration` (+ `connection_test` si hubo prueba) | 400 `validation_error` (`credentials`: `required`; `name`: `taken`), 400 `connection_test_failed`, 409 `account_mismatch` / `account_already_connected` / `invalid_transition` (también con `credentials` sobre una que no está desconectada) / `conflict` / `field_data_outdated` (solo con `credentials`, §12.4) |
+| POST | `/api/integrations/{id}/reactivate/` | `integration.reactivate` | `{credentials?}` (obligatorio si está desconectada) | `200 Integration` (+ `connection_test` si hubo prueba) | 400 `validation_error` (`credentials`: `required`; `name`: `taken`), 400 `connection_test_failed`, 409 `account_mismatch` / `account_already_connected` / `invalid_transition` (también con `credentials` sobre una que no está desconectada) / `conflict` / `field_data_outdated` (solo con `credentials`, §12.4) / `provider_not_registered` (solo con `credentials`, §6.2) |
 | POST | `/api/integrations/{id}/disconnect/` | `integration.disconnect` | — | `200 Integration` | 409 `pending_charges` / `invalid_transition` |
 | POST | `/api/integrations/{id}/webhook-key/regenerate/` | `integration.regenerate_webhook_key` | — | `200 {webhook_route_key}` | 403, 404, 409 suspendida |
 | GET | `/api/integrations/{id}/capabilities/` | `integration.capabilities` | — | `200 {capabilities[]}` | 404 |
-| GET | `/api/integrations/{id}/provider-stores/` | `integration.provider_lookup` | — | `200 [{ref, name}]` | 409 `capability_not_supported` / `integration_without_credentials` / `field_data_outdated` (§12.4) / `provider_rejected`, 429 `throttled` (§6.3), 503 `provider_unavailable` |
+| GET | `/api/integrations/{id}/provider-stores/` | `integration.provider_lookup` | — | `200 [{ref, name}]` | 409 `provider_not_registered` (§6.2) / `capability_not_supported` / `integration_without_credentials` / `field_data_outdated` (§12.4) / `provider_rejected`, 429 `throttled` (§6.3), 503 `provider_unavailable` |
 | GET | `/api/branch-links/` | `branch_link.read` | `?branch_id&integration_id&is_active` | `200 [BranchLink]` | 404 (filtro de otra org) |
-| POST | `/api/branch-links/` | `branch_link.create` | `{branch_id, integration_id, store_mode, store_ref?, data{}}` | `201 BranchLink` | 400, 404, 409 `resource_inactive` / `conflict` / `capability_not_supported` / `field_data_outdated` (`create`/`import`, §12.4) / `provider_rejected`, 503 `provider_unavailable` |
+| POST | `/api/branch-links/` | `branch_link.create` | `{branch_id, integration_id, store_mode, store_ref?, data{}}` | `201 BranchLink` | 400, 404, 409 `resource_inactive` / `conflict` / `provider_not_registered` (todos los modos, §6.2) / `capability_not_supported` / `field_data_outdated` (`create`/`import`, §12.4) / `provider_rejected`, 503 `provider_unavailable` |
 | GET | `/api/branch-links/{id}/` | `branch_link.read` | — | `200 BranchLink` | 404 |
 | POST | `/api/branch-links/{id}/deactivate/` · `/reactivate/` | `branch_link.deactivate` · `.reactivate` | — | `200 BranchLink` | 409 `invalid_transition` |
 | GET | `/api/branch-links/{id}/provider-pos/` | `integration.provider_lookup` | — | `200 [{ref, name}]` (del Store del vínculo) | igual que `provider-stores` |
 | GET | `/api/cash-registers/` | `cash_register.read` | `?branch_id&integration_id&is_active` | `200 [CashRegister]` | 404 (filtro de otra org) |
-| POST | `/api/cash-registers/` | `cash_register.create` | `{branch_id, integration_id, name, mode, provider_ref?}` | `201 CashRegister` | 400, 404, 409 `resource_inactive` / `branch_link_required` / `conflict` / `capability_not_supported` / `field_data_outdated` (`create`/`import`, §12.4) / `provider_rejected`, 503 |
+| POST | `/api/cash-registers/` | `cash_register.create` | `{branch_id, integration_id, name, mode, provider_ref?}` | `201 CashRegister` | 400, 404, 409 `resource_inactive` / `branch_link_required` / `conflict` / `provider_not_registered` (todos los modos, §6.2) / `capability_not_supported` / `field_data_outdated` (`create`/`import`, §12.4) / `provider_rejected`, 503 |
 | GET · PATCH | `/api/cash-registers/{id}/` | `cash_register.read` · `.update` | `{name}` | `200 CashRegister` | 404, 409 `conflict` |
 | POST | `/api/cash-registers/{id}/deactivate/` · `/reactivate/` | `cash_register.deactivate` · `.reactivate` | — | `200 CashRegister` | 409 `invalid_transition`, 400 `taken` (reactivar con nombre ocupado) |
 
 **Listas del proveedor (`provider-stores`, `provider-pos`).** El orden es: `404` de la integración o del vínculo,
-`409 capability_not_supported`, `409 integration_without_credentials`, `409 field_data_outdated` (1.0.13, §12.4) y
-recién ahí el proveedor. El límite (§6.3) se
+`409 provider_not_registered` (1.0.15, §6.2), `409 capability_not_supported`, `409 integration_without_credentials`,
+`409 field_data_outdated` (1.0.13, §12.4) y recién ahí el proveedor. El límite (§6.3) se
 cuenta antes que todo eso, salvo el `404` de un vínculo, que no gasta cuota. Son lecturas: también listan un vínculo
 inactivo y una integración inactiva que conserva sus credenciales. `provider-pos` sobre un vínculo con `store_ref`
 vacía responde `200 []` sin llamar al proveedor (Q-446 a)): va después de `409 capability_not_supported` y antes de
@@ -810,6 +837,7 @@ organization_required` y `404 organization_not_found` (SPEC-02).
 | `capability_not_supported` | 409 | — | modo `create`/`import` o lista sin `POS_MANAGEMENT` (si SPEC-03 lo agrega antes, se reutiliza) |
 | `provider_rejected` | 409 | `auth_invalid`, `provider_validation`, `provider_rejected`, `provider_not_found`, `too_many_resources`, `pos_store_mismatch` | el proveedor rechazó una operación de vínculo, Caja o lista; `too_many_resources`: `list_stores`/`list_pos` superó el tope del adaptador; `pos_store_mismatch`: `ensure_pos` encontró el POS en otro Store (§3.6) |
 | `field_data_outdated` | 409 | — | (1.0.13, Q-457 a)) una operación que arma el contexto del proveedor (prueba de conexión, reemplazo, reactivación con juego, listas del proveedor, alta de vínculo o de Caja en `create`/`import`) y los datos guardados no se pueden llevar a la versión actual del esquema (§12.4). Cuerpo constante: `detail` fijo que pide editar la configuración, sin valores, nombres de campos, sección, versiones ni `kind`; nada escrito, sin eventos, sin llamar al proveedor. Código nuevo porque ninguno encaja: `conflict` dice "otra escritura ganó" (el cliente reintenta) e `invalid_transition` es del estado de la entidad |
+| `provider_not_registered` | 409 | — | (1.0.15, Q-422 a)) una operación de la API necesita el adaptador de una integración cuyo provider no está en el registry: probar la conexión, reemplazar las credenciales, reactivar con un juego nuevo, el `PATCH` con `configuration`, crear un vínculo o una Caja (todos los modos) y las listas del proveedor. Cuerpo constante: `detail` fijo, "El proveedor de esta integración ya no está disponible en el Hub: no se puede operar con ella.", que no nombra al provider; `TITLES`: "Proveedor no registrado". Nada escrito ni descifrado, sin eventos; log `integrations.provider_not_registered` (ERROR, §3.10). Sale donde hoy se busca el adaptador (`selectors/catalog.py::registered_adapter`), así que los errores anteriores (`404`, `organization_suspended`, `invalid_transition`) siguen ganando. Código nuevo porque ninguno encaja: `provider_unavailable` es `503` y pide reintentar, y `capability_not_supported` diría que el proveedor no hace la operación |
 | `provider_unavailable` | 503 | — | proveedor caído, 429 o resultado ambiguo (incluye los `reason` del motor `existence_ambiguous`, `connection_failed`, `response_unreadable` e `invalid_provider_response`, que no se exponen); nada local; con `Retry-After: 2` |
 Reutilizados: `validation_error` (códigos por campo `unknown_field`, `read_only`, `required`, `taken`,
 `not_available`, `invalid`, `too_large`),
@@ -848,7 +876,9 @@ comandos de SPEC-02, ADR-0003 §6), `integration.field_data_migrated` (1.0.10, �
 `integration_id` / `cash_register_id` / `branch_link_id` en `metadata` (`transition.rejected` también, además de
 `entity`/`entity_id`). `integration.updated` y `cash_register.updated` se emiten solo si algo cambió: un valor igual al
 guardado no cuenta. `integration.connection_status_changed` de una prueba a pedido lleva `origin=test` y
-`operation=manual`, y no se emite si solo cambia el `reason`. `AUDIT_TRIGGERS` + test de completitud (AC-INT-23).
+`operation=manual`, y no se emite si solo cambia el `reason`. Con `to_status=credentials_invalid`, el `reason` es
+siempre `auth_invalid`, lo detecte una prueba o una operación real (1.0.15, H-4, §4.7). `AUDIT_TRIGGERS` + test de
+completitud (AC-INT-23).
 
 ### 6.5 Representaciones
 - **`Integration`** (todos los roles): `{id, name, provider_code, provider_display_name, environment, status,
@@ -868,7 +898,8 @@ guardado no cuenta. `integration.connection_status_changed` de una prueba a pedi
   activa o inactiva; `deactivate` en activa; `reactivate` en inactiva o desconectada (esta última con juego nuevo, que
   pide la ruta). `disconnect` se ofrece aunque haya cobros pendientes: la UI lo deshabilita con
   `disconnect_blocked_reason` y la ruta decide bajo su lock. Con el proveedor fuera del registry se siguen ofreciendo
-  (Q-422 abierta). Para operator y viewer, ninguna.
+  (Q-422 a)): las que necesitan el adaptador responden `409 provider_not_registered` (§6.2) y el resto funciona.
+  Para operator y viewer, ninguna.
 - **`BranchLink`**: `{id, branch_id, integration_id, store_ref, store_origin, data{}, is_active, deactivated_at,
   created_at, allowed_actions[]}` (todos los roles: no son credenciales). `allowed_actions`: `branch_link.deactivate`
   si está activo o `branch_link.reactivate` si está inactivo, filtradas por la matriz.
@@ -922,13 +953,15 @@ guardado no cuenta. `integration.connection_status_changed` de una prueba a pedi
 | Seguridad (`tests/security/`) | Valor secreto sintético conocido: crear, reemplazar, probar con `AUTH_INVALID`, resolver, desconectar → no aparece en logs capturados (structlog), cuerpos de respuesta y de error, eventos del `RecordingSink`, `repr`/`str` de modelos, DTOs y excepciones; fila de la BD sin el valor en claro | AC-INT-07, 08 |
 | Contrato (adaptadores) | Es de SPEC-03/05 (AC-ENG-09…12, AC-ENG-37); acá solo se usa el `FakeAdapter` | (AC-INT-14 se apoya en AC-ENG-11) |
 | Versión del esquema (1.0.10, §12.7) | Dominio: `current_section` con el adaptador de prueba en la versión 3 (cadena, cada `kind` de falla, secretos fuera de la migración, campo que pasa a secreto, secreto exigido ausente). Servicio/API: resolución y detalle migrados sin escribir; cada escritura con la versión actual; falla cerrada con detalle filtrado y recuperación por edición; comando (`--check`, `--dry-run`, idempotencia, concurrencia con un `PATCH` por hilos, auditoría por organización, operador fuera de la lista) | AC-INT-47, 48, 49, 50 |
+| Proveedor fuera del registry (1.0.15, Q-422 a)) | Las ocho operaciones que buscan el adaptador responden `409 provider_not_registered` (cuerpo fijo, nada escrito, log ERROR) y las que no lo necesitan siguen funcionando (`backend/tests/integrations/api/test_provider_not_registered.py`, `T-INT-64`); el texto de cada pantalla (`T-INT-66`) | AC-INT-51 |
 | Aislamiento entre organizaciones | `backend/tests/cross_tenant/cases/integrations.py`: un caso por (ruta, método) de §6.1; objetos de B por ID → `404` y snapshot sin cambios; listados sin B; suspendida → `409` en toda `WRITE`; superusuario sin membership → `404` idéntico | AC-INT-02, 10, 12, 20, 24 |
 | Arquitectura | Test existente (C-09, `TenantModel`, `unscoped`, SQL crudo) con las entradas nuevas de §10; test de rutas sin OAuth | AC-INT-22, 24 |
 | Auditoría | `AUDIT_TRIGGERS` parametrizado sobre `IntegrationsAuditAction` | AC-INT-23 |
 | Frontend (vitest + Testing Library) | `schema-to-zod`; `SchemaFields` (secreto `password`, sin valor inicial); alta con cada resultado; detalle sin secretos; operador sin sección; `WebhookKeyPanel`; diálogos de vínculo y Caja según capacidades; la mutación no deja el secreto en el `MutationCache` | soporte de §14 de la spec |
 | E2E / manual | Humo HTTP con `FakeAdapter` en dev: alta → prueba → vínculo → Caja → desconectar. Manual (paso 6 de SDD): pantallas de §14 y, cuando exista SPEC-05, contra el sandbox de MP | AC-INT-01, 33, 35 (UI) |
 
-Cobertura de los 50 AC (46 + AC-INT-47 a 50 de la 1.0.10): todos tienen al menos un nivel arriba; `verification.md` los lista uno por uno.
+Cobertura de los 51 AC (46 + AC-INT-47 a 50 de la 1.0.10 + AC-INT-51 de la 1.0.15): todos tienen al menos un nivel
+arriba; `verification.md` los lista uno por uno.
 
 ## 10. Migración y despliegue
 - **Orden**: diseño y tareas del motor (SPEC-03: registry, `FieldSpec`, `FakeAdapter`) → `integrations` 0001–0004 →
@@ -982,7 +1015,11 @@ Cobertura de los 50 AC (46 + AC-INT-47 a 50 de la 1.0.10): todos tienen al menos
 | Q-416 | a): sin tabla `providers` | b)/c): una migración nueva y un comando de sincronización |
 | Q-417 | a): la prueba es `WRITE` (rechazada con la org suspendida) | b): `ActionKind.READ` y la prueba no escribe estado con la org suspendida |
 | Q-419 | a): solo se auditan los cambios de estado; todas las pruebas, a log; `6/min` por integración | b): emitir un evento por prueba y quitar el throttle |
-| Q-422 | a): un provider fuera del registry o con flag apagado no es utilizable para cobros nuevos (`provider_unavailable`), sigue visible, sus `pending` se procesan; sin adaptador registrado, toda operación falla con error tipado y log de error | b)/c): un cambio en `selectors/usability.py` |
+
+**Decidida por el dueño (2026-12-26), antes de su validación manual de 04 (H-3), ya no es supuesto:**
+| Q | Decisión | Dónde |
+|---|---|---|
+| Q-422 | a): un provider fuera del registry o con el flag apagado no es utilizable para cobros nuevos (`provider_unavailable`) y la integración se sigue viendo; con el flag apagado el adaptador sigue registrado y sus `pending` se procesan; sin adaptador registrado, toda operación que lo necesita falla con error tipado y log de error: por HTTP, `409 provider_not_registered` (§6.2) con `integrations.provider_not_registered`; en `resolve_context`, `context_resolved` en ERROR | §3.9, §3.10, §6.1, §6.2, §6.5, §9, `T-INT-64`, `T-INT-66` |
 
 **Decididas por el dueño (2026-12-23), surgidas del diseño de Q-452 a):**
 | Q | Decisión | Dónde |
@@ -1350,4 +1387,6 @@ seguridad (§7), UI (§3.9), pruebas por AC (§9); ADR-0003 *Aceptado* (2026-11-
 spec 1.0.2.) **1.0.10:** §12 (Q-452 a)) con el OK del dueño y ADR-0015 *Aceptado* (2026-12-23); Q-453 a Q-456 decididas a).
 **1.0.13:** Q-457 a) (`409 field_data_outdated`, §12.4); el texto fijo de §12.4 (dos frases) lo confirmó el dueño el
 2026-12-24.
+**1.0.15:** Q-422 a) (`409 provider_not_registered`, §6.2) y H-4 (`auth_invalid`, §4.7), decididos por el dueño el
+2026-12-26, con el texto fijo de §6.2 y el de pantalla de §3.9.
 **Siguiente rol sugerido:** task-planner (`/tasks 04-integration-management`, después de las tareas de SPEC-03).
