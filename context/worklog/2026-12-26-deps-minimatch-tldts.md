@@ -39,13 +39,21 @@
   esta entrada, como seguimiento.
 
 ## Resultado
+Hecho en #336 (`6a5a65b`).
+
 Hecho. Local, con Node 24.14.0 (CI usa el 24.22.2 de `.nvmrc`):
 - `pnpm audit`: sin hallazgos (antes, 4 moderados); `--audit-level high`, salida 0.
 - `pnpm install --frozen-lockfile` y después `pnpm lint` (0 advertencias), `pnpm typecheck`, `pnpm format:check` y
   `pnpm build` en verde.
 - `pnpm test`: 106 archivos y 1263 tests en verde.
 
-CI: ver el PR.
+CI: pipeline completo en verde sobre `ed9aadf` (ver el PR).
+
+Corrección (no bloqueante del `reviewer` de #336): las rutas de dos paquetes en la intención estaban incompletas. A
+`semver` 6 lo piden con `^6.3.1` cinco paquetes: `@babel/core` (lo trae `eslint-plugin-react-hooks`, vía
+`eslint-config-next`; `styled-jsx` lo tiene solo como dependencia opcional), `@babel/helper-compilation-targets`,
+`eslint-plugin-import`, `eslint-plugin-react` y `node-exports-info` (vía `resolve`). A `postcss-selector-parser` lo pide
+también `tailwindcss`, de forma directa (`^6.1.2`). Los rangos citados y el lockfile no cambian.
 
 ## Preguntas nuevas (Q-xxx)
 Ninguna. Seguimiento nuevo: `eslint` 9.39.5 marcado `deprecated`; pasar a la 10 es un cambio propio. La 10.17.0
