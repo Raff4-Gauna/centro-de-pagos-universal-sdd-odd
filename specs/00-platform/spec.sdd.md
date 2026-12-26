@@ -3,9 +3,9 @@ id: SPEC-00
 modulo: platform
 estado: Approved
 track: S
-version: 1.0.28
+version: 1.0.29
 depende_de: []
-actualizado: 2026-12-24
+actualizado: 2026-12-26
 ---
 
 # Módulo de Plataforma (fundaciones)
@@ -271,3 +271,4 @@ Se completa al generar `tasks.md`.
 | 1.0.26 | 2026-12-24 | Ajuste de diseño en `design.md §3.6` y `§8`, sin cambios en RN/RF/AC: la tabla de versiones refleja psycopg[binary] 3.3.10, ruff 0.17.8 y pyyaml 6.0.5 (#287); next 16.5.3 (#267) y eslint-config-next 16.5.3 (#265); `@tanstack/react-query` 5.108.9, `@types/node` 24.19.5, `@types/react` 19.3.4, prettier 3.10.3, postcss 8.5.35, vite 8.4.5 y `@testing-library/user-event` 14.6.15 (#288); `react-hook-form` 7.94.0 (#266); y, atrasadas desde el 2026-12-09, django 5.2.20 y pydantic-settings 2.16.4 (#215), autoprefixer 10.7.1 y `@vitejs/plugin-react` 6.3.1 (#216); el hook `ruff-pre-commit` pasa a v0.17.8, igual que CI. `pnpm/action-setup` no cambia (#67 sigue abierto) | Parches de Dependabot mergeados el 2026-12-24 (`context/worklog/2026-12-24-deps-versions.md`; precedente: 1.0.23) |
 | 1.0.27 | 2026-12-24 | Ajuste de diseño en `design.md §8`, sin cambios en RN/RF/AC: la fila de runtime del backend suma `pyjwt[crypto]` 2.15.1, `cryptography` 50.0.2 y `httpx` 0.29.0, fijadas en `backend/pyproject.toml` desde SPEC-01 y que la tabla no listaba; la línea `actualizado:` pasa a 2026-12-24 | Seguimiento del 2026-12-24 (`context/worklog/2026-12-24-followups.md`) |
 | 1.0.28 | 2026-12-24 | Ajuste de diseño en `design.md §3.4.2` y `§8`, sin cambios en RN/RF/AC: `uv` pasa de 0.13.6 a 0.14.0 en la imagen del backend (tag y digest de #319) y en el setup de CI, juntos; Python sigue en 3.12.16 (#318 no se mergea) | Decisión del dueño del 2026-12-24 (`context/worklog/2026-12-24-uv-0-14.md`) |
+| 1.0.29 | 2026-12-26 | Ajuste de diseño en `design.md §3.7.4` y `§11.2`, sin cambios en RN/RF/AC: Q-063 vale también para todo PR que agregue o cambie un archivo de `.github/actions/`, que lo mergea el dueño, porque `ci.yml` usa `./.github/actions/setup` de la rama del PR en 9 jobs; `AGENTS.md` dice lo mismo | Decisión del dueño del 2026-12-26, segunda ampliación de Q-063 (`context/worklog/2026-12-26-q063-actions.md`) |
