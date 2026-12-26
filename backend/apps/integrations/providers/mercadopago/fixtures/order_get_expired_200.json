@@ -32,7 +32,7 @@
       },
       "items": [{"title": "S001 spike", "unit_price": "15.00", "unit_measure": "unit", "quantity": 1}],
       "type_response": {
-        "qr_data": "00020101021243650016com.mercadolibre02013063600000000-0000-4000-8000-0000000000045011000700000005204970053030325802AR5909Test Test6004CABA6304BBD8"
+        "qr_data": "00020101021243650016com.mercadolibre02013063600000000-0000-4000-8000-0000000000035011000700000005204970053030325802AR5909Test Test6004CABA6304C8ED"
       }
     }
   }

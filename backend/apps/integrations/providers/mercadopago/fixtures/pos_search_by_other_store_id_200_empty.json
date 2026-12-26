@@ -1,0 +1,18 @@
+{
+  "_meta": {
+    "step": "1: POS list filtered by a store_id with none of the account's POS: empty, so the filter discriminates",
+    "captured_on": "2026-12-26"
+  },
+  "request": {
+    "method": "GET",
+    "path": "/pos",
+    "params": {"store_id": "1"},
+    "headers": {"Content-Type": "application/json", "Authorization": "Bearer <access_token>"},
+    "body": null
+  },
+  "response": {
+    "status": 200,
+    "headers": {"content-type": "application/json"},
+    "body": {"paging": {"total": 0, "offset": 0, "limit": 30}, "results": []}
+  }
+}

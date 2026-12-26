@@ -1,0 +1,59 @@
+{
+  "_meta": {"step": "7: expiration_time PT4H is accepted", "captured_on": "2026-12-26"},
+  "request": {
+    "method": "POST",
+    "path": "/v1/orders",
+    "params": null,
+    "headers": {
+      "Content-Type": "application/json",
+      "Authorization": "Bearer <access_token>",
+      "X-Idempotency-Key": "<idempotency-key-14>"
+    },
+    "body": {
+      "type": "qr",
+      "total_amount": "15.00",
+      "description": "S001 spike",
+      "external_reference": "S001-V2-1226170048",
+      "expiration_time": "PT4H",
+      "config": {"qr": {"external_pos_id": "HUBS001POS001", "mode": "dynamic"}},
+      "transactions": {"payments": [{"amount": "15.00"}]},
+      "items": [{"title": "S001 spike", "unit_price": "15.00", "quantity": 1, "unit_measure": "unit"}]
+    }
+  },
+  "response": {
+    "status": 201,
+    "headers": {"content-type": "application/json; charset=utf-8"},
+    "body": {
+      "id": "ORDTSTS0010000000000000000000005",
+      "type": "qr",
+      "processing_mode": "automatic",
+      "external_reference": "S001-V2-1226170048",
+      "description": "S001 spike",
+      "total_amount": "15.00",
+      "expiration_time": "PT4H",
+      "country_code": "ARG",
+      "user_id": "1000000001",
+      "status": "created",
+      "status_detail": "created",
+      "currency": "ARS",
+      "created_date": "2026-12-26T17:01:48.271Z",
+      "last_updated_date": "2026-12-26T17:01:48.271Z",
+      "integration_data": {"application_id": "4000000000000001"},
+      "config": {"qr": {"external_pos_id": "HUBS001POS001", "mode": "dynamic"}},
+      "transactions": {
+        "payments": [
+          {
+            "id": "PAYS0010000000000000000000005",
+            "amount": "15.00",
+            "status": "created",
+            "status_detail": "ready_to_process"
+          }
+        ]
+      },
+      "items": [{"title": "S001 spike", "unit_price": "15.00", "unit_measure": "unit", "quantity": 1}],
+      "type_response": {
+        "qr_data": "00020101021243650016com.mercadolibre02013063600000000-0000-4000-8000-0000000000055011000700000005204970053030325802AR5909Test Test6004CABA6304C004"
+      }
+    }
+  }
+}
