@@ -18,10 +18,23 @@
   particular `deps-audit`, que instala este archivo.
 
 ## Qué se hizo
-…
+- El procedimiento del encabezado, con el binario `/uv` de `ghcr.io/astral-sh/uv:0.14.0` dentro de
+  `python:3.12.16-slim-trixie` (los dos con el digest de `backend/Dockerfile`): `uv export --frozen --only-group dev`
+  del `backend/uv.lock` de la rama como restricciones y `uv pip compile` de `pip-audit==2.10.1` con
+  `--generate-hashes --no-build`. El archivo nuevo es el mismo encabezado más ese resultado.
+- Solo cambió la entrada de `filelock` (+3 −3): 4.2.6 → 4.7.0 y sus dos hashes (sdist y wheel). Las otras 28 entradas
+  y sus notas `# via` quedan iguales.
 
 ## Resultado
-…
+Hecho. Local, en la imagen de Python del backend:
+- Los dos hashes de `filelock` 4.7.0 coinciden con los de PyPI y con los de `backend/uv.lock`.
+- Las herramientas se instalan como en `ci.yml` (`uv pip install --require-hashes --no-build`): `filelock` 4.7.0 y
+  `pip-audit` 2.10.1.
+- `pip-audit` sobre `uv export --frozen --all-groups`, como lo corre `audit_deps.py`: sin hallazgos y sin paquetes
+  salteados (92 dependencias). Escribió su caché, que pasa por `filelock` (`cachecontrol[filecache]`).
+- `pytest -c scripts/pytest.ini scripts/tests/test_RN_PLT_14_dependabot_and_setup.py`: 11 en verde.
+
+CI: ver el PR.
 
 ## Preguntas nuevas (Q-xxx)
-…
+Ninguna.
