@@ -21,10 +21,25 @@
   lock con `uv sync --frozen`).
 
 ## Qué se hizo
-…
+- Con el binario `/uv` de `ghcr.io/astral-sh/uv:0.14.0` dentro de `python:3.12.16-slim-trixie` (los dos con el digest
+  de `backend/Dockerfile`) y `UV_NO_CONFIG=1`: `uv lock --upgrade-package sqlparse --upgrade-package filelock`. Solo
+  cambió `backend/uv.lock` (+6 −6): la versión, el sdist y el wheel de cada uno.
+  - `filelock` 4.2.6 → 4.7.0. No tiene dependencias propias y pide Python `>=3.11`.
+  - `sqlparse` 0.6.0 → 0.6.1. Sus únicas dependencias son de extras (`dev`, `doc`), y pide Python `>=3.10`.
+  - Ningún otro paquete cambia: 94 en la resolución, antes y después.
 
 ## Resultado
-…
+Hecho. Local:
+- `uv lock --check` en verde con el lock nuevo.
+- Los cuatro archivos nuevos del lock (sdist y wheel de cada paquete) coinciden con PyPI en nombre, URL, sha256 y
+  tamaño.
+- La mitad de Python de `audit_deps.py`, como en CI (las herramientas de `scripts/audit_tool_requirements.txt`, `uv
+  export --frozen --all-groups` y `pip-audit` contra OSV), en la imagen de Python del backend: con el lock de `main`,
+  31 hallazgos (`filelock` 30, `sqlparse` 1); con el nuevo, ninguno. En los dos casos audita 92 dependencias.
+
+CI: ver el PR.
 
 ## Preguntas nuevas (Q-xxx)
-…
+Ninguna. Seguimiento: `scripts/audit_tool_requirements.txt` sigue con `filelock` 4.2.6. Lo instala `deps-audit` para
+correr `pip-audit` y no es lo que se audita; su encabezado pide regenerarlo al subir `pip-audit`, y lo que instala un
+check requerido va en un cambio propio.
