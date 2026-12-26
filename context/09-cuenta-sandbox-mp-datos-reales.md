@@ -161,6 +161,9 @@ Con esta cuenta de pruebas ya armada (sucursal + caja reales), el **spike S-001*
 caja: solo falta crear el webhook de la aplicación (tópico `orders`) y correr una orden real con
 `POST /v1/orders` usando `external_pos_id: "SUC001POS001"`.
 
+**Actualización 2026-12-26 (S-001):** no fue así. La identidad de `.env` (§7) no ve esta sucursal ni esta caja, así
+que la primera mitad de S-001 corrió con la sucursal y la caja de §9, creadas para el spike.
+
 ## 7. Segundo set de credenciales (panel "Tus integraciones", 2026-10-31)
 
 > 🔒 Igual que la sección 1: los valores viven solo en `.env`; como quedaron pegados en un chat, **rotalos** antes
@@ -196,6 +199,11 @@ modelo dinámico**, con estos valores:
 - **Actualización 2026-10-31:** el usuario configuró en `.env` la identidad de **esta sección** (`APP_USR-…`, app
   `5469141309261729`, user `2452338094`) como `MP_PUBLIC_KEY` / `MP_ACCESS_TOKEN`. S-001 corre con ella; si la
   Orders API la rechaza, el spike lo anota y se prueba la de §1.
+- **Actualización 2026-12-26 (S-001), corrige el primer punto:** según la API, el user `2452338094` es un **usuario
+  de prueba** (`GET /users/me` trae la etiqueta `test_user`) y **no** ve la sucursal ni la caja de §2/§3, que son
+  del user `553719406`: `GET /pos?external_id=SUC001POS001` vuelve vacío, no tenía sucursales ni cajas propias y
+  `GET /stores/70772484` responde `401 unauthorized_scopes`. La Orders API sí acepta su token. Con el OK del dueño
+  se le crearon una sucursal y una caja propias (§9).
 
 ## 8. Dato de contexto: NO es el "Inicio" ni la "Configuración" del Hub
 El usuario también adjuntó capturas del **panel propio de Mercado Pago** (saldo en pesos/dólares, inversiones,
@@ -206,3 +214,14 @@ entidad financiera**, no una referencia a copiar para el Hub: el Hub no es un ad
 inspiración para diseñar el equivalente del Hub — eso se especifica en
 `context/07-frontend-ui-guidelines.md §5` ("Inicio" y "Configuración" del Hub), que deja explícito qué se adapta
 y qué no.
+
+## 9. Sucursal y caja del usuario de prueba de §7 (S-001, 2026-12-26)
+Creadas por la primera mitad de S-001 con el OK del dueño (`context/worklog/2026-12-26-s001-no-payment.md`). Quedan
+para la segunda mitad (pagos con el comprador de prueba) y para probar el adaptador.
+
+| Recurso | Datos |
+|---|---|
+| Sucursal | `id` `84673111`, `external_id` `HUBS001`, nombre "Sucursal Hub S001", user `2452338094`. Ubicación: Independencia 0123, Resistencia, Chaco, con latitud `-27.4514` y longitud `-58.9867` (las de Resistencia, no las de Buenos Aires que tiene §2); MP completó `state_id` `AR-H` y un código postal |
+| Caja | `id` `142803605`, `external_id` `HUBS001POS001`, nombre "Caja Hub S001", `store_id` `84673111`, `config.qr`: `operating_mode` `pdv`, `category` `621102`. Creada con `POST /v2/pos` |
+
+Para borrarlas: `DELETE /v2/pos/{id}` (con `X-Idempotency-Key`) y después `DELETE /users/{user_id}/stores/{id}`.

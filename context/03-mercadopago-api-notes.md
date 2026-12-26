@@ -2,6 +2,8 @@
 
 > **Verificado el 2026-10-30** contra la documentación pública de Mercado Pago Developers. Esta API cambia: antes de codificar un endpoint, reconfirmar en la doc oficial (el subagente `integration-dev` tiene esa obligación).
 > Lo marcado ⚠️ **no está confirmado** y se resuelve en el spike S-001.
+> **Primera mitad de S-001 (sin pagos), 2026-12-26:** lo que se pudo probar sin pagar está en §9; §2 y §5 se
+> corrigieron donde el sandbox respondió otra cosa.
 
 ## 1. Conclusión para el proyecto
 - **Sucursales (Store) y cajas (POS) siguen vigentes** con los mismos endpoints que usaba el proyecto legacy.
@@ -14,6 +16,7 @@
 |---|---|
 | Crear | `POST https://api.mercadopago.com/v1/orders` → `201` con la orden completa |
 | Consultar | `GET /v1/orders/{id}` |
+| Buscar | `GET /v1/orders` con `begin_date` y `end_date` obligatorios; filtra por `external_reference` y `status` (no documentado para QR; S-001, §9.1) |
 | Cancelar | `POST /v1/orders/{id}/cancel` (solo si la orden está `created`) |
 | Devolver | `POST /v1/orders/{id}/refund` (total o parcial) |
 | Autenticación | `Authorization: Bearer <access_token>` **solo por header** (por query no se permite) |
@@ -21,10 +24,10 @@
 | `type` | `qr` |
 | Modos QR | `config.qr.mode`: `static`, `dynamic`, `hybrid`. Dinámico = QR único por transacción; devuelve `qr_data` que **la app convierte en imagen QR** |
 | Caja | `config.qr.external_pos_id` (en el body, ya no en el path) |
-| Montos | strings con 2 decimales: `"total_amount": "50.00"`, `transactions.payments[].amount` |
-| `external_reference` | **obligatorio**, máx. 64, solo letras, números, `-` y `_`, **sin PII** |
+| Montos | strings con 2 decimales: `"total_amount": "50.00"`, `transactions.payments[].amount`; mínimo `15.00` por orden (no documentado; S-001, §9.1) |
+| `external_reference` | **obligatorio**, máx. 64, solo letras, números, `-` y `_`, **sin PII** (MP no lo exige ni lo hace único: S-001, §9.1) |
 | `description` | máx. 150, sin PII (reemplaza a `title`, que se eliminó) |
-| `expiration_time` | duración ISO 8601 (`PT15M`); mínimo `PT30S`, máximo `PT3H`; por defecto 15 min |
+| `expiration_time` | duración ISO 8601 (`PT15M`); mínimo 30 s, máximo 12.960.000 s (150 días: la doc dice "3600 horas"; acá decía `PT3H`); por defecto 15 min. La respuesta solo repite la duración, sin fecha de vencimiento (S-001, §9.1) |
 | Estados (`status`) | `created`, `processed`, `refunded`, `canceled`, `expired` (+ `at_terminal` en Point) |
 | `status_detail` | `created`, `canceled`, `accredited`, `refunded`, `expired`, `partially_refunded` |
 | Pagos rechazados | **No se exponen** en Orders: la orden queda `created` hasta que haya un pago aprobado |
@@ -48,8 +51,10 @@
 ## 5. Sucursales y cajas
 | Recurso | Endpoint | Notas |
 |---|---|---|
-| Crear sucursal | `POST /users/{user_id}/stores` | `location` obligatorio y **real** (calle, número, ciudad, provincia, lat/long); datos incorrectos pueden afectar cálculo de impuestos y facturación. `external_id` propio |
-| Crear caja | `POST /pos` | `name` obligatorio para poder crear órdenes QR; `external_id` único por cuenta, alfanumérico, máx. 40; `external_store_id` = `external_id` de la sucursal; `category` = MCC (621102 en Argentina); nuevo `config.qr.operating_mode` (p. ej. `pdv` = atendido) |
+| Crear sucursal | `POST /users/{user_id}/stores` | `location` obligatorio y **real** (calle, número, ciudad, provincia, lat/long); datos incorrectos pueden afectar cálculo de impuestos y facturación. `external_id` propio. Responde `201` (la referencia dice `200`) y completa `state_id`, `city` y `zip_code` a partir de la ubicación (S-001, §9.1) |
+| Buscar sucursal | `GET /users/{user_id}/stores/search` | Con `external_id` sin coincidencia responde `404 store_not_found`; sin filtro, `200` con la lista (S-001) |
+| Crear caja | `POST /v2/pos` (antes `POST /pos`) | `X-Idempotency-Key` obligatorio; `external_id` único por cuenta, alfanumérico, máx. 40, necesario para crear órdenes QR (`409 pos_already_exists` si se repite); `store_id` o `external_store_id` (= `external_id` de la sucursal); `category` (MCC, 621102) y `operating_mode` (`pdv` = atendido) van en `config.qr`; `name` opcional, máx. 45. Verificado en S-001 (§9.1) |
+| Listar cajas | `GET /pos` | Filtra por `external_id`, `store_id` y `external_store_id`; `limit` por defecto 30, tope 100 (S-001) |
 | Actualizar caja | `PUT /pos/{id}` | `409` si el `external_id` ya existe |
 
 ## 6. Credenciales
@@ -75,14 +80,54 @@
 | Webhook `payments`/`merchant_orders` | Webhook `orders` con firma verificada |
 | `LastQrPng` (PNG Base64) | Generar PNG desde `qr_data` en el backend (endpoint para el ERP) |
 
-## 9. Preguntas que solo el sandbox responde (⚠️ → S-001)
-1. Forma exacta de la respuesta de creación en modo `dynamic` (ruta de `qr_data`, ids de pago).
-2. ¿De dónde salen **comisión y neto** en el mundo Orders? (¿en la orden, vía Payments `GET /v1/payments/{id}`, o solo en reportes de liquidación?) → define el módulo de conciliación.
-3. ¿`external_reference` debe ser único en MP o solo lo exigimos nosotros?
-4. Comportamiento exacto al vencer (`expired`) con pago en vuelo.
-5. Devolución parcial: estado y `status_detail` resultantes; webhook generado.
-6. Orden de llegada y duplicados reales de webhooks.
-7. Formato del manifiesto de la firma frente a lo que implementa el validador del SDK de Python.
+## 9. Preguntas que solo el sandbox responde (S-001)
+> **Primera mitad de S-001 (sin pagos), 2026-12-26:** usuario de prueba de `context/09 §7`, con la sucursal
+> `HUBS001` y la caja `HUBS001POS001` creadas para el spike (`context/09 §9`). Las respuestas crudas quedaron fuera
+> del repo; las fixtures saneadas están en `backend/apps/integrations/providers/mercadopago/fixtures/`. Lo que pide
+> pagar o recibir webhooks sigue ⚠️ para la segunda mitad (`specs/00-platform/spikes/S-001-mp-sandbox.md`).
+
+1. ✅ **Respuesta de creación en modo `dynamic`:** `201` con la orden completa; `qr_data` en
+   `type_response.qr_data`; el pago en `transactions.payments[0]` (`id` `PAY…`, `status` `created`, `status_detail`
+   `ready_to_process`). Detalle en 9.1.
+2. ⚠️ ¿De dónde salen **comisión y neto** en el mundo Orders? (¿en la orden, vía Payments `GET /v1/payments/{id}`, o
+   solo en reportes de liquidación?) → define el módulo de conciliación. Segunda mitad: pide un pago.
+3. ✅ **`external_reference` no es único en MP:** acepta una orden nueva con la referencia de una cancelada y con la
+   de una activa; la unicidad la tiene que garantizar el Hub. MP tampoco la exige: sin `external_reference` crea la
+   orden igual (queda `null`).
+4. 🟡 **Vencimiento sin pago:** con `PT30S`, la orden pasa a `expired`/`expired` a los 30,75 s y su pago también
+   queda `expired`. Con un pago en vuelo: segunda mitad.
+5. ⚠️ Devolución parcial: estado y `status_detail` resultantes; webhook generado. Segunda mitad.
+6. ⚠️ Orden de llegada y duplicados reales de webhooks. Segunda mitad.
+7. ⚠️ Formato del manifiesto de la firma frente a lo que implementa el validador del SDK de Python. Segunda mitad.
+
+### 9.1 Documentado vs real (2026-12-26, primera mitad)
+Fuente de cada fila: la respuesta real del sandbox; la fixture que la muestra va en la última columna.
+
+| Tema | Documentado | Real en el sandbox | Fixture |
+|---|---|---|---|
+| Identidad del token | — | `GET /users/me` trae `id`, `site_id` y `tags` (`test_user` en un usuario de prueba) | `users_me_200` |
+| Crear orden QR | `201` con la orden; id `ORD` + 26 | `201`; en pruebas el id es `ORDTST` + 26 (32 caracteres); el pago, `PAY` + 26 | `order_create_dynamic_201` |
+| Vencimiento en la respuesta | — (RN-MP-11 de la spec 05 espera el vencimiento que fija MP) | Solo repite la duración (`"expiration_time": "PT10M"`): no hay fecha de vencimiento; hay que calcularla con `created_date` | `order_create_dynamic_201` |
+| Fechas | ISO 8601 | Órdenes en UTC con `Z` y milisegundos de largo variable (`.369Z`, `.77Z`); cajas con offset `-04:00`; la sucursal usa `date_creation` | `order_get_expired_200`, `pos_create_201` |
+| Tipos de los ids | — | En la orden, `user_id` es string; en sucursal y caja, número. Sucursal: `id` string. Caja: `id` entero y `store_id` string | `store_create_201`, `pos_create_201` |
+| Monto mínimo | No documentado | `400 property_value`, "Amount must be greater than or equal to 15.00": `14.99` falla, `15.00` pasa | `order_create_400_amount_below_minimum` |
+| Monto con 3 decimales | String con 2 decimales | `400 property_value`: "does not match pattern" en `total_amount`, `unit_price` y `amount` | `order_create_400_amount_pattern` |
+| Pagos que no suman el total | — | `400 property_value`, "…sum must be equal to $.total_amount" | `order_create_400_payments_sum` |
+| Rango de `expiration_time` | Mínimo 30 s; máximo "3600 horas" (este archivo decía `PT3H`) | Debajo de 30 s: `400`, "duration must be between 30 and 12960000 seconds"; `PT4H` se acepta | `order_create_400_expiration_out_of_range` |
+| Vencimiento | La orden pasa a `expired` | Con `PT30S`: `expired`/`expired` a los 30,75 s; el pago también `expired`/`expired` | `order_get_expired_200` |
+| Idempotencia al crear | Misma clave: la orden original; otro cuerpo: `409` | Misma clave y mismo cuerpo: la misma orden, otra vez con `201`; otro cuerpo: `409 idempotency_key_already_used`; sin clave: `400 empty_required_header` | `order_create_same_key_same_body_201`, `order_create_409_idempotency_key_already_used`, `order_create_400_missing_idempotency_key` |
+| Cancelar | Solo una orden `created`; `200` con `canceled` | `200`, `canceled`/`canceled` y el pago `canceled`/`canceled_by_api`; la misma clave repite esa respuesta (`200`); otra clave: `409 order_already_canceled`; orden inexistente: `404 order_not_found` | `order_cancel_200`, `order_cancel_409_order_already_canceled` |
+| `external_reference` | Obligatorio, ≤ 64, `[A-Za-z0-9_-]`, único por orden | Opcional y no único (pregunta 3); con un espacio: `400`, "does not match pattern"; con 65 caracteres: `400`, "length must be <= 64" | `order_create_without_external_reference_201`, `order_create_400_external_reference_length` |
+| Buscar órdenes | Sin búsqueda documentada para QR | `GET /v1/orders` exige `begin_date` y `end_date` (sin ellas, `400 missing_required_params`; ISO 8601 con `Z` funciona); filtra por `external_reference` y por `status`; responde `data` + `paging`, con los números de `paging` como string y 20 por página por defecto. El filtro `external_pos_id` no se pudo confirmar: todas las órdenes eran de la misma caja. `GET /v1/orders/search` no existe (`404`) | `orders_search_by_external_reference_200`, `orders_search_by_external_reference_200_empty`, `orders_search_400_missing_dates`, `orders_search_path_404` |
+| Dos órdenes en la misma caja | — | Con una activa, la segunda se crea (`201`) y la primera no cambia | — |
+| Caja inexistente | `404 pos_not_found` | Igual, con `details` | `order_create_404_pos_not_found` |
+| Orden inexistente o id mal formado | `404 order_not_found`; `400 invalid_path_param` | Igual | `order_get_404_not_found`, `order_get_400_invalid_path_param` |
+| Autenticación | `401` | Token inválido: `401`, `{"code": "unauthorized", …}`; sin token: `403 PA_UNAUTHORIZED_RESULT_FROM_POLICIES` (no `401`); sucursal de otra cuenta: `401 unauthorized_scopes` | `order_get_401_invalid_token`, `order_get_403_no_token`, `store_get_401_other_account` |
+| Formato de los errores | — | Cuatro formas: órdenes y cajas `{"errors": [{"code", "message", "details"?}]}`; token inválido `{"code", "message"}`; sin token `{"blocked_by", "code", "message", "status"}`; el resto de MP `{"error", "message", "status", "causes"}` | todas las de error |
+| Crear sucursal | `200` | `201`; MP completa `state_id`, `city` y `zip_code` a partir de la ubicación | `store_create_201` |
+| Buscar sucursal por `external_id` | — | Sin coincidencia: `404 store_not_found` (sin filtro: `200` y la lista) | `store_search_by_external_id_404_not_found`, `store_search_by_external_id_200` |
+| Crear caja | `POST /v2/pos`: `201`, `X-Idempotency-Key`, `config.qr` (este archivo decía `POST /pos`, con `category` arriba) | `201`; misma clave y mismo cuerpo: la misma caja con `200`; otra clave y el mismo `external_id`: `409 pos_already_exists`; con el `external_store_id` de una sucursal creada medio segundo antes: `400 non_existent_external_store_id` (un minuto después, el mismo cuerpo pasó) | `pos_create_201`, `pos_create_409_pos_already_exists`, `pos_create_400_non_existent_external_store_id` |
+| Listar cajas | — | `GET /pos` filtra por `external_id`, `store_id` y `external_store_id`; `limit` por defecto 30 y tope 100 | `pos_search_by_external_id_200`, `pos_search_by_external_id_200_empty`, `pos_search_by_store_id_200`, `pos_search_limit_capped_200` |
 
 ## 10. Fuentes (Mercado Pago Developers)
 - Procesamiento QR (Orders): https://www.mercadopago.com.ar/developers/es/docs/qr-code/payment-processing
