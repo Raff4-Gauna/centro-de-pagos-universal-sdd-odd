@@ -124,14 +124,14 @@ repetir esa verificación.
   (`b454958`, H-14: una sola `lookupErrorText`) y #322 (`e4855d8`, H-18: `--check` envuelve los errores del servicio; H-20:
   `positive_int` en `management/arguments.py`; H-25: la rama inalcanzable queda documentada como defensa). Este cierre
   corrige la evidencia de H-20 en `verification.md` de 04 (no bloqueante del `reviewer` de #322).
-- **Decisiones del dueño (2026-12-24/25):** antes de *Verified* de 04 se corrigen solo los refactors (H-14, H-18 a H-20,
-  H-25; H-19 es informativo y queda abierto); H-7, H-8 y H-9 no se corrigen antes de *Verified*. Después de la
-  pre-pasada: también H-31 y H-32, antes de su validación manual, en Carril O aunque el cambio pasa el umbral de
+- **Decisiones del dueño (2026-12-24 a 2026-12-26):** antes de *Verified* de 04 se corrigen solo los refactors (H-14,
+  H-18 a H-20, H-25; H-19 es informativo y queda abierto); H-7, H-8 y H-9 no se corrigen antes de *Verified*. Después de
+  la pre-pasada: también H-31 y H-32, antes de su validación manual, en Carril O aunque el cambio pasa el umbral de
   `sdd-odd.md §4` y con el tamaño de ese PR aceptado (sobre todo tests). De las observaciones de SPEC-00, solo el color
   `warning` (PR propio); la lista de `NavMenu` y el `favicon` quedan como observaciones. El 2026-12-25: 4,5:1 vale
-  también con el puntero encima (regla de `context/07 §1`), y Claude mergea #325 aunque toca `.github/actions/`
-  (pedido explícito del dueño, excepción puntual solo para ese PR). El 2026-12-26: Q-063 vale también para
-  `.github/actions/` (no bloqueante del `reviewer` de #331).
+  también con el puntero encima (regla de `context/07 §1`), y Claude mergea #325 aunque toca `.github/actions/` (pedido
+  explícito del dueño, excepción puntual solo para ese PR). El 2026-12-26: Q-063 vale también para `.github/actions/`
+  (no bloqueante del `reviewer` de #331).
 - **Seguimientos nuevos (no bloqueantes):** la función compartida vive en `branch-link-errors.ts` (moverla si aparece una
   tercera búsqueda); `rolldown` subió de minor dentro del grupo de patches (#288); `@next/safe-image-optimization` 0.0.5 nuevo
   por `next` 16.5.3; `eslint-config-next` 16.5.3 limita `typescript` a `<6.1`. Cerrados por Carril O (worklog

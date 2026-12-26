@@ -108,8 +108,9 @@ Reglas:
   `zona-roja` tras publicar un veredicto, o quitar y poner el label, no cuenta como re-run manual (Q-064).
 - **Solo el dueño** cambia ruleset, visibilidad y ajustes del repo; esos PR los mergea él. También mergea todo PR que
   agregue o cambie un archivo de `.github/workflows/` o de `.github/actions/`: con un workflow, un PR puede
-  neutralizar `zona-roja`, y con una acción local (`ci.yml` usa `./.github/actions/setup` de la rama del PR) puede
-  hacer pasar los checks requeridos; es un riesgo aceptado (Q-063).
+  neutralizar `zona-roja`, y con una acción local (`ci.yml` usa `./.github/actions/setup` de la rama del PR en 9 de
+  los 11 checks requeridos, todos salvo `build` y `zona-roja`) puede hacer pasar esos checks; es un riesgo aceptado
+  (Q-063).
 - El veredicto se guarda como comentario, no como revisión nativa. Eso es intencional y no se "corrige" con un
   approve de la UI.
 
