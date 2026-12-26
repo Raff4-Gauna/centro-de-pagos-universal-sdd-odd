@@ -29,6 +29,8 @@
   - Ningún otro paquete cambia: 94 en la resolución, antes y después.
 
 ## Resultado
+Hecho en #338 (`2f4d32b`).
+
 Hecho. Local:
 - `uv lock --check` en verde con el lock nuevo.
 - Los cuatro archivos nuevos del lock (sdist y wheel de cada paquete) coinciden con PyPI en nombre, URL, sha256 y
@@ -37,7 +39,7 @@ Hecho. Local:
   export --frozen --all-groups` y `pip-audit` contra OSV), en la imagen de Python del backend: con el lock de `main`,
   31 hallazgos (`filelock` 30, `sqlparse` 1); con el nuevo, ninguno. En los dos casos audita 92 dependencias.
 
-CI: ver el PR.
+CI: pipeline completo en verde sobre `01fca15` (ver el PR).
 
 ## Preguntas nuevas (Q-xxx)
 Ninguna. Seguimiento: `scripts/audit_tool_requirements.txt` sigue con `filelock` 4.2.6. Lo instala `deps-audit` para
