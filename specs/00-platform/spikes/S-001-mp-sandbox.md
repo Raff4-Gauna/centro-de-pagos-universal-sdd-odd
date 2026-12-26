@@ -88,7 +88,7 @@ Insumos para el `/clarify` y el diseño de cada spec; nada de esto cambia una sp
 11. **MP acepta órdenes sin `external_reference` y con una referencia repetida:** RN-MP-03 sigue siendo regla del
     Hub; MP no la hace cumplir.
 12. **Una caja tiene dos formas:** la de `POST /v2/pos` (`config.qr`, `qr_response`) y la de `GET /pos` (`category`
-    arriba, `fixed_amount`, `qr`). `list_pos` y `ensure_pos` leen las dos.
+    arriba, `fixed_amount`, `qr`). `list_pos` recibe solo la de `GET /pos`; `ensure_pos`, las dos (busca y crea).
 
 **SPEC-06 (cobros):** qué pasa con un cobro de menos de `15.00` (qué ve el ERP y en qué momento) y el vencimiento
 por defecto dentro del rango que se elija; la recuperación con `find_charge` necesita la fecha de creación del cobro.
