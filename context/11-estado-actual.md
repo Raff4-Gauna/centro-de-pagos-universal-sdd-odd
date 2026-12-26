@@ -1,7 +1,7 @@
 ---
 actualizado: 2026-12-26
-ultimo_commit: 306e55f
-ultimo_pr: "#334"
+ultimo_commit: 6a5a65b
+ultimo_pr: "#336"
 modulo_activo: 04-integration-management (63 de 63 tareas mergeadas y verificado Con hallazgos; H-31 y H-32 resueltos; espera la validación manual y Verified del dueño)
 fase: 03 y 04 verificados Con hallazgos (sin bloqueantes); 00, 01 y 02 con verificación Con hallazgos
 ---
@@ -83,9 +83,10 @@ fase: 03 y 04 verificados Con hallazgos (sin bloqueantes); 00, 01 y 02 con verif
    usuario de prueba comprador: el que `context/09 §1` da como comprador es la identidad vendedora del token de `.env`
    (`context/09 §7`). Después, el túnel y el webhook del tópico Order con su clave secreta, el pago con ese comprador y
    lo que falta de los pasos 4 a 11 y 13 de `specs/00-platform/spikes/S-001-mp-sandbox.md` (rechazo, pago al límite del
-   vencimiento, devoluciones, firma, comisión y neto, escanear el PNG). La primera mitad (#334) dejó la sucursal y la
-   caja de prueba (`context/09 §9`) y los insumos para el `/clarify` de SPEC-05 ("Sorpresas e impacto" del spike). Antes
-   de SPEC-05 también: H-3/Q-422 y los seguimientos de 03 para el adaptador (§6 y `verification.md §8` de 03).
+   vencimiento, devoluciones, firma, comisión y neto, generar y escanear el PNG). La primera mitad (#334) dejó la
+   sucursal y la caja de prueba (`context/09 §9`) y los insumos para el `/clarify` de SPEC-05 ("Sorpresas e impacto" del
+   spike). Antes de SPEC-05 también: H-3/Q-422 y los seguimientos de 03 para el adaptador (§6 y `verification.md §8` de
+   03).
 4. **Dependabot (dueño):** #67 (Q-063, toca `.github/actions/`); #320 (Node 24.22.2 → 24.24.0: falla
    `test_AC_PLT_25_dockerfiles` y exige tocar `frontend/.nvmrc` y `.github/actions/setup/action.yml`, Q-063). #318
    (Python 3.12 → 3.15) se cerró el 2026-12-26 por decisión del dueño (salto grande que va por su cuenta); #319 (uv
@@ -117,9 +118,13 @@ repetir esa verificación.
 - Actualizar este archivo antes de cerrar (`/handoff`).
 - Drift transitorio tolerado (no es la norma): el PR de una tarea no puede citar su propio SHA de merge; su fila queda
   🟡 hasta el PR siguiente (tarea o handoff), que la pasa a ✅. Se corrige en el primer PR posterior.
-- Seguimientos de dependencias (no bloquean `deps-audit`): `minimatch` 10.2.6 con dos advisories moderados
-  (GHSA-g3hv-75wg-m249, GHSA-c859-jr93-m5j4; el fix exige `minimatch` 11); `tldts-core` 7.4.20 marcado `deprecated`
-  (pide >=7.4.22); quitar el override de `cross-spawn` cuando `eslint` traiga 7.1.x por sí solo.
+- Seguimientos de dependencias (no bloquean `deps-audit`): quitar el override de `cross-spawn` cuando `eslint` traiga
+  7.1.x por sí solo (ni la 9.39.5 ni la 10.17.0 lo hacen: piden `^7.0.6`); `eslint` 9.39.5, el que usa el frontend,
+  quedó marcado `deprecated` (pide 10.x, un salto mayor que va en un cambio propio); en `backend/uv.lock`, `filelock`
+  4.2.6 (30 CVE, 5 moderados y 25 bajos; los corrige 4.3.0) y `sqlparse` 0.6.0 (1 moderado; lo corrige 0.6.1); el
+  instalador propio de `pnpm/action-setup` avisa `1 critical severity vulnerability` al arrancar, antes de instalar el
+  pnpm de `packageManager` (cambiarlo toca `.github/actions/`: dueño, Q-063). Los advisories de `minimatch` y el
+  `tldts-core` deprecado se cerraron en #336 (`6a5a65b`).
 
 ## 6. Pie de la última sesión
 
@@ -140,7 +145,8 @@ repetir esa verificación.
   (no bloqueante del `reviewer` de #331); cerrar #318; correr la primera mitad de S-001 con el token de prueba de
   `.env`; crear una sucursal y una caja en el usuario de prueba de `context/09 §7`, que no veía la caja de §3, y aceptar
   el tamaño de #334 en Carril O (casi todo fixtures), también con las 9 fixtures que se sumaron tras la revisión (48
-  archivos).
+  archivos). Ese mismo día, aceptar también el tamaño de #336 en Carril O, como excepción puntual (290 líneas, 238 del
+  lockfile que genera pnpm).
 - **Seguimientos nuevos (no bloqueantes):** la función compartida vive en `branch-link-errors.ts` (moverla si aparece una
   tercera búsqueda); `rolldown` subió de minor dentro del grupo de patches (#288); `@next/safe-image-optimization` 0.0.5 nuevo
   por `next` 16.5.3; `eslint-config-next` 16.5.3 limita `typescript` a `<6.1`. Cerrados por Carril O (worklog
@@ -195,6 +201,14 @@ repetir esa verificación.
   la sorpresa 12 del spike (`list_pos` lee una forma; `ensure_pos`, las dos).
 - **#318 cerrado (2026-12-26):** Claude cerró con un comentario el Dependabot de Python 3.12 → 3.15, por decisión del
   dueño: Python sigue en 3.12.16, la versión que fija la spec 00, y el salto va en un cambio propio.
+- **Advisories del frontend (2026-12-26, Carril O O0, worklog `2026-12-26-deps-minimatch-tldts.md`):** solo
+  `frontend/pnpm-lock.yaml`, dentro de los rangos que ya declaraban los paquetes padre: `typescript-eslint` 8.72.1 →
+  8.77.0, que trae `minimatch` 11.0.23 (GHSA-g3hv-75wg-m249 y GHSA-c859-jr93-m5j4); `semver` 6.3.1 → 6.3.2;
+  `postcss-selector-parser` 6.1.5 → 6.1.6; `tldts` 7.4.19 → 7.6.10, sin el `tldts-core` deprecado. `pnpm audit` sin
+  hallazgos (antes, 4 moderados). Con `reviewer` APROBADO sobre `ed9aadf` y pipeline en verde. Mergeado en #336
+  (`6a5a65b`). Este cierre aplica la nota no bloqueante del `reviewer` de #335 ("generar y escanear el PNG" en §3) y la
+  de #336 (las rutas de `semver` 6 y `postcss-selector-parser` del worklog, corregidas en su resultado), y aclara la
+  nota de §1 de `context/09`, que apunta a la actualización de §7 que corrige §1.
 - **Pendiente / dudas:** validación manual de 04 (§6, 40 pasos) y *Verified* de 03 y 04; validación manual de 02 y
   *Verified* de 01 y 02 (Q-108); Q-229; AC-PLT-01; supuestos Q-413, Q-414, Q-416, Q-417, Q-419, Q-422 (H-3) y Q-420;
   Dependabot #67 y #320 (dueño; #318 se cerró por decisión del dueño y #319 lo cerró Dependabot cuando entró #325); un
