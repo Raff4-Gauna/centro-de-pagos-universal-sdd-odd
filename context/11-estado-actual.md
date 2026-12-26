@@ -1,7 +1,7 @@
 ---
 actualizado: 2026-12-26
-ultimo_commit: ac80fd9
-ultimo_pr: "#325"
+ultimo_commit: 58f6cea
+ultimo_pr: "#332"
 modulo_activo: 04-integration-management (63 de 63 tareas mergeadas y verificado Con hallazgos; H-31 y H-32 resueltos; espera la validación manual y Verified del dueño)
 fase: 03 y 04 verificados Con hallazgos (sin bloqueantes); 00, 01 y 02 con verificación Con hallazgos
 ---
@@ -81,8 +81,8 @@ fase: 03 y 04 verificados Con hallazgos (sin bloqueantes); 00, 01 y 02 con verif
 3. **Ejecutar S-001** (Mercado Pago sandbox) antes de diseñar SPEC-05; es la próxima acción de código del roadmap. Antes
    de SPEC-05 también: H-3/Q-422 y los seguimientos de 03 para el adaptador (§6 y `verification.md §8` de 03).
 4. **Dependabot (dueño):** #67 (Q-063, toca `.github/actions/`); #318 (Python 3.12 → 3.15: el dueño decidió el 2026-12-24
-   no mergearlo, salto grande que va por su cuenta); #319 (uv 0.13.6 → 0.14.0) queda para cerrar: lo reemplazó #325
-   (`ac80fd9`), que sube uv en la imagen y en CI juntos; #320 (Node 24.22.2 → 24.24.0: falla
+   no mergearlo, salto grande que va por su cuenta); #319 (uv 0.13.6 → 0.14.0) lo cerró Dependabot el 2026-12-26: lo
+   reemplazó #325 (`ac80fd9`), que sube uv en la imagen y en CI juntos; #320 (Node 24.22.2 → 24.24.0: falla
    `test_AC_PLT_25_dockerfiles` y exige tocar `frontend/.nvmrc` y `.github/actions/setup/action.yml`, Q-063). #265,
    #266, #267, #287 y #288 se mergearon el 2026-12-24 (versiones de los documentos alineadas en #317).
 5. Incorporar el checklist de buenas prácticas de software escalable que el dueño va a pasar; mapearlo contra
@@ -169,14 +169,15 @@ repetir esa verificación.
   todo PR que agregue o cambie un archivo de `.github/actions/` lo mergea el dueño, como los de `.github/workflows/`:
   `ci.yml` usa `./.github/actions/setup` de la rama del PR en 9 jobs. Lo dicen Q-063 (`clarifications.md` de 00),
   `AGENTS.md` y `design.md §3.7.4` y §11.2 de 00. Sin código: `.github/zona-roja-paths.txt` ya marca `.github/**`.
+  Mergeado en #332 (`58f6cea`).
 - **Pendiente / dudas:** validación manual de 04 (§6, 40 pasos) y *Verified* de 03 y 04; validación manual de 02 y
   *Verified* de 01 y 02 (Q-108); Q-229; AC-PLT-01; supuestos Q-413, Q-414, Q-416, Q-417, Q-419, Q-422 (H-3) y Q-420;
-  Dependabot #67 y #320 (dueño), #318 sin mergear por decisión del dueño y #319 para cerrar (lo reemplazó #325);
+  Dependabot #67 y #320 (dueño) y #318 sin mergear por decisión del dueño (#319 lo cerró Dependabot: lo reemplazó #325);
   S-001 sin ejecutar; observaciones de SPEC-00 de la pre-pasada de 04 (color `warning` corregido el 2026-12-25; el
   `<ul>` de `NavMenu.tsx` con `<a>` directos y la falta de `favicon.ico` quedan como observaciones, por decisión del
   dueño; el contraste en hover se corrigió el 2026-12-25).
-- **Siguiente rol sugerido:** el dueño (validación manual de 04, *Verified* de 03 y 04, Dependabot #67 y #320, cerrar
-  #319); después, S-001 para abrir SPEC-05.
+- **Siguiente rol sugerido:** el dueño (validación manual de 04, *Verified* de 03 y 04, Dependabot #67 y #320); después,
+  S-001 para abrir SPEC-05.
 
 - **Hecho (2026-12-24, H-16 / Q-457):** #312 (`ff48fba`, diseño: Q-457, spec y design de 04 1.0.13, `T-INT-62` y `T-INT-63`),
   #313 (`e264d59`, `T-INT-62`: `409 field_data_outdated` en las siete operaciones, `API_VERSION` 0.37.0, editoriales de la
