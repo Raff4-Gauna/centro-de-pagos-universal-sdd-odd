@@ -17,7 +17,7 @@ fase: 03 y 04 verificados Con hallazgos (sin bloqueantes); 00, 01 y 02 con verif
 
 | Módulo | Spec | Tareas | Código | Nota |
 |---|---|---|---|---|
-| 00-platform | Approved 1.0.27 | 42 ✅ (42) | 42 de 42 tareas | Verificación **Con hallazgos** (falta AC-PLT-01); ruleset activo |
+| 00-platform | Approved 1.0.28 | 42 ✅ (42) | 42 de 42 tareas | Verificación **Con hallazgos** (falta AC-PLT-01); ruleset activo |
 | 01-identity-access | Approved 1.0.2 | 33 ✅ (33) | 33 de 33 tareas | Verificación conjunta **Con hallazgos** (#153): 38 ✔; Q-130 y Q-131 decididas; se cierra con 02 (Q-108) |
 | 02-tenancy-rbac | Approved 1.0.6 | 41 ✅ (41) | 41 de 41 tareas | Verificación conjunta **Con hallazgos** (#153): 40 ✔ (AC-TEN-17 cerrado por T-TEN-40, #155); T-TEN-41 (#273, Q-434 a)) suma las acciones de integraciones a `allowed_actions`; falta la validación manual de la UI; Q-229 abierta, no bloquea |
 | 03-integrations-engine | Approved 1.0.10 | 38 ✅ (38) | 38 de 38 tareas | Todas mergeadas (#201 a #238; `T-ENG-34..36` #297 a #299, tope total por operación, ADR-0014; `T-ENG-37..38` #302 y #304, versiones de esquema, ADR-0015). Verificación (#239, actualizada en #300 y #310, sobre `f50064c`): **Con hallazgos, sin bloqueantes**, 37 AC ✔; hallazgos nuevos O-39 a O-42. Falta el OK del dueño para *Verified* (O-30) |
@@ -79,8 +79,9 @@ fase: 03 y 04 verificados Con hallazgos (sin bloqueantes); 00, 01 y 02 con verif
    3) y asignar Q-229 (no bloquea). Después, *Verified* de 01 y 02 juntos (Q-108). Google real queda para el hosting (Q-131).
 3. **Ejecutar S-001** (Mercado Pago sandbox) antes de diseñar SPEC-05; es la próxima acción de código del roadmap. Antes
    de SPEC-05 también: H-3/Q-422 y los seguimientos de 03 para el adaptador (§6 y `verification.md §8` de 03).
-4. **Dependabot (dueño):** #67 (Q-063, toca `.github/actions/`); #318 (Python 3.12 → 3.15 en `backend/Dockerfile`, salto
-   grande, spec 00 fija 3.12); #319 (uv 0.13.6 → 0.14.0, como #68 lo decide el dueño); #320 (Node 24.22.2 → 24.24.0: falla
+4. **Dependabot (dueño):** #67 (Q-063, toca `.github/actions/`); #318 (Python 3.12 → 3.15: el dueño decidió el 2026-12-24
+   no mergearlo, salto grande que va por su cuenta); #319 (uv 0.13.6 → 0.14.0: el dueño eligió subirlo; el PR de Claude
+   `log/2026-12-24-uv-0-14` lo sube en la imagen y en CI juntos y lo mergea el dueño porque toca `.github/actions/`); #320 (Node 24.22.2 → 24.24.0: falla
    `test_AC_PLT_25_dockerfiles` y exige tocar `frontend/.nvmrc` y `.github/actions/setup/action.yml`, Q-063). #265, #266,
    #267, #287 y #288 se mergearon el 2026-12-24 (versiones de los documentos alineadas en #317).
 5. Incorporar el checklist de buenas prácticas de software escalable que el dueño va a pasar; mapearlo contra

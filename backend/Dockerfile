@@ -7,7 +7,7 @@
 # Base images by exact tag + the digest of the multi-arch index (`docker buildx imagetools inspect
 # <tag>`, resolved 2026-11-05). Dependabot updates them; tag and digest change together.
 
-FROM ghcr.io/astral-sh/uv:0.13.6@sha256:af22a52f5eafef3d78e551599d405c02df61919d18028f0cea8eda93bc9986d0 AS uv
+FROM ghcr.io/astral-sh/uv:0.14.0@sha256:63f073253f2826c7776cfd6072c08003422c4ada0ed87c7edc734ad2358f2c7f AS uv
 
 FROM python:3.12.16-slim-trixie@sha256:e695ab189fa2d082b1c61c69a6b888a5adeca61ceeccad107b1ed2a125721a9e AS builder
 COPY --from=uv /uv /uvx /usr/local/bin/
