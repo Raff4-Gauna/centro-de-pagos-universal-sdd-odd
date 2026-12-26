@@ -1,7 +1,7 @@
 ---
 actualizado: 2026-12-26
-ultimo_commit: ac80fd9
-ultimo_pr: "#325"
+ultimo_commit: 58f6cea
+ultimo_pr: "#332"
 modulo_activo: 04-integration-management (63 de 63 tareas mergeadas y verificado Con hallazgos; H-31 y H-32 resueltos; espera la validación manual y Verified del dueño)
 fase: 03 y 04 verificados Con hallazgos (sin bloqueantes); 00, 01 y 02 con verificación Con hallazgos
 ---
@@ -169,6 +169,7 @@ repetir esa verificación.
   todo PR que agregue o cambie un archivo de `.github/actions/` lo mergea el dueño, como los de `.github/workflows/`:
   `ci.yml` usa `./.github/actions/setup` de la rama del PR en 9 jobs. Lo dicen Q-063 (`clarifications.md` de 00),
   `AGENTS.md` y `design.md §3.7.4` y §11.2 de 00. Sin código: `.github/zona-roja-paths.txt` ya marca `.github/**`.
+  Mergeado en #332 (`58f6cea`).
 - **Pendiente / dudas:** validación manual de 04 (§6, 40 pasos) y *Verified* de 03 y 04; validación manual de 02 y
   *Verified* de 01 y 02 (Q-108); Q-229; AC-PLT-01; supuestos Q-413, Q-414, Q-416, Q-417, Q-419, Q-422 (H-3) y Q-420;
   Dependabot #67 y #320 (dueño), #318 sin mergear por decisión del dueño y #319 para cerrar (lo reemplazó #325);
