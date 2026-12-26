@@ -204,6 +204,10 @@ modelo dinámico**, con estos valores:
   del user `553719406`: `GET /pos?external_id=SUC001POS001` vuelve vacío, no tenía sucursales ni cajas propias y
   `GET /stores/70772484` responde `401 unauthorized_scopes`. La Orders API sí acepta su token. Con el OK del dueño
   se le crearon una sucursal y una caja propias (§9).
+- **Actualización 2026-12-26 (S-001), corrige §1:** el usuario de prueba de la tabla de esta sección, el mismo que §1
+  nombra como comprador, es la identidad vendedora: `GET /users/me` con el token de `.env` (user `2452338094`) trae
+  ese `nickname`. No puede ser el comprador de la caja de §9, porque un usuario no puede pagar su propio cobro: la
+  segunda mitad de S-001 necesita otro usuario de prueba comprador, que crea el dueño en "Tus integraciones".
 
 ## 8. Dato de contexto: NO es el "Inicio" ni la "Configuración" del Hub
 El usuario también adjuntó capturas del **panel propio de Mercado Pago** (saldo en pesos/dólares, inversiones,
@@ -217,7 +221,7 @@ y qué no.
 
 ## 9. Sucursal y caja del usuario de prueba de §7 (S-001, 2026-12-26)
 Creadas por la primera mitad de S-001 con el OK del dueño (`context/worklog/2026-12-26-s001-no-payment.md`). Quedan
-para la segunda mitad (pagos con el comprador de prueba) y para probar el adaptador.
+para la segunda mitad (pagos con un usuario de prueba comprador, que falta: §7) y para probar el adaptador.
 
 | Recurso | Datos |
 |---|---|
