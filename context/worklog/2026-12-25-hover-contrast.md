@@ -26,7 +26,7 @@
 - Documentos: la nota "Hover" de §6.1 de `verification.md` de 04 y el tablero.
 
 ## Resultado
-Ver el PR.
+Hecho en #330 (`50acc7c`).
 
 ## Preguntas nuevas (Q-xxx)
 Ninguna.

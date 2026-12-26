@@ -1,7 +1,7 @@
 ---
-actualizado: 2026-12-25
-ultimo_commit: 819b9f7
-ultimo_pr: "#328"
+actualizado: 2026-12-26
+ultimo_commit: ac80fd9
+ultimo_pr: "#325"
 modulo_activo: 04-integration-management (63 de 63 tareas mergeadas y verificado Con hallazgos; H-31 y H-32 resueltos; espera la validación manual y Verified del dueño)
 fase: 03 y 04 verificados Con hallazgos (sin bloqueantes); 00, 01 y 02 con verificación Con hallazgos
 ---
@@ -13,7 +13,7 @@ fase: 03 y 04 verificados Con hallazgos (sin bloqueantes); 00, 01 y 02 con verif
 > estado viejas): si contradicen a este archivo, gana este.
 
 
-## 1. Dónde estamos (2026-12-25)
+## 1. Dónde estamos (2026-12-26)
 
 | Módulo | Spec | Tareas | Código | Nota |
 |---|---|---|---|---|
@@ -80,10 +80,10 @@ fase: 03 y 04 verificados Con hallazgos (sin bloqueantes); 00, 01 y 02 con verif
 3. **Ejecutar S-001** (Mercado Pago sandbox) antes de diseñar SPEC-05; es la próxima acción de código del roadmap. Antes
    de SPEC-05 también: H-3/Q-422 y los seguimientos de 03 para el adaptador (§6 y `verification.md §8` de 03).
 4. **Dependabot (dueño):** #67 (Q-063, toca `.github/actions/`); #318 (Python 3.12 → 3.15: el dueño decidió el 2026-12-24
-   no mergearlo, salto grande que va por su cuenta); #319 (uv 0.13.6 → 0.14.0: el dueño eligió subirlo; el PR de Claude
-   `log/2026-12-24-uv-0-14` lo sube en la imagen y en CI juntos y lo mergea el dueño porque toca `.github/actions/`); #320 (Node 24.22.2 → 24.24.0: falla
-   `test_AC_PLT_25_dockerfiles` y exige tocar `frontend/.nvmrc` y `.github/actions/setup/action.yml`, Q-063). #265, #266,
-   #267, #287 y #288 se mergearon el 2026-12-24 (versiones de los documentos alineadas en #317).
+   no mergearlo, salto grande que va por su cuenta); #319 (uv 0.13.6 → 0.14.0) queda para cerrar: lo reemplazó #325
+   (`ac80fd9`), que sube uv en la imagen y en CI juntos; #320 (Node 24.22.2 → 24.24.0: falla
+   `test_AC_PLT_25_dockerfiles` y exige tocar `frontend/.nvmrc` y `.github/actions/setup/action.yml`, Q-063). #265,
+   #266, #267, #287 y #288 se mergearon el 2026-12-24 (versiones de los documentos alineadas en #317).
 5. Incorporar el checklist de buenas prácticas de software escalable que el dueño va a pasar; mapearlo contra
    `context/12-solid-y-diseno.md` y los agentes existentes.
 
@@ -127,7 +127,9 @@ repetir esa verificación.
   H-25; H-19 es informativo y queda abierto); H-7, H-8 y H-9 no se corrigen antes de *Verified*. Después de la
   pre-pasada: también H-31 y H-32, antes de su validación manual, en Carril O aunque el cambio pasa el umbral de
   `sdd-odd.md §4` y con el tamaño de ese PR aceptado (sobre todo tests). De las observaciones de SPEC-00, solo el color
-  `warning` (PR propio); la lista de `NavMenu` y el `favicon` quedan como observaciones.
+  `warning` (PR propio); la lista de `NavMenu` y el `favicon` quedan como observaciones. El 2026-12-25: 4,5:1 vale
+  también con el puntero encima (regla de `context/07 §1`), y Claude mergea #325 aunque toca `.github/actions/`
+  (pedido explícito del dueño, solo para ese PR; Q-063 no cambia).
 - **Seguimientos nuevos (no bloqueantes):** la función compartida vive en `branch-link-errors.ts` (moverla si aparece una
   tercera búsqueda); `rolldown` subió de minor dentro del grupo de patches (#288); `@next/safe-image-optimization` 0.0.5 nuevo
   por `next` 16.5.3; `eslint-config-next` 16.5.3 limita `typescript` a `<6.1`. Cerrados por Carril O (worklog
@@ -156,15 +158,19 @@ repetir esa verificación.
   nota no bloqueante del `reviewer` de #328: 4,5:1 vale también con el puntero encima y queda como regla en
   `context/07 §1`. `warning.main` pasa a `#9f5e00` y `success.main` a `#2e7c32` (mismo tono, apenas más oscuros):
   en hover, 4,53:1 y 4,56:1 (antes 4,39 y 4,4997). El test de contraste de `lib/theme.test.ts` también mide el fondo de
-  hover.
+  hover. Mergeado en #330 (`50acc7c`).
+- **uv 0.14.0 (2026-12-24 a 2026-12-26, Carril O, worklog `2026-12-24-uv-0-14.md`, spec 00 1.0.28):** `uv` pasa de
+  0.13.6 a 0.14.0 en la imagen del backend (tag y digest de Dependabot #319) y en el setup de CI, juntos; Python sigue
+  en 3.12.16. Rebasado sobre `50acc7c` (los tres commits sin cambios), con `reviewer` APROBADO sobre el head nuevo y
+  pipeline en verde. Mergeado en #325 (`ac80fd9`) por Claude, a pedido del dueño.
 - **Pendiente / dudas:** validación manual de 04 (§6, 40 pasos) y *Verified* de 03 y 04; validación manual de 02 y
   *Verified* de 01 y 02 (Q-108); Q-229; AC-PLT-01; supuestos Q-413, Q-414, Q-416, Q-417, Q-419, Q-422 (H-3) y Q-420;
-  #325 (uv 0.14.0 en lugar de Dependabot #319; lo mergea el dueño porque toca `.github/actions/`) y Dependabot #67,
-  #318 y #320 (dueño); S-001 sin ejecutar; observaciones de SPEC-00 de la pre-pasada de 04 (color `warning` corregido
-  el 2026-12-25; el `<ul>` de `NavMenu.tsx` con `<a>` directos y la falta de `favicon.ico` quedan como observaciones,
-  por decisión del dueño; el contraste en hover se corrigió el 2026-12-25).
-- **Siguiente rol sugerido:** el dueño (validación manual de 04, *Verified* de 03 y 04, merge de #325 y Dependabot);
-  después, S-001 para abrir SPEC-05.
+  Dependabot #67 y #320 (dueño), #318 sin mergear por decisión del dueño y #319 para cerrar (lo reemplazó #325);
+  S-001 sin ejecutar; observaciones de SPEC-00 de la pre-pasada de 04 (color `warning` corregido el 2026-12-25; el
+  `<ul>` de `NavMenu.tsx` con `<a>` directos y la falta de `favicon.ico` quedan como observaciones, por decisión del
+  dueño; el contraste en hover se corrigió el 2026-12-25).
+- **Siguiente rol sugerido:** el dueño (validación manual de 04, *Verified* de 03 y 04, Dependabot #67 y #320, cerrar
+  #319); después, S-001 para abrir SPEC-05.
 
 - **Hecho (2026-12-24, H-16 / Q-457):** #312 (`ff48fba`, diseño: Q-457, spec y design de 04 1.0.13, `T-INT-62` y `T-INT-63`),
   #313 (`e264d59`, `T-INT-62`: `409 field_data_outdated` en las siete operaciones, `API_VERSION` 0.37.0, editoriales de la
