@@ -1,0 +1,39 @@
+{
+  "_meta": {"step": "7: GET 35 s after creating an order with PT30S", "captured_on": "2026-12-26"},
+  "request": {
+    "method": "GET",
+    "path": "/v1/orders/ORDTSTS0010000000000000000000003",
+    "params": null,
+    "headers": {"Content-Type": "application/json", "Authorization": "Bearer <access_token>"},
+    "body": null
+  },
+  "response": {
+    "status": 200,
+    "headers": {"content-type": "application/json; charset=utf-8"},
+    "body": {
+      "id": "ORDTSTS0010000000000000000000003",
+      "type": "qr",
+      "processing_mode": "automatic",
+      "external_reference": "S001-E-1226170048",
+      "description": "S001 spike",
+      "total_amount": "15.00",
+      "expiration_time": "PT30S",
+      "country_code": "ARG",
+      "user_id": "1000000001",
+      "status": "expired",
+      "status_detail": "expired",
+      "currency": "ARS",
+      "created_date": "2026-12-26T17:01:10.022Z",
+      "last_updated_date": "2026-12-26T17:01:40.77Z",
+      "integration_data": {"application_id": "4000000000000001"},
+      "config": {"qr": {"external_pos_id": "HUBS001POS001", "mode": "dynamic"}},
+      "transactions": {
+        "payments": [{"id": "PAYS0010000000000000000000003", "amount": "15.00", "status": "expired", "status_detail": "expired"}]
+      },
+      "items": [{"title": "S001 spike", "unit_price": "15.00", "unit_measure": "unit", "quantity": 1}],
+      "type_response": {
+        "qr_data": "00020101021243650016com.mercadolibre02013063600000000-0000-4000-8000-0000000000045011000700000005204970053030325802AR5909Test Test6004CABA6304BBD8"
+      }
+    }
+  }
+}

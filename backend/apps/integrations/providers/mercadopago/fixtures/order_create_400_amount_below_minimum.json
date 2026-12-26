@@ -1,0 +1,36 @@
+{
+  "_meta": {"step": "validation: 14.99 (minimum 15.00, not documented)", "captured_on": "2026-12-26"},
+  "request": {
+    "method": "POST",
+    "path": "/v1/orders",
+    "params": null,
+    "headers": {
+      "Content-Type": "application/json",
+      "Authorization": "Bearer <access_token>",
+      "X-Idempotency-Key": "<idempotency-key-05>"
+    },
+    "body": {
+      "type": "qr",
+      "total_amount": "14.99",
+      "description": "S001 spike",
+      "external_reference": "S001-V10-1226170048",
+      "expiration_time": "PT10M",
+      "config": {"qr": {"external_pos_id": "HUBS001POS001", "mode": "dynamic"}},
+      "transactions": {"payments": [{"amount": "14.99"}]},
+      "items": [{"title": "S001 spike", "unit_price": "14.99", "quantity": 1, "unit_measure": "unit"}]
+    }
+  },
+  "response": {
+    "status": 400,
+    "headers": {"content-type": "application/json; charset=utf-8"},
+    "body": {
+      "errors": [
+        {
+          "code": "property_value",
+          "message": "Invalid value for property",
+          "details": ["Amount must be greater than or equal to 15.00"]
+        }
+      ]
+    }
+  }
+}

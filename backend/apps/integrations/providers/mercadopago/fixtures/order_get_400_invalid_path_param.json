@@ -1,0 +1,15 @@
+{
+  "_meta": {"step": "errors: a malformed order id", "captured_on": "2026-12-26"},
+  "request": {
+    "method": "GET",
+    "path": "/v1/orders/ORD123",
+    "params": null,
+    "headers": {"Content-Type": "application/json", "Authorization": "Bearer <access_token>"},
+    "body": null
+  },
+  "response": {
+    "status": 400,
+    "headers": {"content-type": "application/json; charset=utf-8"},
+    "body": {"errors": [{"code": "invalid_path_param", "message": "path param order id is invalid"}]}
+  }
+}

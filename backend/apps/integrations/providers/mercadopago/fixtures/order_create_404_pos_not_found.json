@@ -1,0 +1,36 @@
+{
+  "_meta": {"step": "validation: a POS external_id that does not exist", "captured_on": "2026-12-26"},
+  "request": {
+    "method": "POST",
+    "path": "/v1/orders",
+    "params": null,
+    "headers": {
+      "Content-Type": "application/json",
+      "Authorization": "Bearer <access_token>",
+      "X-Idempotency-Key": "<idempotency-key-11>"
+    },
+    "body": {
+      "type": "qr",
+      "total_amount": "15.00",
+      "description": "S001 spike",
+      "external_reference": "S001-V8-1226170048",
+      "expiration_time": "PT10M",
+      "config": {"qr": {"external_pos_id": "S001NOPOS999", "mode": "dynamic"}},
+      "transactions": {"payments": [{"amount": "15.00"}]},
+      "items": [{"title": "S001 spike", "unit_price": "15.00", "quantity": 1, "unit_measure": "unit"}]
+    }
+  },
+  "response": {
+    "status": 404,
+    "headers": {"content-type": "application/json; charset=utf-8"},
+    "body": {
+      "errors": [
+        {
+          "code": "pos_not_found",
+          "message": "External POS id not found",
+          "details": ["$.config.qr.external_pos_id S001NOPOS999 was not found"]
+        }
+      ]
+    }
+  }
+}

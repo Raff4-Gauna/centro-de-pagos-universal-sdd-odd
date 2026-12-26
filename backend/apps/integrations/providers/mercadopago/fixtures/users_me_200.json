@@ -1,0 +1,48 @@
+{
+  "_meta": {
+    "step": "1: identity of the token (personal fields omitted)",
+    "captured_on": "2026-12-26",
+    "omitted_fields": [
+      "address",
+      "alternative_phone",
+      "bill_data",
+      "buyer_reputation",
+      "company",
+      "context",
+      "credit",
+      "email",
+      "first_name",
+      "gender",
+      "identification",
+      "last_name",
+      "logo",
+      "permalink",
+      "phone",
+      "points",
+      "registration_date",
+      "registration_identifiers",
+      "seller_experience",
+      "seller_reputation",
+      "status"
+    ]
+  },
+  "request": {
+    "method": "GET",
+    "path": "/users/me",
+    "params": null,
+    "headers": {"Content-Type": "application/json", "Authorization": "Bearer <access_token>"},
+    "body": null
+  },
+  "response": {
+    "status": 200,
+    "headers": {"content-type": "application/json; charset=utf-8"},
+    "body": {
+      "id": 1000000001,
+      "nickname": "TESTUSER0000000001",
+      "site_id": "MLA",
+      "country_id": "AR",
+      "tags": ["test_user", "normal"],
+      "user_type": "normal"
+    }
+  }
+}

@@ -1,0 +1,40 @@
+{
+  "_meta": {"step": "validation: an amount with 3 decimals", "captured_on": "2026-12-26"},
+  "request": {
+    "method": "POST",
+    "path": "/v1/orders",
+    "params": null,
+    "headers": {
+      "Content-Type": "application/json",
+      "Authorization": "Bearer <access_token>",
+      "X-Idempotency-Key": "<idempotency-key-06>"
+    },
+    "body": {
+      "type": "qr",
+      "total_amount": "15.001",
+      "description": "S001 spike",
+      "external_reference": "S001-V3-1226170048",
+      "expiration_time": "PT10M",
+      "config": {"qr": {"external_pos_id": "HUBS001POS001", "mode": "dynamic"}},
+      "transactions": {"payments": [{"amount": "15.001"}]},
+      "items": [{"title": "S001 spike", "unit_price": "15.001", "quantity": 1, "unit_measure": "unit"}]
+    }
+  },
+  "response": {
+    "status": 400,
+    "headers": {"content-type": "application/json; charset=utf-8"},
+    "body": {
+      "errors": [
+        {
+          "code": "property_value",
+          "message": "Invalid value for property",
+          "details": [
+            "'$.total_amount' - does not match pattern",
+            "'$.items[0].unit_price' - does not match pattern",
+            "'$.transactions.payments[0].amount' - does not match pattern"
+          ]
+        }
+      ]
+    }
+  }
+}
