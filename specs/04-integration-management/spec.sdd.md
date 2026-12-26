@@ -3,9 +3,9 @@ id: SPEC-04
 modulo: integration-management
 estado: Approved
 track: S
-version: 1.0.14
+version: 1.0.15
 depende_de: [SPEC-02, SPEC-03]
-actualizado: 2026-12-24
+actualizado: 2026-12-26
 ---
 
 # Módulo de Gestión de Integraciones
@@ -296,9 +296,9 @@ Organización `suspended` (SPEC-02 §4.1): lectura igual; toda escritura de esta
   inválidas`** (RN-INT-21, Q-440 a): el proveedor ya las rechazó; en `error de conexión` sí, puede ser transitorio) y
   declara la capacidad pedida. Una Caja lo es si está
   activa, es de esa integración, su `Branch` está activa y el vínculo de esa `Branch` con esa integración está activo.
-  Nada de esto limita los procesos de sistema sobre cobros existentes (RN-INT-15). Si un provider retirado del
-  registry o con su *feature flag* apagado también deja de ser utilizable: Q-422 (`design.md` lo toma así, supuesto
-  a)).
+  Nada de esto limita los procesos de sistema sobre cobros existentes (RN-INT-15). Tampoco es utilizable una
+  integración cuyo provider salió del registry o tiene su *feature flag* apagado (Q-422 a), decidida por el dueño el
+  2026-12-26).
 - **RN-INT-27** **Identificador de ruteo de webhooks (Q-415):** al crear una integración el Hub genera para ella un
   identificador no adivinable, único en toda la plataforma, que forma parte de la URL de webhooks que el dueño pega en
   el panel del proveedor. Lo ven solo `owner` y `admin` (en el detalle de RN-INT-04; nunca en el resumen de
@@ -523,8 +523,10 @@ Transición inválida → rechazada con `invalid_transition` y auditada (RN-INT-
 - Rotación de la clave maestra a mitad de una operación: una resolución lee el juego con la clave con la que está
   cifrado, nueva o vieja; el re-cifrado de un juego es atómico como un reemplazo (RN-INT-06, Q-418).
 - Provider quitado del registry o con su flag apagado: no se crean integraciones nuevas de él (RN-INT-02,
-  RNF-INT-07, AC-INT-26). Qué pasa con las integraciones existentes y sus cobros `pending`: Q-422 (`design.md`
-  toma a)).
+  RNF-INT-07, AC-INT-26). Las existentes se siguen viendo y no admiten cobros nuevos (RN-INT-26). Con el flag
+  apagado el adaptador sigue registrado: sus cobros `pending` se siguen procesando y la integración se puede
+  administrar. Sin el adaptador registrado, toda operación que lo necesita falla con un error tipado y un log de
+  error; las de la API responden `409 provider_not_registered` (Q-422 a), AC-INT-51).
 - Valores de campos vacíos, muy largos o con caracteres especiales: los valida el núcleo contra el esquema del
   adaptador (RN-INT-07); el núcleo aplica además un límite de tamaño genérico (`design.md`).
 - Versión nueva de un adaptador que quita, renombra, vuelve obligatorio o cambia el tipo de un campo: los datos
@@ -661,7 +663,8 @@ Transición inválida → rechazada con `invalid_transition` y auditada (RN-INT-
   `test_connection`.
 - **AC-INT-32** (RN-INT-21, RF-INT-13; Q-409) **Dado** una integración de A en `conectada` **cuando** una operación
   real del motor (p. ej. `get_charge` del `FakeAdapter`) lanza `ProviderAuthError` **entonces** la integración pasa a
-  `credenciales inválidas`, queda evento `integration.connection_status_changed` con el `reason` y el origen
+  `credenciales inválidas` con el motivo `auth_invalid` (el mismo que guarda una prueba de conexión que rechaza las
+  credenciales, H-4), queda evento `integration.connection_status_changed` con ese `reason` y el origen
   "operación real", la operación falla, el adaptador recibió esa llamada exactamente una vez (sin reintento) y no
   hubo ninguna otra llamada al adaptador; **y** si una operación real posterior tiene éxito el estado no cambia.
 - **AC-INT-33** (RN-INT-24, RN-INT-14; Q-408) **Dado** una integración de A sin cobros `pending` **cuando** un
@@ -801,6 +804,13 @@ Transición inválida → rechazada con `invalid_transition` y auditada (RN-INT-
   eventos; **y dado** una fila cuyo paso falla **entonces** no se escribe, se cuenta, queda un log de error, no entra en
   el evento y el comando termina con código distinto de cero; **y** un operador fuera de la lista permitida se rechaza
   sin escribir.
+- **AC-INT-51** (RN-INT-26, RNF-INT-07; Q-422 a)) **Dado** una integración de A cuyo provider no está en el registry
+  **cuando** un `owner` o un `admin` prueba su conexión, reemplaza sus credenciales, la reactiva con un juego nuevo,
+  edita su configuración, crea un vínculo o una Caja con ella, o pide la lista de Stores o de puntos de venta del
+  proveedor **entonces** la respuesta es un conflicto tipado (`409`, `provider_not_registered`) con un texto fijo que
+  no nombra al provider, no se escribe ni se descifra nada, no queda ningún evento de auditoría y queda un log de
+  error; **y** leer el detalle (`200`, con `provider_available` en `false`), cambiarle el nombre, desactivarla,
+  reactivarla si está inactiva, desconectarla y regenerar su clave de avisos siguen funcionando.
 
 ## 14. Interfaz de usuario
 - **Configuración → Integraciones** (solo `owner`/`admin`, `context/07 §5.3`): tarjetas por integración con
@@ -865,7 +875,7 @@ Q-421 y Q-423 a Q-429, y las cuatro interpretaciones del clarifier (desconectar 
 configuración sin prueba, datos del vínculo en RF-ENG-06, identificador de cuenta de MP estable a confirmar en
 S-001); durante la revisión del PR #158, Q-430 a), Q-431 b) (reconfirmada tras corregir la descripción de las opciones)
 y Q-432 a); el 2026-12-13, durante la implementación, Q-437 a), Q-438 a), Q-439 a) y Q-440 a); el 2026-12-15, Q-441 a) a Q-445 a); el 2026-12-16, Q-446 a). **Ninguna bloquea *Clarified* ni
-*Designed*.** Abiertas, tomadas como supuesto en `design.md §11.2`: Q-413, Q-414, Q-416, Q-417, Q-419 y Q-422.
+*Designed*.** Abiertas, tomadas como supuesto en `design.md §11.2`: Q-413, Q-414, Q-416, Q-417 y Q-419.
 Q-420 bloquea SPEC-11. Decididas que aplican: Q-001, Q-006, Q-010, Q-014, Q-215, Q-220 (b). Q-015 queda resuelta
 por Q-415 en lo que toca a este módulo (la ruta es de SPEC-07).
 **1.0.10:** Q-452 a) decidida por el dueño (2026-12-22), aplicada en RN-INT-28 y RF-INT-16. Q-453 a), Q-454 a),
@@ -873,11 +883,14 @@ Q-455 a) y Q-456 a), surgidas en `/design`, decididas por el dueño el 2026-12-2
 incluye los datos del vínculo (`T-INT-61`).
 **1.0.13:** Q-457 a), surgida en la verificación de la serie Q-452 (H-16), decidida por el dueño el 2026-12-24: `409
 field_data_outdated` (AC-INT-49).
+**1.0.15:** Q-422 a), decidida por el dueño el 2026-12-26 (H-3): `409 provider_not_registered` (RN-INT-26, §12,
+AC-INT-51).
 
 ## 17. Trazabilidad
 Se completa al generar `tasks.md`. **1.0.10:** Q-452 a) → RN-INT-28, RF-INT-16, RNF-INT-03 (`integration.field_data_migrated`),
 AC-INT-47 a AC-INT-50 (`T-INT-56..61`), SPEC-03 RF-ENG-06 y AC-ENG-37 (`T-ENG-37`, `T-ENG-38`); ADR-0015.
 **1.0.13:** Q-457 a) → AC-INT-49 (`T-INT-62` backend, `T-INT-63` frontend).
+**1.0.15:** Q-422 a) → RN-INT-26, AC-INT-51 (`T-INT-64` backend, `T-INT-66` frontend); H-4 → AC-INT-32 (`T-INT-65`).
 
 ## 18. Historial de cambios
 | Versión | Fecha | Cambio | Motivo |
@@ -902,6 +915,7 @@ AC-INT-47 a AC-INT-50 (`T-INT-56..61`), SPEC-03 RF-ENG-06 y AC-ENG-37 (`T-ENG-37
 | 1.0.12 | 2026-12-23 | Editorial. Sigue *Approved*. §9: la fila del vínculo `Branch` ↔ `Integration` dice que sus datos llevan la versión del esquema con que se escribieron (`field_schema_version`), como ya fijan Q-453 a) y `design.md §12.8` y como hace la migración 0006 (`T-INT-61`, #309). **Sin cambios en RN, RF, RNF ni AC** (28 RN, 16 RF, 10 RNF, 50 AC) | Seguimiento no bloqueante 1 del `reviewer` sobre #301; verificación de la serie Q-452 |
 | 1.0.13 | 2026-12-24 | Sigue *Approved*. Q-457 a): **cambia AC-INT-49** (no se agrega ningún AC): cuando una operación de la API necesita el contexto del proveedor y los datos guardados no se pueden llevar a la versión actual, responde `409 field_data_outdated` con un texto fijo que pide editar la configuración, en vez de `500`. Sigue fallando cerrado (sin escrituras, sin eventos, sin valores); el detalle y los datos del vínculo siguen respondiendo `200` con los campos declarados. Cambio de contrato (código nuevo en `problems.py`, `409` en el OpenAPI de las operaciones afectadas, `API_VERSION` sube). `design.md` §3.9, §6.1, §6.2, §11.2, §12.3, §12.4, §12.7, §12.9, §12.10 y §12.11. Tareas `T-INT-62` (backend) y `T-INT-63` (frontend). Sin cambios en RN, RF ni RNF (28 RN, 16 RF, 10 RNF, 50 AC). Correcciones editoriales de la revisión de #312, hechas en `T-INT-62` sin cambio de comportamiento: texto fijo confirmado por el dueño, orden del alta de Caja (`400 mode: not_available` antes de `409 conflict`, como el código y §4.6), qué ven las listas antes de `T-INT-63`, dónde vive `LOOKUP_CONFLICT` y qué logs emiten el reemplazo y la reactivación | Decisión del dueño del 2026-12-24 sobre H-16 de `verification.md` (Q-457 a)) |
 | 1.0.14 | 2026-12-24 | Sigue *Approved*. Solo `design.md §3.9`, viñeta "Detalle": cuándo se quitan el resultado de "Probar conexión" y el aviso del diálogo de credenciales. El resultado se quita cuando el detalle se relee con otro estado, nombre, configuración, fecha de las credenciales, identificador de webhooks o fecha de desactivación o desconexión; el aviso del `429`, cuando vence la espera de `Retry-After`. No lo quitan lo que cambia la prueba misma ni lo que trae la relectura con que termina (un `409` que avisa un cambio hecho mientras tanto sigue a la vista), y el resultado que informa la suspensión de la empresa sigue a la vista. El aviso de credenciales se quita también cuando termina una prueba pedida desde el detalle. **Sin cambios en RN, RF, RNF, AC ni contrato** (28 RN, 16 RF, 10 RNF, 50 AC) | Decisión del dueño del 2026-12-24 sobre H-31 y H-32 de `verification.md` (pre-pasada en navegador, pasos 15 y 20): corregirlos antes de su validación manual |
+| 1.0.15 | 2026-12-26 | Sigue *Approved*. Q-422 a), decidida por el dueño (deja de ser supuesto de diseño): **se agrega AC-INT-51 y cambian RN-INT-26, AC-INT-32 y el caso límite de §12** (28 RN, 16 RF, 10 RNF, 51 AC). Una integración cuyo provider salió del registry o tiene el flag apagado no es utilizable para cobros nuevos y se sigue viendo; sin el adaptador registrado, las operaciones de la API que lo necesitan (probar la conexión, reemplazar las credenciales, reactivar con un juego nuevo, editar la configuración, crear un vínculo o una Caja, listas del proveedor) responden `409 provider_not_registered` con un texto fijo y dejan un log de error, en vez de `500` (H-3); `integrations.context_resolved` con `provider_not_registered` pasa a ERROR. H-4: el motivo de `credenciales inválidas` es siempre `auth_invalid`, también cuando lo detecta una operación real (antes, el `provider_auth_error` del motor); el origen sigue en el evento. Cambio de contrato (código nuevo en `problems.py`, `409` en el OpenAPI de ocho operaciones, `API_VERSION` sube). `design.md` §3.9, §3.10, §4.7, §6.1, §6.2, §6.4, §6.5, §9 y §11.2. Tareas `T-INT-64` (backend y contrato), `T-INT-65` (backend) y `T-INT-66` (frontend) | Decisiones del dueño del 2026-12-26 sobre H-3 (Q-422) y H-4 de `verification.md`, antes de su validación manual de 04 |
 
 ---
 **Hecho:** *Approved* 1.0.0 (2026-11-27, por el dueño): `design.md` y ADR-0003 (*Aceptado*); SPEC-03 0.3.0 con
@@ -909,6 +923,7 @@ Q-421 y Q-428. 1.0.1 (2026-12-03): solo `design.md §10` (puerto de cobros como 
 alineado con el diseño de SPEC-03 (Q-433 a)). 1.0.3 (2026-12-13): Q-437 a Q-440. 1.0.4 (2026-12-15): Q-441 a Q-445. 1.0.5 (2026-12-16): Q-446. 1.0.6 (2026-12-16): aclaración de Q-443 a). 1.0.7 (2026-12-18): Q-449 a). 1.0.8 (2026-12-22): `design.md` al día con el código (H-5). 1.0.9 (2026-12-22): H-15. 1.0.10 (2026-12-23): Q-452 a), versión del esquema y migración de los datos guardados (RN-INT-28,
 RF-INT-16, AC-INT-47 a 50; OK del dueño y ADR-0015 *Aceptado* el 2026-12-23). 1.0.13 (2026-12-24): Q-457 a), `409
 field_data_outdated` (AC-INT-49). 1.0.14 (2026-12-24): solo `design.md §3.9` (cuándo se quitan el resultado de la prueba de
-conexión y el aviso de credenciales, H-31 y H-32). `tasks.md` listo (#166).
+conexión y el aviso de credenciales, H-31 y H-32). 1.0.15 (2026-12-26): Q-422 a) y H-4 (AC-INT-51, AC-INT-32).
+`tasks.md` listo (#166).
 **Pendiente:** Q-420 con SPEC-11; supuestos abiertos de §16; SPEC-03 *Approved* para `T-INT-20..52` (Q-433).
 **Siguiente rol:** backend-dev en `T-INT-12..19` (no usan el motor).
