@@ -32,8 +32,9 @@ here are ``405``.
   admin (``403`` for operator and viewer, AC-INT-11), ``WRITE`` (``409 organization_suspended``,
   AC-INT-17). ``{name?, configuration?}``: ``environment`` is ``read_only`` (Q-414 a)), any other
   key (``credentials`` among them) is ``unknown_field``; a name taken by another active
-  integration is ``409 conflict``. Editing never tests the connection (AC-INT-31). The rest is
-  ``services/update_integration.py``; ``200``: the integration as the editor reads it.
+  integration is ``409 conflict``; with ``configuration``, a provider out of the registry is ``409
+  provider_not_registered`` (Q-422 a)). Editing never tests the connection (AC-INT-31). The rest
+  is ``services/update_integration.py``; ``200``: the integration as the editor reads it.
 
 - ``GET /api/integrations/{id}/capabilities/`` (RF-INT-07, RN-INT-11): ``200 {capabilities[]}``,
   exactly what the integration's adapter declares (``selectors/catalog.py::capabilities_of``, never
@@ -74,6 +75,7 @@ from apps.integrations.api.serializers.integrations import (
     IntegrationSerializer,
     IntegrationUpdateSerializer,
 )
+from apps.integrations.api.serializers.provider_lookup import PROVIDER_NOT_REGISTERED
 from apps.integrations.domain.permissions import INTEGRATIONS_ACTIONS, IntegrationsAction
 from apps.integrations.engine import Capability
 from apps.integrations.selectors.catalog import capabilities_of
@@ -111,7 +113,8 @@ _UPDATE_BAD_REQUEST = problem(
     "organization_required"
 )
 _UPDATE_CONFLICT = problem(
-    "code: conflict (ya hay otra integración activa con ese nombre) · organization_suspended"
+    "code: conflict (ya hay otra integración activa con ese nombre) · "
+    f"{PROVIDER_NOT_REGISTERED}, solo con configuration · organization_suspended"
 )
 _ROLES = (
     "Todos los roles. owner y admin reciben además management (credenciales como «configurado» "

@@ -13,6 +13,9 @@ RNF-INT-07). Only the enabled ones appear in the catalog and only they admit a n
   RF-INT-07), never a column of the database. Its flag does not matter (Q-422 a): an integration of
   a disabled provider keeps its capabilities); out of the registry it is empty, as in the
   representation of design.md §6.5 (``api/representation.py``).
+- ``registered_adapter(integration, *, operation)``: the adapter class an operation of the API
+  needs. Out of the registry it logs ``integrations.provider_not_registered`` (ERROR) and raises
+  ``409 provider_not_registered`` (Q-422 a), design.md §6.2); its flag does not matter either.
 
 Everything is read from class attributes (``display_name``, ``environments``, ``capabilities``,
 ``field_schema``): nothing instantiates an adapter, decrypts or calls a provider (design.md §3.6).
@@ -28,13 +31,18 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from apps.common import feature_flags
+from apps.common.logging import get_logger
 from apps.integrations.engine import BaseAdapter, Capability, ProviderNotRegistered, get_registry
+from apps.integrations.errors import ProviderNotRegisteredConflict
 
 if TYPE_CHECKING:
     from apps.integrations.models import Integration
 
 # The same name the loader requires (``engine/loading.py``, RN-ENG-10).
 FLAG_PREFIX = "INTEGRATIONS_PROVIDER_"
+PROVIDER_NOT_REGISTERED_EVENT = "integrations.provider_not_registered"
+
+logger = get_logger(__name__)
 
 
 def provider_flag(provider_code: str) -> str:
@@ -71,3 +79,29 @@ def capabilities_of(integration: Integration) -> frozenset[Capability]:
     except ProviderNotRegistered:
         return frozenset()
     return adapter_cls.capabilities
+
+
+def registered_adapter(integration: Integration, *, operation: str) -> type[BaseAdapter]:
+    """The adapter class of ``integration`` for ``operation``; out of the registry, the ``409``.
+
+    Each service of the API calls it where it looked the adapter up, so what it checked before
+    still answers first and nothing was written, decrypted nor sent to a provider yet. The log
+    carries ``integration_id``, ``provider_code`` and ``operation`` (design.md §3.10). The
+    conflict is raised outside the ``except`` block and its ``__context__`` is cleared, also when
+    this runs while another exception is handled: nothing chained (C-06).
+    """
+    try:
+        return get_registry().get(integration.provider_code)
+    except ProviderNotRegistered:
+        pass
+    logger.error(
+        PROVIDER_NOT_REGISTERED_EVENT,
+        integration_id=str(integration.pk),
+        provider_code=integration.provider_code,
+        operation=operation,
+    )
+    conflict = ProviderNotRegisteredConflict()
+    try:
+        raise conflict
+    finally:
+        conflict.__context__ = None

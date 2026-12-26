@@ -78,7 +78,7 @@ from apps.integrations.domain.lifecycle import (
     IntegrationEvent,
     decide_integration_event,
 )
-from apps.integrations.engine import IntegrationContext, ProviderEnvironment, get_registry
+from apps.integrations.engine import IntegrationContext, ProviderEnvironment
 from apps.integrations.errors import (
     AccountAlreadyConnected,
     IntegrationChangedMeanwhile,
@@ -91,6 +91,7 @@ from apps.integrations.errors import (
 )
 from apps.integrations.models import CredentialSet, Integration
 from apps.integrations.models.integration import IntegrationConnectionStatus
+from apps.integrations.selectors.catalog import registered_adapter
 from apps.integrations.selectors.integrations import get_integration, lock_integration
 from apps.integrations.services import writes
 from apps.integrations.services.audit import audit_trigger, record_event
@@ -216,7 +217,7 @@ def reactivate_with_credentials(
     _refuse_unless_disconnected(ctx, integration)
     if credentials is None:
         raise credentials_required()
-    adapter_cls = get_registry().get(integration.provider_code)
+    adapter_cls = registered_adapter(integration, operation=REACTIVATE_OPERATION)  # Q-422 a)
     environment = ProviderEnvironment(integration.environment)
     values = writes.checked_credentials(adapter_cls, credentials, environment=environment)
     if not name_is_free(ctx, integration.name):

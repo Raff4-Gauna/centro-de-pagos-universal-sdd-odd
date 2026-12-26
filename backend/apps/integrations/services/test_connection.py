@@ -7,7 +7,9 @@
    provider is called; ``ensure_writable`` in step 5 stays the authority.
 2. The integration ``for_tenant(ctx)`` (another organization's is ``404``). A disconnected one
    has no set to test: ``409 invalid_transition`` and ``transition.rejected`` (spec §10).
-3. The id and version of its credential set, read before the set is decrypted, then its context
+3. The id and version of its credential set, read before the set is decrypted; its adapter (out of
+   the registry, ``409 provider_not_registered`` before anything is decrypted,
+   ``selectors/catalog.py::registered_adapter``, Q-422 a)); then its context
    (``resolve_integration_context``, design.md §4.8). A disconnection between the two reads is the
    same ``409 invalid_transition``.
 4. ``test_connection`` outside any transaction (``writes.run_connection_test``, which logs
@@ -65,9 +67,10 @@ from apps.integrations.domain.lifecycle import (
     IntegrationStatus,
     decide_integration_event,
 )
-from apps.integrations.engine import IntegrationContext, Operation, get_registry
+from apps.integrations.engine import IntegrationContext, Operation
 from apps.integrations.errors import field_data_refused, save_rejected
 from apps.integrations.models import CredentialSet, Integration
+from apps.integrations.selectors.catalog import registered_adapter
 from apps.integrations.selectors.integrations import get_integration, lock_integration
 from apps.integrations.services import writes
 from apps.integrations.services.audit import record_event
@@ -111,11 +114,11 @@ def run_manual_connection_test(ctx: TenantContext, integration_id: uuid.UUID) ->
     integration = get_integration(ctx, integration_id)
     _refuse_untestable(ctx, integration, integration.status)
     tested = _stored_set(ctx, integration.pk)
-    context = None if tested is None else _context(ctx, integration.pk)
-    if context is None:  # disconnected since the first read: spec §10 refuses it
+    adapter_cls = None if tested is None else registered_adapter(integration, operation=OPERATION)
+    context = None if adapter_cls is None else _context(ctx, integration.pk)
+    if adapter_cls is None or context is None:  # disconnected since the first read: spec §10
         gone = lifecycle.InvalidTransition(Entity.INTEGRATION, _DISCONNECTED, _TEST.value)
         raise _rejected(ctx, integration, gone)
-    adapter_cls = get_registry().get(integration.provider_code)
     outcome = writes.run_connection_test(
         adapter_cls, context, operation=OPERATION, integration_id=integration.pk
     )

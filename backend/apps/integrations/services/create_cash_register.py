@@ -54,10 +54,11 @@ from apps.integrations.domain.errors import BranchLinkRequiredReason
 from apps.integrations.domain.external_keys import pos_key
 from apps.integrations.domain.field_validation import FieldErrorCode
 from apps.integrations.domain.names import provider_name
-from apps.integrations.engine import EnsurePos, Operation, ProviderRef, get_registry
+from apps.integrations.engine import EnsurePos, Operation, ProviderRef
 from apps.integrations.errors import BranchLinkRequired
 from apps.integrations.models import BranchLink, CashRegister, Integration
 from apps.integrations.models.cash_register import CashRegisterOrigin
+from apps.integrations.selectors.catalog import registered_adapter
 from apps.integrations.selectors.integrations import get_integration, lock_integration
 from apps.integrations.services import provider_resources as resources
 from apps.integrations.services.audit import audit_trigger, record_event
@@ -72,6 +73,8 @@ from apps.integrations.services.writes import Errors
 from apps.tenancy.selectors.branches import get_branch, lock_branch
 
 NOT_SAVED_EVENT = "integrations.cash_register_not_saved"
+# ``operation`` of ``integrations.provider_not_registered`` (design.md §3.10).
+OPERATION = "create_cash_register"
 UNIQUE_PROVIDER_REF = "cash_register_unique_provider_ref"
 # Constraint of the database → what the conflict says (design.md §5).
 _CONFLICTS = {
@@ -148,7 +151,7 @@ def _clean(integration: Integration, name: object, mode: object, provider_ref: o
     ref = ""
     known_mode = resources.clean_mode(RegisterMode, mode, "mode", errors)
     if known_mode is not None:
-        adapter_cls = get_registry().get(integration.provider_code)
+        adapter_cls = registered_adapter(integration, operation=OPERATION)  # Q-422 a)
         by_hand = known_mode is RegisterMode.MANUAL
         if resources.is_admitted(adapter_cls, "mode", errors, by_hand=by_hand):
             wanted = known_mode is not RegisterMode.CREATE

@@ -12,7 +12,9 @@ with. The other modules reach it through ``provider_session`` (T-INT-27) and SPE
    ``provider_session``'s question, never this one. A disconnected integration has no set:
    ``IntegrationWithoutCredentials``.
 3. The adapter class of its ``provider_code`` (``get_registry().get``; out of the registry,
-   ``ProviderNotRegistered`` propagates, before anything is decrypted; Q-422).
+   ``ProviderNotRegistered`` propagates, before anything is decrypted, logged at ERROR: Q-422 a)
+   asks for an alert. The operations of the API refuse it before, with ``409
+   provider_not_registered``).
 4. Before anything is decrypted, ``configuration`` and ``public_fields`` are carried to the
    adapter's current schema version (``domain/field_data.py::current_section``, RN-INT-28,
    design.md §12.3), in memory: nothing is written. One that can't be carried logs
@@ -156,7 +158,7 @@ def open_stored(
     try:
         adapter_cls = get_registry().get(integration.provider_code)
     except ProviderNotRegistered:
-        log.warning(CONTEXT_RESOLVED_EVENT, **_outcome(_R.PROVIDER_NOT_REGISTERED, started))
+        log.error(CONTEXT_RESOLVED_EVENT, **_outcome(_R.PROVIDER_NOT_REGISTERED, started))
         raise
     try:
         configuration = migrated_configuration(adapter_cls, integration)

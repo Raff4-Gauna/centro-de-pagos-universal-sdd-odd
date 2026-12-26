@@ -71,6 +71,7 @@ from apps.integrations.api.serializers.provider_lookup import (
     FIELD_DATA_OUTDATED,
     LOOKUP_CONFLICT,
     LOOKUP_THROTTLED,
+    PROVIDER_NOT_REGISTERED,
     PROVIDER_UNAVAILABLE,
     ProviderResourceSerializer,
 )
@@ -117,7 +118,8 @@ _CREATE_NOT_FOUND = problem(
 _CREATE_CONFLICT = problem(
     "code: resource_inactive (con reason: integration_inactive o branch_inactive) · conflict (ya "
     "hay un vínculo de las dos, también inactivo, o el Store está en otro vínculo) · "
-    f"capability_not_supported · {FIELD_DATA_OUTDATED}, en create o import · provider_rejected "
+    f"{PROVIDER_NOT_REGISTERED} · capability_not_supported · {FIELD_DATA_OUTDATED}, en create o "
+    "import · provider_rejected "
     "(con reason: auth_invalid, provider_validation, provider_rejected, provider_not_found o "
     "too_many_resources) · organization_suspended"
 )
