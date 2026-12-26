@@ -1,0 +1,28 @@
+{
+  "_meta": {
+    "step": "1: POS v2 with the external_store_id of a store created half a second before",
+    "captured_on": "2026-12-26"
+  },
+  "request": {
+    "method": "POST",
+    "path": "/v2/pos",
+    "params": null,
+    "headers": {
+      "Content-Type": "application/json",
+      "Authorization": "Bearer <access_token>",
+      "X-Idempotency-Key": "<idempotency-key-01>"
+    },
+    "body": {
+      "name": "Caja Hub S001",
+      "store_id": "20000001",
+      "external_store_id": "HUBS001",
+      "external_id": "HUBS001POS001",
+      "config": {"qr": {"operating_mode": "pdv", "category": 621102}}
+    }
+  },
+  "response": {
+    "status": 400,
+    "headers": {"content-type": "application/json; charset=utf-8"},
+    "body": {"errors": [{"message": "External store id does not refer any store", "code": "non_existent_external_store_id"}]}
+  }
+}

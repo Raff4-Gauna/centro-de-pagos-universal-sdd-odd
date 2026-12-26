@@ -1,0 +1,19 @@
+{
+  "_meta": {"step": "8: cancel an order id that does not exist", "captured_on": "2026-12-26"},
+  "request": {
+    "method": "POST",
+    "path": "/v1/orders/ORD00000000000000000000000000/cancel",
+    "params": null,
+    "headers": {
+      "Content-Type": "application/json",
+      "Authorization": "Bearer <access_token>",
+      "X-Idempotency-Key": "<idempotency-key-15>"
+    },
+    "body": null
+  },
+  "response": {
+    "status": 404,
+    "headers": {"content-type": "application/json; charset=utf-8"},
+    "body": {"errors": [{"code": "order_not_found", "message": "Order not found."}]}
+  }
+}

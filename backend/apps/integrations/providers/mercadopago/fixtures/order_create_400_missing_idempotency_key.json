@@ -1,0 +1,24 @@
+{
+  "_meta": {"step": "3: no X-Idempotency-Key header", "captured_on": "2026-12-26"},
+  "request": {
+    "method": "POST",
+    "path": "/v1/orders",
+    "params": null,
+    "headers": {"Content-Type": "application/json", "Authorization": "Bearer <access_token>"},
+    "body": {
+      "type": "qr",
+      "total_amount": "15.00",
+      "description": "S001 spike",
+      "external_reference": "S001-V9-1226170048",
+      "expiration_time": "PT10M",
+      "config": {"qr": {"external_pos_id": "HUBS001POS001", "mode": "dynamic"}},
+      "transactions": {"payments": [{"amount": "15.00"}]},
+      "items": [{"title": "S001 spike", "unit_price": "15.00", "quantity": 1, "unit_measure": "unit"}]
+    }
+  },
+  "response": {
+    "status": 400,
+    "headers": {"content-type": "application/json; charset=utf-8"},
+    "body": {"errors": [{"code": "empty_required_header", "message": "Missing HTTP header: X-Idempotency-Key."}]}
+  }
+}

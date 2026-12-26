@@ -1,0 +1,36 @@
+{
+  "_meta": {"step": "12: external_reference of 65 characters", "captured_on": "2026-12-26"},
+  "request": {
+    "method": "POST",
+    "path": "/v1/orders",
+    "params": null,
+    "headers": {
+      "Content-Type": "application/json",
+      "Authorization": "Bearer <access_token>",
+      "X-Idempotency-Key": "<idempotency-key-09>"
+    },
+    "body": {
+      "type": "qr",
+      "total_amount": "15.00",
+      "description": "S001 spike",
+      "external_reference": "RRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRR",
+      "expiration_time": "PT10M",
+      "config": {"qr": {"external_pos_id": "HUBS001POS001", "mode": "dynamic"}},
+      "transactions": {"payments": [{"amount": "15.00"}]},
+      "items": [{"title": "S001 spike", "unit_price": "15.00", "quantity": 1, "unit_measure": "unit"}]
+    }
+  },
+  "response": {
+    "status": 400,
+    "headers": {"content-type": "application/json; charset=utf-8"},
+    "body": {
+      "errors": [
+        {
+          "code": "property_value",
+          "message": "Invalid value for property",
+          "details": ["'$.external_reference' - length must be <= 64, but got 65"]
+        }
+      ]
+    }
+  }
+}

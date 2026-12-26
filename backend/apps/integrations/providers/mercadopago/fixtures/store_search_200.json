@@ -1,0 +1,40 @@
+{
+  "_meta": {"step": "1: store search with no filter (200 and the account's stores)", "captured_on": "2026-12-26"},
+  "request": {
+    "method": "GET",
+    "path": "/users/1000000001/stores/search",
+    "params": null,
+    "headers": {"Content-Type": "application/json", "Authorization": "Bearer <access_token>"},
+    "body": null
+  },
+  "response": {
+    "status": 200,
+    "headers": {"content-type": "application/json"},
+    "body": {
+      "paging": {"total": 1, "offset": 0, "limit": 50},
+      "results": [
+        {
+          "id": "20000001",
+          "name": "Sucursal Hub S001",
+          "date_creation": "2026-12-26T16:58:09.081Z",
+          "location": {
+            "address_line": "Independencia 0123, Resistencia, Chaco, Argentina",
+            "reference": "S-001 test store",
+            "latitude": -27.4514,
+            "longitude": -58.9867,
+            "id": "AR-H",
+            "type": "state",
+            "city": "Resistencia",
+            "state_id": "AR-H",
+            "zip_code": "H3502EOM"
+          },
+          "external_id": "HUBS001",
+          "status": "active",
+          "user_id": 1000000001,
+          "site_id": "MLA",
+          "open_hours": "24 hrs."
+        }
+      ]
+    }
+  }
+}

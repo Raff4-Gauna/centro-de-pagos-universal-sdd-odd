@@ -1,0 +1,19 @@
+{
+  "_meta": {"step": "8: cancel again with a new idempotency key", "captured_on": "2026-12-26"},
+  "request": {
+    "method": "POST",
+    "path": "/v1/orders/ORDTSTS0010000000000000000000001/cancel",
+    "params": null,
+    "headers": {
+      "Content-Type": "application/json",
+      "Authorization": "Bearer <access_token>",
+      "X-Idempotency-Key": "<idempotency-key-13>"
+    },
+    "body": null
+  },
+  "response": {
+    "status": 409,
+    "headers": {"content-type": "application/json; charset=utf-8"},
+    "body": {"errors": [{"code": "order_already_canceled", "message": "the order is already canceled."}]}
+  }
+}

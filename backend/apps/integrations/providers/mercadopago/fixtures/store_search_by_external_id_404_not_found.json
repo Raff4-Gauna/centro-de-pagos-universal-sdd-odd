@@ -1,0 +1,15 @@
+{
+  "_meta": {"step": "1: store search by external_id with no match answers 404, not an empty list", "captured_on": "2026-12-26"},
+  "request": {
+    "method": "GET",
+    "path": "/users/1000000001/stores/search",
+    "params": {"external_id": "HUBS001"},
+    "headers": {"Content-Type": "application/json", "Authorization": "Bearer <access_token>"},
+    "body": null
+  },
+  "response": {
+    "status": 404,
+    "headers": {"content-type": "application/json"},
+    "body": {"error": "store_not_found", "message": "Store not found", "status": 404, "causes": []}
+  }
+}

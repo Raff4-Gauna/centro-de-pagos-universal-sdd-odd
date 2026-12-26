@@ -1,0 +1,36 @@
+{
+  "_meta": {"step": "validation: payments do not add up to total_amount", "captured_on": "2026-12-26"},
+  "request": {
+    "method": "POST",
+    "path": "/v1/orders",
+    "params": null,
+    "headers": {
+      "Content-Type": "application/json",
+      "Authorization": "Bearer <access_token>",
+      "X-Idempotency-Key": "<idempotency-key-07>"
+    },
+    "body": {
+      "type": "qr",
+      "total_amount": "16.00",
+      "description": "S001 spike",
+      "external_reference": "S001-V4-1226170048",
+      "expiration_time": "PT10M",
+      "config": {"qr": {"external_pos_id": "HUBS001POS001", "mode": "dynamic"}},
+      "transactions": {"payments": [{"amount": "15.00"}]},
+      "items": [{"title": "S001 spike", "unit_price": "16.00", "quantity": 1, "unit_measure": "unit"}]
+    }
+  },
+  "response": {
+    "status": 400,
+    "headers": {"content-type": "application/json; charset=utf-8"},
+    "body": {
+      "errors": [
+        {
+          "code": "property_value",
+          "message": "Invalid value for property",
+          "details": ["$.transactions.payments.amount sum must be equal to $.total_amount"]
+        }
+      ]
+    }
+  }
+}

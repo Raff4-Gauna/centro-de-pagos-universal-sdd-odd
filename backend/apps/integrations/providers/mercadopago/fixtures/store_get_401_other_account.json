@@ -1,0 +1,20 @@
+{
+  "_meta": {"step": "1: a store of another account", "captured_on": "2026-12-26"},
+  "request": {
+    "method": "GET",
+    "path": "/stores/20000002",
+    "params": null,
+    "headers": {"Content-Type": "application/json", "Authorization": "Bearer <access_token>"},
+    "body": null
+  },
+  "response": {
+    "status": 401,
+    "headers": {"content-type": "application/json"},
+    "body": {
+      "error": "unauthorized_scopes",
+      "message": "You are not allowed to access this resource",
+      "status": 401,
+      "causes": []
+    }
+  }
+}

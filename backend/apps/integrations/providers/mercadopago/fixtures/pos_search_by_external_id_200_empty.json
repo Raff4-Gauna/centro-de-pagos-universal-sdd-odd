@@ -1,0 +1,15 @@
+{
+  "_meta": {"step": "1: POS search by external_id with no match (200, empty list)", "captured_on": "2026-12-26"},
+  "request": {
+    "method": "GET",
+    "path": "/pos",
+    "params": {"external_id": "HUBS001POS001"},
+    "headers": {"Content-Type": "application/json", "Authorization": "Bearer <access_token>"},
+    "body": null
+  },
+  "response": {
+    "status": 200,
+    "headers": {"content-type": "application/json"},
+    "body": {"paging": {"total": 0, "offset": 0, "limit": 30}, "results": []}
+  }
+}

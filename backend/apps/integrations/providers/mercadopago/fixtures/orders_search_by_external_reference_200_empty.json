@@ -1,0 +1,15 @@
+{
+  "_meta": {"step": "find by an external_reference with no orders", "captured_on": "2026-12-26"},
+  "request": {
+    "method": "GET",
+    "path": "/v1/orders",
+    "params": {"begin_date": "2026-12-26T00:00:00Z", "end_date": "2026-12-27T00:00:00Z", "external_reference": "S001-NOPE-0"},
+    "headers": {"Content-Type": "application/json", "Authorization": "Bearer <access_token>"},
+    "body": null
+  },
+  "response": {
+    "status": 200,
+    "headers": {"content-type": "application/json; charset=utf-8"},
+    "body": {"data": [], "paging": {"total": "0", "total_pages": "0", "offset": "0", "limit": "20"}}
+  }
+}

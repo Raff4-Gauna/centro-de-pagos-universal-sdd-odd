@@ -1,0 +1,15 @@
+{
+  "_meta": {"step": "errors: an invalid access token", "captured_on": "2026-12-26"},
+  "request": {
+    "method": "GET",
+    "path": "/v1/orders/ORDTSTS0010000000000000000000001",
+    "params": null,
+    "headers": {"Content-Type": "application/json", "Authorization": "Bearer <invalid_access_token>"},
+    "body": null
+  },
+  "response": {
+    "status": 401,
+    "headers": {"content-type": "application/json"},
+    "body": {"code": "unauthorized", "message": "invalid access token"}
+  }
+}

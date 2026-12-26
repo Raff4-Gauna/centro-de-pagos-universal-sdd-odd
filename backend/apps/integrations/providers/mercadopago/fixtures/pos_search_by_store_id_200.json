@@ -1,0 +1,36 @@
+{
+  "_meta": {"step": "1: POS list filtered by store_id (default limit 30)", "captured_on": "2026-12-26"},
+  "request": {
+    "method": "GET",
+    "path": "/pos",
+    "params": {"store_id": "20000001"},
+    "headers": {"Content-Type": "application/json", "Authorization": "Bearer <access_token>"},
+    "body": null
+  },
+  "response": {
+    "status": 200,
+    "headers": {"content-type": "application/json"},
+    "body": {
+      "paging": {"total": 1, "offset": 0, "limit": 30},
+      "results": [
+        {
+          "user_id": 1000000001,
+          "name": "Caja Hub S001",
+          "fixed_amount": true,
+          "category": 621102,
+          "store_id": "20000001",
+          "external_id": "HUBS001POS001",
+          "id": 300000001,
+          "qr": {
+            "image": "https://www.mercadopago.com/instore/merchant/qr/300000001/0000000000000000000000000000000000000000000000000000000000000000.png",
+            "template_document": "https://www.mercadopago.com/instore/merchant/qr/300000001/template_0000000000000000000000000000000000000000000000000000000000000000.pdf",
+            "template_image": "https://www.mercadopago.com/instore/merchant/qr/300000001/template_0000000000000000000000000000000000000000000000000000000000000000.png"
+          },
+          "date_created": "2026-12-26T16:59:21.000-04:00",
+          "date_last_updated": "2026-12-26T16:59:21.000-04:00",
+          "external_store_id": "HUBS001"
+        }
+      ]
+    }
+  }
+}

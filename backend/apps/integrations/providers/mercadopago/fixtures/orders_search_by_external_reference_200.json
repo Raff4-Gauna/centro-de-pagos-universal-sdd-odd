@@ -1,0 +1,85 @@
+{
+  "_meta": {"step": "12: two orders share one external_reference; the search returns both", "captured_on": "2026-12-26"},
+  "request": {
+    "method": "GET",
+    "path": "/v1/orders",
+    "params": {
+      "begin_date": "2026-12-26T00:00:00Z",
+      "end_date": "2026-12-27T00:00:00Z",
+      "external_reference": "S001-A-1226170048"
+    },
+    "headers": {"Content-Type": "application/json", "Authorization": "Bearer <access_token>"},
+    "body": null
+  },
+  "response": {
+    "status": 200,
+    "headers": {"content-type": "application/json; charset=utf-8"},
+    "body": {
+      "data": [
+        {
+          "id": "ORDTSTS0010000000000000000000004",
+          "type": "qr",
+          "processing_mode": "automatic",
+          "external_reference": "S001-A-1226170048",
+          "description": "S001 spike",
+          "total_amount": "15.00",
+          "expiration_time": "PT10M",
+          "user_id": "1000000001",
+          "status": "canceled",
+          "status_detail": "canceled",
+          "currency": "ARS",
+          "created_date": "2026-12-26T17:01:00.734Z",
+          "last_updated_date": "2026-12-26T17:01:07.207Z",
+          "integration_data": {"application_id": "4000000000000001"},
+          "config": {"qr": {"external_pos_id": "HUBS001POS001", "mode": "dynamic"}},
+          "transactions": {
+            "payments": [
+              {
+                "id": "PAYS0010000000000000000000004",
+                "amount": "15.00",
+                "status": "canceled",
+                "status_detail": "canceled_by_api"
+              }
+            ]
+          },
+          "items": [{"title": "S001 spike", "unit_price": "15.00", "unit_measure": "unit", "quantity": 1}],
+          "type_response": {
+            "qr_data": "00020101021243650016com.mercadolibre02013063600000000-0000-4000-8000-0000000000045011000700000005204970053030325802AR5909Test Test6004CABA6304BBD8"
+          }
+        },
+        {
+          "id": "ORDTSTS0010000000000000000000001",
+          "type": "qr",
+          "processing_mode": "automatic",
+          "external_reference": "S001-A-1226170048",
+          "description": "S001 spike",
+          "total_amount": "15.00",
+          "expiration_time": "PT10M",
+          "user_id": "1000000001",
+          "status": "canceled",
+          "status_detail": "canceled",
+          "currency": "ARS",
+          "created_date": "2026-12-26T17:00:52.369Z",
+          "last_updated_date": "2026-12-26T17:00:57.409Z",
+          "integration_data": {"application_id": "4000000000000001"},
+          "config": {"qr": {"external_pos_id": "HUBS001POS001", "mode": "dynamic"}},
+          "transactions": {
+            "payments": [
+              {
+                "id": "PAYS0010000000000000000000001",
+                "amount": "15.00",
+                "status": "canceled",
+                "status_detail": "canceled_by_api"
+              }
+            ]
+          },
+          "items": [{"title": "S001 spike", "unit_price": "15.00", "unit_measure": "unit", "quantity": 1}],
+          "type_response": {
+            "qr_data": "00020101021243650016com.mercadolibre02013063600000000-0000-4000-8000-0000000000015011000700000005204970053030325802AR5909Test Test6004CABA63043F55"
+          }
+        }
+      ],
+      "paging": {"total": "2", "total_pages": "1", "offset": "0", "limit": "20"}
+    }
+  }
+}
