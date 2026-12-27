@@ -9,7 +9,10 @@ import {
   registerRefusalOf,
 } from "./cash-register-errors";
 import { connectionReasonText } from "./connection-messages";
-import { FIELD_DATA_OUTDATED_TEXT } from "./integration-action-errors";
+import {
+  FIELD_DATA_OUTDATED_TEXT,
+  PROVIDER_NOT_REGISTERED_TEXT,
+} from "./integration-action-errors";
 
 // What a failed request about a cash register says (RF-INT-09, design.md §4.6, §6.1, §6.2).
 type Extra = { fieldErrors?: ProblemFieldError[]; reason?: string; retryAfter?: number | null };
@@ -181,5 +184,22 @@ describe("field_data_outdated (AC-INT-49, Q-457 a))", () => {
       }
     }
     expect(lookupErrorText(outdated, POS_LOOKUP_TEXTS)).toBe(FIELD_DATA_OUTDATED_TEXT);
+  });
+});
+
+describe("provider_not_registered (AC-INT-51, Q-422 a))", () => {
+  it("test_AC_INT_51_cash_register_create_and_pos_lookup_show_provider_not_registered_text", () => {
+    const gone = apiError(409, "provider_not_registered");
+    for (const mode of ["create", "import", "manual"] as const) {
+      for (const afterUncertain of [false, true]) {
+        expect(registerRefusalOf(gone, "create", { mode, afterUncertain })).toEqual({
+          message: PROVIDER_NOT_REGISTERED_TEXT,
+          fields: [],
+          final: true,
+          uncertain: false,
+        });
+      }
+    }
+    expect(lookupErrorText(gone, POS_LOOKUP_TEXTS)).toBe(PROVIDER_NOT_REGISTERED_TEXT);
   });
 });

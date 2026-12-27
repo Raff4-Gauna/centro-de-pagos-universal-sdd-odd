@@ -4,7 +4,10 @@ import { ApiError, type ProblemFieldError } from "@/lib/problem";
 
 import { LINK_ERROR_TEXTS as TEXTS, linkRefusalOf, lookupErrorText } from "./branch-link-errors";
 import { connectionReasonText } from "./connection-messages";
-import { FIELD_DATA_OUTDATED_TEXT } from "./integration-action-errors";
+import {
+  FIELD_DATA_OUTDATED_TEXT,
+  PROVIDER_NOT_REGISTERED_TEXT,
+} from "./integration-action-errors";
 import { fieldSpec } from "./schema.test-helpers";
 
 // What a failed request about a link says (RF-INT-10, design.md §4.6, §6.1, §6.2): fixed texts.
@@ -154,5 +157,21 @@ describe("field_data_outdated (AC-INT-49, Q-457 a))", () => {
       });
     }
     expect(lookupErrorText(outdated, TEXTS)).toBe(FIELD_DATA_OUTDATED_TEXT);
+  });
+});
+
+describe("provider_not_registered (AC-INT-51, Q-422 a))", () => {
+  it("test_AC_INT_51_branch_link_create_and_store_lookup_show_provider_not_registered_text", () => {
+    const gone = apiError(409, "provider_not_registered");
+    // Every mode is the same request: repeating it gives the same while the provider is gone.
+    for (const afterUncertain of [false, true]) {
+      expect(linkRefusalOf(gone, "create", { afterUncertain, specs })).toEqual({
+        message: PROVIDER_NOT_REGISTERED_TEXT,
+        fields: [],
+        final: true,
+        uncertain: false,
+      });
+    }
+    expect(lookupErrorText(gone, TEXTS)).toBe(PROVIDER_NOT_REGISTERED_TEXT);
   });
 });

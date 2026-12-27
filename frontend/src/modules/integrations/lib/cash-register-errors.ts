@@ -7,6 +7,7 @@ import {
   type ActionField,
   type ActionRefusal,
   FIELD_DATA_OUTDATED_TEXT,
+  PROVIDER_NOT_REGISTERED_TEXT,
 } from "./integration-action-errors";
 import { isUncertain } from "./uncertain";
 
@@ -95,6 +96,7 @@ const FINAL_CODES: ReadonlySet<string> = new Set([
   "not_found",
   "invalid_transition",
   "field_data_outdated",
+  "provider_not_registered",
 ]);
 const CODE_TEXTS: Readonly<Record<string, string>> = {
   forbidden: TEXTS.forbidden,
@@ -103,6 +105,7 @@ const CODE_TEXTS: Readonly<Record<string, string>> = {
   invalid_transition: TEXTS.invalid_transition,
   provider_unavailable: TEXTS.provider_unavailable,
   field_data_outdated: FIELD_DATA_OUTDATED_TEXT,
+  provider_not_registered: PROVIDER_NOT_REGISTERED_TEXT,
 };
 const FIELD_TEXTS: Readonly<Record<string, string>> = {
   name: TEXTS.nameInvalid,

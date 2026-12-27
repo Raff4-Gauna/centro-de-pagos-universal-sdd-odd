@@ -4,7 +4,7 @@ import { ApiError, type ProblemFieldError } from "@/lib/problem";
 
 import { CONNECTION_FORM_ERRORS } from "./create-integration-form";
 import { EDIT_ERROR_TEXTS as TEXTS, editRefusalOf } from "./edit-integration-errors";
-import { ACTION_ERROR_TEXTS } from "./integration-action-errors";
+import { ACTION_ERROR_TEXTS, PROVIDER_NOT_REGISTERED_TEXT } from "./integration-action-errors";
 import { SCHEMA_FIELD_ERRORS } from "./schema-to-zod";
 import { fieldSpec } from "./schema.test-helpers";
 
@@ -45,6 +45,16 @@ describe("editRefusalOf (RF-INT-04)", () => {
       message: "fixed-title",
       fields: [],
       final: false,
+      uncertain: false,
+    });
+  });
+
+  it("test_AC_INT_51_edit_refusal_provider_not_registered_only_closes", () => {
+    // Only with `configuration` (AC-INT-51): the dialog shows the text and only lets close.
+    expect(editRefusalOf(apiError(409, "provider_not_registered"), specs)).toEqual({
+      message: PROVIDER_NOT_REGISTERED_TEXT,
+      fields: [],
+      final: true,
       uncertain: false,
     });
   });

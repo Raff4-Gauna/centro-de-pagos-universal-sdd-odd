@@ -5,6 +5,7 @@ import {
   type ActionField,
   type ActionRefusal,
   FIELD_DATA_OUTDATED_TEXT,
+  PROVIDER_NOT_REGISTERED_TEXT,
 } from "./integration-action-errors";
 import { type FieldSpec, SCHEMA_FIELD_ERRORS } from "./schema-to-zod";
 import { isUncertain } from "./uncertain";
@@ -89,6 +90,7 @@ const FINAL_CODES: ReadonlySet<string> = new Set([
   "not_found",
   "invalid_transition",
   "field_data_outdated",
+  "provider_not_registered",
 ]);
 const CODE_TEXTS: Readonly<Record<string, string>> = {
   forbidden: TEXTS.forbidden,
@@ -98,6 +100,7 @@ const CODE_TEXTS: Readonly<Record<string, string>> = {
   conflict: TEXTS.conflict,
   provider_unavailable: TEXTS.provider_unavailable,
   field_data_outdated: FIELD_DATA_OUTDATED_TEXT,
+  provider_not_registered: PROVIDER_NOT_REGISTERED_TEXT,
 };
 
 function refusal(
@@ -213,6 +216,8 @@ export function lookupErrorText(error: unknown, texts: LookupTexts): string {
       return texts.lookupUnavailable;
     case "field_data_outdated":
       return FIELD_DATA_OUTDATED_TEXT;
+    case "provider_not_registered":
+      return PROVIDER_NOT_REGISTERED_TEXT;
     case "forbidden":
       return texts.lookupForbidden;
     default:

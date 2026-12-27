@@ -11,6 +11,7 @@ import { useActiveOrganization } from "@/modules/tenancy/context/ActiveOrgProvid
 
 import {
   FIELD_DATA_OUTDATED_TEXT,
+  PROVIDER_NOT_REGISTERED_TEXT,
   refusedConnectionText,
   untestedConnectionText,
 } from "../lib/connection-messages";
@@ -292,6 +293,11 @@ describe("CredentialsDialog (RF-INT-04, RN-INT-04, RN-INT-22, design.md §3.9)",
       "field_data_outdated",
       () => problem(409, "field_data_outdated", "raw-title"),
       FIELD_DATA_OUTDATED_TEXT,
+    ],
+    [
+      "provider_not_registered",
+      () => problem(409, "provider_not_registered", "raw-title"),
+      PROVIDER_NOT_REGISTERED_TEXT,
     ],
   ])("test_RN_INT_04_a_final_refusal_%s_empties_the_form", async (_case, refuse, text) => {
     await open(detailBackend({ shown: REPLACING, routes: { [PUT]: refuse } }));
