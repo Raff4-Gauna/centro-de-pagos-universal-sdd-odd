@@ -17,7 +17,8 @@ organization is always ``ctx``'s (RN-INT-09).
   adapter field by field and then by its ``validate_fields`` with the stored environment
   (``services/writes.py::check_section``, RN-INT-07). The adapter class only matters when
   ``configuration`` comes: an integration whose provider left the registry can still be renamed,
-  and editing its configuration raises the engine's ``ProviderNotRegistered`` (Q-422 a)).
+  and editing its configuration is ``409 provider_not_registered`` inside the transaction, so
+  nothing is written (``selectors/catalog.py::registered_adapter``, Q-422 a)).
 - Editing never calls ``test_connection`` and never touches the connection state (AC-INT-31,
   RN-INT-22): no credential changes here.
 - A field whose value is already the stored one is not a change; an edit that changes nothing
@@ -53,10 +54,11 @@ from apps.integrations.domain.audit_events import IntegrationsAuditAction
 from apps.integrations.domain.field_data import FieldDataOutdated
 from apps.integrations.domain.field_validation import is_storable
 from apps.integrations.domain.names import normalize_name
-from apps.integrations.engine import FieldSection, ProviderEnvironment, get_registry
+from apps.integrations.engine import FieldSection, ProviderEnvironment
 from apps.integrations.errors import IntegrationNameConflict
 from apps.integrations.models import Integration
 from apps.integrations.models.integration import NAME_MAX_LENGTH
+from apps.integrations.selectors.catalog import registered_adapter
 from apps.integrations.selectors.integrations import lock_integration
 from apps.integrations.services import writes
 from apps.integrations.services.audit import audit_trigger, record_event
@@ -143,7 +145,7 @@ def _configuration(
     version, or ``None`` when it can't be carried: then any valid section is written, so a full
     edit recovers it even with the same values (AC-INT-49, design.md §12.3).
     """
-    adapter_cls = get_registry().get(integration.provider_code)
+    adapter_cls = registered_adapter(integration, operation=EDIT)
     environment = ProviderEnvironment(integration.environment)
     clean, errors = writes.check_section(
         adapter_cls, FieldSection.CONFIGURATION, values, environment=environment, name_unknown=True

@@ -27,6 +27,13 @@ field_data_outdated`` (``FieldDataOutdatedConflict``), with a fixed ``detail`` t
 section, the versions, the ``kind``, a field nor a value. ``field_data_refused`` is the one
 translation, at the boundary of the services that serve the API: ``resolve_context`` and
 ``provider_session`` keep raising ``FieldDataOutdated`` for SPEC-06 and SPEC-07.
+
+An integration whose provider is out of the engine's registry (design.md §6.2, Q-422 a)): an
+operation of the API that needs its adapter answers ``409 provider_not_registered``
+(``ProviderNotRegisteredConflict``), with a fixed ``detail`` that never names the provider.
+``selectors/catalog.py::registered_adapter`` raises it where each service looked the adapter up;
+``resolve_context`` and ``provider_session`` keep raising the engine's ``ProviderNotRegistered``
+for SPEC-06 and SPEC-07.
 """
 
 from __future__ import annotations
@@ -74,6 +81,7 @@ __all__ = [
     "InvalidTransition",
     "OperationRejected",
     "OperationUnavailable",
+    "ProviderNotRegisteredConflict",
     "ResourceInactive",
     "credentials_required",
     "field_data_refused",
@@ -237,6 +245,17 @@ class FieldDataOutdatedConflict(APIException):
         "Los datos guardados de esta integración no son compatibles con la versión actual del "
         "proveedor. Editá la configuración de la integración y guardala; si el aviso sigue, "
         "reemplazá sus credenciales."
+    )
+
+
+class ProviderNotRegisteredConflict(APIException):
+    """``409 provider_not_registered``: the integration's provider is out of the registry (§6.2)."""
+
+    status_code = status.HTTP_409_CONFLICT
+    default_code = "provider_not_registered"
+    default_detail = (
+        "El proveedor de esta integración ya no está disponible en el Hub: no se puede operar con "
+        "ella."
     )
 
 

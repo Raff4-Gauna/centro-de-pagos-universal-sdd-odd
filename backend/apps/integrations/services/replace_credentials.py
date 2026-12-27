@@ -65,10 +65,10 @@ from apps.integrations.engine import (
     BaseAdapter,
     IntegrationContext,
     ProviderEnvironment,
-    get_registry,
 )
 from apps.integrations.errors import AccountAlreadyConnected, field_data_refused, save_rejected
 from apps.integrations.models import CredentialSet, Integration
+from apps.integrations.selectors.catalog import registered_adapter
 from apps.integrations.selectors.integrations import get_integration, lock_integration
 from apps.integrations.services import writes
 from apps.integrations.services.audit import audit_trigger, record_event
@@ -134,7 +134,7 @@ def replace_credentials(
         raise OrganizationSuspended
     integration = get_integration(ctx, integration_id)
     _refuse_unreplaceable(ctx, integration)
-    adapter_cls = get_registry().get(integration.provider_code)
+    adapter_cls = registered_adapter(integration, operation=OPERATION)  # Q-422 a)
     environment = ProviderEnvironment(integration.environment)
     values = writes.checked_credentials(adapter_cls, credentials, environment=environment)
     stored_set = _stored_set(ctx, integration.pk)

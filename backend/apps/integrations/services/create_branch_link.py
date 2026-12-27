@@ -49,11 +49,11 @@ from apps.integrations.engine import (
     FieldSection,
     Operation,
     ProviderEnvironment,
-    get_registry,
 )
 from apps.integrations.errors import BranchLinkConflict
 from apps.integrations.models import BranchLink, Integration
 from apps.integrations.models.branch_link import StoreOrigin
+from apps.integrations.selectors.catalog import registered_adapter
 from apps.integrations.selectors.integrations import get_integration, lock_integration
 from apps.integrations.services import provider_resources as resources
 from apps.integrations.services import writes
@@ -63,6 +63,8 @@ from apps.tenancy.models import Branch
 from apps.tenancy.selectors.branches import get_branch, lock_branch
 
 NOT_SAVED_EVENT = "integrations.branch_link_not_saved"
+# ``operation`` of ``integrations.provider_not_registered`` (design.md §3.10).
+OPERATION = "create_branch_link"
 # Constraint of the database → what the conflict says (design.md §5).
 _CONFLICTS = {
     "branch_link_one_per_pair": BranchLinkConflict.default_detail,
@@ -136,7 +138,7 @@ def _clean(
     integration: Integration, branch: Branch, mode: object, store_ref: object, data: object
 ) -> _Body:
     errors: writes.Errors = {}
-    adapter_cls = get_registry().get(integration.provider_code)
+    adapter_cls = registered_adapter(integration, operation=OPERATION)  # every mode, Q-422 a)
     ref = ""
     known_mode = resources.clean_mode(StoreMode, mode, "store_mode", errors)
     if known_mode is not None:

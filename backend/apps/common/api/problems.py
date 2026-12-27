@@ -76,6 +76,8 @@ TITLES: Mapping[str, str] = {
     "provider_unavailable": "Proveedor no disponible",
     # SPEC-04 (design.md §12.4, Q-457 a)): stored data that can't be carried to the current schema.
     "field_data_outdated": "Datos de la integración desactualizados",
+    # SPEC-04 (design.md §6.2, Q-422 a)): the provider of the integration is out of the registry.
+    "provider_not_registered": "Proveedor no registrado",
     INTERNAL_ERROR: "Error interno",
 }
 
