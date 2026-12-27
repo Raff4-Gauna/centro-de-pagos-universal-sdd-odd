@@ -139,9 +139,20 @@ def _suspended(client: Client, org: Organization, user: User) -> Any:
     return probe(client, user, org, integration)
 
 
-def _not_found(client: Client, org: Organization, user: User) -> Any:
+def _integration_not_found(client: Client, org: Organization, user: User) -> Any:
     """One of another organization: the same ``404`` as one that does not exist."""
     return stores(client, user, org, retired(new_integration(new_org("B"), NAME)))
+
+
+def _branch_not_found(client: Client, org: Organization, user: User) -> Any:
+    integration = retired(new_integration(org, NAME))
+    body = link_body(new_branch(new_org("B")), integration, "none")
+    return create_link(client, user, org, body)
+
+
+def _link_not_found(client: Client, org: Organization, user: User) -> Any:
+    other = new_org("B")
+    return pos(client, user, org, link_with_store(other, retired(new_integration(other, NAME))))
 
 
 def _transition(client: Client, org: Organization, user: User) -> Any:
@@ -162,9 +173,12 @@ def _unknown_mode(client: Client, org: Organization, user: User) -> Any:
     return create_register(client, user, org, register_body(link, "otro"))
 
 
+# One case for each of the eight operations, with what it checks before the adapter.
 PRECEDENCE: dict[str, tuple[Case, int, str]] = {
     "suspended": (_suspended, 409, "organization_suspended"),
-    "not_found": (_not_found, 404, "not_found"),
+    "integration_not_found": (_integration_not_found, 404, "not_found"),
+    "branch_not_found": (_branch_not_found, 404, "not_found"),
+    "link_not_found": (_link_not_found, 404, "not_found"),
     "invalid_transition": (_transition, 409, "invalid_transition"),
     "credentials_required": (_credentials_required, 400, "validation_error"),
     "blank_name": (_blank_name, 400, "validation_error"),

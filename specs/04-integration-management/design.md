@@ -17,6 +17,9 @@ actualizado: 2026-12-26
 > el OpenAPI de ocho operaciones y `API_VERSION` menor. Tocan §3.6, §3.9, §3.10, §4.7, §6.1, §6.2, §6.4, §6.5, §9 y
 > §11.2. AC-INT-51 nuevo y AC-INT-32 cambia (spec 1.0.15). Tareas `T-INT-64` (backend y contrato), `T-INT-65`
 > (backend) y `T-INT-66` (frontend).
+> Correcciones editoriales de la revisión de #342 (en `T-INT-64`, sin cambio de comportamiento): §3.6 en las listas
+> de cambios de esta versión, §6.2 (`registered_adapter` es nuevo en `T-INT-64`) y §3.10 (los valores de
+> `operation` del log `integrations.provider_not_registered`); §9 nombra los dos archivos de tests.
 >
 > **1.0.14 (2026-12-24; decisión del dueño el 2026-12-24, H-31 y H-32 de `verification.md`):** §3.9, viñeta "Detalle":
 > cuándo se quitan el resultado de "Probar conexión" y el aviso del diálogo de credenciales. El resultado se quita
