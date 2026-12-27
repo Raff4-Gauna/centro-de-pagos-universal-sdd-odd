@@ -1,8 +1,8 @@
 ---
-actualizado: 2026-12-26
-ultimo_commit: 9d7570e
-ultimo_pr: "#340"
-modulo_activo: 04-integration-management (63 de 63 tareas mergeadas y verificado Con hallazgos; H-31 y H-32 resueltos; espera la validación manual y Verified del dueño)
+actualizado: 2026-12-27
+ultimo_commit: 45961c9
+ultimo_pr: "#345"
+modulo_activo: 04-integration-management (66 de 66 tareas mergeadas y verificado Con hallazgos; H-3, H-4, H-31 y H-32 resueltos; espera la validación manual y Verified del dueño)
 fase: 03 y 04 verificados Con hallazgos (sin bloqueantes); 00, 01 y 02 con verificación Con hallazgos
 ---
 
@@ -13,7 +13,7 @@ fase: 03 y 04 verificados Con hallazgos (sin bloqueantes); 00, 01 y 02 con verif
 > estado viejas): si contradicen a este archivo, gana este.
 
 
-## 1. Dónde estamos (2026-12-26)
+## 1. Dónde estamos (2026-12-27)
 
 | Módulo | Spec | Tareas | Código | Nota |
 |---|---|---|---|---|
@@ -21,7 +21,7 @@ fase: 03 y 04 verificados Con hallazgos (sin bloqueantes); 00, 01 y 02 con verif
 | 01-identity-access | Approved 1.0.2 | 33 ✅ (33) | 33 de 33 tareas | Verificación conjunta **Con hallazgos** (#153): 38 ✔; Q-130 y Q-131 decididas; se cierra con 02 (Q-108) |
 | 02-tenancy-rbac | Approved 1.0.6 | 41 ✅ (41) | 41 de 41 tareas | Verificación conjunta **Con hallazgos** (#153): 40 ✔ (AC-TEN-17 cerrado por T-TEN-40, #155); T-TEN-41 (#273, Q-434 a)) suma las acciones de integraciones a `allowed_actions`; falta la validación manual de la UI; Q-229 abierta, no bloquea |
 | 03-integrations-engine | Approved 1.0.10 | 38 ✅ (38) | 38 de 38 tareas | Todas mergeadas (#201 a #238; `T-ENG-34..36` #297 a #299, tope total por operación, ADR-0014; `T-ENG-37..38` #302 y #304, versiones de esquema, ADR-0015). Verificación (#239, actualizada en #300 y #310, sobre `f50064c`): **Con hallazgos, sin bloqueantes**, 37 AC ✔; hallazgos nuevos O-39 a O-42. Falta el OK del dueño para *Verified* (O-30) |
-| 04-integration-management | Approved 1.0.14 | 63 ✅ (63) | 63 de 63 tareas | Todas mergeadas (#167 a #286; serie Q-452 `T-INT-56..61`, #303 y #305 a #309, migraciones 0005 y 0006; Q-457 `T-INT-62..63`, #313 y #314). Contrato 0.37.0. Verificación (#289, actualizada en #300, #310 y en el cierre de H-16 sobre `e138021`): **Con hallazgos, sin bloqueantes**, 50 AC propios ✔ (el chequeo cuenta 57 con las referencias cruzadas, H-12); H-1, H-2, H-5, H-11, H-14, H-15 a H-18, H-20, H-25 a H-32 resueltos (H-31 y H-32, el 2026-12-25, spec 1.0.14); abiertos H-3, H-4, H-6 (parte), H-7 a H-10, H-12, H-13, H-19 y H-21 a H-24 (H-24 en parte). Pre-pasada de Claude en navegador (§6.1, 2026-12-24): 39 de 40 pasos como dice la tabla. Falta la validación manual del dueño (§6, 40 pasos) y su OK para *Verified*; bloquea a 06 |
+| 04-integration-management | Approved 1.0.15 | 66 ✅ (66) | 66 de 66 tareas | Todas mergeadas (#167 a #286; serie Q-452 `T-INT-56..61`, #303 y #305 a #309, migraciones 0005 y 0006; Q-457 `T-INT-62..63`, #313 y #314; Q-422 a) y H-4 `T-INT-64..66`, #343, #344 y #345). Contrato 0.38.0. Verificación (#289, actualizada en #300, #310, en el cierre de H-16 sobre `e138021` y en el de H-3 y H-4 sobre `45961c9`): **Con hallazgos, sin bloqueantes**, 51 AC propios ✔ (el chequeo cuenta 58 con las referencias cruzadas, H-12); H-1 a H-5, H-11, H-14 a H-18, H-20 y H-25 a H-32 resueltos (H-3 y H-4, el 2026-12-27, spec 1.0.15); abiertos H-6 (parte), H-7 a H-10, H-12, H-13, H-19 y H-21 a H-24 (H-24 en parte) y H-33. Pre-pasada de Claude en navegador (§6.1, 2026-12-24): 39 de 40 pasos como dice la tabla. Falta la validación manual del dueño (§6, 40 pasos) y su OK para *Verified*; bloquea a 06 |
 | 05-mercadopago-adapter | Draft | — | 0 % | Depende de la segunda mitad de S-001 (la primera, sin pagos, en #334) |
 | 06-charges | Draft | — | 0 % | Núcleo del dinero; hereda AC-CHG-18 de AC-TEN-28 (Q-244) |
 | 07–14 | Por redactar / Futuro | — | 0 % | Ver `specs/ROADMAP.md` |
@@ -52,6 +52,11 @@ fase: 03 y 04 verificados Con hallazgos (sin bloqueantes); 00, 01 y 02 con verif
   que no se pueden migrar responden `409 field_data_outdated` con un texto fijo (antes, `500`): #312 (diseño, spec 04
   1.0.13), #313 (`T-INT-62`, backend y contrato 0.37.0; suite backend 6366 en verde según el PR) y #314 (`T-INT-63`,
   pantallas; frontend 1224 en verde según el PR).
+- **H-3 y H-4 resueltos (2026-12-27, Q-422 a) y H-4, decisiones del dueño del 2026-12-26):** las ocho operaciones que
+  buscan el adaptador de una integración cuyo provider salió del registry responden `409 provider_not_registered` con un
+  texto fijo (antes, `500`), y `credenciales inválidas` guarda siempre `auth_invalid`, lo detecte una prueba o una
+  operación real: #342 (diseño, spec 04 1.0.15), #343 (`T-INT-64`, backend y contrato 0.38.0), #344 (`T-INT-65`) y #345
+  (`T-INT-66`, pantallas). Suites completas en verde sobre el código de `45961c9`: backend 6416 y frontend 1272 tests.
 - **04 (hasta 1.0.7):** las 1.0.3 a 1.0.7 aplican Q-437 a Q-449; la 1.0.7 es `Cache-Control: no-store`, T-INT-54.
   Las 55 tareas originales en `main` (#167 a #286), cada una con `reviewer` APROBADO sobre el head; contrato 0.36.0. Backend y
   pantallas de Configuración (integraciones, detalle, credenciales, webhooks, ciclo de vida, vínculos y Cajas por
@@ -63,7 +68,7 @@ fase: 03 y 04 verificados Con hallazgos (sin bloqueantes); 00, 01 y 02 con verif
 
 ## 2. Qué está terminado y NO se debe rehacer
 
-- Tareas mergeadas: `T-PLT-01..42`, `T-IDA-00..32`, `T-TEN-01..41`, `T-INT-01..63`, `T-ENG-01..38` (detalle y
+- Tareas mergeadas: `T-PLT-01..42`, `T-IDA-00..32`, `T-TEN-01..41`, `T-INT-01..66`, `T-ENG-01..38` (detalle y
   evidencia en el `tasks.md` de cada módulo).
 - No reabrir una tarea `✅` sin evidencia nueva (test que falla, bug reproducible o cambio de spec aprobado).
 - No re-especificar 00 a 04: están `Approved`. Un cambio de comportamiento va por “Historial de cambios”.
@@ -71,12 +76,12 @@ fase: 03 y 04 verificados Con hallazgos (sin bloqueantes); 00, 01 y 02 con verif
 
 ## 3. Qué sigue, en orden
 
-1. **Dueño, cerrar 03 y 04:** *Verified* de 03 (sabiendo O-30 y que RN-ENG-17 se verifica en SPEC-07); la validación manual
-   de 04 (`specs/04-integration-management/verification.md §6`, 40 pasos, con el proveedor falso de `infra/README.md`),
-   elegir qué hallazgos abiertos se corrigen antes (H-3, H-4, H-6 en su parte de frontend, H-7 a H-10, H-12, H-13, H-19,
-   H-21 a H-23 y H-24 en parte; `verification.md §8`; H-31 y H-32 ya se corrigieron) y *Verified* de 04. La pre-pasada
-   de Claude en Edge sin interfaz (`verification.md §6.1`) dio 39 de 40 pasos como la tabla; el 36 pide un lector de
-   pantalla. Las 63 filas pasan a 🧪 solo con ese OK.
+1. **Dueño, cerrar 03 y 04:** *Verified* de 03 (sabiendo O-30 y que RN-ENG-17 se verifica en SPEC-07); la validación
+   manual de 04 (`specs/04-integration-management/verification.md §6`, 40 pasos, con el proveedor falso de
+   `infra/README.md`), elegir qué hallazgos abiertos se corrigen antes (H-6 en su parte de frontend, H-7 a H-10, H-12,
+   H-13, H-19, H-21 a H-23, H-24 en parte y H-33; `verification.md §8`; H-3, H-4, H-31 y H-32 ya se corrigieron) y
+   *Verified* de 04. La pre-pasada de Claude en Edge sin interfaz (`verification.md §6.1`) dio 39 de 40 pasos como la
+   tabla; el 36 pide un lector de pantalla. Las 66 filas pasan a 🧪 solo con ese OK.
 2. **Dueño, cerrar 01 y 02:** la validación manual de la UI de 02 (`specs/02-tenancy-rbac/verification.md §5`, pasos 1 a
    3) y asignar Q-229 (no bloquea). Después, *Verified* de 01 y 02 juntos (Q-108). Google real queda para el hosting (Q-131).
 3. **Segunda mitad de S-001** (Mercado Pago sandbox, con el dueño) antes de diseñar SPEC-05. Primero, el dueño crea un
@@ -85,8 +90,8 @@ fase: 03 y 04 verificados Con hallazgos (sin bloqueantes); 00, 01 y 02 con verif
    lo que falta de los pasos 4 a 11 y 13 de `specs/00-platform/spikes/S-001-mp-sandbox.md` (rechazo, pago al límite del
    vencimiento, devoluciones, firma, comisión y neto, generar y escanear el PNG). La primera mitad (#334) dejó la
    sucursal y la caja de prueba (`context/09 §9`) y los insumos para el `/clarify` de SPEC-05 ("Sorpresas e impacto" del
-   spike). Antes de SPEC-05 también: H-3/Q-422 y los seguimientos de 03 para el adaptador (§6 y `verification.md §8` de
-   03).
+   spike). Antes de SPEC-05 también: los seguimientos de 03 para el adaptador (§6 y `verification.md §8` de 03);
+   H-3/Q-422 quedó resuelto el 2026-12-27.
 4. **Dependabot (dueño):** #67 (Q-063, toca `.github/actions/`); #320 (Node 24.22.2 → 24.24.0: falla
    `test_AC_PLT_25_dockerfiles` y exige tocar `frontend/.nvmrc` y `.github/actions/setup/action.yml`, Q-063). #318
    (Python 3.12 → 3.15) se cerró el 2026-12-26 por decisión del dueño (salto grande que va por su cuenta); #319 (uv
@@ -120,18 +125,43 @@ repetir esa verificación.
   🟡 hasta el PR siguiente (tarea o handoff), que la pasa a ✅. Se corrige en el primer PR posterior.
 - Seguimientos de dependencias (no bloquean `deps-audit`): quitar el override de `cross-spawn` cuando `eslint` traiga
   7.1.x por sí solo (ni la 9.39.5 ni la 10.17.0 lo hacen: piden `^7.0.6`); `eslint` 9.39.5, el que usa el frontend,
-  quedó marcado `deprecated` (pide 10.x, un salto mayor que va en un cambio propio); el instalador propio de
-  `pnpm/action-setup` avisa `1 critical severity vulnerability` al arrancar, antes de instalar el pnpm de
-  `packageManager` (cambiarlo toca `.github/actions/`: dueño, Q-063); el repo no fija una antigüedad mínima de
-  publicación para las dependencias (como `minimumReleaseAge` de pnpm), y #336 trajo `minimatch` 11.0.23 y
-  `@isaacs/nonrecursive-glob-match` 1.1.13 a uno o dos días de publicados (decide el dueño si fijarla); ningún job de CI
-  verifica que `backend/uv.lock` siga al día con `backend/pyproject.toml`, porque la imagen y el setup instalan con
-  `uv sync --frozen` (un `uv lock --check` lo cubriría; si va en `ci.yml` o en `.github/actions/`, lo mergea el dueño,
-  Q-063). Los advisories de `minimatch` y el `tldts-core` deprecado se cerraron en #336 (`6a5a65b`); los de `filelock` y
-  `sqlparse` de `backend/uv.lock`, en #338 (`2f4d32b`), y el `filelock` de las herramientas de `deps-audit`
-  (`scripts/audit_tool_requirements.txt`), en #340 (`9d7570e`).
+  quedó marcado `deprecated` (pide 10.x, un salto mayor que va en un cambio propio); ese salto hoy no se puede dar,
+  porque las últimas versiones de `eslint-plugin-react`, `eslint-plugin-import` y `eslint-plugin-jsx-a11y` (7.37.5,
+  2.32.0 y 6.10.2, las que trae `eslint-config-next` 16.5.3) aceptan `eslint` solo hasta la 9 (consultado en npm el
+  2026-12-27); el instalador propio de `pnpm/action-setup` avisa `1 critical severity vulnerability` al arrancar, antes
+  de instalar el pnpm de `packageManager` (cambiarlo toca `.github/actions/`: dueño, Q-063); el repo no fija una
+  antigüedad mínima de publicación para las dependencias (como `minimumReleaseAge` de pnpm), y #336 trajo `minimatch`
+  11.0.23 y `@isaacs/nonrecursive-glob-match` 1.1.13 a uno o dos días de publicados (decide el dueño si fijarla); ningún
+  job de CI verifica que `backend/uv.lock` siga al día con `backend/pyproject.toml`, porque la imagen y el setup
+  instalan con `uv sync --frozen` (un `uv lock --check` lo cubriría; si va en `ci.yml` o en `.github/actions/`, lo
+  mergea el dueño, Q-063). Los advisories de `minimatch` y el `tldts-core` deprecado se cerraron en #336 (`6a5a65b`);
+  los de `filelock` y `sqlparse` de `backend/uv.lock`, en #338 (`2f4d32b`), y el `filelock` de las herramientas de
+  `deps-audit` (`scripts/audit_tool_requirements.txt`), en #340 (`9d7570e`).
 
 ## 6. Pie de la última sesión
+
+- **Hecho (2026-12-26/27, H-3 y H-4 de 04, Carril S):** #342 (`e17755a`, diseño: Q-422 a) y H-4 en la spec y el design
+  de 04 1.0.15, AC-INT-51, `T-INT-64..66`), #343 (`146818b`, `T-INT-64`: `selectors/catalog.py::registered_adapter`;
+  `409 provider_not_registered` en las ocho operaciones que buscan el adaptador, con log `ERROR`; `API_VERSION` 0.38.0),
+  #344 (`4ef39ab`, `T-INT-65`: `auth_failure` guarda y audita `auth_invalid`) y #345 (`45961c9`, `T-INT-66`: el texto en
+  las pantallas). Cada PR con `reviewer` APROBADO sobre el head y pipeline en verde. Este cierre: `T-INT-66` a ✅,
+  AC-INT-51 ✔ y H-3 y H-4 resueltos en `verification.md` de 04 (§1, §2.3, §3, §4, §7, §8, §9), con suites completas
+  sobre el código de `45961c9` (backend 6416, frontend 1272) y H-33 nuevo (baja, tests: la nota no bloqueante del
+  `reviewer` de #345); §5 suma por qué `eslint` 10 todavía no se puede subir.
+- **Decisiones del dueño (2026-12-26):** Q-422 a) (la integración se sigue viendo y no admite cobros nuevos; sin el
+  adaptador, `409` tipado y log de error); H-4: el motivo de `credenciales inválidas` es siempre `auth_invalid`; las dos
+  se implementan antes de su validación manual de 04. Con el plan aprobó los textos: título "Proveedor no registrado",
+  `detail` "El proveedor de esta integración ya no está disponible en el Hub: no se puede operar con ella." y, en las
+  pantallas, la misma frase seguida de "No cambió nada.".
+- **Pendiente / dudas:** validación manual de 04 (§6, 40 pasos, sobre `main` con este código) y *Verified* de 03 y 04;
+  validación manual de 02 y *Verified* de 01 y 02 (Q-108); Q-229; AC-PLT-01; supuestos Q-413, Q-414, Q-416, Q-417, Q-419
+  y Q-420; Dependabot #67 y #320 (dueño); un usuario de prueba comprador (lo crea el dueño) y la segunda mitad de S-001
+  (pagos, webhooks, devoluciones, firma, comisión y neto; con el dueño); los insumos de la primera para el `/clarify` de
+  SPEC-05 (entre ellos, el `name` de la caja: opcional en MP, obligatorio en RN-MP-12); las observaciones de SPEC-00 de
+  la pre-pasada de 04 (el `<ul>` de `NavMenu.tsx` con `<a>` directos y la falta de `favicon.ico`).
+- **Siguiente rol sugerido:** el dueño (validación manual de 04, *Verified* de 03 y 04, Dependabot #67 y #320, crear un
+  usuario de prueba comprador y la segunda mitad de S-001 con Claude: el túnel, el webhook y los pagos); después, el
+  `/clarify` de SPEC-05 con los insumos del spike.
 
 - **Hecho (2026-12-24, Dependabot y refactors de 04):** Dependabot #288 (`e5284cc`), #267 (`4b9fad6`, `next` 16.5.3, trae el
   fix de GHSA-v3w4-h9c5-whmh del middleware), #287 (`40fa066`, psycopg 3.3.10, ruff 0.17.8, pyyaml 6.0.5), #265 (`3780983`)
