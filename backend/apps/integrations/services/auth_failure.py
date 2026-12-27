@@ -11,16 +11,18 @@ set. Only if both are still the ones the session decrypted, the report applies: 
 (``version + 1`` on the same row), a disconnection (no set) or a later reactivation (another row, at
 version 1 again: only the id tells it apart, §4.3), the set the provider refused is not the current
 one, whose state is not overwritten. Applied to an integration that was not ``credentials_invalid``
-yet, it writes that status with ``reason`` and the check date, and emits
-``integration.connection_status_changed`` (``origin=real_operation``, ``operation``) with the
-``SYSTEM`` actor ``provider_auth_error``. One already invalid keeps its
-state and nothing is emitted. It does not call ``ensure_writable``: like the ``SystemActor``
-changes, it is the system's, not a request of the organization (RN-INT-15).
+yet, it writes that status with ``auth_invalid``, the reason a connection test stores for refused
+credentials (H-4), and the check date, and emits ``integration.connection_status_changed``
+(``reason=auth_invalid``, ``origin=real_operation``, ``operation``) with the ``SYSTEM`` actor
+``provider_auth_error``. One already invalid keeps its state and nothing is emitted. It does not
+call ``ensure_writable``: like the ``SystemActor`` changes, it is the system's, not a request of the
+organization (RN-INT-15).
 
 There is no renewal nor retry in the MVP (Q-409): the caller re-raises the error. Logs (after the
-transaction): ``integrations.provider_auth_failure`` (``applied``) and, when the status changed,
-``integrations.connection_status_changed`` (design.md §3.10). Neither carries a credential value;
-``reason`` is one of the engine's closed list (C-06).
+transaction): ``integrations.provider_auth_failure`` (``applied``, and the engine's ``reason``, only
+for diagnosis) and, when the status changed, ``integrations.connection_status_changed`` (design.md
+§3.10). Neither carries a credential value; the engine's ``reason`` is one of its closed list
+(C-06).
 """
 
 from __future__ import annotations
@@ -36,6 +38,7 @@ from apps.common.logging import get_logger
 from apps.common.tenancy.context import TenantContext
 from apps.integrations.domain.audit_events import IntegrationsAuditAction
 from apps.integrations.domain.connection import IntegrationConnectionStatus
+from apps.integrations.domain.errors import ConnectionTestFailedReason
 from apps.integrations.engine import ErrorReason, Operation
 from apps.integrations.models import CredentialSet
 from apps.integrations.selectors.integrations import lock_integration
@@ -45,6 +48,8 @@ PROVIDER_AUTH_FAILURE_EVENT = "integrations.provider_auth_failure"
 CONNECTION_STATUS_CHANGED_EVENT = "integrations.connection_status_changed"
 ACTOR = AuditActor(kind=AuditActorKind.SYSTEM, name="provider_auth_error")
 _INVALID = IntegrationConnectionStatus.CREDENTIALS_INVALID
+# What a connection test stores for refused credentials, whoever finds them (H-4, design.md §4.7).
+_AUTH_INVALID = ConnectionTestFailedReason.AUTH_INVALID.value
 _FIELDS = ["connection_status", "connection_reason", "connection_checked_at", "updated_at"]
 
 logger = get_logger(__name__)
@@ -81,7 +86,7 @@ def report_provider_auth_error(
         if applied and integration.connection_status != _INVALID.value:
             from_status = integration.connection_status
             integration.connection_status = _INVALID.value
-            integration.connection_reason = reason.value
+            integration.connection_reason = _AUTH_INVALID
             integration.connection_checked_at = timezone.now()
             integration.save(update_fields=_FIELDS)
             record_event(
@@ -92,19 +97,21 @@ def report_provider_auth_error(
                     "integration_id": str(integration.pk),
                     "from_status": from_status,
                     "to_status": _INVALID.value,
-                    "reason": reason.value,
+                    "reason": _AUTH_INVALID,
                     "origin": StatusOrigin.REAL_OPERATION.value,
                     "operation": operation.value,
                 },
             )
     log = logger.bind(integration_id=str(integration.pk), provider_code=integration.provider_code)
-    log.warning(PROVIDER_AUTH_FAILURE_EVENT, operation=operation.value, applied=applied)
+    log.warning(
+        PROVIDER_AUTH_FAILURE_EVENT, operation=operation.value, applied=applied, reason=reason.value
+    )
     if from_status is not None:
         log.info(
             CONNECTION_STATUS_CHANGED_EVENT,
             from_status=from_status,
             to_status=_INVALID.value,
-            reason=reason.value,
+            reason=_AUTH_INVALID,
             origin=StatusOrigin.REAL_OPERATION.value,
         )
     return applied

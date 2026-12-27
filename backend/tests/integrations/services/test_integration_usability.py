@@ -190,7 +190,7 @@ def test_AC_INT_18_credentials_invalid_not_usable_and_lock_rejects(org_a: Organi
     """The provider already refused that set (Q-440 a)): knowing the account is not enough."""
     refused: dict[str, Any] = {
         "connection_status": "credentials_invalid",
-        "connection_reason": "provider_auth_error",
+        "connection_reason": "auth_invalid",
     }
     integration = new_integration(org_a, NAME, account_id=X, **refused)
     assert reason_of(integration) == lock_reason_of(integration) == _R.CREDENTIALS_INVALID

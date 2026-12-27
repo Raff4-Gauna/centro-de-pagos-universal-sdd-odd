@@ -2,7 +2,8 @@
 
 On the real database (design.md §4.7): the session refuses to open inside a transaction (§3.3),
 resolves the context (§4.8) and hands out the adapter. A ``ProviderAuthError`` in the block marks
-the integration ``credentials_invalid`` once, with a ``SYSTEM`` actor and the event
+the integration ``credentials_invalid`` once, with ``auth_invalid`` whatever the engine's reason
+(H-4, which only the failure log keeps), a ``SYSTEM`` actor and the event
 ``integration.connection_status_changed`` (``origin=real_operation``), and the same error comes back
 without a retry (RN-INT-21, RF-INT-13, Q-409, AC-INT-32); only if the set is still the version the
 session read, so a later replacement is not overwritten. A successful operation changes nothing.
@@ -57,6 +58,8 @@ pytestmark = pytest.mark.django_db
 
 CHANGED = IntegrationsAuditAction.INTEGRATION_CONNECTION_STATUS_CHANGED
 NAME = "Cuenta 1"
+# The reason stored for refused credentials, also in a real operation (H-4, design.md §4.7).
+AUTH_INVALID = "auth_invalid"
 CHARGE_REF = ProviderRef("fake-chg-desconocido")
 
 
@@ -146,7 +149,7 @@ def test_AC_INT_32_auth_error_marks_invalid_once_without_retry(recorded: Recordi
     ]
     row = reloaded(integration)
     assert row.connection_status == "credentials_invalid"
-    assert row.connection_reason == ErrorReason.PROVIDER_AUTH_ERROR.value
+    assert row.connection_reason == AUTH_INVALID
     assert row.connection_checked_at is not None
     assert row.account_id == "fake-acct-uno"
 
@@ -159,7 +162,7 @@ def test_AC_INT_32_auth_error_marks_invalid_once_without_retry(recorded: Recordi
         "integration_id": str(integration.pk),
         "from_status": "connected",
         "to_status": "credentials_invalid",
-        "reason": ErrorReason.PROVIDER_AUTH_ERROR.value,
+        "reason": AUTH_INVALID,
         "origin": "real_operation",
         "operation": Operation.GET_CHARGE.value,
     }
@@ -168,11 +171,12 @@ def test_AC_INT_32_auth_error_marks_invalid_once_without_retry(recorded: Recordi
     assert failure["provider_code"] == "fake"
     assert failure["operation"] == Operation.GET_CHARGE.value
     assert failure["applied"] is True
+    assert failure["reason"] == ErrorReason.PROVIDER_AUTH_ERROR.value  # the engine's, H-4
     [change] = [log for log in logs if log["event"] == "integrations.connection_status_changed"]
     assert change["from_status"] == "connected"
     assert change["to_status"] == "credentials_invalid"
     assert change["origin"] == "real_operation"
-    assert change["reason"] == ErrorReason.PROVIDER_AUTH_ERROR.value
+    assert change["reason"] == AUTH_INVALID
 
     # Nothing secret anywhere it went (C-06).
     texts = [repr(logs), repr(event), str(raised.value), repr(raised.value)]
@@ -190,10 +194,33 @@ def test_AC_INT_32_auth_error_marks_invalid_once_without_retry(recorded: Recordi
     assert not [log for log in logs if log["event"] == "integrations.connection_status_changed"]
 
 
+def test_AC_INT_32_engine_reason_goes_only_to_the_failure_log(recorded: RecordingSink) -> None:
+    """Another reason of the engine: the row, the event and the status log still say
+    ``auth_invalid``; only ``provider_auth_failure`` keeps the engine's (H-4, design.md §4.7)."""
+    organization = new_org("A")
+    integration = connected(organization)
+    ctx = task_ctx(organization)
+    engine_reason = ErrorReason.PROVIDER_REJECTED
+    world.script(
+        Operation.GET_CHARGE, ProviderAuthError(provider_code="fake", reason=engine_reason)
+    )
+    with capture_logs() as logs, pytest.raises(ProviderAuthError) as raised:
+        get_charge(ctx, integration)
+
+    assert raised.value.reason is engine_reason  # the same error comes back
+    assert reloaded(integration).connection_reason == AUTH_INVALID
+    [event] = recorded.events
+    assert event.metadata["reason"] == AUTH_INVALID
+    [failure] = [log for log in logs if log["event"] == PROVIDER_AUTH_FAILURE_EVENT]
+    assert (failure["applied"], failure["reason"]) == (True, engine_reason.value)
+    [change] = [log for log in logs if log["event"] == "integrations.connection_status_changed"]
+    assert change["reason"] == AUTH_INVALID
+
+
 @pytest.mark.parametrize("status", ["connected", "credentials_invalid"])
 def test_AC_INT_32_success_does_not_change_status(status: str, recorded: RecordingSink) -> None:
     organization = new_org("A")
-    reason = None if status == "connected" else ErrorReason.PROVIDER_AUTH_ERROR.value
+    reason = None if status == "connected" else AUTH_INVALID
     integration = new_integration(
         organization,
         NAME,

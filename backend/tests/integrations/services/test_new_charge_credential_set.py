@@ -66,7 +66,7 @@ __all__ = ["decrypted", "fake_enabled", "no_cached_loggers"]
 _R = IntegrationNotUsableReason
 REFUSED: dict[str, Any] = {
     "connection_status": "credentials_invalid",
-    "connection_reason": "provider_auth_error",
+    "connection_reason": "auth_invalid",
 }
 
 
