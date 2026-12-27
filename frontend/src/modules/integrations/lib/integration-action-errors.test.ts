@@ -10,6 +10,7 @@ import {
   ACTION_ERROR_TEXTS as TEXTS,
   actionRefusalOf,
   FIELD_DATA_OUTDATED_TEXT,
+  PROVIDER_NOT_REGISTERED_TEXT,
 } from "./integration-action-errors";
 import { SCHEMA_FIELD_ERRORS } from "./schema-to-zod";
 import { isUncertain } from "./uncertain";
@@ -170,5 +171,58 @@ describe("field_data_outdated (AC-INT-49, Q-457 a))", () => {
       expect(text).not.toContain(name);
       expect(text).not.toContain(label);
     }
+  });
+});
+
+// `409 provider_not_registered` (AC-INT-51, Q-422 a), design.md §3.9): the provider of the
+// integration is no longer in the Hub. One text of the UI's own, the same on every screen, that
+// never names the provider nor offers to repeat.
+describe("provider_not_registered (AC-INT-51, Q-422 a))", () => {
+  const gone = () => apiError(409, "provider_not_registered");
+
+  it.each(["replace", "reactivate"] as const)(
+    "test_AC_INT_51_credentials_refusal_provider_not_registered_clears_and_only_closes_%s",
+    (kind) => {
+      for (const afterUncertain of [false, true]) {
+        // `final`: the dialog empties the form and only lets close (CredentialsDialog).
+        expect(actionRefusalOf(gone(), kind, { afterUncertain, specs })).toEqual({
+          message: PROVIDER_NOT_REGISTERED_TEXT,
+          fields: [],
+          final: true,
+          uncertain: false,
+        });
+      }
+    },
+  );
+
+  it("test_Q_422_provider_not_registered_is_not_uncertain", () => {
+    const error = gone();
+    expect(isUncertain(error)).toBe(false);
+    const refusals = [
+      actionRefusalOf(error, "replace", { afterUncertain: true }),
+      actionRefusalOf(error, "lifecycle", {}),
+      linkRefusalOf(error, "create", { afterUncertain: true }),
+      registerRefusalOf(error, "create", { mode: "manual", afterUncertain: true }),
+    ];
+    for (const refused of refusals) {
+      expect(refused).toMatchObject({ uncertain: false, final: true });
+      expect(refused.message).toBe(PROVIDER_NOT_REGISTERED_TEXT);
+    }
+    const lookups = [LINK_ERROR_TEXTS, POS_LOOKUP_TEXTS].map((texts) =>
+      lookupErrorText(error, texts),
+    );
+    for (const text of [testErrorText(error), ...lookups]) {
+      expect(text).toBe(PROVIDER_NOT_REGISTERED_TEXT);
+    }
+  });
+
+  it("test_Q_422_text_names_no_provider", () => {
+    const text = PROVIDER_NOT_REGISTERED_TEXT;
+    // What happened and that nothing changed, without the provider, a code or the answer's words.
+    expect(text).toMatch(/^El proveedor de esta integración ya no está disponible en el Hub/);
+    expect(text).toMatch(/no se puede operar con ella\. No cambió nada\.$/);
+    expect(text).not.toMatch(/[a-z]+_[a-z]+|registr|raw-/);
+    expect(text).not.toMatch(/mercado|payway|clover|fake/i);
+    expect(text).not.toMatch(/intent|probá de nuevo|reintent/i);
   });
 });

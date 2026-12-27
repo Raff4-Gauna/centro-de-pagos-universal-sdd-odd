@@ -16,6 +16,9 @@ const CREDENTIALS =
 
 const REASONS: ReadonlyMap<string, string> = new Map([
   ["auth_invalid", CREDENTIALS],
+  // The engine's reason, which a real operation stored before spec 1.0.15: since H-4 the backend
+  // stores `auth_invalid` whoever finds the credentials refused, but a development row written
+  // earlier keeps it until its next test, so it reads the same.
   ["provider_auth_error", CREDENTIALS],
   [
     "provider_validation",
@@ -89,6 +92,13 @@ export function untestedConnectionText(reason: string | null): string {
 export const FIELD_DATA_OUTDATED_TEXT =
   "Los datos guardados de esta integración no son compatibles con la versión actual del proveedor. Desde el detalle de la integración, usá «Editar» y guardá su configuración; si el aviso sigue, reemplazá sus credenciales.";
 
+// `409 provider_not_registered` (AC-INT-51, Q-422 a), design.md §3.9, §6.2): the provider of the
+// integration is no longer in the Hub, so nothing that needs it can run. The one text of every
+// screen that meets it, defined only here like FIELD_DATA_OUTDATED_TEXT. It never names the
+// provider and it is final: repeating gives the same. Not uncertain.
+export const PROVIDER_NOT_REGISTERED_TEXT =
+  "El proveedor de esta integración ya no está disponible en el Hub: no se puede operar con ella. No cambió nada.";
+
 const TEST_ERRORS: Readonly<Record<string, string>> = {
   account_mismatch: connectionReasonText("account_mismatch"),
   account_already_connected: connectionReasonText("account_already_connected"),
@@ -98,6 +108,7 @@ const TEST_ERRORS: Readonly<Record<string, string>> = {
   organization_suspended: "La empresa está suspendida: no se puede probar la conexión.",
   forbidden: "No tenés permiso para probar la conexión de esta integración.",
   field_data_outdated: FIELD_DATA_OUTDATED_TEXT,
+  provider_not_registered: PROVIDER_NOT_REGISTERED_TEXT,
 };
 const UNKNOWN_RESULT =
   "No pudimos saber el resultado de la prueba. Revisá el estado de la conexión o probá de nuevo.";

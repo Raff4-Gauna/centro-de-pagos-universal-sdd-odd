@@ -11,6 +11,7 @@ import { useActiveOrganization } from "@/modules/tenancy/context/ActiveOrgProvid
 
 import {
   FIELD_DATA_OUTDATED_TEXT,
+  PROVIDER_NOT_REGISTERED_TEXT,
   refusedConnectionText,
   untestedConnectionText,
 } from "../lib/connection-messages";
@@ -117,6 +118,10 @@ async function fill(dialog: HTMLElement, client = "cliente-2") {
 
 async function save(dialog: HTMLElement, name: string = TEXTS.save) {
   await userEvent.click(within(dialog).getByRole("button", { name }));
+}
+// The API refuses with that code; its raw title must never show.
+function refused(code: string, status = 409) {
+  return () => problem(status, code, "raw-title");
 }
 
 beforeEach(() => {
@@ -281,18 +286,11 @@ describe("CredentialsDialog (RF-INT-04, RN-INT-04, RN-INT-22, design.md §3.9)",
   });
 
   it.each([
-    ["forbidden", () => problem(403, "forbidden", "raw-title"), ERRORS.forbidden],
-    [
-      "suspended",
-      () => problem(409, "organization_suspended", "raw-title"),
-      ERRORS.organization_suspended,
-    ],
-    ["gone", () => problem(404, "not_found", "raw-title"), ERRORS.not_found],
-    [
-      "field_data_outdated",
-      () => problem(409, "field_data_outdated", "raw-title"),
-      FIELD_DATA_OUTDATED_TEXT,
-    ],
+    ["forbidden", refused("forbidden", 403), ERRORS.forbidden],
+    ["suspended", refused("organization_suspended"), ERRORS.organization_suspended],
+    ["gone", refused("not_found", 404), ERRORS.not_found],
+    ["field_data_outdated", refused("field_data_outdated"), FIELD_DATA_OUTDATED_TEXT],
+    ["provider_not_registered", refused("provider_not_registered"), PROVIDER_NOT_REGISTERED_TEXT],
   ])("test_RN_INT_04_a_final_refusal_%s_empties_the_form", async (_case, refuse, text) => {
     await open(detailBackend({ shown: REPLACING, routes: { [PUT]: refuse } }));
     const dialog = await openDialog();

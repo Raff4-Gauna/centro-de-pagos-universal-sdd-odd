@@ -5,6 +5,7 @@ import { ApiError } from "@/lib/problem";
 import {
   connectionReasonText,
   FIELD_DATA_OUTDATED_TEXT,
+  PROVIDER_NOT_REGISTERED_TEXT,
   refusedConnectionText,
   testErrorText,
   untestedConnectionText,
@@ -128,5 +129,10 @@ describe("connection messages (design.md §3.9, §6.2)", () => {
 
   it("test_AC_INT_49_connection_test_shows_field_data_outdated_text", () => {
     expect(testErrorText(apiError(409, "field_data_outdated"))).toBe(FIELD_DATA_OUTDATED_TEXT);
+  });
+
+  it("test_AC_INT_51_connection_test_shows_provider_not_registered_text", () => {
+    const error = apiError(409, "provider_not_registered");
+    expect(testErrorText(error)).toBe(PROVIDER_NOT_REGISTERED_TEXT);
   });
 });
