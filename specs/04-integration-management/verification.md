@@ -31,8 +31,8 @@ commit_verificado: f50064c3d015b7c0f2e9f4452370e74378ed7e2e     # 779f494 para T
 > #342 `e17755a` (diseño), #343 `146818b` (`T-INT-64`: `409 provider_not_registered` en las ocho operaciones que buscan
 > el adaptador, `API_VERSION` 0.38.0), #344 `4ef39ab` (`T-INT-65`: `auth_invalid` también cuando una operación real
 > encuentra las credenciales rechazadas) y #345 `45961c9` (`T-INT-66`: el texto en las pantallas). Suma AC-INT-51 y la
-> evidencia nueva de AC-INT-32 (§1), las corridas sobre el código de `45961c9` (§2.3), RN-INT-26 y RNF-INT-07 (§3), la
-> serie en §4 y §7, H-3 y H-4 resueltos y H-33 nuevo (§8). **H-3 y H-4 quedan resueltos.**
+> evidencia nueva de AC-INT-32 (§1), las corridas sobre el código de `45961c9` (§2.3), RN-INT-26, RNF-INT-04 y
+> RNF-INT-07 (§3), la serie en §4 y §7, H-3 y H-4 resueltos y H-33 nuevo (§8). **H-3 y H-4 quedan resueltos.**
 
 **Conteo:** 51 AC (`AC-INT-01` a `AC-INT-51`): **51 ✔ · 0 ⚠ · 0 ✘** (2026-12-27: la spec 1.0.15 suma AC-INT-51, ✔ sobre
 el código de `45961c9`, §2.3). Antes, 50 AC: **50 ✔** (2026-12-23: la spec 1.0.10 suma AC-INT-47 a AC-INT-50, los cuatro

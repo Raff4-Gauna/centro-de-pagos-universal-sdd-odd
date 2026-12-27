@@ -147,8 +147,7 @@ repetir esa verificación.
   las pantallas). Cada PR con `reviewer` APROBADO sobre el head y pipeline en verde. Este cierre: `T-INT-66` a ✅,
   AC-INT-51 ✔ y H-3 y H-4 resueltos en `verification.md` de 04 (§1, §2.3, §3, §4, §7, §8, §9), con suites completas
   sobre el código de `45961c9` (backend 6416, frontend 1272) y H-33 nuevo (baja, tests: la nota no bloqueante del
-  `reviewer` de #345); §5 suma por qué `eslint` 10 todavía no se puede subir; se poda el pie más viejo (2026-12-04 a
-  2026-12-09).
+  `reviewer` de #345); §5 suma por qué `eslint` 10 todavía no se puede subir.
 - **Decisiones del dueño (2026-12-26):** Q-422 a) (la integración se sigue viendo y no admite cobros nuevos; sin el
   adaptador, `409` tipado y log de error); H-4: el motivo de `credenciales inválidas` es siempre `auth_invalid`; las dos
   se implementan antes de su validación manual de 04. Con el plan aprobó los textos: título "Proveedor no registrado",
@@ -346,3 +345,16 @@ repetir esa verificación.
   *Verified* de 01 y 02 (Q-108); Q-229; #67 y #68 (los mergea el dueño); S-001 sin ejecutar.
 - **Siguiente rol sugerido:** backend-dev con `/implement T-INT-20`; el dueño, *Verified* de 03, `Cache-Control`,
   validación manual de 02 y merge de #67 y #68.
+
+- **Hecho (2026-12-04 a 2026-12-09, SPEC-03, motor de integraciones):** `T-ENG-01..27` y `T-ENG-31..33` mergeadas (#201 a
+  #234), cada una con `reviewer` APROBADO sobre el head, `zona-roja` re-ejecutado y pipeline completo en verde. Últimas de
+  esta sesión: #230 (`7b246d3`, clasificación HTTP), #231 (`bd2c833`, cliente HTTP del motor), #232 (`b50c6dd`, log
+  `provider_request`), #234 (`af4caf5`, suite de contrato). Carril O: #233 (`f5d7d40`, silencia `httpx`/`httpcore`).
+  Dependabot: #179, #181, #182, #215, #216.
+- **Decisiones del dueño (2026-12-09):** desvíos de tamaño aceptados en `T-ENG-25`, `T-ENG-26` y `T-ENG-27`; silenciar
+  los loggers de `httpx` por Carril O (O-20, hecho en #233).
+- **Pendientes de 03 para SPEC-05 (sin tarea en 03):** seguimientos "De #231", "De #232" y "De #234" en `tasks.md` y
+  O-1, O-3, O-5, O-13, O-14, O-16, O-18, O-19, O-21, O-23..O-25 y O-27 en `verification.md §8` (cómo escribe un monto en
+  `json=`, `Retry-After` sin tope, 409, rutas con marcadores, `integration_id`, harness real).
+- **Siguiente rol sugerido:** backend-dev con `/implement T-ENG-28`; el dueño, `Cache-Control`, validación manual de 02 y
+  merge de #67 y #68.
