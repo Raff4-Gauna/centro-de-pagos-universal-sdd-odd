@@ -173,7 +173,7 @@ Donde el diseño y el código de `main`, o el orden real, difieren, manda esta t
 | T-INT-63 | Frontend: texto de `field_data_outdated` en las pantallas afectadas | AC-INT-49 (pantallas) | UI | `frontend/src/modules/integrations/lib/{integration-action-errors,connection-messages,branch-link-errors,cash-register-errors}.ts`, `frontend/src/types/api.d.ts` | T-INT-62 | frontend-dev | S | Sí | ✅ | #314 · e138021 |
 | T-INT-64 | `409 provider_not_registered` en las operaciones que buscan el adaptador (contrato) | AC-INT-51 (por HTTP) | Servicio/API | `apps/integrations/errors.py`, `apps/common/api/{problems,schema}.py`, `selectors/catalog.py`, `services/{test_connection,replace_credentials,integration_lifecycle,update_integration,create_branch_link,create_cash_register,provider_lookup,resolve_context}.py`, `api/{integration_actions,integration_lifecycle,integrations,branch_links,cash_registers}.py`, `api/serializers/provider_lookup.py`, contrato | — | backend-dev | M | Sí | ✅ | #343 · 146818b |
 | T-INT-65 | `auth_invalid` también cuando una operación real rechaza las credenciales | AC-INT-32 | Servicio | `services/auth_failure.py` | — | backend-dev | S | Sí | ✅ | #344 · 4ef39ab |
-| T-INT-66 | Frontend: texto de `provider_not_registered` en las pantallas afectadas | AC-INT-51 (pantallas) | UI | `frontend/src/modules/integrations/lib/{connection-messages,integration-action-errors,branch-link-errors,cash-register-errors}.ts` y sus tests, `lib/edit-integration-errors.test.ts` | T-INT-64 | frontend-dev | S | Sí | 🟡 | PR pendiente |
+| T-INT-66 | Frontend: texto de `provider_not_registered` en las pantallas afectadas | AC-INT-51 (pantallas) | UI | `frontend/src/modules/integrations/lib/{connection-messages,integration-action-errors,branch-link-errors,cash-register-errors}.ts` y sus tests, `lib/edit-integration-errors.test.ts` | T-INT-64 | frontend-dev | S | Sí | ✅ | #345 · 45961c9 |
 
 ## Cobertura AC → tareas
 | AC | Tareas |
@@ -270,9 +270,11 @@ suspendida, resultado de la prueba, cuenta ya conectada) → en cada tarea de UI
   (`409 field_data_outdated`) la cubren `T-INT-62` (backend y contrato, #313 `e264d59`) y `T-INT-63` (pantallas,
   #314 `e138021`). Hasta el merge de `T-INT-62`, AC-INT-49 quedaba cubierto solo a nivel servicio y las siete
   operaciones respondían `500` (H-16, resuelto).
-- **1.0.15 (Q-422 a) y H-4, decididos por el dueño el 2026-12-26):** AC-INT-51 lo cubren `T-INT-64` (backend y
-  contrato) y `T-INT-66` (pantallas); el cambio de AC-INT-32 (`auth_invalid` también desde una operación real),
-  `T-INT-65`. Hasta el merge de `T-INT-64`, las ocho operaciones de AC-INT-51 responden `500` (H-3).
+- **1.0.15 (Q-422 a) y H-4, decididos por el dueño el 2026-12-26):** AC-INT-51 lo cubren `T-INT-64` (backend y contrato,
+  #343 `146818b`) y `T-INT-66` (pantallas, #345 `45961c9`); el cambio de AC-INT-32 (`auth_invalid` también desde una
+  operación real), `T-INT-65` (#344 `4ef39ab`). Hasta el merge de `T-INT-64`, las ocho operaciones de AC-INT-51
+  respondían `500` (H-3, resuelto), y hasta el de `T-INT-65`, una operación real guardaba `provider_auth_error` (H-4,
+  resuelto).
 
 ## Orden y paralelismo
 | Ola | Tareas | Notas |

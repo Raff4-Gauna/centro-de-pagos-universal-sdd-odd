@@ -1,11 +1,11 @@
 ---
 spec: SPEC-04
-fecha: 2026-12-23
+fecha: 2026-12-27
 resultado: Con hallazgos     # Aprobada | Con hallazgos | Rechazada
-alcance: completo (T-INT-01..63, las 63 tareas; la pasada del 2026-12-23 suma T-INT-56..61 de la spec 1.0.10; el cierre de H-16 del 2026-12-24 suma T-INT-62/63 con la evidencia de sus PR, §2.2)
+alcance: completo (T-INT-01..66, las 66 tareas; la pasada del 2026-12-23 suma T-INT-56..61 de la spec 1.0.10; el cierre de H-16 del 2026-12-24 suma T-INT-62/63 con la evidencia de sus PR, §2.2; el cierre de H-3 y H-4 del 2026-12-27 suma T-INT-64..66 con corridas propias sobre el código de 45961c9, §2.3)
 verificado_por: qa-verifier; revisión transversal del módulo por el reviewer (§7)
-version_spec: 1.0.13
-commit_verificado: f50064c3d015b7c0f2e9f4452370e74378ed7e2e     # 779f494 para T-INT-01..55 (§2); f50064c para T-INT-56..61 (§2.1); T-INT-62/63 sin corrida propia, evidencia de #313 y #314 (§2.2)
+version_spec: 1.0.15
+commit_verificado: f50064c3d015b7c0f2e9f4452370e74378ed7e2e     # 779f494 para T-INT-01..55 (§2); f50064c para T-INT-56..61 (§2.1); T-INT-62/63 sin corrida propia, evidencia de #313 y #314 (§2.2); T-INT-64..66, corridas sobre el código de 45961c9 (§2.3)
 ---
 
 # Verificación — Módulo de Gestión de Integraciones (SPEC-04)
@@ -26,13 +26,22 @@ commit_verificado: f50064c3d015b7c0f2e9f4452370e74378ed7e2e     # 779f494 para T
 > (diseño), #313 `e264d59` (`T-INT-62`: `409 field_data_outdated` en las siete operaciones, `API_VERSION` 0.37.0) y #314
 > `e138021` (`T-INT-63`: el texto en las pantallas). Suma los tests por HTTP y de pantallas a AC-INT-49 (§1), la evidencia
 > (§2.2) y H-26 a H-30 (§8). **H-16 queda resuelto.** Este cierre no repite corridas: cita lo que reportaron los PR y su CI.
+>
+> **Cierre de H-3 y H-4 (2026-12-27, `main` en `45961c9`):** Q-422 a) y H-4 (dueño, 2026-12-26), spec y design 1.0.15:
+> #342 `e17755a` (diseño), #343 `146818b` (`T-INT-64`: `409 provider_not_registered` en las ocho operaciones que buscan
+> el adaptador, `API_VERSION` 0.38.0), #344 `4ef39ab` (`T-INT-65`: `auth_invalid` también cuando una operación real
+> encuentra las credenciales rechazadas) y #345 `45961c9` (`T-INT-66`: el texto en las pantallas). Suma AC-INT-51 y la
+> evidencia nueva de AC-INT-32 (§1), las corridas sobre el código de `45961c9` (§2.3), RN-INT-26 y RNF-INT-07 (§3), la
+> serie en §4 y §7, H-3 y H-4 resueltos y H-33 nuevo (§8). **H-3 y H-4 quedan resueltos.**
 
-**Conteo:** 50 AC (`AC-INT-01` a `AC-INT-50`): **50 ✔ · 0 ⚠ · 0 ✘** (2026-12-23: la spec 1.0.10 suma AC-INT-47 a AC-INT-50, los cuatro ✔ sobre `f50064c`, §2.1). Antes, 46 AC: **46 ✔** (2026-12-22). Sobre `779f494` eran 45 ✔ y 1 ⚠:
-AC-INT-14, cuyo test simulaba el timeout y no colgaba de verdad; lo comprobé con una sonda propia (§5.6), que además mostró
-que el límite era por fase y no total (H-1, resuelto el 2026-12-23 por SPEC-03 1.0.9). Pasó a ✔ el 2026-12-22 con un test que cuelga de
-verdad contra un socket local (H-2 resuelto).
-`check_spec_state.py` informaba "52 AC" para 04 (hoy "57", con los 50 AC) porque cuenta también las referencias cruzadas de la spec (`AC-CHG-18`,
-`AC-ENG-03`, `AC-ENG-11`, `AC-TEN-03`, `AC-TEN-12`, `AC-TEN-37`), que no son criterios de este módulo (H-12).
+**Conteo:** 51 AC (`AC-INT-01` a `AC-INT-51`): **51 ✔ · 0 ⚠ · 0 ✘** (2026-12-27: la spec 1.0.15 suma AC-INT-51, ✔ sobre
+el código de `45961c9`, §2.3). Antes, 50 AC: **50 ✔** (2026-12-23: la spec 1.0.10 suma AC-INT-47 a AC-INT-50, los cuatro
+✔ sobre `f50064c`, §2.1). Antes, 46 AC: **46 ✔** (2026-12-22). Sobre `779f494` eran 45 ✔ y 1 ⚠: AC-INT-14, cuyo test
+simulaba el timeout y no colgaba de verdad; lo comprobé con una sonda propia (§5.6), que además mostró que el límite era
+por fase y no total (H-1, resuelto el 2026-12-23 por SPEC-03 1.0.9). Pasó a ✔ el 2026-12-22 con un test que cuelga de
+verdad contra un socket local (H-2 resuelto). `check_spec_state.py` informaba "52 AC" para 04 (hoy "58", con los 51 AC)
+porque cuenta también las referencias cruzadas de la spec (`AC-CHG-18`, `AC-ENG-03`, `AC-ENG-11`, `AC-TEN-03`,
+`AC-TEN-12`, `AC-TEN-37`), que no son criterios de este módulo (H-12).
 
 **Límites por otros módulos** (no son defectos de 04): lo que depende de cobros (SPEC-06) se prueba contra el puerto
 `PendingChargesPort` con un doble y contra `provider_session`/`lock_integration_for_new_charge`, que son el contrato que
@@ -78,7 +87,7 @@ criterio completo cubierto por tests que leí (ejercen el criterio, no solo lo n
 | AC-INT-29 | `services/test_create_account_reservation.py::test_AC_INT_29_account_taken_elsewhere_rejected_without_details` (de B, de A, y de B inactiva con credenciales), `…_production_account_is_another_reservation`; `api/test_create_integration_api.py::test_AC_INT_29_conflict_body_is_constant`; índice en `test_integration_constraints.py` | ✔ | — |
 | AC-INT-30 | `api/test_representation_by_role.py::test_AC_INT_30_operator_viewer_get_summary_without_management` (claves exactas del resumen, sin valores, cuenta, clave de webhooks ni la marca), `api/test_capabilities.py::test_AC_INT_30_viewer_gets_capabilities_200` | ✔ | — |
 | AC-INT-31 | `services/test_create_account_reservation.py::test_AC_INT_31_create_outcomes` y `services/test_replace_credentials.py::test_AC_INT_31_replace_outcomes` (parametrizados con cada resultado y excepción); `…_field_issue_…`; `api/test_update_integration.py::test_AC_INT_31_edit_configuration_never_calls_test_connection`; `domain/test_decide_save.py` | ✔ | — |
-| AC-INT-32 | `services/test_provider_session.py::test_AC_INT_32_auth_error_marks_invalid_once_without_retry` (una sola llamada, estado, evento con origen `real_operation`, sin secretos; una segunda no emite), `…_success_does_not_change_status`, `…_other_errors_do_not_change_status` | ✔ | SPEC-05/06/07 llaman a `provider_session`; el `reason` guardado es `provider_auth_error` y el de la prueba manual `auth_invalid` (H-4) |
+| AC-INT-32 | `services/test_provider_session.py::test_AC_INT_32_auth_error_marks_invalid_once_without_retry` (una sola llamada, estado, evento con origen `real_operation`, sin secretos; una segunda no emite; desde la 1.0.15, `auth_invalid` en la fila, el evento y el log `connection_status_changed`, y el motivo del motor en el log `provider_auth_failure`), `…_engine_reason_goes_only_to_the_failure_log` (1.0.15: con otro motivo del motor, la fila, el evento y el log de cambio siguen en `auth_invalid`), `…_success_does_not_change_status`, `…_other_errors_do_not_change_status` | ✔ | SPEC-05/06/07 llaman a `provider_session`. Desde la 1.0.15 (#344, `T-INT-65`), el `reason` guardado y auditado es `auth_invalid`, el mismo que guarda la prueba de conexión (antes, `provider_auth_error`: H-4, resuelto). Sin migración de datos, porque no hay datos de producción: una fila de desarrollo escrita antes conserva `provider_auth_error` hasta su próxima prueba y las pantallas le muestran el mismo texto |
 | AC-INT-33 | `services/test_disconnect.py::test_AC_INT_33_*` (juego borrado, inactiva, `sin verificar`, cuenta conservada, vínculos y Cajas sin cambios, evento; con cobros `pending` `409` sin cambios), `services/test_reactivate_disconnected.py::test_AC_INT_33_*`, `api/test_lifecycle_api.py::test_AC_INT_33_*` (incluido `DELETE` → `405`), `api/test_reactivate_disconnected_api.py`; E2E por HTTP (§5.7, pasos `disconnect` a `reactivate`) | ✔ | **SPEC-06:** "cobro `pending`" es un doble de `PendingChargesPort`; hoy el puerto real es `NoChargesModule` |
 | AC-INT-34 | `services/test_create_branch_link.py::test_AC_INT_34_*` (alta con evento, falta un dato → error que lo nombra), `api/test_branch_links_create_api.py::test_AC_INT_34_*` (alta que leen todos, `404` de B), `api/test_branch_links_lifecycle.py::test_AC_INT_34_deactivate_link_emits_event`, `api/test_branch_links_read.py`, constraints por SQL | ✔ | — |
 | AC-INT-35 | `services/test_create_cash_register.py::test_AC_INT_35_*` (8: `ensure_pos` y su referencia, importar con `list_pos` sin `ensure_pos`, referencia de otro Store, manual sin capacidad sin llamadas, crear/importar sin capacidad `409`, manual con capacidad rechazada sin llamadas, nombre limpio para el proveedor, demasiados POS), `api/test_cash_registers_create_api.py::test_AC_INT_35_*`; E2E por HTTP (§5.7, `cash-register` a `import-taken`) | ✔ | — |
@@ -97,6 +106,7 @@ criterio completo cubierto por tests que leí (ejercen el criterio, no solo lo n
 | AC-INT-48 | `services/test_field_data_writes.py::test_AC_INT_48_create_stores_current_version_in_both_sections`, `…_patch_configuration_stores_current_version`, `…_replace_and_reactivate_store_current_version`, `…_name_only_patch_keeps_data_and_versions`; `services/test_field_data_reads.py::test_AC_INT_48_patch_equal_to_migrated_view_writes_nothing` (sin escritura ni `integration.updated`); vínculo: `services/test_branch_link_field_data.py::test_AC_INT_48_create_branch_link_stores_current_version`. La columna y su guarda: `services/test_field_schema_version.py::test_RN_INT_28_insert_without_column_gets_version_one`, `…_version_below_one_is_rejected` (integración y juego); vínculo: `services/test_branch_link_field_data.py::test_RN_INT_28_branch_link_without_column_gets_version_one`, `…_branch_link_version_below_one_is_rejected` | ✔ | — |
 | AC-INT-49 | Dominio: `domain/test_field_data.py::test_AC_INT_49_step_failure_is_outdated_without_values`, `…_invalid_result_cases` (campo no declarado, ahora secreto antes y después de los pasos, obligatorio ausente, `float`), `…_validation_failure_spans_stored_to_current`, `…_newer_than_adapter`. Resolución: `services/test_field_data_reads.py::test_AC_INT_49_resolve_fails_closed_without_adapter_calls` (parametrizado: `step_raises`, `float_result`, `unknown_field`, `now_secret`, `required_secret_missing`, `newer_than_adapter`; error tipado, ninguna llamada al adaptador, fila igual, sin eventos), `…_failure_logs_error_without_values_or_field_names` (`ERROR`, `stored_version`, sin `__context__`), `…_full_patch_or_replace_recovers`, `…_patch_equal_to_stored_recovers_when_migration_fails` (1.0.11); `test_field_data_reads_lifecycle.py::test_AC_INT_49_replace_and_reactivate_test_migrated_configuration_or_fail_closed`. Detalle como `owner`: `api/test_field_data_detail.py::test_AC_INT_49_detail_falls_back_to_declared_fields` (`200`, solo lo declarado no secreto), `…_detail_checks_required_secrets_by_name`. Vínculo: `…::test_AC_INT_49_branch_link_data_falls_back_to_declared`. **Por HTTP (1.0.13, `T-INT-62`):** `api/test_field_data_conflict_integrations.py::test_AC_INT_49_test_connection_answers_field_data_outdated`, `…_replace_credentials_answers_field_data_outdated`, `…_reactivate_with_credentials_answers_field_data_outdated`, `…_provider_stores_answers_field_data_outdated`, `test_Q_457_conflict_is_not_chained`, `test_Q_457_other_errors_pass_through_unchanged`; `api/test_field_data_conflict_links.py::test_AC_INT_49_provider_pos_answers_field_data_outdated`, `…_create_branch_link_answers_field_data_outdated`, `…_create_cash_register_answers_field_data_outdated`, `test_Q_457_precedence_is_unchanged` (7 casos), `test_Q_457_operations_without_provider_context_are_unchanged`, `test_Q_457_openapi_documents_field_data_outdated`. **Pantallas (`T-INT-63`):** `lib/connection-messages.test.ts` (`test_AC_INT_49_connection_test_shows_field_data_outdated_text`), `lib/integration-action-errors.test.ts` (`test_AC_INT_49_credentials_refusal_field_data_outdated_clears_and_only_closes_%s`, `test_Q_457_field_data_outdated_is_not_uncertain`, `test_Q_457_text_names_no_field`), `lib/branch-link-errors.test.ts` (`test_AC_INT_49_branch_link_create_and_store_lookup_show_field_data_outdated_text`), `lib/cash-register-errors.test.ts` (`test_AC_INT_49_cash_register_create_and_pos_lookup_show_field_data_outdated_text`) | ✔ | Desde la 1.0.13 (#313), las siete operaciones que arman el contexto con datos que no se pueden migrar responden `409 field_data_outdated` con el texto fijo, sin valores ni nombres de campos, sin escribir ni llamar al adaptador (antes, `500 internal_error`: H-16, resuelto). Huecos H-17 y H-26 a H-29 cerrados el 2026-12-24 (Carril O, solo tests): `api/test_field_data_detail.py::test_AC_INT_49_detail_hides_a_public_field_that_became_secret`, `api/test_field_data_conflict_integrations.py::test_AC_INT_49_only_public_fields_outdated_answer_field_data_outdated`, `api/test_field_data_conflict_access.py` (`test_AC_INT_21_role_goes_before_field_data_outdated`, `test_AC_INT_16_other_organization_gets_404_not_field_data_outdated`, `test_RNF_INT_08_throttle_goes_before_field_data_outdated`), el campo y el código en `test_Q_457_precedence_is_unchanged` y el caso `field_data_outdated` de `CredentialsDialog.test.tsx` (§8) |
 | AC-INT-50 | Servicio: `services/test_migrate_field_data.py::test_AC_INT_50_migrates_every_section_of_a_and_b` (A con una conectada y una desconectada, B suspendida), `…_secrets_key_and_dates_unchanged`, `…_one_event_per_organization_and_provider_without_values`, `…_second_run_changes_nothing`, `…_failed_row_is_skipped_counted_and_logged`, `…_row_already_current_under_lock_is_skipped`, `…_audit_failure_is_logged_and_raised`, `…_concurrent_patch_keeps_the_patch`. Comando: `commands/test_migrate_field_data_command.py::test_AC_INT_50_check_reports_remaining_and_fails`, `…_check_passes_when_done`, `…_check_counts_invalid_data_at_current_version`, `…_check_counts_newer_than_adapter`, `…_exit_code_nonzero_on_failed_row`, `…_dry_run_writes_nothing`, `…_dry_run_exits_1_on_failing_sections`, `…_operator_outside_allowlist_is_rejected`, `…_run_and_dry_run_without_operator_exit_2`, `…_interrupted_run_says_it_can_be_resumed`. Vínculo: `services/test_migrate_branch_link_data.py::test_AC_INT_50_command_migrates_branch_link_data`, `…_branch_link_is_locked_and_skipped_when_current`, `…_failed_branch_link_is_counted_and_logged`, `…_check_counts_branch_link_sections` | ✔ | — |
+| AC-INT-51 | **Por HTTP (`T-INT-64`):** `api/test_provider_not_registered_integrations.py::test_AC_INT_51_test_connection_answers_provider_not_registered`, `…_replace_credentials_…`, `…_reactivate_with_credentials_…`, `…_edit_configuration_…`, `…_provider_stores_…` (cada uno: `409` `application/problem+json` con código, título y texto fijos, sin `reason` ni `errors`; fila, juego y estado iguales; sin eventos, sin abrir el juego y sin llamar al adaptador; un solo log `ERROR` `integrations.provider_not_registered` con `integration_id`, `provider_code` y `operation`; ningún `context_resolved`), `test_AC_INT_51_operations_without_adapter_still_work` (detalle `200` con `provider_available` en `false`, renombrar, desactivar, reactivar una inactiva, desconectar y regenerar la clave de avisos), `test_Q_422_conflict_is_not_chained` (los ocho servicios y el selector, también a mitad de un manejo de error); `api/test_provider_not_registered_links.py::test_AC_INT_51_provider_pos_answers_provider_not_registered`, `…_create_branch_link_…` (cuatro modos), `…_create_cash_register_…` (tres modos), `test_Q_422_lists_look_the_adapter_up_first`, `test_Q_422_precedence_is_unchanged` (8 casos, uno por operación), `test_Q_422_openapi_documents_provider_not_registered` (las ocho rutas), `test_Q_422_context_resolved_logs_error`, `test_RNF_INT_01_provider_not_registered_leaks_no_value`. **Pantallas (`T-INT-66`):** `lib/connection-messages.test.ts` (`test_AC_INT_51_connection_test_shows_provider_not_registered_text`), `lib/integration-action-errors.test.ts` (`test_AC_INT_51_credentials_refusal_provider_not_registered_clears_and_only_closes_%s`, `test_Q_422_provider_not_registered_is_not_uncertain`, `test_Q_422_text_names_no_provider`), `lib/branch-link-errors.test.ts` (`test_AC_INT_51_branch_link_create_and_store_lookup_show_provider_not_registered_text`), `lib/cash-register-errors.test.ts` (`test_AC_INT_51_cash_register_create_and_pos_lookup_show_provider_not_registered_text`), `lib/edit-integration-errors.test.ts` (`test_AC_INT_51_edit_refusal_provider_not_registered_only_closes`) y el caso `provider_not_registered` de `CredentialsDialog.test.tsx` | ✔ | Desde la 1.0.15 (#343), las ocho operaciones que buscan el adaptador responden `409 provider_not_registered` (antes, `500 internal_error`: H-3, resuelto). Con el flag apagado el adaptador sigue registrado y estas operaciones funcionan (Q-422 a)); que la integración no sea utilizable para cobros nuevos no cambió (RN-INT-26). Las rutas de cobros y de avisos (SPEC-06 y SPEC-07) siguen recibiendo `ProviderNotRegistered` del motor por `provider_session` |
 
 ## 2. Ejecución (2026-12-21, sobre `779f494`)
 
@@ -157,6 +167,26 @@ Sin corridas propias: los números son los que reportaron los PR y su CI (`gh`).
 | Cobertura | — | No la tomé: los PR no reportan porcentajes y no corrí la suite. El job `coverage` de CI pasó en los dos heads |
 | Estado | `python scripts/check_spec_state.py` (con T-INT-63 en ✅) | `04-integration-management: 63 tareas (63 ✅); 57 AC (57 con test que nombra el AC …)`; `OK: sin drift.` |
 
+### 2.3 Cierre de H-3 y H-4 (2026-12-27, `main` en `45961c9`)
+
+Corridas propias en worktrees limpios de `main`, con la imagen `centro-pagos-backend:dev` y una base de datos
+descartable para el backend. El backend, los tipos y el contrato corrieron sobre `4ef39ab`, cuyos `backend/`,
+`specs/_contracts/` y `.github/` son los mismos árboles de git que en `45961c9` (#345 solo toca `frontend/` y
+`tasks.md`); el frontend, sobre `45961c9`. Lo demás sale de los PR y su CI (`gh`).
+
+| Qué | Fuente | Resultado |
+|---|---|---|
+| Backend completo | corrida propia sobre `4ef39ab` (`pytest -q`; `backend/` igual que en `45961c9`) | **6416 passed** |
+| Tipos del backend | corrida propia sobre `4ef39ab` | `mypy . ../scripts`: sin errores (792 archivos) |
+| Frontend completo | corrida propia sobre `45961c9` | `pnpm test`: **1272 passed**; `typecheck`, `lint`, el formato y `build` en verde |
+| Contrato | `export_openapi` sobre `4ef39ab` | Sin diferencias con `specs/_contracts/openapi.yaml`; `API_VERSION` 0.38.0 (#343: 0.37.0 → 0.38.0; en `api.d.ts` solo cambian descripciones de los `409`) |
+| CI del head de #343 | `dd72dc5`, run `ci` 52176776954 | **success** en `lint`, `file-size`, `secrets`, `deps-audit`, `typecheck`, `architecture`, `tests`, `coverage`, `migrations` y `build`; `zona-roja` en verde |
+| CI del head de #344 | `e8ce0ea`, run `ci` 52178914810 | **success** en los mismos jobs; `zona-roja` en verde |
+| CI del head de #345 | `84bd3ea`, run `ci` 52181777607 | **success** en los mismos jobs; `zona-roja` en verde. El primer push (`bfe90a6`, run `ci` 52181221829) falló en `file-size`: `CredentialsDialog.test.tsx` llegó a 404 líneas (C-14); lo corrigió el segundo commit (§4, punto 7) |
+| CI de `main` sobre `45961c9` | run `ci` 52183321900 | **success** en `lint`, `file-size`, `secrets`, `deps-audit`, `typecheck`, `architecture`, `tests`, `coverage`, `migrations` y `build` |
+| Cobertura | — | No la tomé: el job `coverage` de CI pasó en los tres heads y en `main` |
+| Estado | `python scripts/check_spec_state.py` (con T-INT-66 en ✅) | `04-integration-management: 66 tareas (66 ✅); 58 AC (58 con test que nombra el AC, 0 sin test con su ID, 0 en baseline)`; `OK: sin drift.` |
+
 ## 3. RF, RN y RNF sin AC propio
 
 | Requisito | Qué lo cubre | Estado |
@@ -175,14 +205,14 @@ Sin corridas propias: los números son los que reportaron los PR y su CI (`gh`).
 | RF-INT-15 | AC-INT-44 | ✔ |
 | RF-INT-16 | AC-INT-50 (comando, `--check`, `--dry-run`, operador) | ✔ |
 | RN-INT-28 | AC-INT-47 a AC-INT-50, más `test_RN_INT_28_*` (7 funciones, contadas con `grep` sobre `025d13c`: columna por defecto y guarda de la versión en integración y juego (`test_field_schema_version.py`, 2) y en el vínculo (`test_branch_link_field_data.py`, 2); el paso no ve secretos y `declared_only` (`domain/test_field_data.py`, 2); el contexto lleva solo los secretos que el esquema actual declara (`test_field_data_reads.py`, 1). Las guardas están parametrizadas, así que los casos ejecutados son más) | ✔ (por HTTP: H-16) |
-| RN-INT-01..27 | Cada una tiene AC (ver la columna RN de cada AC en la spec) y además tests con su ID en backend (de 1 a 27 tests por regla) y en frontend. RN-INT-16: AC-INT-22. RN-INT-04 (Q-443 a)): `security/test_no_secret_echo.py` | ✔ |
+| RN-INT-01..27 | Cada una tiene AC (ver la columna RN de cada AC en la spec) y además tests con su ID en backend (de 1 a 27 tests por regla) y en frontend. RN-INT-16: AC-INT-22. RN-INT-04 (Q-443 a)): `security/test_no_secret_echo.py`. RN-INT-26 (1.0.15, Q-422 a)): también AC-INT-51 | ✔ |
 | RNF-INT-01 | AC-INT-07/08 y `test_RNF_INT_01_search_finds_a_secret_in_any_form` (la búsqueda misma se prueba) | ✔ |
 | RNF-INT-02 | AC-INT-44; 23 tests `RNF_INT_02` (llavero, checks `E001`/`E002`, cifrado) | ✔ |
 | RNF-INT-03 | AC-INT-23; `integration.field_data_migrated` (1.0.10): AC-INT-50 | ✔ |
-| RNF-INT-04 | Logs: `integrations.connection_test` y `context_resolved` con duración, sin secretos (AC-INT-01, 13, 16). **Métrica por estado:** no hay backend de métricas; el punto es el log `connection_status_changed` (design §3.10) | ✔ con límite (sin métricas en SPEC-00) |
+| RNF-INT-04 | Logs: `integrations.connection_test` y `context_resolved` con duración, sin secretos (AC-INT-01, 13, 16); `integrations.provider_not_registered` en `ERROR` (1.0.15, AC-INT-51). **Métrica por estado:** no hay backend de métricas; el punto es el log `connection_status_changed` (design §3.10) | ✔ con límite (sin métricas en SPEC-00) |
 | RNF-INT-05 | AC-INT-24 | ✔ |
 | RNF-INT-06 | Constraints por SQL (`test_*_constraints.py`) y la ida y vuelta de §2 | ✔ |
-| RNF-INT-07 | AC-INT-26 | ✔ |
+| RNF-INT-07 | AC-INT-26; sin el adaptador registrado, AC-INT-51 (1.0.15, Q-422 a)) | ✔ |
 | RNF-INT-08 | AC-INT-14, la sonda de §5.6 y, desde el 2026-12-23, el tope total del motor (SPEC-03 AC-ENG-35 y AC-ENG-36) | ✔ (H-1 resuelto, §5.6) |
 | RNF-INT-09 | El contrato exportado es idéntico al versionado (§2); los tests de esquema de la plataforma corren en la suite | ✔ |
 | RNF-INT-10 | Modelo: solo `account_id` y lo que el esquema declara; ninguna PII de pagador (no hay cobros) | ✔ |
@@ -194,7 +224,7 @@ Las 55 tareas están ✅ con `reviewer` APROBADO sobre su head (según `tasks.md
 momento y anotados en "Seguimientos técnicos" de `tasks.md`:
 
 1. **Archivos fuera de la ficha** (consecuencia directa) en casi todas las tareas de API y de UI: `apps/common/api/schema.py`
-   (`API_VERSION`, hoy 0.36.0), `problems.py`, `tests/cross_tenant/conftest.py` (el Fake registrado para toda la suite),
+   (`API_VERSION`, hoy 0.38.0), `problems.py`, `tests/cross_tenant/conftest.py` (el Fake registrado para toda la suite),
    y en frontend `lib/`, `hooks/` y `scripts/smoke_pages.py`. Varios diffs pasan de ~300 líneas (T-INT-45, 49, 50, 55).
 2. **Archivos partidos por C-14:** `services/create_branch_link.py`, `services/create_cash_register.py`,
    `services/provider_resources.py`, `api/integration_lifecycle.py`. Quedan en el tope: `test_session_new_charge.py` y
@@ -214,6 +244,13 @@ momento y anotados en "Seguimientos técnicos" de `tasks.md`:
    #305 cerrados en `T-INT-58`: `assert` → `if`/`raise`, `stored_version` en el log, opcionales vacíos fuera de la
    comparación, `changed_fields` sin `field_schema_version` y el candidato del reemplazo y la reactivación con la
    configuración migrada. El de #301 (§9 de la spec sin la versión del vínculo) se cerró en esta verificación (1.0.12).
+7. **Serie 1.0.15 (`T-INT-64..66`, Q-422 a) y H-4):** las tres con `reviewer` APROBADO sobre su head (#343 sobre
+   `dd72dc5`, después de un primer APROBADO sobre `c73792e` cuyas dos notas aplicó ese commit; #344 sobre `e8ce0ea`;
+   #345 sobre `84bd3ea`). Fuera de la ficha, por consecuencia directa y declarado en el PR: el caso
+   `provider_not_registered` de `CredentialsDialog.test.tsx` en #345; con él el archivo llegó a 404 líneas y `file-size`
+   falló (C-14), así que un segundo commit suma un ayudante `refused` que deja cada caso del `it.each` en una línea (396
+   líneas, mismos nombres y mismas comprobaciones). #343 suma unas 176 líneas de producción y 560 de tests, como #313.
+   Ninguna crea migraciones.
 
 ## 5. Pruebas transversales
 
@@ -402,6 +439,14 @@ eran H-26 a H-29, cerrados el 2026-12-24 (Carril O, solo tests, §8). Los no blo
 reactivación, ubicación de `LOOKUP_CONFLICT`, qué ven las listas antes de `T-INT-63` en §12.9, pie con el texto confirmado
 y listas de secciones de la 1.0.13) los aplicó #313; los de #314 sobre `design.md` los aplica este cierre (H-30).
 
+**Serie 1.0.15 (Q-422 a) y H-4):** `T-INT-64` (#343), `T-INT-65` (#344) y `T-INT-66` (#345) se revisaron en su PR sobre
+el diff completo, con veredicto APROBADO sobre su head (§4, punto 7). Los no bloqueantes editoriales de #342 (§3.6 en
+las listas de cambios de la 1.0.15, §6.2 y los valores de `operation` del log de §3.10) los aplicó #343; los de su
+primera revisión (un caso de precedencia por operación y la cláusula del historial), su segundo commit. #344 tuvo
+veredicto APROBADO sin hallazgos. En #345, el `reviewer` tenía preparado un RECHAZADO sobre `bfe90a6` (`file-size` en
+rojo) que no llegó a publicar porque el head cambió, y aprobó `84bd3ea` con una nota no bloqueante: el ayudante
+`refused` comparte nombre con una constante local de otro test del mismo archivo (H-33).
+
 ## 8. Hallazgos
 
 Ninguno bloquea `Verified` por sí solo; el dueño decide cuáles quiere antes.
@@ -410,8 +455,8 @@ Ninguno bloquea `Verified` por sí solo; el dueño decide cuáles quiere antes.
 |---|---|---|---|---|
 | H-1 | Media | RNF-INT-08 "nunca queda esperando sin límite" no se cumplía ante un proveedor que gotea: los timeouts eran por fase (httpx). Con 1 s por fase, la prueba tardó 6,03 s (§5.6); con los 5 s + 15 s de MP podía pasar los 30 s por defecto de gunicorn, que no estaba fijado (seguimiento de T-INT-29) | `engine/http/client.py`, `config/gunicorn.conf.py` | **Resuelto** (2026-12-23) por SPEC-03 1.0.9 (`design.md §3.13`, ADR-0014; Q-334 a): 30 s / 15 s / 45 s): #297 `6012ad6` (`T-ENG-34`: `HttpTimeouts.operation`, `MAX_OPERATION_TIME` = 30 s, alcance por operación), #298 `d08e68d` (`T-ENG-36`: gunicorn `timeout = 45`, atado por test a 30 s + 15 s) y #299 `ce2cf1f` (`T-ENG-35`: deadline total en el cliente del motor, `asyncio.timeout` sobre todo el pedido). Evidencia: AC-ENG-35 y AC-ENG-36 ✔ en `specs/03-integrations-engine/verification.md` (§1, §2.3, §3.25). Medido el 2026-12-23 (§5.6): la sonda del proveedor que gotea, repetida por `POST …/test-connection/` con tope de 1,5 s, termina en 1,52 s con `connection_error`/`timeout` (antes, 6,03 s y `conectada`) |
 | H-2 | Baja | AC-INT-14 (⚠): ningún test cuelga de verdad; el "Fake que no responde" es un resultado guionado | `api/test_connection_test_api.py` | Un test con un transporte real que no responde (como la sonda de §5.6) que mida el tiempo. Resuelto (2026-12-22): `api/test_connection_test_hang.py::test_AC_INT_14_real_hanging_provider_answers_within_timeout` |
-| H-3 | Media | Con el proveedor fuera del registry (Q-422, abierta), reemplazar, probar, `reactivate/` y editar `configuration` dan `500`; Q-422 a) pide error tipado y alerta. El log de `resolve_context` sale en `warning` | `services/resolve_context.py`, `api/` | Decidir Q-422 antes de SPEC-05 y mapear `ProviderNotRegistered` · Decidido por el dueño el 2026-12-26: Q-422 a), `409 provider_not_registered` en las ocho operaciones que buscan el adaptador (spec 1.0.15, AC-INT-51); se cierra con `T-INT-64` y `T-INT-66` |
-| H-4 | Baja | `connection_reason` de `credentials_invalid` depende del origen: `auth_invalid` (prueba) y `provider_auth_error` (operación real) | `services/auth_failure.py` | Unificar y fijarlo en design §4.7/§6.4 · Decidido por el dueño el 2026-12-26: siempre `auth_invalid` (spec 1.0.15, AC-INT-32); se cierra con `T-INT-65` |
+| H-3 | Media | Con el proveedor fuera del registry (Q-422, abierta), reemplazar, probar, `reactivate/` y editar `configuration` dan `500`; Q-422 a) pide error tipado y alerta. El log de `resolve_context` sale en `warning` | `services/resolve_context.py`, `api/` | Decidir Q-422 antes de SPEC-05 y mapear `ProviderNotRegistered` · Decidido por el dueño el 2026-12-26: Q-422 a), `409 provider_not_registered` en las ocho operaciones que buscan el adaptador (spec 1.0.15, AC-INT-51). **Resuelto** (2026-12-27): #342 `e17755a` (diseño 1.0.15), #343 `146818b` (`T-INT-64`: `selectors/catalog.py::registered_adapter` busca el adaptador donde antes lo buscaba cada servicio, así que los errores previos siguen ganando; sin él, `409` con texto fijo, nada escrito ni descifrado, ninguna llamada al proveedor y un log `ERROR` `integrations.provider_not_registered`; `context_resolved` también sale en `ERROR`; `API_VERSION` 0.38.0) y #345 `45961c9` (`T-INT-66`: el texto en las pantallas, final, que solo deja cerrar). Evidencia: AC-INT-51 (§1, §2.3) |
+| H-4 | Baja | `connection_reason` de `credentials_invalid` depende del origen: `auth_invalid` (prueba) y `provider_auth_error` (operación real) | `services/auth_failure.py` | Unificar y fijarlo en design §4.7/§6.4 · Decidido por el dueño el 2026-12-26: siempre `auth_invalid` (spec 1.0.15, AC-INT-32). **Resuelto** (2026-12-27): #344 `4ef39ab` (`T-INT-65`: `services/auth_failure.py` guarda y audita `auth_invalid`, y el motivo del motor queda solo en el log `provider_auth_failure`). Sin migración de datos (no hay datos de producción); las pantallas muestran el mismo texto para un `provider_auth_error` anterior. Evidencia: AC-INT-32 (§1, §2.3) |
 | H-5 | Media (proceso) | `design.md` atrasado respecto del código: reglas de UI de §3.9, logs de §3.10, `os_user`/`changed_fields` de §6.4, `allowed_actions` de §6.5, razones de `CashRegisterNotUsable` de §3.7, órdenes de error de §4.6/§6.2 y la precisión de `no-store` de §6.1 | `design.md` | Un PR de documentos con entrada en el Historial, antes de `Verified`. Resuelto en 1.0.8 (2026-12-22) |
 | H-6 | Baja | Huecos de tests anotados en revisiones: `regenerate_webhook_key` sin test de servicio con org suspendida (#276); el aviso del panel solo ante incierto (#282); el modo del mensaje de éxito (#283); dos intentos inciertos de Caja (#285); `--operator` ausente → código 2 (T-INT-15); chequeos del E2E que se pueden borrar sin que falle un test (#278); `401`/`403` en `test_webhook_key_no_store.py` (#279) | tests | Una tarea de tests (Carril O). Backend cubierto (2026-12-22, `context/worklog/2026-12-22-integrations-missing-tests-backend.md`): #276 con `services/test_webhook_key_service.py::test_AC_INT_17_regenerate_service_refuses_suspended_organization`; T-INT-15 con `commands/test_reencrypt_command.py::test_RF_INT_15_run_and_dry_run_without_operator_exit_2`; #279 con `test_Q_449_unauthenticated_401_is_no_store` y `test_Q_449_forbidden_403_is_no_store` en `api/test_webhook_key_no_store.py`; #278 ya lo había cerrado #280 (`scripts/tests/test_e2e_integrations.py`, 53 tests; `context/worklog/2026-12-19-fake-provider-dev.md`) |
 | H-7 | Baja | Edición simultánea sin control de versión: queda la ventana entre la relectura y el `PATCH` (T-INT-55) | contrato | Seguimiento del contrato (`ETag` o versión) |
@@ -440,6 +485,7 @@ Ninguno bloquea `Verified` por sí solo; el dueño decide cuáles quiere antes.
 | H-30 | Baja (doc) | `design.md`: §12.9 seguía diciendo "Hasta que `T-INT-63` se mergee…"; la aclaración de §3.9 (dónde vive el texto y la variante confirmada) no tenía línea en el historial; `design.md` no figura en los archivos de la ficha de `T-INT-63` (consecuencia directa, declarada en el PR) (revisión de #314). Además §12.7 nombraba `test_field_data_conflict.py`, que no existe | `design.md:16`, §3.9, §12.7, §12.9; `tasks.md:167` | **Resuelto** (2026-12-24, este cierre): §12.9 en pasado, §12.7 con los archivos reales y una cláusula editorial en la nota de la 1.0.13 que nombra §3.9, sin cambio de versión. La ficha no se toca (la tarea ya está ✅) |
 | H-31 | Baja (UX) | El resultado de "Probar conexión" (el `Alert` de `ConnectionTestButton`) queda a la vista después de otras acciones, aunque las contradiga: tras reemplazar las credenciales con una prueba que sale bien se ven a la vez "El proveedor no respondió. Probá de nuevo en unos minutos." y "Credenciales reemplazadas. La prueba de conexión salió bien." (paso 20); el "Esperá 49 segundos" de un `429` queda fijo (paso 15). `design.md` no dice cuándo se limpia (pre-pasada, §6.1) | `components/ConnectionTestButton.tsx`, `components/IntegrationDetailScreen.tsx` | Limpiar el resultado cuando termina otra acción del detalle (reemplazar, reactivar, regenerar…) y el aviso del `429` cuando vence la espera, conservando lo que hoy es intencional (`ConnectionTestButton.tsx:15-16`: si la prueba informa una suspensión, su resultado queda a la vista aunque el botón desaparezca) · **Resuelto** (2026-12-25, Carril O, #327 `31959c1`, worklog `2026-12-24-h31-test-result`, spec 04 1.0.14, `design.md §3.9`): el resultado se quita cuando el detalle se relee con otro estado, nombre, configuración, fecha de las credenciales, identificador de webhooks o fecha de desactivación o desconexión (`IntegrationDetailScreen.tsx::testResultKey`); la relectura con que termina la prueba cuenta como parte de ella, así que un `409 conflict` o `invalid_transition` sigue a la vista; el aviso del `429` se va al vencer `Retry-After` (sin programar si la espera no entra en un temporizador); el foco de un resultado que se quita pasa a «Probar conexión». 20 tests en `ConnectionTestButton.result.test.tsx` (fallan antes del cambio o matan una mutación) y los pasos 15 y 20 repetidos en el navegador (§6.1) |
 | H-32 | Baja (UX) | El aviso de `CredentialsAction` (credenciales reemplazadas o reactivadas, con su prueba o sin probar) solo se quitaba al volver a abrir el diálogo, así que podía contradecir una prueba posterior: si el proveedor no respondía al reemplazar y después «Probar conexión» salía bien, se veían a la vez "…no admite cobros hasta que una prueba de conexión salga bien…" y "La conexión funciona…" (encontrado al preparar la verificación de H-31; con el `fake`, los dos avisos quedan juntos después de una prueba) | `components/CredentialsDialog.tsx`, `components/IntegrationDetailScreen.tsx` | Quitarlo cuando termina una prueba pedida desde el detalle · **Resuelto** (2026-12-25, mismo PR y worklog que H-31; decisión del dueño del 2026-12-24): se quita cuando termina una prueba, cualquiera sea su resultado; si tenía el foco (se apretó «Probar conexión» sin moverlo), el foco pasa a «Reemplazar credenciales» o «Reactivar con credenciales nuevas». 6 tests en `CredentialsDialogNotice.test.tsx`; en el navegador, el paso 20 y el foco con un clic que no lo mueve (pasa a «Reemplazar credenciales», no al `body`) |
+| H-33 | Baja (tests) | El ayudante `refused` que suma #345 (`T-INT-66`) a `CredentialsDialog.test.tsx` comparte nombre con la constante local `refused` de `test_RN_INT_22_a_refused_set_keeps_the_form_and_says_why`, que lo oculta dentro de ese test. Compila y pasa el lint, pero se lee confuso (revisión de #345, no bloqueante) | `frontend/src/modules/integrations/components/CredentialsDialog.test.tsx:123`, `:255-257` | Renombrar uno de los dos (por ejemplo, la constante local a `refusedSet`) la próxima vez que se toque el archivo (Carril O, tests) |
 
 ### 8.1 Seguimientos técnicos de `tasks.md`, agrupados
 
@@ -462,8 +508,8 @@ Ninguno bloquea `Verified` por sí solo; el dueño decide cuáles quiere antes.
   `errors.py`; prefijo `INTEGRATIONS_PROVIDER_` en una constante; enums de `schema.py` sin test contra el motor; fixtures
   de tests compartidos (`no_cached_loggers`, `fake_enabled`, `K1`/`K2`); `audit_trigger` a `apps.common.audit` si un
   tercer módulo lo necesita; docstrings viejos (#252, #254, #250); dividir los tests en el tope de C-14.
-- **Supuestos abiertos (design §11.2), sin decisión del dueño:** Q-413 a), Q-414 a), Q-416 a), Q-417 a), Q-419 a),
-  Q-422 a). Q-420 bloquea SPEC-11.
+- **Supuestos abiertos (design §11.2), sin decisión del dueño:** Q-413 a), Q-414 a), Q-416 a), Q-417 a) y Q-419 a).
+  Q-420 bloquea SPEC-11. Q-422 a) la decidió el dueño el 2026-12-26 (H-3, resuelto).
 
 ## 9. Decisión
 
@@ -482,11 +528,18 @@ sigue ✔, ahora también por HTTP y en pantallas (§1, §2.2). H-16 resuelto; n
 resuelto en este cierre). Las 63 filas pasan a 🧪 solo con el OK del dueño. **Actualización 2026-12-24 (huecos de tests,
 Carril O):** H-17 y H-26 a H-29 resueltos y H-24 resuelto salvo la carrera con hilos y la consulta diferida, con tests nuevos
 que fallan con una mutación de producción cada uno (§8); sin cambios de código de producción ni bugs nuevos. **Actualización 2026-12-24 (refactors de los comandos, Carril O):** H-18, H-20 y H-25 resueltos (§8); H-19 sigue abierto (informativo). **Actualización 2026-12-24 (pre-pasada en navegador, §6.1):** 39 de 40 pasos de §6 dan lo esperado en Edge sin interfaz; el 36 queda para el lector de pantalla. No reemplaza la validación del dueño. Nuevo H-31 (baja, UX); tres observaciones de SPEC-00 (contraste del color `warning`, lista de la navegación, `favicon`). **Actualización 2026-12-25 (H-31 y H-32, Carril O):** H-31 resuelto y H-32 (nuevo, encontrado al verificar H-31) resuelto en el mismo PR; spec 04 1.0.14 (solo `design.md §3.9`); pasos 15 y 20 repetidos en el navegador (§6.1).
+**Actualización 2026-12-27 (cierre de H-3 y H-4, `main` en `45961c9`):** sigue **Con hallazgos, sin bloqueantes**.
+Q-422 a) y H-4 (dueño, 2026-12-26): #342 (diseño 1.0.15), #343 (`T-INT-64`, `409 provider_not_registered` en las ocho
+operaciones que buscan el adaptador, `API_VERSION` 0.38.0), #344 (`T-INT-65`, `auth_invalid` también desde una operación
+real) y #345 (`T-INT-66`, el texto en las pantallas). 51 AC ✔: AC-INT-51 se suma, en verde con las suites completas
+sobre el código de `45961c9` (§2.3). H-3 y H-4 resueltos; nuevo H-33 (baja, tests: un nombre repetido en
+`CredentialsDialog.test.tsx`, nota no bloqueante de la revisión de #345). Las 66 filas pasan a 🧪 solo con el OK del
+dueño.
 
 **Falta para `Verified`:**
 1. La validación manual de §6 (dueño).
 2. ~~La revisión del diff completo del módulo por el `reviewer`~~: hecha, sin bloqueantes (§7).
-3. Que el dueño decida qué hallazgos quiere antes (recomendado: H-5, H-2, H-6) y cuáles pasan como seguimiento (H-3
-   antes de SPEC-05; H-1 quedó resuelto el 2026-12-23; H-16, el 2026-12-24). Abiertos al 2026-12-24: H-3, H-4, H-6
-   (parte de frontend: #282, #283, #285), H-7 a H-10, H-12, H-13, H-19, H-21 a H-23, H-24 (solo la carrera con hilos y la
-   consulta diferida). H-31 y H-32 quedaron resueltos el 2026-12-25.
+3. Que el dueño decida qué hallazgos quiere antes (recomendado: H-5, H-2, H-6) y cuáles pasan como seguimiento (H-1
+   quedó resuelto el 2026-12-23; H-16, el 2026-12-24; H-3 y H-4, el 2026-12-27). Abiertos al 2026-12-27: H-6 (parte de
+   frontend: #282, #283, #285), H-7 a H-10, H-12, H-13, H-19, H-21 a H-23, H-24 (solo la carrera con hilos y la consulta
+   diferida) y H-33 (de la revisión de #345). H-31 y H-32 quedaron resueltos el 2026-12-25.
