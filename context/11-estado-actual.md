@@ -19,7 +19,7 @@ fase: 03 y 04 verificados Con hallazgos (sin bloqueantes); 00, 01 y 02 con verif
 |---|---|---|---|---|
 | 00-platform | Approved 1.0.30 | 43 ✅ (43) | 43 de 43 tareas | Verificación **Con hallazgos** (falta AC-PLT-01); ruleset activo; `T-PLT-43` (#352, AC-PLT-35, Q-066): el sobre de error escribe U+FFFD en lugar de un sustituto suelto (hallazgo 8 de 02, resuelto) |
 | 01-identity-access | Approved 1.0.2 | 33 ✅ (33) | 33 de 33 tareas | Verificación conjunta **Con hallazgos** (#153): 38 ✔; Q-130 y Q-131 decididas; se cierra con 02 (Q-108) |
-| 02-tenancy-rbac | Approved 1.0.6 | 41 ✅ (41) | 41 de 41 tareas | Verificación conjunta **Con hallazgos** (#153): 40 ✔ (AC-TEN-17 cerrado por T-TEN-40, #155); T-TEN-41 (#273, Q-434 a)) suma las acciones de integraciones a `allowed_actions`; falta la validación manual de la UI; Q-229 abierta, no bloquea; H-10 de 04 corregido en 02 (2026-12-28, Carril O); el hallazgo 8 de `verification.md §7` lo resolvió `T-PLT-43` de 00 (#352, Q-066), y su parte "Además" sigue abierta como hallazgo 9 (observación, no bloquea) |
+| 02-tenancy-rbac | Approved 1.0.6 | 41 ✅ (41) | 41 de 41 tareas | Verificación conjunta **Con hallazgos** (#153): 40 ✔ (AC-TEN-17 cerrado por T-TEN-40, #155); T-TEN-41 (#273, Q-434 a)) suma las acciones de integraciones a `allowed_actions`; falta la validación manual de la UI (la pre-pasada de Claude en navegador, `verification.md §5.1`, 2026-12-28, dio lo esperado en los pasos 1 a 3 y sumó el hallazgo 10, baja, UX); Q-229 abierta, no bloquea; H-10 de 04 corregido en 02 (2026-12-28, Carril O); el hallazgo 8 de `verification.md §7` lo resolvió `T-PLT-43` de 00 (#352, Q-066), y su parte "Además" sigue abierta como hallazgo 9 (observación, no bloquea) |
 | 03-integrations-engine | Approved 1.0.10 | 38 ✅ (38) | 38 de 38 tareas | Todas mergeadas (#201 a #238; `T-ENG-34..36` #297 a #299, tope total por operación, ADR-0014; `T-ENG-37..38` #302 y #304, versiones de esquema, ADR-0015). Verificación (#239, actualizada en #300 y #310, sobre `f50064c`): **Con hallazgos, sin bloqueantes**, 37 AC ✔; hallazgos nuevos O-39 a O-42. Falta el OK del dueño para *Verified* (O-30) |
 | 04-integration-management | Approved 1.0.15 | 66 ✅ (66) | 66 de 66 tareas | Todas mergeadas (#167 a #286; serie Q-452 `T-INT-56..61`, #303 y #305 a #309, migraciones 0005 y 0006; Q-457 `T-INT-62..63`, #313 y #314; Q-422 a) y H-4 `T-INT-64..66`, #343, #344 y #345). Contrato 0.38.0. Verificación (#289, actualizada en #300, #310, en el cierre de H-16 sobre `e138021` y en el de H-3 y H-4 sobre `45961c9`): **Con hallazgos, sin bloqueantes**, 51 AC propios ✔ (el chequeo cuenta 58 con las referencias cruzadas, H-12); H-1 a H-5, H-10, H-11, H-14 a H-18, H-20 y H-25 a H-33 resueltos (H-3 y H-4, el 2026-12-27, spec 1.0.15; H-33, el mismo día, y H-10, el 2026-12-28, en Carril O); abiertos H-6 (parte), H-7 a H-9, H-12, H-13, H-19 y H-21 a H-24 (H-24 en parte). Pre-pasada de Claude en navegador (§6.1, 2026-12-24): 39 de 40 pasos como dice la tabla. Falta la validación manual del dueño (§6, 40 pasos) y su OK para *Verified*; bloquea a 06 |
 | 05-mercadopago-adapter | Draft | — | 0 % | Depende de la segunda mitad de S-001 (la primera, sin pagos, en #334) |
@@ -84,9 +84,11 @@ fase: 03 y 04 verificados Con hallazgos (sin bloqueantes); 00, 01 y 02 con verif
    *Verified* de 04. La pre-pasada de Claude en Edge sin interfaz (`verification.md §6.1`) dio 39 de 40 pasos como la
    tabla; el 36 pide un lector de pantalla. Las 66 filas pasan a 🧪 solo con ese OK.
 2. **Dueño, cerrar 01 y 02:** la validación manual de la UI de 02 (`specs/02-tenancy-rbac/verification.md §5`, pasos 1 a
-   3) y asignar Q-229 (no bloquea). Después, *Verified* de 01 y 02 juntos (Q-108). Google real queda para el hosting
-   (Q-131). Sin bloquear: decidir el hallazgo 9 de `specs/02-tenancy-rbac/verification.md §7` (si
-   `PATCH /api/organizations/current/` usa `invalid`, como las sucursales y 04, en vez de los códigos de DRF).
+   3; la pre-pasada de Claude en Edge sin interfaz, §5.1, dio lo esperado en los tres y deja notas para armar los casos)
+   y asignar Q-229 (no bloquea). Después, *Verified* de 01 y 02 juntos (Q-108). Google real queda para el hosting
+   (Q-131). Sin bloquear: decidir los hallazgos 9 y 10 de `specs/02-tenancy-rbac/verification.md §7` (si
+   `PATCH /api/organizations/current/` usa `invalid`, como las sucursales y 04, en vez de los códigos de DRF; y si
+   "Aceptar invitación" tiene que leer un segundo link pegado en la misma pestaña).
 3. **Segunda mitad de S-001** (Mercado Pago sandbox, con el dueño) antes de diseñar SPEC-05. Primero, el dueño crea un
    usuario de prueba comprador: el que `context/09 §1` da como comprador es la identidad vendedora del token de `.env`
    (`context/09 §7`). Después, el túnel y el webhook del tópico Order con su clave secreta, el pago con ese comprador y
@@ -187,9 +189,17 @@ repetir esa verificación.
   `Content-Type`), que no puede traer un sustituto suelto. `reviewer` APROBADO sobre `7e29d62` con dos notas no
   bloqueantes sobre esas mismas notas de la ficha, aplicadas: 12 de los 15 casos de `test_AC_PLT_34_problem_json.py`
   pasan por la vista de prueba, y el `parse_error` de JSON da el motivo y la posición.
+- **Pre-pasada de 02 en navegador (2026-12-28, Carril O, worklog `2026-12-28-prepass-02`):** Claude recorrió los pasos
+  1 a 3 de `specs/02-tenancy-rbac/verification.md §5` en Edge sin interfaz (Playwright), sobre un stack descartable
+  propio con las imágenes de `main` en `bc6ab20` (puertos 3100 y 8100; el stack de la pasada del dueño no se tocó): dos
+  pestañas en dos empresas, los estados de "Aceptar invitación" y el aviso de empresa suspendida. Los tres dan lo
+  esperado (`verification.md §5.1`, con notas para armar los casos de la pasada del dueño). Nuevo hallazgo 10 (§7;
+  baja, UX): un segundo link pegado en la pestaña que ya muestra un resultado no se lee hasta recargar, y su token queda
+  en la barra de direcciones. axe: solo la `list` de `NavMenu.tsx`, ya conocida.
 - **Pendiente / dudas:** validación manual de 04 (§6, 40 pasos, sobre `main` con este código) y *Verified* de 03 y 04;
-  validación manual de 02 y *Verified* de 01 y 02 (Q-108); Q-229; el hallazgo 9 de 02 (`verification.md §7`,
-  observación: si `PATCH /api/organizations/current/` usa `invalid` en vez de los códigos de DRF; no bloquea);
+  validación manual de 02 (con las notas de su §5.1) y *Verified* de 01 y 02 (Q-108); Q-229; los hallazgos 9 y 10 de 02
+  (`verification.md §7`, no bloquean: si `PATCH /api/organizations/current/` usa `invalid` en vez de los códigos de DRF,
+  y el segundo link de invitación pegado en la misma pestaña);
   AC-PLT-01; supuestos Q-413, Q-414, Q-416, Q-417, Q-419 y Q-420; Dependabot #67 y #320 (dueño); un usuario de prueba
   comprador (lo crea el dueño) y la segunda mitad de S-001 (pagos, webhooks, devoluciones, firma, comisión y neto; con
   el dueño); los insumos de la primera para el `/clarify` de SPEC-05 (entre ellos, el `name` de la caja: opcional en MP,
