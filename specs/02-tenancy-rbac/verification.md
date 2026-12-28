@@ -214,10 +214,11 @@ Cada PR de 02 tuvo veredicto del `reviewer` con SHA y el label `zona-roja` (`tas
    `PATCH /api/memberships/{id}/` (el mensaje de DRF repite el valor). Con U+0000, esos casos dan `400`. Además,
    `PATCH /api/organizations/current/` rechaza esos textos con los códigos de DRF (`null_characters_not_allowed` y
    `surrogate_characters_not_allowed`), el segundo con un texto en inglés que nombra el carácter, mientras que las
-   sucursales y 04 usan `invalid`. 04 no repite esas claves (`refuse_unstorable_keys`). Decide el dueño si se
-   corrige en 02, como en 04, o en la plataforma, para que ningún error salga `500` por un texto que no se puede
-   escribir; en la plataforma, una sola función en `apps/common` podría reemplazar las dos copias de la regla que
-   hoy tienen `services/branches.py::_storable` y `is_storable` de 04.
+   sucursales y 04 usan `invalid`. 04 no repite esas claves (`refuse_unstorable_keys`). **Decidido por el dueño
+   (2026-12-28, Q-066 de 00):** se corrige en la plataforma, una vez: el constructor del sobre de error cambia cada
+   sustituto suelto por U+FFFD, para todos los módulos (`T-PLT-43`, AC-PLT-35 de 00). Queda abierto hasta su merge.
+   Unificar en `apps/common` la regla que hoy repiten `services/branches.py::_storable` e `is_storable` de 04 queda como
+   seguimiento, fuera de esa tarea.
 
 ## 8. Decisión
 
@@ -226,7 +227,8 @@ Cada PR de 02 tuvo veredicto del `reviewer` con SHA y el label `zona-roja` (`tas
 `T-TEN-40` (#155), en verde con `tests/tenancy` completo.
 
 No queda ningún hueco de cobertura. Faltan solo la validación manual de la UI (§5, pasos 1 a 3) y asignar Q-229.
-Además, no bloquean: decidir la frontera 02 → 01 y dónde se corrige el hallazgo 8 (§7).
+Además, no bloquean: decidir la frontera 02 → 01 y el hallazgo 8 (§7), que se corrige en la plataforma (`T-PLT-43` de
+00, Q-066).
 
 | Acción | Quién | Qué desbloquea |
 |---|---|---|
@@ -235,7 +237,7 @@ Además, no bloquean: decidir la frontera 02 → 01 y dónde se corrige el halla
 | Validación manual de la UI (§5, pasos 1 a 3) | dueño | AC-TEN-08, 22 y 28 en pantalla (`design.md §9`) |
 | Asignar Q-229 | dueño / architect | riesgo para SPEC-04 en adelante, no para 02 |
 | Decidir la frontera 02 → 01 (§6): exponer por `apps.identity.ports` o documentarlo | dueño / architect | hallazgo 6, no bloquea |
-| Decidir dónde se corrige el hallazgo 8 (§7): en 02, como en 04, o en la plataforma | dueño | hallazgo 8, no bloquea |
+| ~~Decidir dónde se corrige el hallazgo 8 (§7)~~ Decidido: en la plataforma (Q-066 de 00, 2026-12-28); lo corrige `T-PLT-43` | dueño | hallazgo 8, no bloquea |
 
 No hay tareas para reabrir. Cuando se mergee #155 y se resuelva lo de la tabla, las filas de `tasks.md` pasan a `🧪` y el dueño decide `Verified`,
 junto con SPEC-01 (Q-108).

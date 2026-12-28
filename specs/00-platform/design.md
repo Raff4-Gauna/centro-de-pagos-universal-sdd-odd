@@ -1,7 +1,7 @@
 ---
 spec: SPEC-00
 estado: Aprobado         # aprobado por el usuario junto con la spec (2026-10-31)
-actualizado: 2026-12-26   # §3.2.3 (T-PLT-14, spec 1.0.3); §3.5, §3.6, §3.7.2 (T-PLT-04, spec 1.0.4 y 1.0.5); ADR-0005 Aceptado (spec 1.0.6); §3.3.3 (T-PLT-34, Q-061, spec 1.0.7); §3.6 `ruff.toml` y migraciones (T-PLT-22, sin cambio de spec); §3.2.7 y §10.2 reversibilidad e ida y vuelta, `--allow-data-loss` (T-PLT-24, sin cambio de spec); §3.7.3 `edited`, D-09 y §11.2 (T-PLT-07, spec 1.0.13); §3.2.2 y §7 `X-Forwarded-Proto` (T-PLT-42, Q-065, spec 1.0.15); §3.1, §3.3.3 y §3.5 smoke y AC-29 E2E (T-PLT-38, spec 1.0.16 provisional); §3.3.3 y §7 cita de §3.2.2 y HSTS (Q-065, spec 1.0.17); §3.6 pre-commit del frontend (T-PLT-29, spec 1.0.18); §3.7.1, §3.7.3, §3.7.4 y §11.2 ruleset y verificación (T-PLT-40, spec 1.0.19); §10.2 pnpm desde `frontend/` (T-PLT-41, spec 1.0.20); §3.6 y §10.2 comandos alineados con `AGENTS.md` (T-PLT-41, spec 1.0.20); §3.6 y §8 versiones de Dependabot (spec 1.0.23 y 1.0.26); §8 `pyjwt`, `cryptography` y `httpx` (spec 1.0.27); §3.7.4 y §11.2, Q-063 también para `.github/actions/` (spec 1.0.29)
+actualizado: 2026-12-28   # §3.2.3 (T-PLT-14, spec 1.0.3); §3.5, §3.6, §3.7.2 (T-PLT-04, spec 1.0.4 y 1.0.5); ADR-0005 Aceptado (spec 1.0.6); §3.3.3 (T-PLT-34, Q-061, spec 1.0.7); §3.6 `ruff.toml` y migraciones (T-PLT-22, sin cambio de spec); §3.2.7 y §10.2 reversibilidad e ida y vuelta, `--allow-data-loss` (T-PLT-24, sin cambio de spec); §3.7.3 `edited`, D-09 y §11.2 (T-PLT-07, spec 1.0.13); §3.2.2 y §7 `X-Forwarded-Proto` (T-PLT-42, Q-065, spec 1.0.15); §3.1, §3.3.3 y §3.5 smoke y AC-29 E2E (T-PLT-38, spec 1.0.16 provisional); §3.3.3 y §7 cita de §3.2.2 y HSTS (Q-065, spec 1.0.17); §3.6 pre-commit del frontend (T-PLT-29, spec 1.0.18); §3.7.1, §3.7.3, §3.7.4 y §11.2 ruleset y verificación (T-PLT-40, spec 1.0.19); §10.2 pnpm desde `frontend/` (T-PLT-41, spec 1.0.20); §3.6 y §10.2 comandos alineados con `AGENTS.md` (T-PLT-41, spec 1.0.20); §3.6 y §8 versiones de Dependabot (spec 1.0.23 y 1.0.26); §8 `pyjwt`, `cryptography` y `httpx` (spec 1.0.27); §3.7.4 y §11.2, Q-063 también para `.github/actions/` (spec 1.0.29); §3.2.4 texto que UTF-8 no puede escribir (T-PLT-43, Q-066, spec 1.0.30)
 ---
 # Diseño — Módulo de Plataforma (fundaciones)
 
@@ -238,6 +238,11 @@ excepciones a `build_problem()`; `dev_views.py` solo llama a `diagnostic_ping.de
   `code`, `detail` (nunca en 500), `request_id`, `errors[]` (solo `validation_error`). Excepción no DRF → `500
   internal_error`; la traza **solo** al log. Se preservan headers de la excepción (`Retry-After`,
   `WWW-Authenticate`). `handler404`/`handler500` de `config.urls` devuelven el mismo sobre bajo `/api/`.
+- **Texto que UTF-8 no puede escribir** (AC-PLT-35, Q-066, T-PLT-43): `build_problem` pasa `detail` y cada
+  valor de `errors[]` por `writable` (`problems.py`), que cambia cada sustituto suelto (U+D800 a U+DFFF) por
+  U+FFFD. JSON admite ese carácter escapado (`\ud800`), pero el renderer de DRF escribe UTF-8 sin escapar
+  (`UNICODE_JSON` por defecto) y falla: sin el cambio, un `400` que repite la clave de un campo o un valor del
+  pedido sale `500`. U+0000 no cambia: JSON lo escribe escapado y el `400` sale bien.
 - **Throttle**: `HubAnonRateThrottle(AnonRateThrottle)` con `get_rate()` leyendo
   `settings.API_THROTTLE_ANON_RATE` en runtime (DRF fija la tasa al importar). Caché `RedisCache` de Django.
   **Fail-open** si Redis falla (log `WARNING throttle.cache_unavailable`, D-06). Health sin throttle (vistas Django
