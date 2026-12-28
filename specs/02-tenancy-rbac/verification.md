@@ -179,7 +179,7 @@ paso:
 
 | Paso | Nota |
 |---|---|
-| 1 | Una pestaña nueva abre con la última empresa elegida (A). Después de elegir B en la segunda, la primera recargada sigue en A. Una sucursal creada en cada pestaña aparece solo en su empresa, en la pantalla y por la API (`GET /api/branches/`) |
+| 1 | Una pestaña nueva abre con la última empresa elegida en cualquier pestaña; si no se eligió ninguna (aceptar una invitación sin tocar "Ir a la empresa" no elige), con la primera por nombre (A). En la corrida, A era a la vez la última elegida y la primera por nombre (nota del `reviewer` de #354), así que se repitió sobre un stack nuevo eligiendo B al final: la pestaña nueva abrió con B, y después de elegir A en esa, otra pestaña nueva abrió con A. Después de elegir otra empresa en una pestaña, la otra recargada sigue en la suya (A después de elegir B, y B después de elegir A). Una sucursal creada en cada pestaña aparece solo en su empresa, en la pantalla y por la API (`GET /api/branches/`) |
 | 2 | Vigente sin sesión: pasa por "Ingresar" y vuelve con "Invitación aceptada", la empresa y el rol; "Ir a la empresa" entra a Inicio con esa empresa. Vigente con sesión: "Invitación aceptada" sin pasar por "Ingresar". Vencida, revocada, ya usada, para otra cuenta de Google, organización suspendida y sin token ("Invitación no encontrada"): cada una con su título y un único "Ir a Inicio", que lleva a Inicio. La falla de red (simulada en el navegador) muestra "No se pudo conectar con el servidor" con "Reintentar" y sin "Ir a Inicio"; "Reintentar", con la red de vuelta, acepta |
 | 2, para armar los casos | El primer ingreso de un email nuevo acepta su invitación vigente (SPEC-01): para ver un rechazo, la persona tiene que tener cuenta antes (acá, por una invitación a B). Una persona sin cuenta cuya única invitación venció no llega a "Aceptar invitación": el ingreso la deja en "Ingresar" con "Pedile a un administrador de tu empresa que te invite". "Ya usada por otra cuenta" no se arma con el login falso, porque su `sub` sale del email y el mismo email es la misma cuenta: se simuló en la base, con la invitación aceptada por otro usuario |
 | 2, informativo | Un segundo link pegado en la pestaña que ya muestra un resultado no se lee hasta recargar: hallazgo 10 (§7) |
@@ -271,6 +271,7 @@ Claude, §5.1, dio lo esperado) y asignar Q-229. Además, no bloquean: decidir l
 | Decidir la frontera 02 → 01 (§6): exponer por `apps.identity.ports` o documentarlo | dueño / architect | hallazgo 6, no bloquea |
 | ~~Decidir dónde se corrige el hallazgo 8 (§7)~~ Hecho: en la plataforma (Q-066 de 00, 2026-12-28), con `T-PLT-43` (#352, `83c05bc`) | dueño | hallazgo 8, no bloquea |
 | Decidir el hallazgo 9 (§7): si `PATCH /api/organizations/current/` usa `invalid`, como las sucursales y 04 | dueño | hallazgo 9, no bloquea |
+| Decidir el hallazgo 10 (§7): si "Aceptar invitación" lee un segundo link pegado en la misma pestaña | dueño | hallazgo 10, no bloquea |
 
 No hay tareas para reabrir. Cuando se mergee #155 y se resuelva lo de la tabla, las filas de `tasks.md` pasan a `🧪` y el dueño decide `Verified`,
 junto con SPEC-01 (Q-108).

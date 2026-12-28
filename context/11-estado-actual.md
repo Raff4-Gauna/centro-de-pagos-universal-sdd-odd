@@ -195,7 +195,11 @@ repetir esa verificación.
   pestañas en dos empresas, los estados de "Aceptar invitación" y el aviso de empresa suspendida. Los tres dan lo
   esperado (`verification.md §5.1`, con notas para armar los casos de la pasada del dueño). Nuevo hallazgo 10 (§7;
   baja, UX): un segundo link pegado en la pestaña que ya muestra un resultado no se lee hasta recargar, y su token queda
-  en la barra de direcciones. axe: solo la `list` de `NavMenu.tsx`, ya conocida.
+  en la barra de direcciones. axe: solo la `list` de `NavMenu.tsx`, ya conocida. Con `reviewer` APROBADO sobre el head
+  `a8022b1`, sin bloqueantes, y pipeline en verde. Mergeado en #354 (`8791061`). Este cierre aplica sus dos notas no
+  bloqueantes en `verification.md` de 02: la fila del hallazgo 10 en la tabla de §8, y la nota del paso 1 de §5.1, que
+  no distinguía la última empresa elegida de la primera por nombre (A era las dos). Se repitió sobre un stack nuevo
+  eligiendo B al final: la pestaña nueva abre con la última elegida.
 - **Pendiente / dudas:** validación manual de 04 (§6, 40 pasos, sobre `main` con este código) y *Verified* de 03 y 04;
   validación manual de 02 (con las notas de su §5.1) y *Verified* de 01 y 02 (Q-108); Q-229; los hallazgos 9 y 10 de 02
   (`verification.md §7`, no bloquean: si `PATCH /api/organizations/current/` usa `invalid` en vez de los códigos de DRF,
