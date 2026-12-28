@@ -251,10 +251,11 @@ Cada PR de 02 tuvo veredicto del `reviewer` con SHA y el label `zona-roja` (`tas
     de `design.md §3.9` dice que la página borra el fragmento. Recargar leía el link nuevo y borraba el token.
     **Resuelto** (2026-12-28, Carril O, a pedido del dueño, worklog `2026-12-28-invitation-second-link`): la página
     escucha `hashchange` y lee ese link como uno nuevo: saca el fragmento de la URL y muestra su estado, o "Invitación
-    no encontrada" si no trae token. Son 10 casos nuevos: 6 en `AcceptInvitation.test.tsx`, de los que 5 fallaban antes
-    (el sexto comprueba que la página deja de escuchar al cerrarse), y 4 de `hasFragment` en
-    `lib/invitation-token.test.ts`. La pre-pasada, repetida en Edge sin interfaz con la imagen del frontend de la
-    corrección, da el estado del link nuevo, un pedido de aceptación y el token fuera de la barra y del historial.
+    no encontrada" si no trae token. Son 11 casos nuevos: 7 en `AcceptInvitationPastedLink.test.tsx`, de los que 6
+    fallan con el código de antes de la corrección (el séptimo comprueba que la página deja de escuchar al cerrarse),
+    y 4 de `hasFragment` en `lib/invitation-token.test.ts`. La pre-pasada, repetida en Edge sin interfaz con la imagen
+    del frontend de la corrección, da el estado del link nuevo; un script aparte, sobre el mismo stack, da un pedido de
+    aceptación y el token fuera de la barra y de la entrada nueva del historial.
 
 ## 8. Decisión
 
