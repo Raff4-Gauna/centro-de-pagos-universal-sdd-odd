@@ -3,9 +3,9 @@ id: SPEC-00
 modulo: platform
 estado: Approved
 track: S
-version: 1.0.29
+version: 1.0.30
 depende_de: []
-actualizado: 2026-12-26
+actualizado: 2026-12-28
 ---
 
 # Módulo de Plataforma (fundaciones)
@@ -141,7 +141,7 @@ No aplica.
 - `GET /readyz` → `200` si BD y Redis responden; `503` si alguno falla, sin detalle interno. Sin auth.
 - Esquema OpenAPI: archivo `specs/_contracts/openapi.yaml` (fuente de verdad), generado por comando con `drf-spectacular`; si además se sirve por HTTP, en qué entornos: Q-056 (recomendado: solo `dev`).
 - API bajo `/api/` sin versión en la URL; versión en `info.version` del OpenAPI (revisar `/api/v1/` antes de SPEC-11).
-- Errores: `application/problem+json` (RFC 9457) con `type`, `title`, `status`, `code` estable y `request_id`; nunca trazas, hosts ni secretos.
+- Errores: `application/problem+json` (RFC 9457) con `type`, `title`, `status`, `code` estable y `request_id`; nunca trazas, hosts ni secretos. Un texto del sobre que UTF-8 no puede escribir (un sustituto suelto, U+D800 a U+DFFF, que el JSON del pedido trae escapado y el error repite) sale con U+FFFD en lugar de cada uno de esos caracteres: el error conserva su estado y nunca sale `500` (Q-066).
 - Header `X-Request-ID` (UUIDv4) en request y response. `429` con `Retry-After` al exceder el throttle.
 - Pipeline: nombres de jobs estables (son los checks requeridos de RN-PLT-12), incluido `zona-roja`.
 
@@ -201,6 +201,7 @@ No aplica.
 - **AC-PLT-32** (RN-PLT-12) **Dado** un PR con label `zona-roja` o que toca rutas de zona roja **cuando** corre el check `zona-roja` **entonces** falla salvo que tenga el label y un veredicto "aprobado" publicado por una cuenta con permiso de escritura que cite el SHA del último commit; un veredicto de una cuenta sin permiso de escritura, o sobre un SHA anterior, no lo satisface.
 - **AC-PLT-33** (RN-PLT-18) **Dado** un workflow en `.github/workflows/` que usa `pull_request_target` o que deja al `GITHUB_TOKEN` con permisos de escritura por defecto **cuando** corre el chequeo de configuración de workflows **entonces** falla nombrando el archivo.
 - **AC-PLT-34** (RN-PLT-15) **Dado** un error no controlado en una vista de DRF **cuando** responde el backend **entonces** el cuerpo es `application/problem+json` con `code` y `request_id`, sin traza, hosts ni secretos.
+- **AC-PLT-35** (RN-PLT-15) **Dado** un pedido cuyo JSON trae un sustituto suelto (U+D800 a U+DFFF) en el nombre de un campo o en un valor que el mensaje de error repite **cuando** la API lo rechaza **entonces** responde ese error con su estado (no `500`) en `application/problem+json`, con U+FFFD en lugar de cada sustituto suelto en `detail` y en `errors[]`, y el resto del texto sin cambios.
 
 ## 14. Interfaz de usuario
 Solo el **esqueleto** del shell de `07 §5`: layout `(dashboard)` con barra superior (lugar del selector
@@ -272,3 +273,4 @@ Se completa al generar `tasks.md`.
 | 1.0.27 | 2026-12-24 | Ajuste de diseño en `design.md §8`, sin cambios en RN/RF/AC: la fila de runtime del backend suma `pyjwt[crypto]` 2.15.1, `cryptography` 50.0.2 y `httpx` 0.29.0, fijadas en `backend/pyproject.toml` desde SPEC-01 y que la tabla no listaba; la línea `actualizado:` pasa a 2026-12-24 | Seguimiento del 2026-12-24 (`context/worklog/2026-12-24-followups.md`) |
 | 1.0.28 | 2026-12-24 | Ajuste de diseño en `design.md §3.4.2` y `§8`, sin cambios en RN/RF/AC: `uv` pasa de 0.13.6 a 0.14.0 en la imagen del backend (tag y digest de #319) y en el setup de CI, juntos; Python sigue en 3.12.16 (#318 no se mergea) | Decisión del dueño del 2026-12-24 (`context/worklog/2026-12-24-uv-0-14.md`) |
 | 1.0.29 | 2026-12-26 | Ajuste de diseño en `design.md §3.7.4` y `§11.2`, sin cambios en RN/RF/AC: Q-063 vale también para todo PR que agregue o cambie un archivo de `.github/actions/`, que lo mergea el dueño, porque `ci.yml` usa `./.github/actions/setup` de la rama del PR en 9 jobs; `AGENTS.md` dice lo mismo | Decisión del dueño del 2026-12-26, segunda ampliación de Q-063 (`context/worklog/2026-12-26-q063-actions.md`) |
+| 1.0.30 | 2026-12-28 | §11 (Errores) y §13: un texto del sobre de error que UTF-8 no puede escribir (un sustituto suelto, U+D800 a U+DFFF, que el JSON del pedido trae escapado y el error repite) sale con U+FFFD en su lugar, y el error conserva su estado en vez de salir `500`. Nuevo **AC-PLT-35** (RN-PLT-15); `design.md §3.2.4`, `T-PLT-43` y Q-066 | Hallazgo 8 de `specs/02-tenancy-rbac/verification.md §7`, encontrado al corregir H-10 de SPEC-04: un `400` que repite un sustituto suelto salía `500` en las 11 escrituras de 02 que leen el cuerpo. Decisión del dueño del 2026-12-28, Q-066 a): se corrige en la plataforma, una vez, para todos los módulos |

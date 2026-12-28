@@ -1,6 +1,6 @@
 ---
 spec: SPEC-00
-actualizado: 2026-11-06
+actualizado: 2026-12-28
 ---
 # Tareas — Módulo de Plataforma (fundaciones)
 
@@ -112,6 +112,7 @@ Reglas: rebanada vertical · ≤ ~300 líneas de diff · mergeable sola · cita 
 | T-PLT-40 | Ruleset de `main` + verificación de protección | AC-PLT-24, AC-PLT-20 (cierre) | Gobierno | `.github/rulesets/main.json`, `scripts/verify_repo_protection.py` | T-PLT-07, T-PLT-10, T-PLT-19, T-PLT-21, T-PLT-24, T-PLT-28, T-PLT-38 | backend-dev (+ dueño) | L | Sí | ✅ | #55 · 49a9f91 |
 | T-PLT-41 | "Comandos de desarrollo" en `AGENTS.md` + `infra/README.md` | — (RF-PLT-16) | Docs | `AGENTS.md`, `infra/README.md` | T-PLT-38, T-PLT-40 | backend-dev | S | No | ✅ | #56 · 82cd31c |
 | T-PLT-42 | BFF: `X-Forwarded-Proto: https` hacia el backend | — (RF-PLT-06, Q-065) | BFF | `src/lib/server/backend-proxy.ts` | T-PLT-09, T-PLT-33 | frontend-dev | S | No (reviewer recomendado) | ✅ | #51 · 2d53815 |
+| T-PLT-43 | Sobre de error: texto que UTF-8 no puede escribir | AC-PLT-35 | Backend/API | `apps/common/api/problems.py` | T-PLT-15 | backend-dev | S | Sí | ☐ | — |
 
 ## Cobertura AC → tareas
 | AC | Tareas |
@@ -150,6 +151,7 @@ Reglas: rebanada vertical · ≤ ~300 líneas de diff · mergeable sola · cita 
 | AC-PLT-32 | T-PLT-06, T-PLT-07 |
 | AC-PLT-33 | T-PLT-05 |
 | AC-PLT-34 | T-PLT-15 |
+| AC-PLT-35 | T-PLT-43 |
 
 **Sin AC propio** (cubiertos por tarea y test nombrado por RF/RN): RF-PLT-01 → T-PLT-01; RF-PLT-06 (`X-Forwarded-Proto`, Q-065) → T-PLT-42; RF-PLT-16 → T-PLT-41;
 RF-PLT-19 → T-PLT-09; RNF-PLT-05 (hot-reload en Windows) → T-PLT-26/T-PLT-36 (manual); Q-056 → T-PLT-17/T-PLT-18.
@@ -163,6 +165,7 @@ RF-PLT-19 → T-PLT-09; RNF-PLT-05 (hot-reload en Windows) → T-PLT-26/T-PLT-36
 | 2 | **Backend (tras T-PLT-08), en paralelo:** T-PLT-09, T-PLT-10, T-PLT-11, T-PLT-12, T-PLT-19, T-PLT-21 · **Frontend (tras T-PLT-27):** T-PLT-28, T-PLT-29, T-PLT-33 | |
 | 3 | T-PLT-13 → T-PLT-14 · T-PLT-15 → {T-PLT-16, T-PLT-18} · T-PLT-17 · T-PLT-20 · T-PLT-22 → T-PLT-23 → T-PLT-24 · T-PLT-25 → T-PLT-26 · T-PLT-30 → T-PLT-31 → T-PLT-32 · T-PLT-34 · T-PLT-35 (tras T-PLT-18) | |
 | 4 (secuencial) | T-PLT-36 → T-PLT-37 → T-PLT-38 → T-PLT-40 → T-PLT-41 | T-PLT-36 espera también a T-PLT-34 (el BFF no se expone en Compose sin la validación de rutas) · T-PLT-39 entra apenas se destrabe Q-048 (y antes de T-PLT-41) · T-PLT-42 entra antes de T-PLT-38 |
+| 5 (después del cierre) | T-PLT-43 | Hallazgo 8 de la verificación de 02 (Q-066, spec 1.0.30); no espera a otra tarea abierta |
 
 ---
 
@@ -1882,6 +1885,28 @@ RF-PLT-19 → T-PLT-09; RNF-PLT-05 (hot-reload en Windows) → T-PLT-26/T-PLT-36
   Probado con proyecto y puertos propios, porque `5432` del host está ocupado, y `exec -T`; `corepack enable` con
   `--install-directory`. (6) **`pre-commit run --all-files`:** verde sobre `main` con #52, con `SKIP=gitleaks`. El hook de
   gitleaks no corrió: baja Go y no terminó en 15 minutos, así que se usó la imagen fijada sobre el diff de cada commit.
+
+### T-PLT-43 — Sobre de error: texto que UTF-8 no puede escribir
+- **AC:** AC-PLT-35 (RN-PLT-15, Q-066). **Zona roja:** sí (contrato de errores).
+- **Defecto:** un error que repite un sustituto suelto (U+D800 a U+DFFF) que el JSON del pedido trajo escapado sale
+  `500`: el renderer de DRF escribe UTF-8 y no puede escribir ese carácter. Es el hallazgo 8 de
+  `specs/02-tenancy-rbac/verification.md §7`, encontrado al corregir H-10 de SPEC-04: pasa en las 11 escrituras de 02
+  que leen el cuerpo, con la clave de un campo que no se acepta (`unknown_field` la repite), y con un `role` que el
+  mensaje de DRF repite.
+- **Archivos:** `backend/apps/common/api/problems.py` (`writable`, y su uso en `build_problem` para `detail` y cada
+  valor de `errors[]`), `backend/tests/api/urls_test.py` (la vista de prueba suma un campo que repite la clave y otro
+  que repite el valor), `backend/tests/api/test_AC_PLT_35_unwritable_text.py`,
+  `backend/tests/tenancy/api/test_unwritable_echo.py` (las rutas de 02 del hallazgo 8); documentos: `tasks.md` y
+  `verification.md` (AC-PLT-35).
+- **Plan de pruebas:** `test_AC_PLT_35_lone_surrogate_in_a_field_name_is_replaced` y
+  `test_AC_PLT_35_lone_surrogate_in_a_message_is_replaced` (por HTTP, con la vista de prueba: `400` en
+  `problem+json` con U+FFFD en `errors[]`), `test_AC_PLT_35_build_problem_replaces_lone_surrogates` (`detail` y cada
+  valor de `errors[]`), `test_AC_PLT_35_writable_text_is_unchanged` (acentos, un carácter fuera del plano básico y
+  U+0000 no cambian), `test_AC_PLT_35_tenancy_unknown_key_is_400` (las 11 escrituras de 02) y
+  `test_AC_PLT_35_tenancy_role_is_400` (`role` de `POST /api/invitations/` y de `PATCH /api/memberships/{id}/`).
+  Mutación: sin `writable` en `build_problem`, fallan todos.
+- **Fuera de esta tarea:** una sola regla de "texto que PostgreSQL puede guardar" en `apps/common` para
+  `services/branches.py::_storable` de 02 e `is_storable` de 04 (seguimiento de #349, no bloquea).
 
 ---
 
