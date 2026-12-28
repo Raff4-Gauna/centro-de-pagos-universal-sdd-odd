@@ -199,9 +199,9 @@ Cada PR de 02 tuvo veredicto del `reviewer` con SHA y el label `zona-roja` (`tas
 7. **`500` con un texto que PostgreSQL no puede guardar en una sucursal** (H-10 de
    `specs/04-integration-management/verification.md §8`, encontrado al verificar 04): `POST /api/branches/` y
    `PATCH /api/branches/{id}/` daban `500` con U+0000 o un sustituto suelto en `name`, `code` o `address`.
-   **Resuelto** (2026-12-28, Carril O, worklog `2026-12-27-h10-branch-unstorable-text`): `services/branches.py`
-   responde `400 validation_error` con `invalid` ("Tiene que ser un texto.") en ese campo y no escribe nada
-   (`test_RF_TEN_06_create_refuses_a_text_postgres_cannot_store` y
+   **Resuelto** (2026-12-28, Carril O, #349 `945c895`, worklog `2026-12-27-h10-branch-unstorable-text`):
+   `services/branches.py` responde `400 validation_error` con `invalid` ("Tiene que ser un texto.") en ese campo y no
+   escribe nada (`test_RF_TEN_06_create_refuses_a_text_postgres_cannot_store` y
    `test_RF_TEN_06_patch_refuses_a_text_postgres_cannot_store`).
 8. **`500` cuando un `400` repite un sustituto suelto** (abierto, no bloqueante; encontrado al corregir el 7): la
    respuesta no se puede escribir en UTF-8 y sale `500` (`rest_framework/renderers.py`). Pasa con un sustituto

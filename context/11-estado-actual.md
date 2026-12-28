@@ -1,8 +1,8 @@
 ---
-actualizado: 2026-12-27
-ultimo_commit: a7cd5a7
-ultimo_pr: "#347"
-modulo_activo: 04-integration-management (66 de 66 tareas mergeadas y verificado Con hallazgos; H-3, H-4 y H-31 a H-33 resueltos; espera la validación manual y Verified del dueño)
+actualizado: 2026-12-28
+ultimo_commit: 945c895
+ultimo_pr: "#349"
+modulo_activo: 04-integration-management (66 de 66 tareas mergeadas y verificado Con hallazgos; H-3, H-4, H-10 y H-31 a H-33 resueltos; espera la validación manual y Verified del dueño)
 fase: 03 y 04 verificados Con hallazgos (sin bloqueantes); 00, 01 y 02 con verificación Con hallazgos
 ---
 
@@ -13,7 +13,7 @@ fase: 03 y 04 verificados Con hallazgos (sin bloqueantes); 00, 01 y 02 con verif
 > estado viejas): si contradicen a este archivo, gana este.
 
 
-## 1. Dónde estamos (2026-12-27)
+## 1. Dónde estamos (2026-12-28)
 
 | Módulo | Spec | Tareas | Código | Nota |
 |---|---|---|---|---|
@@ -161,15 +161,27 @@ repetir esa verificación.
   `refused` del archivo. Solo cambia ese test: los mismos 20 tests antes y después y la suite del frontend en verde
   (1272 tests). Con `reviewer` APROBADO sobre el head, sin hallazgos, y pipeline en verde. Mergeado en #347
   (`a7cd5a7`).
+- **H-10 (2026-12-28, Carril O, worklog `2026-12-27-h10-branch-unstorable-text`):** a pedido del dueño, el único
+  hallazgo abierto de severidad media de 04, que es de 02: `POST /api/branches/` y `PATCH /api/branches/{id}/` daban
+  `500` con U+0000 o un sustituto suelto en `name`, `code` o `address`; ahora responden `400 validation_error` con
+  `invalid` ("Tiene que ser un texto.") y no escriben nada (`services/branches.py`; 12 casos nuevos que fallaban
+  antes; backend completo, 6428 tests en verde). La prueba descartable que lo midió encontró otro `500`, por otra
+  causa: un `400` que repite un sustituto suelto no se puede escribir en UTF-8 (el nombre de un campo que no se
+  acepta, en las 11 escrituras de 02 que leen el cuerpo, o un `role`). Queda como hallazgo 8 de
+  `specs/02-tenancy-rbac/verification.md §7`, abierto y no bloqueante: decide el dueño dónde se corrige. `reviewer`
+  APROBADO sobre `f0c7f65` con cinco notas no bloqueantes, aplicadas, y de nuevo sobre el head `78ad1f0`, sin
+  hallazgos; pipeline en verde. Mergeado en #349 (`945c895`).
 - **Pendiente / dudas:** validación manual de 04 (§6, 40 pasos, sobre `main` con este código) y *Verified* de 03 y 04;
-  validación manual de 02 y *Verified* de 01 y 02 (Q-108); Q-229; AC-PLT-01; supuestos Q-413, Q-414, Q-416, Q-417, Q-419
-  y Q-420; Dependabot #67 y #320 (dueño); un usuario de prueba comprador (lo crea el dueño) y la segunda mitad de S-001
-  (pagos, webhooks, devoluciones, firma, comisión y neto; con el dueño); los insumos de la primera para el `/clarify` de
-  SPEC-05 (entre ellos, el `name` de la caja: opcional en MP, obligatorio en RN-MP-12); las observaciones de SPEC-00 de
-  la pre-pasada de 04 (el `<ul>` de `NavMenu.tsx` con `<a>` directos y la falta de `favicon.ico`).
-- **Siguiente rol sugerido:** el dueño (validación manual de 04, *Verified* de 03 y 04, Dependabot #67 y #320, crear un
-  usuario de prueba comprador y la segunda mitad de S-001 con Claude: el túnel, el webhook y los pagos); después, el
-  `/clarify` de SPEC-05 con los insumos del spike.
+  validación manual de 02 y *Verified* de 01 y 02 (Q-108); Q-229; dónde se corrige el hallazgo 8 de 02
+  (`verification.md §7`: en 02, como en 04, o en la plataforma; no bloquea); AC-PLT-01; supuestos Q-413, Q-414, Q-416,
+  Q-417, Q-419 y Q-420; Dependabot #67 y #320 (dueño); un usuario de prueba comprador (lo crea el dueño) y la segunda
+  mitad de S-001 (pagos, webhooks, devoluciones, firma, comisión y neto; con el dueño); los insumos de la primera para
+  el `/clarify` de SPEC-05 (entre ellos, el `name` de la caja: opcional en MP, obligatorio en RN-MP-12); las
+  observaciones de SPEC-00 de la pre-pasada de 04 (el `<ul>` de `NavMenu.tsx` con `<a>` directos y la falta de
+  `favicon.ico`).
+- **Siguiente rol sugerido:** el dueño (validación manual de 04, *Verified* de 03 y 04, dónde se corrige el hallazgo 8
+  de 02, Dependabot #67 y #320, crear un usuario de prueba comprador y la segunda mitad de S-001 con Claude: el túnel,
+  el webhook y los pagos); después, el `/clarify` de SPEC-05 con los insumos del spike.
 
 - **Hecho (2026-12-24, Dependabot y refactors de 04):** Dependabot #288 (`e5284cc`), #267 (`4b9fad6`, `next` 16.5.3, trae el
   fix de GHSA-v3w4-h9c5-whmh del middleware), #287 (`40fa066`, psycopg 3.3.10, ruff 0.17.8, pyyaml 6.0.5), #265 (`3780983`)
