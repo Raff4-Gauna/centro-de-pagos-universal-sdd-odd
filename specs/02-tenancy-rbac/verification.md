@@ -164,6 +164,28 @@ Lo que `design.md §9` deja como manual (fila "E2E / manual"). Requisito: el sta
    fallan con `TenantScopeError` en los modelos de tenant. Hoy ningún código los usa (no bloquea 02), pero el primer
    módulo que los use daría `500`. Hay que asignarla al architect antes de SPEC-04.
 
+### 5.1 Pre-pasada en navegador (Claude, 2026-12-28; no reemplaza la validación del dueño)
+
+**Cómo.** Edge sin interfaz (headless) manejado con Playwright 1.66.1, sobre un stack descartable propio con las
+imágenes `runtime` de `main` en `bc6ab20` (`config.settings.dev`, login con el proveedor OIDC falso, puertos 3100 y 8100
+del host), aparte del de la pasada del dueño. Con empresas propias creadas con `tenancy_create_org` ("Prepase 02 A" y
+"Prepase 02 B", con el mismo owner, y "Prepase 02 S", que se suspendió para el paso 2) y personas
+`pp02-…@example.test`. Cada caso se comprobó por los textos de la pantalla, las acciones visibles, las llamadas a la API
+con su código y una captura; axe-core 4.14.0 (WCAG 2.1 A y AA) en "Ingresar", en "Aceptar invitación" y en las páginas
+de Configuración.
+
+**Resultado: los pasos 1 a 3 dan lo esperado.** La pasada del dueño sigue pendiente entera (pasos 1 a 3). Notas por
+paso:
+
+| Paso | Nota |
+|---|---|
+| 1 | Una pestaña nueva abre con la última empresa elegida (A). Después de elegir B en la segunda, la primera recargada sigue en A. Una sucursal creada en cada pestaña aparece solo en su empresa, en la pantalla y por la API (`GET /api/branches/`) |
+| 2 | Vigente sin sesión: pasa por "Ingresar" y vuelve con "Invitación aceptada", la empresa y el rol; "Ir a la empresa" entra a Inicio con esa empresa. Vigente con sesión: "Invitación aceptada" sin pasar por "Ingresar". Vencida, revocada, ya usada, para otra cuenta de Google, organización suspendida y sin token ("Invitación no encontrada"): cada una con su título y un único "Ir a Inicio", que lleva a Inicio. La falla de red (simulada en el navegador) muestra "No se pudo conectar con el servidor" con "Reintentar" y sin "Ir a Inicio"; "Reintentar", con la red de vuelta, acepta |
+| 2, para armar los casos | El primer ingreso de un email nuevo acepta su invitación vigente (SPEC-01): para ver un rechazo, la persona tiene que tener cuenta antes (acá, por una invitación a B). Una persona sin cuenta cuya única invitación venció no llega a "Aceptar invitación": el ingreso la deja en "Ingresar" con "Pedile a un administrador de tu empresa que te invite". "Ya usada por otra cuenta" no se arma con el login falso, porque su `sub` sale del email y el mismo email es la misma cuenta: se simuló en la base, con la invitación aceptada por otro usuario |
+| 2, informativo | Un segundo link pegado en la pestaña que ya muestra un resultado no se lee hasta recargar: hallazgo 10 (§7) |
+| 3 | Con A suspendida, el aviso "Organización suspendida (solo lectura)" se ve en Inicio y en las páginas de Configuración, y el selector marca la empresa como "Suspendida"; la pestaña que sigue en B no lo muestra. Comparado con la misma página con A activa: en Sucursales se van "Nueva sucursal", "Editar" y "Desactivar", y la lista sigue, con los filtros y el link al detalle, que pierde "Vincular integración"; en Empresa, los datos quedan en lectura y solo "Abandonar la empresa"; en Colaboradores se van "Invitar", "Cambiar rol" y "Reenviar", y quedan "Revocar acceso" y "Revocar" (la invitación), que reducen acceso (Q-221) |
+| axe | Sin violaciones en "Ingresar" ni en "Aceptar invitación". En las páginas de Configuración, solo `list`: la navegación de `NavMenu.tsx`, observación de SPEC-00 que el dueño dejó como está (§6.1 de `specs/04-integration-management/verification.md`); da lo mismo con la empresa activa o suspendida |
+
 ## 6. Revisión de código (reviewer)
 
 | Severidad | Hallazgo | Archivo:línea | Regla | Estado |
@@ -190,7 +212,8 @@ Cada PR de 02 tuvo veredicto del `reviewer` con SHA y el label `zona-roja` (`tas
 2. **AC-TEN-17:** faltaba un test de la cláusula de Q-243 sobre una invitación vencida. **Resuelto:** lo cubre
    `T-TEN-40` (#155), que corrió en verde (§2); AC-TEN-17 queda ✔.
 3. **Q-229 abierta** (§5, paso 6). No bloquea 02.
-4. **Validación manual de la UI sin hacer** (§5, pasos 1 a 3).
+4. **Validación manual de la UI sin hacer** (§5, pasos 1 a 3). La pre-pasada de Claude en Edge sin interfaz (§5.1,
+   2026-12-28) dio lo esperado en los tres pasos; no reemplaza la del dueño.
 5. **`scripts/spec_state_baseline.json` desactualizado:** `allow_missing_tests` de `02-tenancy-rbac` sigue con los 40
    `AC-TEN` que ya tienen test (debería quedar solo `AC-CHG-13`). No da drift, pero si se borrara el test de uno de esos
    AC, el chequeo no lo detectaría. Lo corrige `project-steward`.
@@ -220,6 +243,14 @@ Cada PR de 02 tuvo veredicto del `reviewer` con SHA y el label `zona-roja` (`tas
    del 8): rechaza U+0000 y un sustituto suelto con los códigos de DRF (`null_characters_not_allowed` y
    `surrogate_characters_not_allowed`), el segundo con un texto en inglés que nombra el carácter, mientras que las
    sucursales y 04 usan `invalid`. Decide el dueño si se alinea.
+10. **Un segundo link de invitación pegado en la misma pestaña no se lee** (abierto, baja, UX; de la pre-pasada,
+    §5.1): con "Aceptar invitación" ya mostrando un resultado, pegar otro link en esa pestaña cambia solo el fragmento,
+    el navegador no recarga la página y `AcceptInvitation.tsx` lee el link una vez por visita. La página sigue
+    mostrando el resultado anterior (en la prueba, "Invitación aceptada" de otra empresa), no llama a la API, y el token
+    nuevo queda en la barra de direcciones y en una entrada nueva del historial, cuando la fila de `/invitacion` de
+    `design.md §3.9` dice que la página borra el fragmento. Recargar lee el link nuevo y borra el token. Un link abierto
+    en una pestaña nueva no tiene el problema. Decide el dueño si se corrige (por ejemplo, leyendo también el cambio de
+    fragmento).
 
 ## 8. Decisión
 
@@ -227,9 +258,9 @@ Cada PR de 02 tuvo veredicto del `reviewer` con SHA y el label `zona-roja` (`tas
 `5536088`. AC-TEN-28 pasó a ✔ el 2026-11-26 por la decisión del dueño de Q-244. AC-TEN-17 pasó a ✔ con los tests de
 `T-TEN-40` (#155), en verde con `tests/tenancy` completo.
 
-No queda ningún hueco de cobertura. Faltan solo la validación manual de la UI (§5, pasos 1 a 3) y asignar Q-229.
-Además, no bloquean: decidir la frontera 02 → 01 y el hallazgo 9 (§7). El hallazgo 8 quedó resuelto en la
-plataforma (`T-PLT-43` de 00, #352).
+No queda ningún hueco de cobertura. Faltan solo la validación manual de la UI (§5, pasos 1 a 3; la pre-pasada de
+Claude, §5.1, dio lo esperado) y asignar Q-229. Además, no bloquean: decidir la frontera 02 → 01 y los hallazgos 9 y
+10 (§7). El hallazgo 8 quedó resuelto en la plataforma (`T-PLT-43` de 00, #352).
 
 | Acción | Quién | Qué desbloquea |
 |---|---|---|
