@@ -40,6 +40,9 @@ from tests.tenancy.api.probe import (
 pytestmark = pytest.mark.django_db
 
 BRANCHES = "/api/branches/"
+# Texts PostgreSQL cannot keep (H-10 of SPEC-04's verification): a wrong value, never a 500.
+UNSTORABLE_TEXTS = {"nul": "Cen\x00tro", "lone_surrogate": "Cen\ud800tro"}
+NOT_A_TEXT = {"code": "invalid", "message": "Tiene que ser un texto."}
 
 
 @pytest.fixture
@@ -329,6 +332,20 @@ def test_RF_TEN_06_body_must_be_an_object(client: Client, org_a: Organization) -
     assert response.status_code == 400
     assert response.json()["code"] == "validation_error"
     assert names_in(org_a) == []
+
+
+@pytest.mark.parametrize("text", list(UNSTORABLE_TEXTS.values()), ids=list(UNSTORABLE_TEXTS))
+@pytest.mark.parametrize("field", ["name", "code", "address"])
+def test_RF_TEN_06_create_refuses_a_text_postgres_cannot_store(
+    client: Client, org_a: Organization, recorded: RecordingSink, field: str, text: str
+) -> None:
+    response = post(client, member(org_a, Role.OWNER), org_a, {"name": "Centro", field: text})
+
+    assert response.status_code == 400
+    assert response.json()["code"] == "validation_error"
+    assert response.json()["errors"] == [{"field": field, **NOT_A_TEXT}]
+    assert names_in(org_a) == []
+    assert recorded.events == []
 
 
 def test_RF_TEN_06_list_is_paginated(client: Client, org_a: Organization) -> None:
