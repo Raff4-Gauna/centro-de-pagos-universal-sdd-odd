@@ -203,22 +203,23 @@ Cada PR de 02 tuvo veredicto del `reviewer` con SHA y el label `zona-roja` (`tas
    `services/branches.py` responde `400 validation_error` con `invalid` ("Tiene que ser un texto.") en ese campo y no
    escribe nada (`test_RF_TEN_06_create_refuses_a_text_postgres_cannot_store` y
    `test_RF_TEN_06_patch_refuses_a_text_postgres_cannot_store`).
-8. **`500` cuando un `400` repite un sustituto suelto** (abierto, no bloqueante; encontrado al corregir el 7): la
-   respuesta no se puede escribir en UTF-8 y sale `500` (`rest_framework/renderers.py`). Pasa con un sustituto
-   suelto en el nombre de un campo que la operación no acepta (`unknown_field` repite la clave) en las 11 escrituras
-   de 02 que leen el cuerpo (desactivar y reactivar una sucursal no lo leen): `POST /api/branches/`,
-   `PATCH /api/branches/{id}/`, `PATCH /api/organizations/current/`, `POST /api/invitations/`,
-   `POST /api/invitations/{id}/resend/`, `POST /api/invitations/{id}/revoke/`, `POST /api/invitations/accept/`,
-   `POST /api/invitations/{id}/accept/`, `PATCH /api/memberships/{id}/`, `DELETE /api/memberships/{id}/` y
-   `POST /api/memberships/me/leave/`; y con uno en `role` de `POST /api/invitations/` y
-   `PATCH /api/memberships/{id}/` (el mensaje de DRF repite el valor). Con U+0000, esos casos dan `400`. Además,
-   `PATCH /api/organizations/current/` rechaza esos textos con los códigos de DRF (`null_characters_not_allowed` y
+8. **`500` cuando un `400` repetía un sustituto suelto** (encontrado al corregir el 7): la respuesta no se podía
+   escribir en UTF-8 y salía `500` (`rest_framework/renderers.py`). Pasaba con un sustituto suelto en el nombre de un
+   campo que la operación no acepta (`unknown_field` repite la clave) en las 11 escrituras de 02 que leen el cuerpo
+   (desactivar y reactivar una sucursal no lo leen): `POST /api/branches/`, `PATCH /api/branches/{id}/`,
+   `PATCH /api/organizations/current/`, `POST /api/invitations/`, `POST /api/invitations/{id}/resend/`,
+   `POST /api/invitations/{id}/revoke/`, `POST /api/invitations/accept/`, `POST /api/invitations/{id}/accept/`,
+   `PATCH /api/memberships/{id}/`, `DELETE /api/memberships/{id}/` y `POST /api/memberships/me/leave/`; y con uno en
+   `role` de `POST /api/invitations/` y `PATCH /api/memberships/{id}/` (el mensaje de DRF repite el valor). Con U+0000,
+   esos casos dan `400`. 04 no repite esas claves (`refuse_unstorable_keys`). **Resuelto** (2026-12-28, en la
+   plataforma, por decisión del dueño, Q-066 de 00): `T-PLT-43` de 00 (#352, `83c05bc`): `build_problem` escribe U+FFFD
+   en lugar de cada sustituto suelto en `detail` y en `errors[]`, para todos los módulos, y esos casos responden `400`
+   (AC-PLT-35 de 00; `backend/tests/tenancy/api/test_unwritable_echo.py`). Unificar en `apps/common` la regla que hoy
+   repiten `services/branches.py::_storable` e `is_storable` de 04 queda como seguimiento.
+9. **Códigos de DRF en `PATCH /api/organizations/current/`** (abierto, observación, no bloqueante; era la parte "Además"
+   del 8): rechaza U+0000 y un sustituto suelto con los códigos de DRF (`null_characters_not_allowed` y
    `surrogate_characters_not_allowed`), el segundo con un texto en inglés que nombra el carácter, mientras que las
-   sucursales y 04 usan `invalid`. 04 no repite esas claves (`refuse_unstorable_keys`). **Decidido por el dueño
-   (2026-12-28, Q-066 de 00):** se corrige en la plataforma, una vez: el constructor del sobre de error cambia cada
-   sustituto suelto por U+FFFD, para todos los módulos (`T-PLT-43`, AC-PLT-35 de 00). Queda abierto hasta su merge.
-   Unificar en `apps/common` la regla que hoy repiten `services/branches.py::_storable` e `is_storable` de 04 queda como
-   seguimiento, fuera de esa tarea.
+   sucursales y 04 usan `invalid`. Decide el dueño si se alinea.
 
 ## 8. Decisión
 
@@ -227,8 +228,8 @@ Cada PR de 02 tuvo veredicto del `reviewer` con SHA y el label `zona-roja` (`tas
 `T-TEN-40` (#155), en verde con `tests/tenancy` completo.
 
 No queda ningún hueco de cobertura. Faltan solo la validación manual de la UI (§5, pasos 1 a 3) y asignar Q-229.
-Además, no bloquean: decidir la frontera 02 → 01 y el hallazgo 8 (§7), que se corrige en la plataforma (`T-PLT-43` de
-00, Q-066).
+Además, no bloquean: decidir la frontera 02 → 01 y el hallazgo 9 (§7). El hallazgo 8 quedó resuelto en la
+plataforma (`T-PLT-43` de 00, #352).
 
 | Acción | Quién | Qué desbloquea |
 |---|---|---|
@@ -237,7 +238,8 @@ Además, no bloquean: decidir la frontera 02 → 01 y el hallazgo 8 (§7), que s
 | Validación manual de la UI (§5, pasos 1 a 3) | dueño | AC-TEN-08, 22 y 28 en pantalla (`design.md §9`) |
 | Asignar Q-229 | dueño / architect | riesgo para SPEC-04 en adelante, no para 02 |
 | Decidir la frontera 02 → 01 (§6): exponer por `apps.identity.ports` o documentarlo | dueño / architect | hallazgo 6, no bloquea |
-| ~~Decidir dónde se corrige el hallazgo 8 (§7)~~ Decidido: en la plataforma (Q-066 de 00, 2026-12-28); lo corrige `T-PLT-43` | dueño | hallazgo 8, no bloquea |
+| ~~Decidir dónde se corrige el hallazgo 8 (§7)~~ Hecho: en la plataforma (Q-066 de 00, 2026-12-28), con `T-PLT-43` (#352, `83c05bc`) | dueño | hallazgo 8, no bloquea |
+| Decidir el hallazgo 9 (§7): si `PATCH /api/organizations/current/` usa `invalid`, como las sucursales y 04 | dueño | hallazgo 9, no bloquea |
 
 No hay tareas para reabrir. Cuando se mergee #155 y se resuelva lo de la tabla, las filas de `tasks.md` pasan a `🧪` y el dueño decide `Verified`,
 junto con SPEC-01 (Q-108).

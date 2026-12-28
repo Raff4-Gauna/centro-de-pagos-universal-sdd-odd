@@ -70,7 +70,7 @@ version_spec: 1.0.30
 | Migraciones (AC-PLT-16, 17, 18) | job `migrations` del pipeline, incluido `check_migrations_roundtrip --allow-data-loss` | ✔ en el run de `82cd31c` |
 | Frontend | job `tests` (`pnpm test --coverage`) y job `typecheck` | ✔ 90 tests de vitest en el run de `82cd31c`; no se corrió localmente |
 | Backend, unit (host) | `pytest -m "not integration"` desde `backend/` | ✔ 523 passed, 1 skipped, 35 deselected (`integration`), 2026-11-06 sobre `1cc858e`, con valores ficticios de entorno; no se repitió sobre `2d53815` |
-| Backend completo (`T-PLT-43`) | `pytest -q` en la imagen de desarrollo, con PostgreSQL y Redis reales | ✔ 6452 passed, 2026-12-28, sobre el código de `T-PLT-43` (spec 1.0.30) |
+| Backend completo (`T-PLT-43`) | `pytest -q` en la imagen de desarrollo, con PostgreSQL y Redis reales | ✔ 6452 passed, 2026-12-28, sobre el código de `T-PLT-43` (spec 1.0.30), que entró en #352 (`83c05bc`) |
 | Scripts (host) | `pytest -c scripts/pytest.ini scripts/tests -m "not gitleaks"` | ⚠ 827 passed, 7 failed, 22 deselected (marker `gitleaks`), 2026-11-06 sobre `82cd31c`. Los 7 son `test_AC_PLT_12_ruff_print.py`: el Python del host no tiene `ruff`. Es del entorno, no de la suite: el job `tests` del run de `82cd31c` da 834 passed, 22 deselected, con esos 7 incluidos |
 | Workflows (host) | `python scripts/check_workflows.py` | ✔ 3 archivos, 2026-11-06 sobre `82cd31c` |
 | Secretos | job `secrets` del pipeline, incluido `pytest -m gitleaks` | ✔ 22 passed en el run de `82cd31c`; el marker no se corrió localmente |

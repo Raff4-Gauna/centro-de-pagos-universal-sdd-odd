@@ -1,7 +1,7 @@
 ---
 actualizado: 2026-12-28
-ultimo_commit: 945c895
-ultimo_pr: "#349"
+ultimo_commit: 83c05bc
+ultimo_pr: "#352"
 modulo_activo: 04-integration-management (66 de 66 tareas mergeadas y verificado Con hallazgos; H-3, H-4, H-10 y H-31 a H-33 resueltos; espera la validación manual y Verified del dueño)
 fase: 03 y 04 verificados Con hallazgos (sin bloqueantes); 00, 01 y 02 con verificación Con hallazgos
 ---
@@ -17,9 +17,9 @@ fase: 03 y 04 verificados Con hallazgos (sin bloqueantes); 00, 01 y 02 con verif
 
 | Módulo | Spec | Tareas | Código | Nota |
 |---|---|---|---|---|
-| 00-platform | Approved 1.0.30 | 42 ✅ (43) | 42 de 43 tareas | Verificación **Con hallazgos** (falta AC-PLT-01); ruleset activo; `T-PLT-43` en curso (AC-PLT-35, Q-066: el sobre de error escribe U+FFFD en lugar de un sustituto suelto; hallazgo 8 de 02) |
+| 00-platform | Approved 1.0.30 | 43 ✅ (43) | 43 de 43 tareas | Verificación **Con hallazgos** (falta AC-PLT-01); ruleset activo; `T-PLT-43` (#352, AC-PLT-35, Q-066): el sobre de error escribe U+FFFD en lugar de un sustituto suelto (hallazgo 8 de 02, resuelto) |
 | 01-identity-access | Approved 1.0.2 | 33 ✅ (33) | 33 de 33 tareas | Verificación conjunta **Con hallazgos** (#153): 38 ✔; Q-130 y Q-131 decididas; se cierra con 02 (Q-108) |
-| 02-tenancy-rbac | Approved 1.0.6 | 41 ✅ (41) | 41 de 41 tareas | Verificación conjunta **Con hallazgos** (#153): 40 ✔ (AC-TEN-17 cerrado por T-TEN-40, #155); T-TEN-41 (#273, Q-434 a)) suma las acciones de integraciones a `allowed_actions`; falta la validación manual de la UI; Q-229 abierta, no bloquea; H-10 de 04 corregido en 02 (2026-12-28, Carril O); el hallazgo 8 de `verification.md §7` (abierto, no bloqueante) lo corrige `T-PLT-43` de 00 (Q-066, decisión del dueño del 2026-12-28) |
+| 02-tenancy-rbac | Approved 1.0.6 | 41 ✅ (41) | 41 de 41 tareas | Verificación conjunta **Con hallazgos** (#153): 40 ✔ (AC-TEN-17 cerrado por T-TEN-40, #155); T-TEN-41 (#273, Q-434 a)) suma las acciones de integraciones a `allowed_actions`; falta la validación manual de la UI; Q-229 abierta, no bloquea; H-10 de 04 corregido en 02 (2026-12-28, Carril O); el hallazgo 8 de `verification.md §7` lo resolvió `T-PLT-43` de 00 (#352, Q-066), y su parte "Además" sigue abierta como hallazgo 9 (observación, no bloquea) |
 | 03-integrations-engine | Approved 1.0.10 | 38 ✅ (38) | 38 de 38 tareas | Todas mergeadas (#201 a #238; `T-ENG-34..36` #297 a #299, tope total por operación, ADR-0014; `T-ENG-37..38` #302 y #304, versiones de esquema, ADR-0015). Verificación (#239, actualizada en #300 y #310, sobre `f50064c`): **Con hallazgos, sin bloqueantes**, 37 AC ✔; hallazgos nuevos O-39 a O-42. Falta el OK del dueño para *Verified* (O-30) |
 | 04-integration-management | Approved 1.0.15 | 66 ✅ (66) | 66 de 66 tareas | Todas mergeadas (#167 a #286; serie Q-452 `T-INT-56..61`, #303 y #305 a #309, migraciones 0005 y 0006; Q-457 `T-INT-62..63`, #313 y #314; Q-422 a) y H-4 `T-INT-64..66`, #343, #344 y #345). Contrato 0.38.0. Verificación (#289, actualizada en #300, #310, en el cierre de H-16 sobre `e138021` y en el de H-3 y H-4 sobre `45961c9`): **Con hallazgos, sin bloqueantes**, 51 AC propios ✔ (el chequeo cuenta 58 con las referencias cruzadas, H-12); H-1 a H-5, H-10, H-11, H-14 a H-18, H-20 y H-25 a H-33 resueltos (H-3 y H-4, el 2026-12-27, spec 1.0.15; H-33, el mismo día, y H-10, el 2026-12-28, en Carril O); abiertos H-6 (parte), H-7 a H-9, H-12, H-13, H-19 y H-21 a H-24 (H-24 en parte). Pre-pasada de Claude en navegador (§6.1, 2026-12-24): 39 de 40 pasos como dice la tabla. Falta la validación manual del dueño (§6, 40 pasos) y su OK para *Verified*; bloquea a 06 |
 | 05-mercadopago-adapter | Draft | — | 0 % | Depende de la segunda mitad de S-001 (la primera, sin pagos, en #334) |
@@ -36,7 +36,8 @@ fase: 03 y 04 verificados Con hallazgos (sin bloqueantes); 00, 01 y 02 con verif
   RNF-TEN-04 `organization.create_repeated` y `operator_command.rejected`, y a AC-TEN-17 lo de Q-243.
 - **Seguimientos técnicos** de las revisiones (no bloqueantes, sin tarea): en la sección del mismo nombre de cada
   `tasks.md` de 01 y 02.
-- **00-platform:** 42 tareas mergeadas (PR #4–#56); `verification.md` da **Con hallazgos**: 33 AC ✔, 1 ⚠ (`AC-PLT-01`).
+- **00-platform:** 43 tareas mergeadas (PR #4–#56 y #352); `verification.md` da **Con hallazgos**: 34 AC ✔, 1 ⚠
+  (`AC-PLT-01`).
 - **`main` protegida:** ruleset `26732747` activo; cambiar ruleset y ajustes es solo del dueño.
 - **Requisito vigente para hosting (Q-065):** el puerto del backend no se expone a internet y el HTTPS queda a cargo
   del frente. **Webhooks:** ruta de entrada sin definir; abrir un `Q-xxx` al redactar ese módulo.
@@ -68,7 +69,7 @@ fase: 03 y 04 verificados Con hallazgos (sin bloqueantes); 00, 01 y 02 con verif
 
 ## 2. Qué está terminado y NO se debe rehacer
 
-- Tareas mergeadas: `T-PLT-01..42`, `T-IDA-00..32`, `T-TEN-01..41`, `T-INT-01..66`, `T-ENG-01..38` (detalle y
+- Tareas mergeadas: `T-PLT-01..43`, `T-IDA-00..32`, `T-TEN-01..41`, `T-INT-01..66`, `T-ENG-01..38` (detalle y
   evidencia en el `tasks.md` de cada módulo).
 - No reabrir una tarea `✅` sin evidencia nueva (test que falla, bug reproducible o cambio de spec aprobado).
 - No re-especificar 00 a 04: están `Approved`. Un cambio de comportamiento va por “Historial de cambios”.
@@ -83,7 +84,9 @@ fase: 03 y 04 verificados Con hallazgos (sin bloqueantes); 00, 01 y 02 con verif
    *Verified* de 04. La pre-pasada de Claude en Edge sin interfaz (`verification.md §6.1`) dio 39 de 40 pasos como la
    tabla; el 36 pide un lector de pantalla. Las 66 filas pasan a 🧪 solo con ese OK.
 2. **Dueño, cerrar 01 y 02:** la validación manual de la UI de 02 (`specs/02-tenancy-rbac/verification.md §5`, pasos 1 a
-   3) y asignar Q-229 (no bloquea). Después, *Verified* de 01 y 02 juntos (Q-108). Google real queda para el hosting (Q-131).
+   3) y asignar Q-229 (no bloquea). Después, *Verified* de 01 y 02 juntos (Q-108). Google real queda para el hosting
+   (Q-131). Sin bloquear: decidir el hallazgo 9 de `specs/02-tenancy-rbac/verification.md §7` (si
+   `PATCH /api/organizations/current/` usa `invalid`, como las sucursales y 04, en vez de los códigos de DRF).
 3. **Segunda mitad de S-001** (Mercado Pago sandbox, con el dueño) antes de diseñar SPEC-05. Primero, el dueño crea un
    usuario de prueba comprador: el que `context/09 §1` da como comprador es la identidad vendedora del token de `.env`
    (`context/09 §7`). Después, el túnel y el webhook del tópico Order con su clave secreta, el pago con ese comprador y
@@ -169,17 +172,30 @@ repetir esa verificación.
   `specs/02-tenancy-rbac/verification.md §7`, abierto y no bloqueante: decide el dueño dónde se corrige. `reviewer`
   APROBADO sobre `f0c7f65` con cinco notas no bloqueantes, aplicadas, y de nuevo sobre el head `78ad1f0`, sin
   hallazgos; pipeline en verde. Mergeado en #349 (`945c895`).
+- **Hallazgo 8 de 02 (2026-12-28, Carril S en 00, Q-066):** el dueño eligió corregirlo en la plataforma, una vez, para
+  todos los módulos (Q-066 a)). #351 (`be713b0`, spec 00 1.0.30: la regla en §11, AC-PLT-35, Q-066 y `T-PLT-43`) y #352
+  (`83c05bc`, `T-PLT-43`): `build_problem` (`apps/common/api/problems.py`) pasa `detail` y cada valor de `errors[]` por
+  `writable`, que escribe U+FFFD en lugar de cada sustituto suelto, y el error conserva su estado en vez de salir `500`.
+  24 tests nuevos (`test_AC_PLT_35_*`: la vista de prueba, `build_problem`, `writable` con los extremos del rango y sus
+  vecinos, las 11 escrituras de 02 y los 2 `role`), con la mutación medida; backend completo, 6452 tests en verde. Cada
+  PR con `reviewer` APROBADO sobre el head y pipeline en verde; las notas no bloqueantes 1 a 3 de #351 se aplicaron en
+  #352, y la 4 (el tablero), en este cierre. Este cierre: `T-PLT-43` a ✅; en `specs/02-tenancy-rbac/verification.md §7`,
+  el hallazgo 8 resuelto y su parte "Además" separada como hallazgo 9 (los códigos de DRF de
+  `PATCH /api/organizations/current/`; observación abierta, no bloquea); y la nota no bloqueante del `reviewer` de #352,
+  en las notas de la ficha de `T-PLT-43`: AC-PLT-34 son 17 casos, no 15 (los 2 de `test_AC_PLT_34_problems_domain.py` no
+  usan la vista de prueba), y el `405` y el `415` sí repiten texto del pedido en `detail` (el método y el
+  `Content-Type`), que no puede traer un sustituto suelto.
 - **Pendiente / dudas:** validación manual de 04 (§6, 40 pasos, sobre `main` con este código) y *Verified* de 03 y 04;
-  validación manual de 02 y *Verified* de 01 y 02 (Q-108); Q-229; dónde se corrige el hallazgo 8 de 02
-  (`verification.md §7`: en 02, como en 04, o en la plataforma; no bloquea); AC-PLT-01; supuestos Q-413, Q-414, Q-416,
-  Q-417, Q-419 y Q-420; Dependabot #67 y #320 (dueño); un usuario de prueba comprador (lo crea el dueño) y la segunda
-  mitad de S-001 (pagos, webhooks, devoluciones, firma, comisión y neto; con el dueño); los insumos de la primera para
-  el `/clarify` de SPEC-05 (entre ellos, el `name` de la caja: opcional en MP, obligatorio en RN-MP-12); las
-  observaciones de SPEC-00 de la pre-pasada de 04 (el `<ul>` de `NavMenu.tsx` con `<a>` directos y la falta de
-  `favicon.ico`).
-- **Siguiente rol sugerido:** el dueño (validación manual de 04, *Verified* de 03 y 04, dónde se corrige el hallazgo 8
-  de 02, Dependabot #67 y #320, crear un usuario de prueba comprador y la segunda mitad de S-001 con Claude: el túnel,
-  el webhook y los pagos); después, el `/clarify` de SPEC-05 con los insumos del spike.
+  validación manual de 02 y *Verified* de 01 y 02 (Q-108); Q-229; el hallazgo 9 de 02 (`verification.md §7`,
+  observación: si `PATCH /api/organizations/current/` usa `invalid` en vez de los códigos de DRF; no bloquea);
+  AC-PLT-01; supuestos Q-413, Q-414, Q-416, Q-417, Q-419 y Q-420; Dependabot #67 y #320 (dueño); un usuario de prueba
+  comprador (lo crea el dueño) y la segunda mitad de S-001 (pagos, webhooks, devoluciones, firma, comisión y neto; con
+  el dueño); los insumos de la primera para el `/clarify` de SPEC-05 (entre ellos, el `name` de la caja: opcional en MP,
+  obligatorio en RN-MP-12); las observaciones de SPEC-00 de la pre-pasada de 04 (el `<ul>` de `NavMenu.tsx` con `<a>`
+  directos y la falta de `favicon.ico`).
+- **Siguiente rol sugerido:** el dueño (validación manual de 04, *Verified* de 03 y 04, Dependabot #67 y #320, crear un
+  usuario de prueba comprador y la segunda mitad de S-001 con Claude: el túnel, el webhook y los pagos); después, el
+  `/clarify` de SPEC-05 con los insumos del spike.
 
 - **Hecho (2026-12-24, Dependabot y refactors de 04):** Dependabot #288 (`e5284cc`), #267 (`4b9fad6`, `next` 16.5.3, trae el
   fix de GHSA-v3w4-h9c5-whmh del middleware), #287 (`40fa066`, psycopg 3.3.10, ruff 0.17.8, pyyaml 6.0.5), #265 (`3780983`)
