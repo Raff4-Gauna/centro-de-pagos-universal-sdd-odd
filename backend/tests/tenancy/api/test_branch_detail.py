@@ -28,8 +28,15 @@ from apps.tenancy.domain.audit_events import TenancyAuditAction
 from apps.tenancy.models import Branch, Membership, Organization
 from apps.tenancy.services.branches import CREATE_FIELDS
 from tests.contract.test_AC_PLT_23_openapi_up_to_date import CONTRACT
-from tests.tenancy.api.probe import add_member, as_member, new_org, new_user, platform_ctx
-from tests.tenancy.api.test_branches import codes_of, member, names_in, seed
+from tests.tenancy.api.probe import PLATFORM, add_member, as_member, new_org, new_user, platform_ctx
+from tests.tenancy.api.test_branches import (
+    NOT_A_TEXT,
+    UNSTORABLE_TEXTS,
+    codes_of,
+    member,
+    names_in,
+    seed,
+)
 
 pytestmark = pytest.mark.django_db
 
@@ -216,6 +223,25 @@ def test_RF_TEN_06_patch_validates_the_body(
     assert response.json()["code"] == "validation_error"
     assert codes_of(response) == codes
     assert names_in(org_a) == [("Centro", "", True)]
+
+
+@pytest.mark.parametrize("text", list(UNSTORABLE_TEXTS.values()), ids=list(UNSTORABLE_TEXTS))
+@pytest.mark.parametrize("field", ["name", "code", "address"])
+def test_RF_TEN_06_patch_refuses_a_text_postgres_cannot_store(
+    client: Client, org_a: Organization, recorded: RecordingSink, field: str, text: str
+) -> None:
+    branch = seed(org_a, "Centro")
+    headers = as_member(member(org_a, Role.OWNER), org_a.id)
+
+    response = patch(client, headers, branch, {field: text})
+
+    assert response.status_code == 400
+    assert response.json()["code"] == "validation_error"
+    assert response.json()["errors"] == [{"field": field, **NOT_A_TEXT}]
+    stored = Branch.objects.unscoped(PLATFORM).get(pk=branch.pk)
+    assert (stored.name, stored.code, stored.address) == ("Centro", "", "")
+    assert stored.updated_at == branch.updated_at
+    assert recorded.events == []
 
 
 def test_AC_TEN_07_patch_cannot_move_a_branch_to_b(

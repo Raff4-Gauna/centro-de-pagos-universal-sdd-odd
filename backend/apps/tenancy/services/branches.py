@@ -11,8 +11,10 @@ AC-TEN-07), and its state changes only through deactivate and reactivate. Who ma
 
 The service validates on its own, for any caller and not only the API: spaces removed at both
 ends (design.md §5), ``name`` not empty and up to 120 characters, ``code`` up to 32 and ``address``
-up to 255 (empty is "not informed"). A wrong value is ``400 validation_error`` naming the field,
-before any lock; the message never repeats the value.
+up to 255 (empty is "not informed"). A value that is not a text, or a text PostgreSQL cannot keep
+(U+0000 or a lone surrogate), is ``invalid``: SPEC-04 refuses the same in the names of integrations
+and registers, and saving it would fail with a ``500``. A wrong value is ``400 validation_error``
+naming the field, before any lock; the message never repeats the value.
 
 Every write runs in one transaction: ``ensure_writable`` (``organization_suspended`` if the operator
 suspended the organization after the request was resolved, AC-TEN-28), the branch locked by
@@ -90,6 +92,15 @@ def _error(message: str, code: str) -> list[ErrorDetail]:
     return [ErrorDetail(message, code=code)]
 
 
+def _storable(value: str) -> bool:
+    """Whether PostgreSQL can keep ``value``: valid UTF-8 (no lone surrogate) and no U+0000."""
+    try:
+        value.encode("utf-8")
+    except UnicodeEncodeError:
+        return False
+    return "\x00" not in value
+
+
 def _clean(fields: Mapping[str, object], *, name_required: bool) -> dict[str, str]:
     errors = unknown_field_errors(fields, CREATE_FIELDS)
     cleaned: dict[str, str] = {}
@@ -99,7 +110,7 @@ def _clean(fields: Mapping[str, object], *, name_required: bool) -> dict[str, st
                 errors[field] = _error("El nombre es obligatorio.", "required")
             continue
         value = fields[field]
-        if not isinstance(value, str):
+        if not isinstance(value, str) or not _storable(value):
             errors[field] = _error("Tiene que ser un texto.", "invalid")
             continue
         value = value.strip()
