@@ -1,7 +1,7 @@
 ---
 actualizado: 2026-12-28
-ultimo_commit: 83c05bc
-ultimo_pr: "#352"
+ultimo_commit: 8791061
+ultimo_pr: "#354"
 modulo_activo: 04-integration-management (66 de 66 tareas mergeadas y verificado Con hallazgos; H-3, H-4, H-10 y H-31 a H-33 resueltos; espera la validación manual y Verified del dueño)
 fase: 03 y 04 verificados Con hallazgos (sin bloqueantes); 00, 01 y 02 con verificación Con hallazgos
 ---
@@ -199,7 +199,8 @@ repetir esa verificación.
   `a8022b1`, sin bloqueantes, y pipeline en verde. Mergeado en #354 (`8791061`). Este cierre aplica sus dos notas no
   bloqueantes en `verification.md` de 02: la fila del hallazgo 10 en la tabla de §8, y la nota del paso 1 de §5.1, que
   no distinguía la última empresa elegida de la primera por nombre (A era las dos). Se repitió sobre un stack nuevo
-  eligiendo B al final: la pestaña nueva abre con la última elegida.
+  eligiendo B al final: la pestaña nueva abre con la última elegida. `reviewer` APROBADO sobre `5f1d50a` con una nota
+  no bloqueante, aplicada: el último commit y el último PR del encabezado del tablero (quedaban en `83c05bc` y #352).
 - **Pendiente / dudas:** validación manual de 04 (§6, 40 pasos, sobre `main` con este código) y *Verified* de 03 y 04;
   validación manual de 02 (con las notas de su §5.1) y *Verified* de 01 y 02 (Q-108); Q-229; los hallazgos 9 y 10 de 02
   (`verification.md §7`, no bloquean: si `PATCH /api/organizations/current/` usa `invalid` en vez de los códigos de DRF,
