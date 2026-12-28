@@ -1,8 +1,9 @@
 // The token of an invitation link on its way to `POST /api/invitations/accept/` (RNF-TEN-03,
 // AC-TEN-17, design.md §3.9, §6). The link is `/invitacion#token=<token>`: in the fragment, which
 // the browser never sends to a server, so the token reaches no log, no `Referer` and no
-// `return_to`. The page reads it once and takes it out of the address bar right away
-// (`history.replaceState`, so "Atrás" and the history never hold it either).
+// `return_to`. The page reads it when it opens, and again when a link is pasted into the same tab
+// (only the fragment changes, so the browser keeps the page), and takes it out of the address bar
+// right away (`history.replaceState`, so "Atrás" and the history never hold it either).
 //
 // Without a session the person goes through "Ingresar" first, which leaves the site and comes
 // back to `/invitacion` (SPEC-01): the token waits in this tab's `sessionStorage` meanwhile, never
@@ -26,13 +27,19 @@ function tokenOrNull(value: string | null | undefined): string | null {
   return token ? token : null;
 }
 
+// Whether the URL has a fragment, which on this page is always a link's.
+export function hasFragment(): boolean {
+  const { hash } = window.location;
+  return hash !== "" && hash !== "#";
+}
+
 // The token of the fragment, if any, after taking the whole fragment out of the URL: on this page
 // any fragment is the link's, and none is left behind. The path and query stay as they are.
 export function takeFragmentToken(): string | null {
-  const { hash, pathname, search } = window.location;
-  if (hash === "" || hash === "#") {
+  if (!hasFragment()) {
     return null;
   }
+  const { hash, pathname, search } = window.location;
   window.history.replaceState(null, "", `${pathname}${search}`);
   return tokenOrNull(new URLSearchParams(hash.slice(1)).get(FRAGMENT_PARAMETER));
 }

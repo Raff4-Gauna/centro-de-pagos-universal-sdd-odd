@@ -310,4 +310,82 @@ describe("AcceptInvitation (AC-TEN-17, design.md §3.9)", () => {
     expect(push).toHaveBeenCalledWith(HOME_PATH);
     expect(readTabOrganization()).toBe(ACME_ID);
   });
+
+  // A link pasted into this same tab changes only the fragment: the browser keeps the page, which
+  // reads it as a new link (finding 10 of 02's verification.md §7).
+  const OTHER = "fake-second-invitation-token";
+  function pasteLink(url: string) {
+    window.history.replaceState(null, "", url);
+    window.dispatchEvent(new HashChangeEvent("hashchange"));
+  }
+
+  it("test_AC_TEN_17_a_second_link_pasted_in_the_tab_is_read_and_leaves_no_token", async () => {
+    renderScreen();
+    expect(await screen.findByText(TEXTS.accepted)).toBeInTheDocument();
+    network.respond = () => invalid("email_mismatch");
+    pasteLink(`/invitacion#token=${OTHER}`);
+    expect(await screen.findByText(TEXTS.otherAccount)).toBeInTheDocument();
+    expect(screen.queryByText(TEXTS.accepted)).not.toBeInTheDocument();
+    expect(await network.requests[1]!.json()).toEqual({ token: OTHER });
+    expect(window.location.href).not.toContain(OTHER);
+    expectNoTokenLeft();
+  });
+
+  it("test_AC_TEN_17_a_link_pasted_after_not_found_is_read", async () => {
+    openLink("/invitacion");
+    renderScreen();
+    expect(await screen.findByText(TEXTS.notFound)).toBeInTheDocument();
+    pasteLink(`/invitacion#token=${TOKEN}`);
+    expect(await screen.findByText(TEXTS.accepted)).toBeInTheDocument();
+    expect(screen.queryByText(TEXTS.notFound)).not.toBeInTheDocument();
+    expectNoTokenLeft();
+  });
+
+  it("test_AC_TEN_17_a_pasted_fragment_without_token_shows_not_found", async () => {
+    renderScreen();
+    expect(await screen.findByText(TEXTS.accepted)).toBeInTheDocument();
+    pasteLink("/invitacion");
+    expect(screen.getByText(TEXTS.accepted)).toBeInTheDocument();
+    pasteLink("/invitacion#otra=cosa");
+    expect(await screen.findByText(TEXTS.notFound)).toBeInTheDocument();
+    expect(network.requests).toHaveLength(1);
+    expect(window.location.hash).toBe("");
+  });
+
+  it("test_AC_TEN_17_the_answer_to_an_earlier_link_is_not_shown", async () => {
+    const answers: ((response: Response) => void)[] = [];
+    network.respond = () => new Promise((resolve) => answers.push(resolve));
+    renderScreen();
+    await waitFor(() => expect(answers).toHaveLength(1));
+    pasteLink(`/invitacion#token=${OTHER}`);
+    await waitFor(() => expect(answers).toHaveLength(2));
+    answers[0]!(json(ACCEPTED));
+    const first = () =>
+      queryClient.getMutationCache().find({ predicate: (m) => m.state.variables === TOKEN });
+    await waitFor(() => expect(first()?.state.status).toBe("success"));
+    expect(screen.queryByText(TEXTS.accepted)).not.toBeInTheDocument();
+    expect(screen.getByRole("status", { name: TEXTS.loading })).toBeInTheDocument();
+    answers[1]!(invalid("email_mismatch"));
+    expect(await screen.findByText(TEXTS.otherAccount)).toBeInTheDocument();
+    expectNoTokenLeft();
+  });
+
+  it("test_AC_TEN_17_without_session_a_pasted_link_waits_in_the_tab", async () => {
+    renderScreen(false);
+    await waitFor(() => expect(replace).toHaveBeenCalledTimes(1));
+    pasteLink(`/invitacion#token=${OTHER}`);
+    await waitFor(() => expect(replace).toHaveBeenCalledTimes(2));
+    expect(stored()).toBe(OTHER);
+    expect(window.location.hash).toBe("");
+    expect(network.requests).toHaveLength(0);
+  });
+
+  it("test_AC_TEN_17_a_link_pasted_after_leaving_the_page_sends_nothing", async () => {
+    const view = renderScreen();
+    expect(await screen.findByText(TEXTS.accepted)).toBeInTheDocument();
+    view.unmount();
+    pasteLink(`/invitacion#token=${OTHER}`);
+    await new Promise((resolve) => window.setTimeout(resolve, 0));
+    expect(network.requests).toHaveLength(1);
+  });
 });
