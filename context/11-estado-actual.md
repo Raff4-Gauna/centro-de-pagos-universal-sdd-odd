@@ -1,8 +1,8 @@
 ---
 actualizado: 2026-12-27
-ultimo_commit: 45961c9
-ultimo_pr: "#345"
-modulo_activo: 04-integration-management (66 de 66 tareas mergeadas y verificado Con hallazgos; H-3, H-4, H-31 y H-32 resueltos; espera la validación manual y Verified del dueño)
+ultimo_commit: a7cd5a7
+ultimo_pr: "#347"
+modulo_activo: 04-integration-management (66 de 66 tareas mergeadas y verificado Con hallazgos; H-3, H-4 y H-31 a H-33 resueltos; espera la validación manual y Verified del dueño)
 fase: 03 y 04 verificados Con hallazgos (sin bloqueantes); 00, 01 y 02 con verificación Con hallazgos
 ---
 
@@ -153,6 +153,12 @@ repetir esa verificación.
   se implementan antes de su validación manual de 04. Con el plan aprobó los textos: título "Proveedor no registrado",
   `detail` "El proveedor de esta integración ya no está disponible en el Hub: no se puede operar con ella." y, en las
   pantallas, la misma frase seguida de "No cambió nada.".
+- **H-33 (2026-12-27, Carril O, worklog `2026-12-27-h33-refused-helper`):** a pedido del dueño, en un PR propio: en
+  `CredentialsDialog.test.tsx`, la constante local `refused` de
+  `test_RN_INT_22_a_refused_set_keeps_the_form_and_says_why` pasa a llamarse `refusedSet` y deja de ocultar al ayudante
+  `refused` del archivo. Solo cambia ese test: los mismos 20 tests antes y después y la suite del frontend en verde
+  (1272 tests). Con `reviewer` APROBADO sobre el head, sin hallazgos, y pipeline en verde. Mergeado en #347
+  (`a7cd5a7`).
 - **Pendiente / dudas:** validación manual de 04 (§6, 40 pasos, sobre `main` con este código) y *Verified* de 03 y 04;
   validación manual de 02 y *Verified* de 01 y 02 (Q-108); Q-229; AC-PLT-01; supuestos Q-413, Q-414, Q-416, Q-417, Q-419
   y Q-420; Dependabot #67 y #320 (dueño); un usuario de prueba comprador (lo crea el dueño) y la segunda mitad de S-001
