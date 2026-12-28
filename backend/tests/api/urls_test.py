@@ -83,6 +83,10 @@ def raise_leaky_chain() -> None:
 class Payload(serializers.Serializer[dict[str, Any]]):
     amount = serializers.DecimalField(max_digits=12, decimal_places=2)
     quantities = serializers.ListField(child=serializers.IntegerField(min_value=1))
+    # AC-PLT-35: an error that repeats a key of the body (``counts.<key>``) and one whose message
+    # repeats the value (``invalid_choice``).
+    counts = serializers.DictField(child=serializers.IntegerField(), required=False)
+    kind = serializers.ChoiceField(choices=["retail", "online"], required=False)
 
 
 class ProblemView(APIView):

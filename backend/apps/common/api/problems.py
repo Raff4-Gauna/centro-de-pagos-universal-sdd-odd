@@ -6,6 +6,8 @@ Fields (design.md §3.2.4, §6.2): ``type`` (``urn:hub:problem:<code>``), ``titl
 only, ``errors[]`` of ``field``/``code``/``message`` and, for the codes that refine themselves,
 ``reason`` (``invitation_invalid``, SPEC-02 design.md §6): a closed value, never the input.
 ``code`` is the contract: changing or removing a published one is incompatible (ADR-0005).
+``detail`` and every value of ``errors[]`` go through ``writable``: an error may repeat what the
+request sent, and a lone surrogate there would turn its response into a ``500`` (AC-PLT-35).
 
 ``organization_busy`` (SPEC-02 Q-230) is the ``503`` of a lock of the organization that was not
 taken within ``lock_timeout``: nothing was written and the same request may be sent again after
@@ -14,6 +16,7 @@ taken within ``lock_timeout``: nothing was written and the same request may be s
 
 from __future__ import annotations
 
+import re
 from collections.abc import Iterator, Mapping
 from http import HTTPStatus
 from typing import Any
@@ -27,6 +30,9 @@ ORGANIZATION_BUSY = "organization_busy"
 RETRY_AFTER_BUSY = 2
 # Code of a validation message that carries none (DRF's ValidationError default).
 DEFAULT_MESSAGE_CODE = "invalid"
+# What a lone surrogate (U+D800 to U+DFFF) becomes in the envelope (AC-PLT-35, Q-066).
+REPLACEMENT_CHARACTER = "\ufffd"
+_LONE_SURROGATE = re.compile("[\ud800-\udfff]")
 
 TITLES: Mapping[str, str] = {
     VALIDATION_ERROR: "Datos inválidos",
@@ -108,13 +114,25 @@ def build_problem(
         "code": code,
     }
     if detail and status < HTTPStatus.INTERNAL_SERVER_ERROR:
-        problem["detail"] = detail
+        problem["detail"] = writable(detail)
     problem["request_id"] = request_id
     if errors is not None:
-        problem["errors"] = errors
+        problem["errors"] = [
+            {key: writable(value) for key, value in item.items()} for item in errors
+        ]
     if reason is not None:
         problem["reason"] = reason
     return problem
+
+
+def writable(text: str) -> str:
+    """``text`` with U+FFFD in place of each lone surrogate, the only characters UTF-8 can't write.
+
+    JSON carries one escaped (``\\ud800``), so a request may bring it in a field name or a
+    value; DRF's renderer writes UTF-8 and would fail on an error that repeats it (SPEC-00
+    AC-PLT-35, Q-066). U+0000 stays: JSON writes it escaped.
+    """
+    return _LONE_SURROGATE.sub(REPLACEMENT_CHARACTER, text)
 
 
 def validation_errors(detail: object, non_field_key: str) -> list[dict[str, str]]:

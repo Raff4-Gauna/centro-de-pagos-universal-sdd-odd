@@ -112,7 +112,7 @@ Reglas: rebanada vertical · ≤ ~300 líneas de diff · mergeable sola · cita 
 | T-PLT-40 | Ruleset de `main` + verificación de protección | AC-PLT-24, AC-PLT-20 (cierre) | Gobierno | `.github/rulesets/main.json`, `scripts/verify_repo_protection.py` | T-PLT-07, T-PLT-10, T-PLT-19, T-PLT-21, T-PLT-24, T-PLT-28, T-PLT-38 | backend-dev (+ dueño) | L | Sí | ✅ | #55 · 49a9f91 |
 | T-PLT-41 | "Comandos de desarrollo" en `AGENTS.md` + `infra/README.md` | — (RF-PLT-16) | Docs | `AGENTS.md`, `infra/README.md` | T-PLT-38, T-PLT-40 | backend-dev | S | No | ✅ | #56 · 82cd31c |
 | T-PLT-42 | BFF: `X-Forwarded-Proto: https` hacia el backend | — (RF-PLT-06, Q-065) | BFF | `src/lib/server/backend-proxy.ts` | T-PLT-09, T-PLT-33 | frontend-dev | S | No (reviewer recomendado) | ✅ | #51 · 2d53815 |
-| T-PLT-43 | Sobre de error: texto que UTF-8 no puede escribir | AC-PLT-35 | Backend/API | `apps/common/api/problems.py` | T-PLT-15 | backend-dev | S | Sí | ☐ | — |
+| T-PLT-43 | Sobre de error: texto que UTF-8 no puede escribir | AC-PLT-35 | Backend/API | `apps/common/api/problems.py` | T-PLT-15 | backend-dev | S | Sí | 🟡 | PR pendiente |
 
 ## Cobertura AC → tareas
 | AC | Tareas |
@@ -1899,14 +1899,35 @@ RF-PLT-19 → T-PLT-09; RNF-PLT-05 (hot-reload en Windows) → T-PLT-26/T-PLT-36
   `backend/tests/tenancy/api/test_unwritable_echo.py` (las rutas de 02 del hallazgo 8); documentos: `tasks.md` y
   `verification.md` (AC-PLT-35).
 - **Plan de pruebas:** `test_AC_PLT_35_lone_surrogate_in_a_field_name_is_replaced` y
-  `test_AC_PLT_35_lone_surrogate_in_a_message_is_replaced` (por HTTP, con la vista de prueba: `400` en
-  `problem+json` con U+FFFD en `errors[]`), `test_AC_PLT_35_build_problem_replaces_lone_surrogates` (`detail` y cada
-  valor de `errors[]`), `test_AC_PLT_35_writable_text_is_unchanged` (acentos, un carácter fuera del plano básico y
-  U+0000 no cambian), `test_AC_PLT_35_tenancy_unknown_key_is_400` (las 11 escrituras de 02) y
+  `test_AC_PLT_35_lone_surrogate_in_a_message_is_replaced` (por HTTP, con la vista de prueba: `400` en `problem+json`
+  con U+FFFD en `errors[]`), `test_AC_PLT_35_build_problem_replaces_lone_surrogates` (`detail` y cada valor de
+  `errors[]`), `test_AC_PLT_35_writable_text_is_unchanged` (acentos, un carácter fuera del plano básico, U+0000, U+FFFD,
+  el texto vacío y los vecinos del rango, U+D7FF y U+E000, no cambian),
+  `test_AC_PLT_35_each_lone_surrogate_becomes_one_replacement_character` (los dos extremos del rango, U+D800 y U+DFFF, y
+  dos seguidos), `test_AC_PLT_35_tenancy_unknown_key_is_400` (las 11 escrituras de 02) y
   `test_AC_PLT_35_tenancy_role_is_400` (`role` de `POST /api/invitations/` y de `PATCH /api/memberships/{id}/`).
-  Mutación: sin `writable` en `build_problem`, fallan todos.
+  Mutación: sin `writable` en los valores de `errors[]` fallan los tests por HTTP y el de `build_problem`; sin
+  `writable` en `detail`, el de `build_problem`. Los dos que prueban `writable` sola fallan si cambia de menos (un
+  extremo del rango afuera) o de más (un vecino del rango, U+0000 o el resto).
 - **Fuera de esta tarea:** una sola regla de "texto que PostgreSQL puede guardar" en `apps/common` para
-  `services/branches.py::_storable` de 02 e `is_storable` de 04 (seguimiento de #349, no bloquea).
+  `services/branches.py::_storable` de 02 e `is_storable` de 04 (seguimiento de #349, no bloquea). El hallazgo 8 de
+  `specs/02-tenancy-rbac/verification.md §7` lo da por resuelto el handoff que sigue al merge, con su SHA. La parte
+  "Además" de ese hallazgo no es de esta tarea y sigue abierta como observación de 02:
+  `PATCH /api/organizations/current/` rechaza U+0000 y un sustituto suelto con los códigos de DRF
+  (`null_characters_not_allowed` y `surrogate_characters_not_allowed`, el segundo con un texto en inglés), mientras que
+  las sucursales y 04 usan `invalid`.
+- **Notas de implementación (2026-12-28):** (1) Antes del arreglo, los 13 casos de `test_unwritable_echo.py` (las 11
+  escrituras con la clave que no se acepta y los 2 `role`) fallan con `UnicodeEncodeError` en
+  `rest_framework/renderers.py`: es el `500` del hallazgo 8. Los 15 tests de AC-PLT-34 siguen en verde con los dos
+  campos nuevos de la vista de prueba. (2) **Mutación medida:** sin `writable` en los valores de `errors[]` fallan 16 de
+  los 24 tests nuevos (los 8 que quedan prueban `writable` sola); sin `writable` en `detail`, falla
+  `test_AC_PLT_35_build_problem_replaces_lone_surrogates`; con un rango que deja afuera U+DC00 a U+DFFF, falla
+  `test_AC_PLT_35_each_lone_surrogate_becomes_one_replacement_character`, y con uno que llega a U+D7FF y a U+E000,
+  fallan esos dos casos de `test_AC_PLT_35_writable_text_is_unchanged`. (3) El plan decía "fallan todos" para la primera
+  mutación y no fijaba los vecinos del rango: se corrigió en este PR, con los casos U+D7FF y U+E000 (notas no
+  bloqueantes del `reviewer` de #351). (4) `detail` lo cubre solo el test de `build_problem`: hoy ningún `detail` de la
+  API repite texto del pedido (el `parse_error` de JSON da solo la posición). (5) Suite backend completa, con PostgreSQL
+  y Redis reales: 6452 passed.
 
 ---
 
