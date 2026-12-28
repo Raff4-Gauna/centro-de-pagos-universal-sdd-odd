@@ -462,7 +462,7 @@ Ninguno bloquea `Verified` por sí solo; el dueño decide cuáles quiere antes.
 | H-7 | Baja | Edición simultánea sin control de versión: queda la ventana entre la relectura y el `PATCH` (T-INT-55) | contrato | Seguimiento del contrato (`ETag` o versión) |
 | H-8 | Baja | `409 conflict` sin `reason` para distinguir nombre ocupado de referencia ya usada (Caja y vínculo); la UI muestra un texto con los dos casos | `errors.py`, contrato | `reason` en el `409` |
 | H-9 | Baja | Descripciones del contrato: `is_usable` dice "Si admite cobros nuevos" (no mira credenciales inválidas, cuenta sin confirmar ni proveedor) y regenerar dice "pegar la URL nueva" (Q-448 a)) | `openapi.yaml` | Corregir en el próximo cambio del contrato |
-| H-10 | Media (otro módulo) | `POST`/`PATCH /api/branches/` de SPEC-02 da `500` con U+0000 o un sustituto suelto en `name` | `tenancy/services/branches.py:93` | Tarea en 02 |
+| H-10 | Media (otro módulo) | `POST`/`PATCH /api/branches/` de SPEC-02 da `500` con U+0000 o un sustituto suelto en `name` | `tenancy/services/branches.py:93` | Tarea en 02 · **Resuelto** (2026-12-28, Carril O, worklog `2026-12-27-h10-branch-unstorable-text`): `services/branches.py` da `invalid` ("Tiene que ser un texto.") a un `name`, `code` o `address` que PostgreSQL no puede guardar, como a un valor que no es un texto, y no escribe nada; lo cubren `test_RF_TEN_06_create_refuses_a_text_postgres_cannot_store` y `test_RF_TEN_06_patch_refuses_a_text_postgres_cannot_store` (12 casos, que daban `500` antes del cambio). Un sustituto suelto en el nombre de un campo sigue dando `500`, por otra causa (el `400` lo repite y la respuesta no se puede escribir): hallazgo 8 de `specs/02-tenancy-rbac/verification.md §7` |
 | H-11 | Baja | Q-452 (decidida a) el 2026-12-22): el detalle muestra el valor de un dato guardado que el esquema ya no declara, con su nombre técnico | `IntegrationDetailSections.tsx` (`rowsOf`) | Decidir con Q-452, antes de SPEC-05 · Q-452 decidida a) (2026-12-22); el cambio de pantalla, si hace falta, sale del diseño de la migración. · **Diseñado en 04 1.0.10** (`design.md §12.3` y §12.9): el backend manda solo datos migrados o, si la migración falla, los campos que el esquema actual declara no secretos; sin cambio de pantalla ni de contrato. Tareas `T-INT-56..58` (OK del dueño el 2026-12-23). · **Resuelto** (2026-12-23) por la serie Q-452 (ADR-0015, design §12): #303 (`T-INT-57`, `domain/field_data.py`), #305 (`T-INT-56`, migración 0005), #307 (`T-INT-58`: la resolución, el detalle y el `PATCH` leen migrado y, si falla, el detalle muestra solo lo que el esquema actual declara no secreto), #306 y #308 (`T-INT-59`/`T-INT-60`, comando) y #309 (`T-INT-61`, datos del vínculo, migración 0006). Evidencia: AC-INT-47 a AC-INT-50 ✔ (§1, §2.1); `test_AC_INT_49_detail_falls_back_to_declared_fields` fija que el nombre técnico de un campo que ya no se declara no llega a la pantalla |
 | H-12 | Baja (herramienta) | `check_spec_state.py` cuenta 52 AC en 04: suma las referencias cruzadas (`AC-CHG-18`, `AC-ENG-03`, `AC-ENG-11`, `AC-TEN-03`, `AC-TEN-12`, `AC-TEN-37`) | `scripts/spec_state.py` (`AC_RE`) | Contar solo el prefijo del módulo (Carril O) |
 | H-13 | Info | Ninguna pantalla se vio en un navegador real ni con un lector de pantalla | UI | §6 · Parcial (2026-12-24): Claude recorrió los 40 pasos en Edge sin interfaz (§6.1); siguen la pasada del dueño y el lector de pantalla |
@@ -501,7 +501,8 @@ Ninguno bloquea `Verified` por sí solo; el dueño decide cuáles quiere antes.
   de `IntegrationNotUsable` reintentar (T-INT-36, #260); respuesta armada después del commit si falla el puerto (#254).
 - **De SPEC-07:** si la clave de webhooks de una desconectada sigue identificándola (T-INT-12); bypass de RLS de
   `find_by_webhook_route_key`.
-- **De SPEC-02:** H-10; quitar `HomeEmpty` (T-INT-51); Q-220 en los textos de 02 y `context/07`.
+- **De SPEC-02:** H-10 (resuelto el 2026-12-28, §8); quitar `HomeEmpty` (T-INT-51); Q-220 en los textos de 02 y
+  `context/07`.
 - **Limpieza de código (Carril O, sin cambio de comportamiento):** índice redundante en `CredentialSet.integration` (#168,
   necesita migración); `lock_integration` con parámetro `FOR UPDATE` (#185, T-INT-13); `strict_body` a `api/base.py`;
   `IntegrationChangedMeanwhile`/`CredentialsReplacedMeanwhile` duplicados; `CredentialsChanged` y `PendingCharges` a
@@ -535,12 +536,14 @@ real) y #345 (`T-INT-66`, el texto en las pantallas). 51 AC ✔: AC-INT-51 se su
 sobre el código de `45961c9` (§2.3). H-3 y H-4 resueltos; nuevo H-33 (baja, tests: un nombre repetido en
 `CredentialsDialog.test.tsx`, nota no bloqueante de la revisión de #345). Las 66 filas pasan a 🧪 solo con el OK del
 dueño. **Actualización 2026-12-27 (H-33, Carril O):** H-33 resuelto (§8), solo en un test, sin cambio de
-comportamiento.
+comportamiento. **Actualización 2026-12-28 (H-10, Carril O):** H-10 resuelto (§8) en el servicio de sucursales de
+SPEC-02, sin cambio para un valor válido; la misma prueba encontró otro `500`, por otra causa, que queda en
+`specs/02-tenancy-rbac/verification.md §7` (hallazgo 8).
 
 **Falta para `Verified`:**
 1. La validación manual de §6 (dueño).
 2. ~~La revisión del diff completo del módulo por el `reviewer`~~: hecha, sin bloqueantes (§7).
 3. Que el dueño decida qué hallazgos quiere antes (recomendado: H-5, H-2, H-6) y cuáles pasan como seguimiento (H-1
-   quedó resuelto el 2026-12-23; H-16, el 2026-12-24; H-3 y H-4, el 2026-12-27). Abiertos al 2026-12-27: H-6 (parte de
-   frontend: #282, #283, #285), H-7 a H-10, H-12, H-13, H-19, H-21 a H-23 y H-24 (solo la carrera con hilos y la
-   consulta diferida). H-31 y H-32 quedaron resueltos el 2026-12-25; H-33, el 2026-12-27.
+   quedó resuelto el 2026-12-23; H-16, el 2026-12-24; H-3 y H-4, el 2026-12-27). Abiertos al 2026-12-28: H-6 (parte de
+   frontend: #282, #283, #285), H-7 a H-9, H-12, H-13, H-19, H-21 a H-23 y H-24 (solo la carrera con hilos y la
+   consulta diferida). H-31 y H-32 quedaron resueltos el 2026-12-25; H-33, el 2026-12-27, y H-10, el 2026-12-28.

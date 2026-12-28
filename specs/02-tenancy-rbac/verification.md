@@ -196,6 +196,25 @@ Cada PR de 02 tuvo veredicto del `reviewer` con SHA y el label `zona-roja` (`tas
    AC, el chequeo no lo detectaría. Lo corrige `project-steward`.
 6. **Frontera 02 → 01** (no bloqueante, de la revisión acumulada, §6): tenancy usa piezas internas de identity además de
    `apps.identity.ports`, sin una regla de arquitectura que lo limite (ADR-0011).
+7. **`500` con un texto que PostgreSQL no puede guardar en una sucursal** (H-10 de
+   `specs/04-integration-management/verification.md §8`, encontrado al verificar 04): `POST /api/branches/` y
+   `PATCH /api/branches/{id}/` daban `500` con U+0000 o un sustituto suelto en `name`, `code` o `address`.
+   **Resuelto** (2026-12-28, Carril O, worklog `2026-12-27-h10-branch-unstorable-text`): `services/branches.py`
+   responde `400 validation_error` con `invalid` ("Tiene que ser un texto.") en ese campo y no escribe nada
+   (`test_RF_TEN_06_create_refuses_a_text_postgres_cannot_store` y
+   `test_RF_TEN_06_patch_refuses_a_text_postgres_cannot_store`).
+8. **`500` cuando un `400` repite un sustituto suelto** (abierto, no bloqueante; encontrado al corregir el 7): la
+   respuesta no se puede escribir en UTF-8 y sale `500` (`rest_framework/renderers.py`). Pasa con un sustituto
+   suelto en el nombre de un campo que la operación no acepta (`unknown_field` repite la clave) en
+   `POST /api/branches/`, `PATCH /api/branches/{id}/`, `PATCH /api/organizations/current/`,
+   `POST /api/invitations/`, `PATCH /api/memberships/{id}/`, `POST /api/invitations/accept/` y
+   `POST /api/invitations/{id}/accept/`, y con uno en `role` de `POST /api/invitations/` y
+   `PATCH /api/memberships/{id}/` (el mensaje de DRF repite el valor). Con U+0000, esos casos dan `400`. Además,
+   `PATCH /api/organizations/current/` rechaza esos textos con los códigos de DRF (`null_characters_not_allowed` y
+   `surrogate_characters_not_allowed`), el segundo con un texto en inglés que nombra el carácter, mientras que las
+   sucursales y 04 usan `invalid`. 04 no repite esas claves (`refuse_unstorable_keys`). Decide el dueño si se
+   corrige en 02, como en 04, o en la plataforma, para que ningún error salga `500` por un texto que no se puede
+   escribir.
 
 ## 8. Decisión
 
@@ -204,7 +223,7 @@ Cada PR de 02 tuvo veredicto del `reviewer` con SHA y el label `zona-roja` (`tas
 `T-TEN-40` (#155), en verde con `tests/tenancy` completo.
 
 No queda ningún hueco de cobertura. Faltan solo la validación manual de la UI (§5, pasos 1 a 3) y asignar Q-229.
-Además, no bloquea: decidir la frontera 02 → 01.
+Además, no bloquean: decidir la frontera 02 → 01 y dónde se corrige el hallazgo 8 (§7).
 
 | Acción | Quién | Qué desbloquea |
 |---|---|---|
@@ -213,6 +232,7 @@ Además, no bloquea: decidir la frontera 02 → 01.
 | Validación manual de la UI (§5, pasos 1 a 3) | dueño | AC-TEN-08, 22 y 28 en pantalla (`design.md §9`) |
 | Asignar Q-229 | dueño / architect | riesgo para SPEC-04 en adelante, no para 02 |
 | Decidir la frontera 02 → 01 (§6): exponer por `apps.identity.ports` o documentarlo | dueño / architect | hallazgo 6, no bloquea |
+| Decidir dónde se corrige el hallazgo 8 (§7): en 02, como en 04, o en la plataforma | dueño | hallazgo 8, no bloquea |
 
 No hay tareas para reabrir. Cuando se mergee #155 y se resuelva lo de la tabla, las filas de `tasks.md` pasan a `🧪` y el dueño decide `Verified`,
 junto con SPEC-01 (Q-108).
