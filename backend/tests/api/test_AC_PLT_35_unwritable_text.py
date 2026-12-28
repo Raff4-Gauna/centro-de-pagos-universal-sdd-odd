@@ -68,12 +68,21 @@ def test_AC_PLT_35_build_problem_replaces_lone_surrogates() -> None:
 
 @pytest.mark.parametrize(
     "text",
-    ["Sucursal Ñandú", "Caja \U0001f4b3", "a\x00b", "\ufffd", ""],
-    ids=["accents", "outside_the_basic_plane", "nul", "replacement_character", "empty"],
+    ["Sucursal Ñandú", "Caja \U0001f4b3", "a\x00b", "\ufffd", "", "\ud7ff", "\ue000"],
+    ids=[
+        "accents",
+        "outside_the_basic_plane",
+        "nul",
+        "replacement_character",
+        "empty",
+        "just_below_the_surrogates",
+        "just_above_the_surrogates",
+    ],
 )
 def test_AC_PLT_35_writable_text_is_unchanged(text: str) -> None:
     assert writable(text) == text
 
 
 def test_AC_PLT_35_each_lone_surrogate_becomes_one_replacement_character() -> None:
+    """Both ends of the range (U+D800 and U+DFFF), two in a row, and one at the end."""
     assert writable("\udfff\ud800x\udbff") == "\ufffd\ufffdx\ufffd"
