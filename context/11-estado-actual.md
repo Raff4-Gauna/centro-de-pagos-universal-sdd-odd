@@ -184,7 +184,9 @@ repetir esa verificación.
   `PATCH /api/organizations/current/`; observación abierta, no bloquea); y la nota no bloqueante del `reviewer` de #352,
   en las notas de la ficha de `T-PLT-43`: AC-PLT-34 son 17 casos, no 15 (los 2 de `test_AC_PLT_34_problems_domain.py` no
   usan la vista de prueba), y el `405` y el `415` sí repiten texto del pedido en `detail` (el método y el
-  `Content-Type`), que no puede traer un sustituto suelto.
+  `Content-Type`), que no puede traer un sustituto suelto. `reviewer` APROBADO sobre `7e29d62` con dos notas no
+  bloqueantes sobre esas mismas notas de la ficha, aplicadas: 12 de los 15 casos de `test_AC_PLT_34_problem_json.py`
+  pasan por la vista de prueba, y el `parse_error` de JSON da el motivo y la posición.
 - **Pendiente / dudas:** validación manual de 04 (§6, 40 pasos, sobre `main` con este código) y *Verified* de 03 y 04;
   validación manual de 02 y *Verified* de 01 y 02 (Q-108); Q-229; el hallazgo 9 de 02 (`verification.md §7`,
   observación: si `PATCH /api/organizations/current/` usa `invalid` en vez de los códigos de DRF; no bloquea);

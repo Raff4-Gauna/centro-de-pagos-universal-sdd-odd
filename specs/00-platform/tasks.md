@@ -1918,18 +1918,19 @@ RF-PLT-19 → T-PLT-09; RNF-PLT-05 (hot-reload en Windows) → T-PLT-26/T-PLT-36
   las sucursales y 04 usan `invalid`.
 - **Notas de implementación (2026-12-28):** (1) Antes del arreglo, los 13 casos de `test_unwritable_echo.py` (las 11
   escrituras con la clave que no se acepta y los 2 `role`) fallan con `UnicodeEncodeError` en
-  `rest_framework/renderers.py`: es el `500` del hallazgo 8. Los 15 casos de AC-PLT-34 que usan la vista de prueba
-  (`test_AC_PLT_34_problem_json.py`; los otros 2, de `test_AC_PLT_34_problems_domain.py`, no la usan) siguen en verde
-  con sus dos campos nuevos. (2) **Mutación medida:** sin `writable` en los valores de `errors[]` fallan 16 de los 24
-  tests nuevos (los 8 que quedan prueban `writable` sola); sin `writable` en `detail`, falla
-  `test_AC_PLT_35_build_problem_replaces_lone_surrogates`; con un rango que deja afuera U+DC00 a U+DFFF, falla
+  `rest_framework/renderers.py`: es el `500` del hallazgo 8. Los 17 casos de AC-PLT-34 siguen en verde con los dos
+  campos nuevos de la vista de prueba: los 15 de `test_AC_PLT_34_problem_json.py`, 12 de los cuales pasan por esa vista,
+  y los 2 de `test_AC_PLT_34_problems_domain.py`, que no la usan. (2) **Mutación medida:** sin `writable` en los valores
+  de `errors[]` fallan 16 de los 24 tests nuevos (los 8 que quedan prueban `writable` sola); sin `writable` en `detail`,
+  falla `test_AC_PLT_35_build_problem_replaces_lone_surrogates`; con un rango que deja afuera U+DC00 a U+DFFF, falla
   `test_AC_PLT_35_each_lone_surrogate_becomes_one_replacement_character`, y con uno que llega a U+D7FF y a U+E000,
   fallan esos dos casos de `test_AC_PLT_35_writable_text_is_unchanged`. (3) El plan decía "fallan todos" para la primera
   mutación y no fijaba los vecinos del rango: se corrigió en este PR, con los casos U+D7FF y U+E000 (notas no
   bloqueantes del `reviewer` de #351). (4) `detail` lo cubre solo el test de `build_problem`: el `405` y el `415`
   repiten texto del pedido en `detail` (el método y el `Content-Type`), pero lo toman de la línea del pedido y de una
   cabecera, que llegan decodificadas como latin-1 (PEP 3333) y no pueden traer un sustituto suelto; el `parse_error` de
-  JSON da solo la posición. (5) Suite backend completa, con PostgreSQL y Redis reales: 6452 passed.
+  JSON da el motivo y la posición (con un byte que no es UTF-8, su valor en hexadecimal; con `NaN` o `Infinity`, ese
+  nombre), que tampoco pueden traer uno. (5) Suite backend completa, con PostgreSQL y Redis reales: 6452 passed.
 
 ---
 
