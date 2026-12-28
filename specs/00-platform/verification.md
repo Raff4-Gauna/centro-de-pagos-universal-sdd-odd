@@ -3,15 +3,15 @@ spec: SPEC-00
 fecha: 2026-11-06
 resultado: Con hallazgos     # Aprobada | Con hallazgos | Rechazada
 verificado_por: project-steward (cobertura) + qa-verifier (ejecución pendiente)
-version_spec: 1.0.22
+version_spec: 1.0.30
 ---
 
 # Verificación — Módulo de Plataforma (SPEC-00)
 
 ## 0. Alcance y método
 
-- Spec verificada: `specs/00-platform/spec.sdd.md` v1.0.22 (`Approved`). Las versiones 1.0.17 a
-  1.0.22 no cambian AC; esta fila la actualiza el PR que incorpora la 1.0.22.
+- Spec verificada: `specs/00-platform/spec.sdd.md` v1.0.30 (`Approved`). Las versiones 1.0.17 a 1.0.29 no cambian AC; la
+  1.0.30 suma AC-PLT-35 (Q-066), con su fila en §1 (`T-PLT-43`).
 - Tareas: `specs/00-platform/tasks.md` (estado conciliado con git el 2026-11-06).
 - Método: matriz AC→test sobre el árbol real, revisión de la cadena de CI y checklist manual.
 - **Leyenda de la columna “Cobertura”:** `✔` el AC tiene al menos un test con su ID y cubre el criterio completo;
@@ -57,8 +57,9 @@ version_spec: 1.0.22
 | AC-PLT-32 | `scripts/tests/test_AC_PLT_32_zona_roja_rules.py`, `scripts/tests/test_AC_PLT_32_zona_roja_cli.py` | ✔ en vivo además de los unitarios: #59 sin label dio `FAILED: 1 red-zone path(s) touched and the PR lacks the 'zona-roja' label` (run `42307817410`); con label y veredicto, verde tras re-ejecutar; push nuevo `c4e6ef7` dio `FAILED: no reviewer verdict ... citing SHA` (run `42308179697`). #59 se cerró sin mergear |
 | AC-PLT-33 | `scripts/tests/test_AC_PLT_33_check_workflows.py`, `scripts/tests/test_AC_PLT_33_check_workflows_refs.py` | ✔ (incluye `test_AC_PLT_33_lint_job_runs_check_workflows`: el job `lint` lo ejecuta) |
 | AC-PLT-34 | `backend/tests/api/test_AC_PLT_34_problem_json.py`, `…_problems_domain.py` | ✔ |
+| AC-PLT-35 | `backend/tests/api/test_AC_PLT_35_unwritable_text.py`, `backend/tests/tenancy/api/test_unwritable_echo.py` | ✔ (`T-PLT-43`, spec 1.0.30, Q-066: `400` con U+FFFD en `errors[]` por HTTP, en la vista de prueba, en las 11 escrituras de 02 que leen el cuerpo y en los 2 `role`; `detail` y `errors[]`, en `build_problem`; `writable`, en los dos extremos del rango y sus vecinos) |
 
-**Resumen:** 33 ✔ · 1 ⚠ · 0 ✘ · 34 AC.
+**Resumen:** 34 ✔ · 1 ⚠ · 0 ✘ · 35 AC.
 
 ## 2. Ejecución de la suite
 
@@ -69,6 +70,7 @@ version_spec: 1.0.22
 | Migraciones (AC-PLT-16, 17, 18) | job `migrations` del pipeline, incluido `check_migrations_roundtrip --allow-data-loss` | ✔ en el run de `82cd31c` |
 | Frontend | job `tests` (`pnpm test --coverage`) y job `typecheck` | ✔ 90 tests de vitest en el run de `82cd31c`; no se corrió localmente |
 | Backend, unit (host) | `pytest -m "not integration"` desde `backend/` | ✔ 523 passed, 1 skipped, 35 deselected (`integration`), 2026-11-06 sobre `1cc858e`, con valores ficticios de entorno; no se repitió sobre `2d53815` |
+| Backend completo (`T-PLT-43`) | `pytest -q` en la imagen de desarrollo, con PostgreSQL y Redis reales | ✔ 6452 passed, 2026-12-28, sobre el código de `T-PLT-43` (spec 1.0.30) |
 | Scripts (host) | `pytest -c scripts/pytest.ini scripts/tests -m "not gitleaks"` | ⚠ 827 passed, 7 failed, 22 deselected (marker `gitleaks`), 2026-11-06 sobre `82cd31c`. Los 7 son `test_AC_PLT_12_ruff_print.py`: el Python del host no tiene `ruff`. Es del entorno, no de la suite: el job `tests` del run de `82cd31c` da 834 passed, 22 deselected, con esos 7 incluidos |
 | Workflows (host) | `python scripts/check_workflows.py` | ✔ 3 archivos, 2026-11-06 sobre `82cd31c` |
 | Secretos | job `secrets` del pipeline, incluido `pytest -m gitleaks` | ✔ 22 passed en el run de `82cd31c`; el marker no se corrió localmente |
