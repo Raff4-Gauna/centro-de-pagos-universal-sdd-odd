@@ -252,9 +252,9 @@ describe("CredentialsDialog (RF-INT-04, RN-INT-04, RN-INT-22, design.md §3.9)",
   });
 
   it("test_RN_INT_22_a_refused_set_keeps_the_form_and_says_why", async () => {
-    const refused = () =>
+    const refusedSet = () =>
       problem(400, "connection_test_failed", "raw-title", { reason: "auth_invalid" });
-    const client = await open(detailBackend({ shown: REPLACING, routes: { [PUT]: refused } }));
+    const client = await open(detailBackend({ shown: REPLACING, routes: { [PUT]: refusedSet } }));
     const dialog = await openDialog();
     await fill(dialog);
     await save(dialog);
