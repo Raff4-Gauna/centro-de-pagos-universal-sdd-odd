@@ -205,16 +205,19 @@ Cada PR de 02 tuvo veredicto del `reviewer` con SHA y el label `zona-roja` (`tas
    `test_RF_TEN_06_patch_refuses_a_text_postgres_cannot_store`).
 8. **`500` cuando un `400` repite un sustituto suelto** (abierto, no bloqueante; encontrado al corregir el 7): la
    respuesta no se puede escribir en UTF-8 y sale `500` (`rest_framework/renderers.py`). Pasa con un sustituto
-   suelto en el nombre de un campo que la operación no acepta (`unknown_field` repite la clave) en
-   `POST /api/branches/`, `PATCH /api/branches/{id}/`, `PATCH /api/organizations/current/`,
-   `POST /api/invitations/`, `PATCH /api/memberships/{id}/`, `POST /api/invitations/accept/` y
-   `POST /api/invitations/{id}/accept/`, y con uno en `role` de `POST /api/invitations/` y
+   suelto en el nombre de un campo que la operación no acepta (`unknown_field` repite la clave) en las 11 escrituras
+   de 02 que leen el cuerpo (desactivar y reactivar una sucursal no lo leen): `POST /api/branches/`,
+   `PATCH /api/branches/{id}/`, `PATCH /api/organizations/current/`, `POST /api/invitations/`,
+   `POST /api/invitations/{id}/resend/`, `POST /api/invitations/{id}/revoke/`, `POST /api/invitations/accept/`,
+   `POST /api/invitations/{id}/accept/`, `PATCH /api/memberships/{id}/`, `DELETE /api/memberships/{id}/` y
+   `POST /api/memberships/me/leave/`; y con uno en `role` de `POST /api/invitations/` y
    `PATCH /api/memberships/{id}/` (el mensaje de DRF repite el valor). Con U+0000, esos casos dan `400`. Además,
    `PATCH /api/organizations/current/` rechaza esos textos con los códigos de DRF (`null_characters_not_allowed` y
    `surrogate_characters_not_allowed`), el segundo con un texto en inglés que nombra el carácter, mientras que las
    sucursales y 04 usan `invalid`. 04 no repite esas claves (`refuse_unstorable_keys`). Decide el dueño si se
    corrige en 02, como en 04, o en la plataforma, para que ningún error salga `500` por un texto que no se puede
-   escribir.
+   escribir; en la plataforma, una sola función en `apps/common` podría reemplazar las dos copias de la regla que
+   hoy tienen `services/branches.py::_storable` y `is_storable` de 04.
 
 ## 8. Decisión
 
