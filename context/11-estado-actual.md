@@ -247,7 +247,10 @@ repetir esa verificación.
   y O-33, AC-ENG-11 y AC-ENG-31 con el harness real y el plazo `operation`; el de #213 confirma con `order_cancel_200`
   que cancelar conserva el id de la orden, Q-330); Q-509 pasa a bloquear *Clarified*, como recomendó (el dueño puede
   decidir lo contrario); el código de error de una ruta inexistente tiene espacios y el motor lo descarta, y las
-  claves `hub…` de 04 ya cumplen el formato del `external_id` del POS.
+  claves `hub…` de 04 ya cumplen el formato del `external_id` del POS. `reviewer` APROBADO de nuevo sobre `aa0d2d3`
+  con una nota no bloqueante (la fila de referencias exactas invertía su fuente: si MP cambia la forma de un id, lo
+  normaliza el adaptador) y dos opcionales (las muestras del esquema de campos en el harness, AC-ENG-37, y que
+  `operation` admite el máximo de 30 s), aplicadas.
 - **Pendiente / dudas:** validación manual de 04 (§6, 40 pasos, sobre `main` con este código) y *Verified* de 03 y 04;
   validación manual de 02 (con las notas de su §5.1) y *Verified* de 01 y 02 (Q-108); Q-229; el hallazgo 9 de 02
   (`verification.md §7`, no bloquea: si `PATCH /api/organizations/current/` usa `invalid` en vez de los códigos de DRF);
