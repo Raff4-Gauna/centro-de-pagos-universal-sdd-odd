@@ -274,7 +274,11 @@ repetir esa verificación.
   configuración (RN-INT-03 de 04); §11 ya no lista `PUT /pos`, porque el contrato no actualiza un POS (RN-ENG-12); el
   ejemplo de AC-MP-14 usa el formato de MP (UTC, con una fracción de segundo de largo variable); y §6 suma qué clase
   de error elige `/design` si el país o el ambiente no coinciden: con `ProviderAuthError`, 04 guarda `auth_invalid`
-  (H-4) y el motivo propio no llega a la pantalla.
+  (H-4) y el motivo propio no llega a la pantalla. `reviewer` APROBADO sobre `7393f2a` con dos notas no bloqueantes y
+  dos opcionales, aplicadas: la lectura de RN-ENG-15 de 03 se revisa en el `/design` de 05 y se ajusta solo si hace
+  falta (la respuesta del dueño cambia RN-MP-11, no RN-ENG-15); §9 ya no dice "inmutable", que sale de Q-414 a) de
+  04, un supuesto abierto; el ⚠️ de §15 queda en la respuesta con pagos y devoluciones; y AC-MP-14 usa una fracción
+  como las de MP (`.369Z`).
 - **Dependabot (2026-12-29):** #359 cerrado con un comentario, como #318 (Python sigue en 3.12.16). #358
   (`psycopg[binary]` 3.3.11; `@dependabot rebase` no respondió dos veces y lo rehízo `@dependabot recreate`, como en
   #287), #360 (`@tanstack/react-query` 5.108.10 y `vite` 8.4.6, que arrastra `rolldown` 1.6.0: un salto menor dentro
