@@ -50,7 +50,7 @@
     `hasFragment` del listener. Ahora pegar un link corre dentro de `act`, y sin esa condición el caso falla.
   - Caso nuevo: "Reintentar" después de un link pegado manda el token de ese link (falla si la página guarda el del
     primero). Con él, `AcceptInvitation.test.tsx` pasaba de 400 líneas (C-14): los casos del link pegado pasan a
-    `AcceptInvitationPastedLink.test.tsx`, y ese archivo vuelve a quedar como en `main`.
+    `AcceptInvitationPastedLink.test.tsx`, y `AcceptInvitation.test.tsx` vuelve a quedar como en `main`.
   - `verification.md` separa lo que dio la pre-pasada (el estado del link nuevo) de lo que dio el script aparte.
 - Tamaño: con la división, código y tests pasan de +143 a +252 líneas, por encima del umbral de `sdd-odd.md §4`
   (~5 archivos / ~150 líneas). Todo el aumento son tests; el código de producción es el que se revisó. El dueño
@@ -85,6 +85,8 @@
   - Ningún pedido al stack del dueño.
 - **`specs/02-tenancy-rbac/verification.md`:** el hallazgo 10 queda resuelto en §7, con sus filas de §5.1 y de §8.
   `check_spec_state` sin drift.
+- **Merge:** `reviewer` APROBADO de nuevo sobre el head `51f9ed0`, sin hallazgos, y pipeline en verde. Mergeado en
+  #356 (`3265433`).
 
 ## Preguntas nuevas (Q-xxx)
 Ninguna.
