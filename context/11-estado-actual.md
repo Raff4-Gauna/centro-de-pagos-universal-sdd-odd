@@ -243,9 +243,9 @@ repetir esa verificación.
   (`verification.md §7`, no bloquea: si `PATCH /api/organizations/current/` usa `invalid` en vez de los códigos de DRF);
   AC-PLT-01; supuestos Q-413, Q-414, Q-416, Q-417, Q-419 y Q-420; Dependabot #67 y #320 (dueño) y #358 a #361 (nuevos,
   §3); un usuario de prueba comprador (lo crea el dueño) y la segunda mitad de S-001 (pagos, webhooks, devoluciones,
-  firma, comisión y neto; con el dueño); las respuestas a Q-501 a Q-504 de SPEC-05 (bloquean *Clarified*) y a Q-505 a Q-510 (bloquean
-  *Designed*); las observaciones de SPEC-00 de la pre-pasada de 04 (el `<ul>` de `NavMenu.tsx` con `<a>` directos y la
-  falta de `favicon.ico`).
+  firma, comisión y neto; con el dueño); las respuestas a Q-501 a Q-504 de SPEC-05 (bloquean *Clarified*) y a Q-505 a
+  Q-510 (bloquean *Designed*); las observaciones de SPEC-00 de la pre-pasada de 04 (el `<ul>` de `NavMenu.tsx` con
+  `<a>` directos y la falta de `favicon.ico`).
 - **Siguiente rol sugerido:** el dueño (responder Q-501 a Q-504 de SPEC-05; validación manual de 04, *Verified* de 03 y
   04, Dependabot #67 y #320, crear un usuario de prueba comprador y la segunda mitad de S-001 con Claude: el túnel, el
   webhook y los pagos); después, `clarifier` para volcar las respuestas en la spec 05 y, tras la segunda mitad, la
