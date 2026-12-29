@@ -266,7 +266,7 @@ Cada PR de 02 tuvo veredicto del `reviewer` con SHA y el label `zona-roja` (`tas
 
 No queda ningún hueco de cobertura. Faltan solo la validación manual de la UI (§5, pasos 1 a 3; la pre-pasada de
 Claude, §5.1, dio lo esperado) y asignar Q-229. Además, no bloquean: decidir la frontera 02 → 01 y el hallazgo 9 (§7).
-El hallazgo 8 quedó resuelto en la plataforma (`T-PLT-43` de 00, #352), y el 10, en Carril O (2026-12-28).
+El hallazgo 8 quedó resuelto en la plataforma (`T-PLT-43` de 00, #352), y el 10, en Carril O (#356, 2026-12-28).
 
 | Acción | Quién | Qué desbloquea |
 |---|---|---|

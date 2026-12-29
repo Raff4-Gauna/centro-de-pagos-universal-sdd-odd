@@ -209,12 +209,14 @@ repetir esa verificación.
   (6 fallan con el código anterior) y 4 de `hasFragment`; frontend completo, 1283 tests en verde. La pre-pasada de 02,
   repetida en Edge sin interfaz con la imagen de la corrección, da el estado del link nuevo; un script aparte da un
   pedido de aceptación y el token fuera de la barra y del historial. `reviewer` APROBADO sobre `c4aab32` con tres notas
-  no bloqueantes, aplicadas: dos tests no fijaban lo que decían, y una frase de `verification.md` le daba a la
-  pre-pasada lo que mostró el script. Con el caso nuevo, `AcceptInvitation.test.tsx` pasaba de 400 líneas y los casos
-  del link pegado pasaron a un archivo propio: código y tests suman +252/−21 líneas, por encima del umbral de Carril O,
-  y el dueño aceptó el tamaño. `reviewer` APROBADO de nuevo sobre el head `51f9ed0`, sin hallazgos, y pipeline en
-  verde. Mergeado en #356 (`3265433`). Este cierre suma el PR y el SHA al hallazgo 10 de `verification.md` de 02 y, en
-  el worklog, el merge y una frase más clara (nota opcional del `reviewer`).
+  no bloqueantes, aplicadas: un test no fijaba lo que decía, faltaba un caso de "Reintentar" después de un link pegado,
+  y una frase de `verification.md` le daba a la pre-pasada lo que mostró el script. Con el caso nuevo,
+  `AcceptInvitation.test.tsx` pasaba de 400 líneas y los casos del link pegado pasaron a un archivo propio: código y
+  tests suman +252/−21 líneas, por encima del umbral de Carril O, y el dueño aceptó el tamaño. `reviewer` APROBADO de
+  nuevo sobre el head `51f9ed0`, sin hallazgos, y pipeline en verde. Mergeado en #356 (`3265433`). Este cierre suma el
+  PR y el SHA al hallazgo 10 de `verification.md` de 02 y, en el worklog, el merge y una frase más clara (nota opcional
+  del `reviewer`). `reviewer` APROBADO sobre `db417bd` con una nota no bloqueante, aplicada (este resumen de sus notas
+  sobre `c4aab32`), y una opcional, también aplicada (#356 en el párrafo de §8 de `verification.md`).
 - **Pendiente / dudas:** validación manual de 04 (§6, 40 pasos, sobre `main` con este código) y *Verified* de 03 y 04;
   validación manual de 02 (con las notas de su §5.1) y *Verified* de 01 y 02 (Q-108); Q-229; el hallazgo 9 de 02
   (`verification.md §7`, no bloquea: si `PATCH /api/organizations/current/` usa `invalid` en vez de los códigos de DRF);
