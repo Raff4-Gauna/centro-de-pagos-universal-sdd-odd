@@ -1,7 +1,7 @@
 ---
-actualizado: 2026-12-28
-ultimo_commit: 3265433
-ultimo_pr: "#356"
+actualizado: 2026-12-29
+ultimo_commit: ac35450
+ultimo_pr: "#357"
 modulo_activo: 04-integration-management (66 de 66 tareas mergeadas y verificado Con hallazgos; H-3, H-4, H-10 y H-31 a H-33 resueltos; espera la validación manual y Verified del dueño)
 fase: 03 y 04 verificados Con hallazgos (sin bloqueantes); 00, 01 y 02 con verificación Con hallazgos
 ---
@@ -13,7 +13,7 @@ fase: 03 y 04 verificados Con hallazgos (sin bloqueantes); 00, 01 y 02 con verif
 > estado viejas): si contradicen a este archivo, gana este.
 
 
-## 1. Dónde estamos (2026-12-28)
+## 1. Dónde estamos (2026-12-29)
 
 | Módulo | Spec | Tareas | Código | Nota |
 |---|---|---|---|---|
@@ -22,7 +22,7 @@ fase: 03 y 04 verificados Con hallazgos (sin bloqueantes); 00, 01 y 02 con verif
 | 02-tenancy-rbac | Approved 1.0.6 | 41 ✅ (41) | 41 de 41 tareas | Verificación conjunta **Con hallazgos** (#153): 40 ✔ (AC-TEN-17 cerrado por T-TEN-40, #155); T-TEN-41 (#273, Q-434 a)) suma las acciones de integraciones a `allowed_actions`; falta la validación manual de la UI (la pre-pasada de Claude en navegador, `verification.md §5.1`, 2026-12-28, dio lo esperado en los pasos 1 a 3 y sumó el hallazgo 10, baja, UX, corregido el mismo día en Carril O, #356); Q-229 abierta, no bloquea; H-10 de 04 corregido en 02 (2026-12-28, Carril O); el hallazgo 8 de `verification.md §7` lo resolvió `T-PLT-43` de 00 (#352, Q-066), y su parte "Además" sigue abierta como hallazgo 9 (observación, no bloquea) |
 | 03-integrations-engine | Approved 1.0.10 | 38 ✅ (38) | 38 de 38 tareas | Todas mergeadas (#201 a #238; `T-ENG-34..36` #297 a #299, tope total por operación, ADR-0014; `T-ENG-37..38` #302 y #304, versiones de esquema, ADR-0015). Verificación (#239, actualizada en #300 y #310, sobre `f50064c`): **Con hallazgos, sin bloqueantes**, 37 AC ✔; hallazgos nuevos O-39 a O-42. Falta el OK del dueño para *Verified* (O-30) |
 | 04-integration-management | Approved 1.0.15 | 66 ✅ (66) | 66 de 66 tareas | Todas mergeadas (#167 a #286; serie Q-452 `T-INT-56..61`, #303 y #305 a #309, migraciones 0005 y 0006; Q-457 `T-INT-62..63`, #313 y #314; Q-422 a) y H-4 `T-INT-64..66`, #343, #344 y #345). Contrato 0.38.0. Verificación (#289, actualizada en #300, #310, en el cierre de H-16 sobre `e138021` y en el de H-3 y H-4 sobre `45961c9`): **Con hallazgos, sin bloqueantes**, 51 AC propios ✔ (el chequeo cuenta 58 con las referencias cruzadas, H-12); H-1 a H-5, H-10, H-11, H-14 a H-18, H-20 y H-25 a H-33 resueltos (H-3 y H-4, el 2026-12-27, spec 1.0.15; H-33, el mismo día, y H-10, el 2026-12-28, en Carril O); abiertos H-6 (parte), H-7 a H-9, H-12, H-13, H-19 y H-21 a H-24 (H-24 en parte). Pre-pasada de Claude en navegador (§6.1, 2026-12-24): 39 de 40 pasos como dice la tabla. Falta la validación manual del dueño (§6, 40 pasos) y su OK para *Verified*; bloquea a 06 |
-| 05-mercadopago-adapter | Draft | — | 0 % | Depende de la segunda mitad de S-001 (la primera, sin pagos, en #334) |
+| 05-mercadopago-adapter | Draft 0.2.2 | — | 0 % | `/clarify` parte 1 (2026-12-29): Q-501 a Q-510 en `clarifications.md`; Q-501 a Q-504 y Q-509 bloquean *Clarified* y las responde el dueño. La parte 2 espera la segunda mitad de S-001 (la primera, sin pagos, en #334) |
 | 06-charges | Draft | — | 0 % | Núcleo del dinero; hereda AC-CHG-18 de AC-TEN-28 (Q-244) |
 | 07–14 | Por redactar / Futuro | — | 0 % | Ver `specs/ROADMAP.md` |
 
@@ -89,16 +89,23 @@ fase: 03 y 04 verificados Con hallazgos (sin bloqueantes); 00, 01 y 02 con verif
    (Q-131). Sin bloquear: decidir el hallazgo 9 de `specs/02-tenancy-rbac/verification.md §7` (si
    `PATCH /api/organizations/current/` usa `invalid`, como las sucursales y 04, en vez de los códigos de DRF). El
    hallazgo 10 (un segundo link de invitación pegado en la misma pestaña) se corrigió el 2026-12-28 (#356).
-3. **Segunda mitad de S-001** (Mercado Pago sandbox, con el dueño) antes de diseñar SPEC-05. Primero, el dueño crea un
-   usuario de prueba comprador: el que `context/09 §1` da como comprador es la identidad vendedora del token de `.env`
-   (`context/09 §7`). Después, el túnel y el webhook del tópico Order con su clave secreta, el pago con ese comprador y
-   lo que falta de los pasos 4 a 11 y 13 de `specs/00-platform/spikes/S-001-mp-sandbox.md` (rechazo, pago al límite del
-   vencimiento, devoluciones, firma, comisión y neto, generar y escanear el PNG). La primera mitad (#334) dejó la
-   sucursal y la caja de prueba (`context/09 §9`) y los insumos para el `/clarify` de SPEC-05 ("Sorpresas e impacto" del
-   spike). Antes de SPEC-05 también: los seguimientos de 03 para el adaptador (§6 y `verification.md §8` de 03);
-   H-3/Q-422 quedó resuelto el 2026-12-27.
+3. **SPEC-05 (Mercado Pago), con el dueño.** El `/clarify` parte 1 (2026-12-29) dejó Q-501 a Q-510 en
+   `specs/05-mercadopago-adapter/clarifications.md` (resumen en su §4): el dueño responde las que bloquean *Clarified*,
+   Q-501 a Q-504 y Q-509 (monto mínimo, `expires_at`, vencimiento por defecto, ventana de `find_charge` y país y
+   ambiente de la cuenta en la prueba de conexión), y antes del diseño, las demás. Después, la **segunda mitad de
+   S-001** (Mercado Pago sandbox), antes de diseñar SPEC-05. Primero, el
+   dueño crea un usuario de prueba comprador: el que `context/09 §1` da como comprador es la identidad vendedora del
+   token de `.env` (`context/09 §7`). Después, el túnel y el webhook del tópico Order con su clave secreta, el pago con
+   ese comprador y lo que falta de los pasos 4 a 11 y 13 de `specs/00-platform/spikes/S-001-mp-sandbox.md` (rechazo,
+   pago al límite del vencimiento, devoluciones, firma, comisión y neto, generar y escanear el PNG), más lo que se
+   puede medir sin pagos y lista §5 de ese `clarifications.md`. La primera mitad (#334) dejó la sucursal y la caja de
+   prueba (`context/09 §9`). Los seguimientos de 03 para el adaptador quedaron como insumos para `/design` en §6 del
+   mismo archivo; H-3/Q-422 quedó resuelto el 2026-12-27. La parte 2 del `/clarify` sigue a la segunda mitad.
 4. **Dependabot (dueño):** #67 (Q-063, toca `.github/actions/`); #320 (Node 24.22.2 → 24.24.0: falla
-   `test_AC_PLT_25_dockerfiles` y exige tocar `frontend/.nvmrc` y `.github/actions/setup/action.yml`, Q-063). #318
+   `test_AC_PLT_25_dockerfiles` y exige tocar `frontend/.nvmrc` y `.github/actions/setup/action.yml`, Q-063). Nuevos
+   del 2026-12-29, sin revisar: #358 (`psycopg[binary]` 3.3.10 → 3.3.11), #360 (parches de npm) y #361
+   (`@vitejs/plugin-react` 6.3.1 → 6.4.0), con CI en verde salvo `zona-roja` (falta el veredicto); #359 (Python
+   3.12.16 → 3.15.3, el mismo salto que #318), con `tests` en rojo. #318
    (Python 3.12 → 3.15) se cerró el 2026-12-26 por decisión del dueño (salto grande que va por su cuenta); #319 (uv
    0.13.6 → 0.14.0) lo cerró Dependabot el 2026-12-26: lo reemplazó #325 (`ac80fd9`), que sube uv en la imagen y en CI
    juntos. #265, #266, #267, #287 y #288 se mergearon el 2026-12-24 (versiones de los documentos alineadas en #317).
@@ -216,18 +223,46 @@ repetir esa verificación.
   nuevo sobre el head `51f9ed0`, sin hallazgos, y pipeline en verde. Mergeado en #356 (`3265433`). Este cierre suma el
   PR y el SHA al hallazgo 10 de `verification.md` de 02 y, en el worklog, el merge y una frase más clara (nota opcional
   del `reviewer`). `reviewer` APROBADO sobre `db417bd` con una nota no bloqueante, aplicada (este resumen de sus notas
-  sobre `c4aab32`), y una opcional, también aplicada (#356 en el párrafo de §8 de `verification.md`).
+  sobre `c4aab32`), y una opcional, también aplicada (#356 en el párrafo de §8 de `verification.md`). `reviewer`
+  APROBADO de nuevo sobre el head `e98cb91`, sin hallazgos, y pipeline en verde. Mergeado en #357 (`ac35450`).
+- **SPEC-05, `/clarify` parte 1 (2026-12-29, Carril S, solo documentos):** a pedido del dueño, con lo que respondió
+  la primera mitad de S-001 (#334). El `clarifier` armó `specs/05-mercadopago-adapter/clarifications.md` (Q-501 a
+  Q-510, cada una con opciones, recomendación y evidencia: fixtures, `context/03 §9.1` y el spike) y la spec 05 pasó a
+  0.2.2: §16 apunta a ese archivo y dice qué respondió la primera mitad de cada punto "a confirmar con S-001" y qué
+  queda para la parte 2; sin cambios de reglas, sigue *Draft*. Bloquean *Clarified* Q-501 (monto mínimo de `15.00`,
+  sin documentar), Q-502 (`expires_at`: la orden no trae fecha de vencimiento), Q-503 (quién aplica el vencimiento por
+  defecto, `PT15M`), Q-504 (MP busca por `external_reference` solo con `begin_date` y `end_date`, y `find_charge` no
+  recibe fecha) y Q-509 (país y ambiente de la cuenta en la prueba de conexión: con el token de un usuario de prueba,
+  una integración de producción daría por pagados cobros sin dinero real). Q-505 a Q-508 y Q-510 bloquean
+  *Designed*: tope del vencimiento, `name` del POS, POS de un Store recién creado, `401` y `403`, y ubicación del
+  Store. Varias respuestas cambian el contrato de 03 (*Approved*: motivos nuevos de `ErrorReason`, la firma de
+  `find_charge`) y van con ADR e historial cuando se decidan (`clarifications.md §4.3`). Los seguimientos de 03 para
+  el adaptador quedan como insumos para `/design` (§6), y lo que conviene medir sin pagos en la segunda mitad, en §5.
+  Claude revisó cada dato del borrador contra su fuente (las fixtures, `context/03` y las specs 03, 04 y 06): corrigió
+  dos (la moneda de una cuenta de otro país la informa el motor y la detecta 06, RN-CHG-08; la opción b) de Q-504
+  también cambia el contrato) y precisó tres (Q-508 b) es lo que ya hace `default_4xx_error`, la fila de `ensure_*`
+  cita RN-ENG-06 y la del harness, los seguimientos abiertos de `T-ENG-27`). `reviewer` APROBADO sobre `ff5da81` con
+  tres notas no bloqueantes y dos opcionales, aplicadas: con `from None` la excepción ajena sigue en `__context__`;
+  faltaban seguimientos de 03 para SPEC-05 (se sumaron los de #210, #213, #218, #221, #224 y #225, O-15, O-26, O-32
+  y O-33, AC-ENG-11 y AC-ENG-31 con el harness real y el plazo `operation`; el de #213 confirma con `order_cancel_200`
+  que cancelar conserva el id de la orden, Q-330); Q-509 pasa a bloquear *Clarified*, como recomendó (el dueño puede
+  decidir lo contrario); el código de error de una ruta inexistente tiene espacios y el motor lo descarta, y las
+  claves `hub…` de 04 ya cumplen el formato del `external_id` del POS. `reviewer` APROBADO de nuevo sobre `aa0d2d3`
+  con una nota no bloqueante (la fila de referencias exactas invertía su fuente: si MP cambia la forma de un id, lo
+  normaliza el adaptador) y dos opcionales (las muestras del esquema de campos en el harness, AC-ENG-37, y que
+  `operation` admite el máximo de 30 s), aplicadas.
 - **Pendiente / dudas:** validación manual de 04 (§6, 40 pasos, sobre `main` con este código) y *Verified* de 03 y 04;
   validación manual de 02 (con las notas de su §5.1) y *Verified* de 01 y 02 (Q-108); Q-229; el hallazgo 9 de 02
   (`verification.md §7`, no bloquea: si `PATCH /api/organizations/current/` usa `invalid` en vez de los códigos de DRF);
-  AC-PLT-01; supuestos Q-413, Q-414, Q-416, Q-417, Q-419 y Q-420; Dependabot #67 y #320 (dueño); un usuario de prueba
-  comprador (lo crea el dueño) y la segunda mitad de S-001 (pagos, webhooks, devoluciones, firma, comisión y neto; con
-  el dueño); los insumos de la primera para el `/clarify` de SPEC-05 (entre ellos, el `name` de la caja: opcional en MP,
-  obligatorio en RN-MP-12); las observaciones de SPEC-00 de la pre-pasada de 04 (el `<ul>` de `NavMenu.tsx` con `<a>`
-  directos y la falta de `favicon.ico`).
-- **Siguiente rol sugerido:** el dueño (validación manual de 04, *Verified* de 03 y 04, Dependabot #67 y #320, crear un
-  usuario de prueba comprador y la segunda mitad de S-001 con Claude: el túnel, el webhook y los pagos); después, el
-  `/clarify` de SPEC-05 con los insumos del spike.
+  AC-PLT-01; supuestos Q-413, Q-414, Q-416, Q-417, Q-419 y Q-420; Dependabot #67 y #320 (dueño) y #358 a #361 (nuevos,
+  §3); un usuario de prueba comprador (lo crea el dueño) y la segunda mitad de S-001 (pagos, webhooks, devoluciones,
+  firma, comisión y neto; con el dueño); las respuestas a Q-501 a Q-504 y Q-509 de SPEC-05 (bloquean *Clarified*) y a
+  Q-505 a Q-508 y Q-510 (bloquean *Designed*); las observaciones de SPEC-00 de la pre-pasada de 04 (el `<ul>` de
+  `NavMenu.tsx` con `<a>` directos y la falta de `favicon.ico`).
+- **Siguiente rol sugerido:** el dueño (responder Q-501 a Q-504 y Q-509 de SPEC-05; validación manual de 04,
+  *Verified* de 03 y 04, Dependabot #67, #320 y #358 a #361, crear un usuario de prueba comprador y la segunda mitad
+  de S-001 con Claude: el túnel, el webhook y los pagos); después, `clarifier` para volcar las respuestas en la spec
+  05 y, tras la segunda mitad, la parte 2 del `/clarify`.
 
 - **Hecho (2026-12-24, Dependabot y refactors de 04):** Dependabot #288 (`e5284cc`), #267 (`4b9fad6`, `next` 16.5.3, trae el
   fix de GHSA-v3w4-h9c5-whmh del middleware), #287 (`40fa066`, psycopg 3.3.10, ruff 0.17.8, pyyaml 6.0.5), #265 (`3780983`)

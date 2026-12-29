@@ -3,9 +3,9 @@ id: SPEC-05
 modulo: mercadopago-adapter
 estado: Draft
 track: S
-version: 0.2.1
+version: 0.2.2
 depende_de: [SPEC-03, S-001]
-actualizado: 2026-12-08
+actualizado: 2026-12-29
 ---
 
 # Módulo de Adaptador Mercado Pago
@@ -130,21 +130,40 @@ No aplica (la UI de integraciones está en SPEC-04).
 - Supuesto: una aplicación MP por integración (el secreto de webhook es por aplicación).
 
 ## 16. Preguntas abiertas
-Q-002, Q-009, Q-014, Q-015, Q-016, Q-017, Q-018, Q-019.
+Ver `clarifications.md`, **parte 1 de 2** (2026-12-29): lo que respondió la primera mitad de S-001 (sin pagos, #334).
+Abiertas Q-501 a Q-510; **bloquean *Clarified* Q-501 a Q-504 y Q-509** (monto mínimo, `expires_at`, vencimiento por
+defecto, ventana de fechas de `find_charge` y país y ambiente de la cuenta en la prueba de conexión). La parte 2 se
+abre después de la segunda mitad de S-001.
+
+De `specs/00-platform/clarifications.md` (detalle en `clarifications.md §4.2`):
+- **Decididas:** Q-002 (Point entra en el MVP, en SPEC-12; fuera de este módulo, §3.2), Q-014 (token manual; OAuth
+  antes de abrir a terceros, SPEC-04), Q-016 (comisión y neto se muestran en reportes y pagos; de dónde salen,
+  parte 2) y Q-018 (crear e importar Store y POS, por Q-411 de SPEC-04).
+- **Vigentes con su recomendación por defecto:** Q-009 (`external_reference` = código del cobro del Hub, RN-MP-03;
+  la primera mitad muestra que MP no la exige ni la hace única), Q-015 (una URL de webhook por integración; parte 2,
+  SPEC-07), Q-017 (rechazos en QR; parte 2) y Q-019 (PNG desde `qr_data` en el backend; generarlo y escanearlo,
+  parte 2).
 
 Decisiones de SPEC-03 que este módulo ya sigue (dueño, 2026-12-04; `specs/03-integrations-engine/clarifications.md`):
 Q-301 (RN-MP-13), Q-304 y Q-305 (RF-MP-03), Q-306 y Q-326 (§12), Q-309 (RNF-MP-02), Q-311 y Q-324 (RN-MP-09),
 Q-313 (RN-MP-11), Q-316 (RF-MP-05), Q-317 (RN-MP-06), Q-325 (RF-MP-02), Q-327 (§12).
 
-⚠️ **A confirmar con S-001** (sin bloquear al motor; `specs/03-integrations-engine/design.md §11.2`, H-01 a H-03):
-búsqueda de órdenes por `external_reference` (Q-306); devoluciones dentro de la orden (Q-305); `dedup_key`, cuenta
-en el aviso y tolerancia de `ts` (Q-307, `webhook_max_age`); validador de firma reutilizable (Q-317); valor de
-`list_limit` y filtro de POS por Store (Q-316); si `parse_webhook` necesita `query`/headers para armar el evento
-(H-02); si un 503 de MP en una escritura garantiza "no procesado" (Q-326, H-03); en qué operaciones necesita MP el
-`account_id` del contexto (Q-315).
+⚠️ **A confirmar con S-001** (`specs/03-integrations-engine/design.md §11.2`, H-01 a H-03), estado tras la primera
+mitad (evidencia en `context/03-mercadopago-api-notes.md §9.1` y en `clarifications.md §4.1`):
+- **Respondido:** MP busca órdenes por `external_reference` (Q-306), pero exige `begin_date` y `end_date`: la
+  ventana es Q-504; `GET /pos` filtra por Store y pagina de a 100 como máximo (Q-316: el valor de `list_limit` lo
+  fija `design.md`); MP pide la cuenta solo en las rutas de sucursales, `/users/{user_id}/stores` (Q-315); MP crea
+  dos órdenes con la misma `external_reference` y la búsqueda trae las dos (§12, paso 12: rige
+  `existence_ambiguous`).
+- **Parte 2:** devoluciones dentro de la orden (Q-305); `dedup_key`, cuenta en el aviso y tolerancia de `ts`
+  (Q-307, `webhook_max_age`); validador de firma reutilizable (Q-317); si `parse_webhook` necesita `query` o
+  headers para armar el evento (H-02); si un 503 de MP en una escritura garantiza "no procesado" (Q-326, H-03: la
+  primera mitad no vio ningún 5xx).
 
-Pendiente para `/clarify` de este módulo: qué módulo aplica el `expiration_time` por defecto (`PT15M`) al armar el
-`CreateChargeRequest` (RN-MP-11).
+Los ⚠️ del cuerpo de esta spec se ajustan al aplicar las decisiones de cada parte, con historial.
+
+El pendiente para este `/clarify`, qué módulo aplica el `expiration_time` por defecto (`PT15M`) al armar el
+`CreateChargeRequest` (RN-MP-11), es Q-503.
 
 ## 17. Trazabilidad
 Se completa al generar `tasks.md`.
@@ -155,3 +174,4 @@ Se completa al generar `tasks.md`.
 | 0.1.0 | 2026-10-30 | Borrador inicial | Basado en docs MP verificadas 2026-10-30 |
 | 0.2.0 | 2026-12-04 | Alineado con el contrato del motor (SPEC-03 *Designed*). RNF-MP-02 sin reintentos internos (reintentan las tareas de 06/07); RN-MP-09 según RN-ENG-19 (`charge_not_cancelable`, cancelar algo cerrado devuelve el resultado actual) y AC-MP-06 en consecuencia; RN-MP-13 cita RN-ENG-12 (reusa sin modificar, `pos_store_mismatch`, `existence_ambiguous`); RN-MP-06 con SDK solo para funciones puras y con ADR; RF-MP-03 con `find_charge`, `refund` con monto explícito y devoluciones confirmadas con `get_charge`; RN-MP-11 como rango de duración declarado (`charge_expiration` `PT30S`–`PT3H`) y `expires_at` de MP; RF-MP-01 con atributos declarados (`http_timeouts`, `supported_currencies={"ARS"}`, `charge_expiration`, `list_limit`, `webhook_max_age`) y solo `EngineHttpClient`; RF-MP-02 con `pos_ref` y `description` del pedido y `pos_ref_required`; RF-MP-05 con `list_stores`, `list_pos(store_ref)` y tope; RNF-MP-01 como `http_timeouts`; RNF-MP-03 con el *harness* de la suite de contrato; RN-MP-03 nota la validación del motor; §12 con `find_charge`, 5xx/timeout de escritura como `ProviderUnknown`, `connection_failed`, 503 "no procesado" solo con evidencia de S-001, `idempotency_conflict`, devolución excedida como `ProviderRejected` e `invalid_provider_response`; §16 lista lo que se confirma con S-001. Sigue *Draft* | Diseño de SPEC-03 (Q-301, Q-304 a Q-306, Q-309, Q-311, Q-313, Q-316, Q-317, Q-324 a Q-327; ADR-0013), decisiones del dueño del 2026-12-04 |
 | 0.2.1 | 2026-12-08 | §12: si hay varias órdenes con la misma `external_reference`, `find_charge` lanza `ProviderUnknown(existence_ambiguous)`. Sigue *Draft* | Decisión del dueño del 2026-12-08 (Q-333 de `specs/03-integrations-engine/clarifications.md`) |
+| 0.2.2 | 2026-12-29 | §16: puntero a `clarifications.md` (Q-501 a Q-510, parte 1 de 2: lo que respondió la primera mitad de S-001, sin pagos); estado de Q-002, Q-009 y Q-014 a Q-019 y de cada punto "a confirmar con S-001" (respondido, pregunta nueva o parte 2); el `expiration_time` por defecto que quedaba pendiente pasa a Q-503. Sin cambios de reglas, requisitos ni criterios. Sigue *Draft* | `/clarify` parte 1: Q-501 a Q-504 y Q-509 abiertas y bloqueantes |
