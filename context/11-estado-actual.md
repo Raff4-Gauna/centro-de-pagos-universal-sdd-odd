@@ -101,7 +101,10 @@ fase: 03 y 04 verificados Con hallazgos (sin bloqueantes); 00, 01 y 02 con verif
    prueba (`context/09 §9`). Los seguimientos de 03 para el adaptador quedaron como insumos para `/design` en §6 del
    mismo archivo; H-3/Q-422 quedó resuelto el 2026-12-27. La parte 2 del `/clarify` sigue a la segunda mitad.
 4. **Dependabot (dueño):** #67 (Q-063, toca `.github/actions/`); #320 (Node 24.22.2 → 24.24.0: falla
-   `test_AC_PLT_25_dockerfiles` y exige tocar `frontend/.nvmrc` y `.github/actions/setup/action.yml`, Q-063). #318
+   `test_AC_PLT_25_dockerfiles` y exige tocar `frontend/.nvmrc` y `.github/actions/setup/action.yml`, Q-063). Nuevos
+   del 2026-12-29, sin revisar: #358 (`psycopg[binary]` 3.3.10 → 3.3.11), #360 (parches de npm) y #361
+   (`@vitejs/plugin-react` 6.3.1 → 6.4.0), con CI en verde salvo `zona-roja` (falta el veredicto); #359 (Python
+   3.12.16 → 3.15.3, el mismo salto que #318), con `tests` en rojo. #318
    (Python 3.12 → 3.15) se cerró el 2026-12-26 por decisión del dueño (salto grande que va por su cuenta); #319 (uv
    0.13.6 → 0.14.0) lo cerró Dependabot el 2026-12-26: lo reemplazó #325 (`ac80fd9`), que sube uv en la imagen y en CI
    juntos. #265, #266, #267, #287 y #288 se mergearon el 2026-12-24 (versiones de los documentos alineadas en #317).
@@ -238,9 +241,9 @@ repetir esa verificación.
 - **Pendiente / dudas:** validación manual de 04 (§6, 40 pasos, sobre `main` con este código) y *Verified* de 03 y 04;
   validación manual de 02 (con las notas de su §5.1) y *Verified* de 01 y 02 (Q-108); Q-229; el hallazgo 9 de 02
   (`verification.md §7`, no bloquea: si `PATCH /api/organizations/current/` usa `invalid` en vez de los códigos de DRF);
-  AC-PLT-01; supuestos Q-413, Q-414, Q-416, Q-417, Q-419 y Q-420; Dependabot #67 y #320 (dueño); un usuario de prueba
-  comprador (lo crea el dueño) y la segunda mitad de S-001 (pagos, webhooks, devoluciones, firma, comisión y neto; con
-  el dueño); las respuestas a Q-501 a Q-504 de SPEC-05 (bloquean *Clarified*) y a Q-505 a Q-510 (bloquean
+  AC-PLT-01; supuestos Q-413, Q-414, Q-416, Q-417, Q-419 y Q-420; Dependabot #67 y #320 (dueño) y #358 a #361 (nuevos,
+  §3); un usuario de prueba comprador (lo crea el dueño) y la segunda mitad de S-001 (pagos, webhooks, devoluciones,
+  firma, comisión y neto; con el dueño); las respuestas a Q-501 a Q-504 de SPEC-05 (bloquean *Clarified*) y a Q-505 a Q-510 (bloquean
   *Designed*); las observaciones de SPEC-00 de la pre-pasada de 04 (el `<ul>` de `NavMenu.tsx` con `<a>` directos y la
   falta de `favicon.ico`).
 - **Siguiente rol sugerido:** el dueño (responder Q-501 a Q-504 de SPEC-05; validación manual de 04, *Verified* de 03 y
