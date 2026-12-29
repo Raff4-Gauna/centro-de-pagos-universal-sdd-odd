@@ -8,7 +8,7 @@ import Skeleton from "@mui/material/Skeleton";
 import Typography from "@mui/material/Typography";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { RETRY_LABEL } from "@/components/ErrorNotice";
 import type { ApiError } from "@/lib/problem";
@@ -17,13 +17,19 @@ import { HOME_PATH } from "../context/ActiveOrgProvider";
 import { type AcceptedInvitation } from "../hooks/useMyInvitations";
 import { useAcceptInvitation } from "../hooks/useAcceptInvitation";
 import { saveDefaultOrganization, writeTabOrganization } from "../lib/active-organization";
-import { storeToken, takeInvitationToken } from "../lib/invitation-token";
+import {
+  hasFragment,
+  storeToken,
+  takeFragmentToken,
+  takeInvitationToken,
+} from "../lib/invitation-token";
 import { roleLabel } from "../lib/role-labels";
 import { PENDING_INVITATIONS_TEXTS } from "./PendingInvitationsNotice";
 
 // "Aceptar invitación" (spec §14, RN-TEN-12, AC-TEN-17/18/19, design.md §3.9): the page of the
 // link `/invitacion#token=<token>`. It takes the token out of the URL at once
-// (lib/invitation-token.ts). Without a session it keeps the token in this tab's `sessionStorage`
+// (lib/invitation-token.ts), also from a link pasted later into the same tab, which shows that
+// link's state. Without a session it keeps the token in this tab's `sessionStorage`
 // and goes to "Ingresar", which brings the person back here; with one it sends the token to
 // `POST /api/invitations/accept/`. The invitation is shown as accepted only after the backend's
 // `200`, with "Ir a la empresa", which picks that company for this tab. A refusal shows the fixed
@@ -158,26 +164,20 @@ export type AcceptInvitationProps = Readonly<{
 export function AcceptInvitation({ hasSession }: AcceptInvitationProps) {
   const router = useRouter();
   const { mutate, data, error, isSuccess, isError, isPending } = useAcceptInvitation();
-  // The token of this visit, for "Reintentar". It lives in the page's memory only.
+  // The token of the link being accepted, for "Reintentar". It lives in the page's memory only.
   const tokenRef = useRef<string | null>(null);
   const startedRef = useRef(false);
   const [missing, setMissing] = useState(false);
 
-  // The link is read once per visit, after hydration (the server never sees the fragment). The
-  // read is a task the cleanup cancels, so a second run of the effect (Strict Mode) starts over
-  // instead of finding the URL already without its fragment.
-  useEffect(() => {
-    if (startedRef.current) {
-      return;
-    }
-    const start = window.setTimeout(() => {
-      startedRef.current = true;
-      const token = takeInvitationToken();
+  // Accepts the token of a link, or shows "no encontrada" without one. The answer to an earlier
+  // link is never shown: the mutation keeps the state of its last call only.
+  const begin = useCallback(
+    (token: string | null) => {
+      tokenRef.current = token;
+      setMissing(token === null);
       if (token === null) {
-        setMissing(true);
         return;
       }
-      tokenRef.current = token;
       // Stored before anything else: "Ingresar", or a `401`, takes the person away from the page.
       storeToken(token);
       if (hasSession) {
@@ -185,9 +185,35 @@ export function AcceptInvitation({ hasSession }: AcceptInvitationProps) {
       } else {
         router.replace(LOGIN_FOR_INVITATION);
       }
+    },
+    [hasSession, mutate, router],
+  );
+
+  // The link is read when the page opens, after hydration (the server never sees the fragment).
+  // The read is a task the cleanup cancels, so a second run of the effect (Strict Mode) starts
+  // over instead of finding the URL already without its fragment.
+  useEffect(() => {
+    if (startedRef.current) {
+      return;
+    }
+    const start = window.setTimeout(() => {
+      startedRef.current = true;
+      begin(takeInvitationToken());
     }, 0);
     return () => window.clearTimeout(start);
-  }, [hasSession, mutate, router]);
+  }, [begin]);
+
+  // A link pasted later into this same tab changes only the fragment and the browser keeps the
+  // page: it is read here as a new link, and its fragment taken out of the URL too.
+  useEffect(() => {
+    function onHashChange() {
+      if (hasFragment()) {
+        begin(takeFragmentToken());
+      }
+    }
+    window.addEventListener("hashchange", onHashChange);
+    return () => window.removeEventListener("hashchange", onHashChange);
+  }, [begin]);
 
   function retry() {
     const token = tokenRef.current;

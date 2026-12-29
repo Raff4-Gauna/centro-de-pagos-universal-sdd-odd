@@ -182,7 +182,7 @@ paso:
 | 1 | Una pestaña nueva abre con la última empresa elegida en cualquier pestaña; si no se eligió ninguna (aceptar una invitación sin tocar "Ir a la empresa" no elige), con la primera por nombre (A). En la corrida, A era a la vez la última elegida y la primera por nombre (nota del `reviewer` de #354), así que se repitió sobre un stack nuevo eligiendo B al final: la pestaña nueva abrió con B, y después de elegir A en esa, otra pestaña nueva abrió con A. Después de elegir otra empresa en una pestaña, la otra recargada sigue en la suya (A después de elegir B, y B después de elegir A). Una sucursal creada en cada pestaña aparece solo en su empresa, en la pantalla y por la API (`GET /api/branches/`) |
 | 2 | Vigente sin sesión: pasa por "Ingresar" y vuelve con "Invitación aceptada", la empresa y el rol; "Ir a la empresa" entra a Inicio con esa empresa. Vigente con sesión: "Invitación aceptada" sin pasar por "Ingresar". Vencida, revocada, ya usada, para otra cuenta de Google, organización suspendida y sin token ("Invitación no encontrada"): cada una con su título y un único "Ir a Inicio", que lleva a Inicio. La falla de red (simulada en el navegador) muestra "No se pudo conectar con el servidor" con "Reintentar" y sin "Ir a Inicio"; "Reintentar", con la red de vuelta, acepta |
 | 2, para armar los casos | El primer ingreso de un email nuevo acepta su invitación vigente (SPEC-01): para ver un rechazo, la persona tiene que tener cuenta antes (acá, por una invitación a B). Una persona sin cuenta cuya única invitación venció no llega a "Aceptar invitación": el ingreso la deja en "Ingresar" con "Pedile a un administrador de tu empresa que te invite". "Ya usada por otra cuenta" no se arma con el login falso, porque su `sub` sale del email y el mismo email es la misma cuenta: se simuló en la base, con la invitación aceptada por otro usuario |
-| 2, informativo | Un segundo link pegado en la pestaña que ya muestra un resultado no se lee hasta recargar: hallazgo 10 (§7) |
+| 2, informativo | Un segundo link pegado en la pestaña que ya muestra un resultado no se leía hasta recargar: hallazgo 10 (§7), corregido el 2026-12-28. Con la corrección, la pre-pasada repetida da el estado del link nuevo ("Invitación vencida") |
 | 3 | Con A suspendida, el aviso "Organización suspendida (solo lectura)" se ve en Inicio y en las páginas de Configuración, y el selector marca la empresa como "Suspendida"; la pestaña que sigue en B no lo muestra. Comparado con la misma página con A activa: en Sucursales se van "Nueva sucursal", "Editar" y "Desactivar", y la lista sigue, con los filtros y el link al detalle, que pierde "Vincular integración"; en Empresa, los datos quedan en lectura y solo "Abandonar la empresa"; en Colaboradores se van "Invitar", "Cambiar rol" y "Reenviar", y quedan "Revocar acceso" y "Revocar" (la invitación), que reducen acceso (Q-221) |
 | axe | Sin violaciones en "Ingresar" ni en "Aceptar invitación". En las páginas de Configuración, solo `list`: la navegación de `NavMenu.tsx`, observación de SPEC-00 que el dueño dejó como está (§6.1 de `specs/04-integration-management/verification.md`); da lo mismo con la empresa activa o suspendida |
 
@@ -243,14 +243,19 @@ Cada PR de 02 tuvo veredicto del `reviewer` con SHA y el label `zona-roja` (`tas
    del 8): rechaza U+0000 y un sustituto suelto con los códigos de DRF (`null_characters_not_allowed` y
    `surrogate_characters_not_allowed`), el segundo con un texto en inglés que nombra el carácter, mientras que las
    sucursales y 04 usan `invalid`. Decide el dueño si se alinea.
-10. **Un segundo link de invitación pegado en la misma pestaña no se lee** (abierto, baja, UX; de la pre-pasada,
-    §5.1): con "Aceptar invitación" ya mostrando un resultado, pegar otro link en esa pestaña cambia solo el fragmento,
-    el navegador no recarga la página y `AcceptInvitation.tsx` lee el link una vez por visita. La página sigue
-    mostrando el resultado anterior (en la prueba, "Invitación aceptada" de otra empresa), no llama a la API, y el token
-    nuevo queda en la barra de direcciones y en una entrada nueva del historial, cuando la fila de `/invitacion` de
-    `design.md §3.9` dice que la página borra el fragmento. Recargar lee el link nuevo y borra el token. Un link abierto
-    en una pestaña nueva no tiene el problema. Decide el dueño si se corrige (por ejemplo, leyendo también el cambio de
-    fragmento).
+10. **Un segundo link de invitación pegado en la misma pestaña no se leía** (baja, UX; de la pre-pasada, §5.1): con
+    "Aceptar invitación" ya mostrando un resultado, pegar otro link en esa pestaña cambiaba solo el fragmento, el
+    navegador no recargaba la página y `AcceptInvitation.tsx` leía el link una vez por visita. La página seguía
+    mostrando el resultado anterior (en la prueba, "Invitación aceptada" de otra empresa), no llamaba a la API, y el
+    token nuevo quedaba en la barra de direcciones y en una entrada nueva del historial, cuando la fila de `/invitacion`
+    de `design.md §3.9` dice que la página borra el fragmento. Recargar leía el link nuevo y borraba el token.
+    **Resuelto** (2026-12-28, Carril O, a pedido del dueño, worklog `2026-12-28-invitation-second-link`): la página
+    escucha `hashchange` y lee ese link como uno nuevo: saca el fragmento de la URL y muestra su estado, o "Invitación
+    no encontrada" si no trae token. Son 11 casos nuevos: 7 en `AcceptInvitationPastedLink.test.tsx`, de los que 6
+    fallan con el código de antes de la corrección (el séptimo comprueba que la página deja de escuchar al cerrarse),
+    y 4 de `hasFragment` en `lib/invitation-token.test.ts`. La pre-pasada, repetida en Edge sin interfaz con la imagen
+    del frontend de la corrección, da el estado del link nuevo; un script aparte, sobre el mismo stack, da un pedido de
+    aceptación y el token fuera de la barra y de la entrada nueva del historial.
 
 ## 8. Decisión
 
@@ -259,8 +264,8 @@ Cada PR de 02 tuvo veredicto del `reviewer` con SHA y el label `zona-roja` (`tas
 `T-TEN-40` (#155), en verde con `tests/tenancy` completo.
 
 No queda ningún hueco de cobertura. Faltan solo la validación manual de la UI (§5, pasos 1 a 3; la pre-pasada de
-Claude, §5.1, dio lo esperado) y asignar Q-229. Además, no bloquean: decidir la frontera 02 → 01 y los hallazgos 9 y
-10 (§7). El hallazgo 8 quedó resuelto en la plataforma (`T-PLT-43` de 00, #352).
+Claude, §5.1, dio lo esperado) y asignar Q-229. Además, no bloquean: decidir la frontera 02 → 01 y el hallazgo 9 (§7).
+El hallazgo 8 quedó resuelto en la plataforma (`T-PLT-43` de 00, #352), y el 10, en Carril O (2026-12-28).
 
 | Acción | Quién | Qué desbloquea |
 |---|---|---|
@@ -271,7 +276,7 @@ Claude, §5.1, dio lo esperado) y asignar Q-229. Además, no bloquean: decidir l
 | Decidir la frontera 02 → 01 (§6): exponer por `apps.identity.ports` o documentarlo | dueño / architect | hallazgo 6, no bloquea |
 | ~~Decidir dónde se corrige el hallazgo 8 (§7)~~ Hecho: en la plataforma (Q-066 de 00, 2026-12-28), con `T-PLT-43` (#352, `83c05bc`) | dueño | hallazgo 8, no bloquea |
 | Decidir el hallazgo 9 (§7): si `PATCH /api/organizations/current/` usa `invalid`, como las sucursales y 04 | dueño | hallazgo 9, no bloquea |
-| Decidir el hallazgo 10 (§7): si "Aceptar invitación" lee un segundo link pegado en la misma pestaña | dueño | hallazgo 10, no bloquea |
+| ~~Decidir el hallazgo 10 (§7): si "Aceptar invitación" lee un segundo link pegado en la misma pestaña~~ Hecho: se corrige (Carril O, 2026-12-28, a pedido del dueño) | dueño | hallazgo 10, no bloquea |
 
 No hay tareas para reabrir. Cuando se mergee #155 y se resuelva lo de la tabla, las filas de `tasks.md` pasan a `🧪` y el dueño decide `Verified`,
 junto con SPEC-01 (Q-108).

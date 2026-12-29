@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
   clearStoredToken,
+  hasFragment,
   INVITATION_TOKEN_KEY,
   readStoredToken,
   storeToken,
@@ -44,6 +45,16 @@ describe("invitation token (AC-TEN-17, design.md §3.9)", () => {
       expect(takeFragmentToken()).toBeNull();
     },
   );
+
+  it.each([
+    ["/invitacion", false],
+    ["/invitacion#", false],
+    ["/invitacion#otra=cosa", true],
+    ["/invitacion#token=x", true],
+  ])("test_AC_TEN_17_has_fragment_%s", (url, expected) => {
+    open(url);
+    expect(hasFragment()).toBe(expected);
+  });
 
   it("test_AC_TEN_17_url_without_fragment_is_left_alone", () => {
     open("/invitacion");
