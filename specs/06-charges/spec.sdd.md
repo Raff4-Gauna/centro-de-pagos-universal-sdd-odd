@@ -3,9 +3,9 @@ id: SPEC-06
 modulo: charges
 estado: Draft
 track: S
-version: 0.2.2
+version: 0.2.3
 depende_de: [SPEC-02, SPEC-03, SPEC-04]
-actualizado: 2026-12-08
+actualizado: 2026-12-29
 ---
 
 # Módulo de Cobros
@@ -158,6 +158,21 @@ Q-303 (RN-CHG-08), Q-304, Q-305 y Q-331 (RN-CHG-13/14; Q-331, del 2026-12-08), Q
 (RN-CHG-09), Q-325 (RF-CHG-01), Q-327 (RN-CHG-10). Variantes de Mercado Pago a confirmar con S-001: búsqueda por
 `external_reference` (Q-306) y devoluciones dentro de la orden (Q-305).
 
+Decisiones de SPEC-05 que entran como insumo del `/clarify` de este módulo (dueño, 2026-12-29;
+`specs/05-mercadopago-adapter/clarifications.md`, parte 1; no cambian reglas acá):
+- Q-501 b): el adaptador de Mercado Pago declara un monto mínimo, `min_charge_amount` (`15.00`, observado en
+  sandbox), que el motor comprueba sin red (`ProviderValidationError(reason=amount_below_minimum)`). Este módulo lo
+  puede leer antes de guardar el cobro; qué ve el ERP con un monto menor lo decide su `/clarify`.
+- Q-502 a): el `ChargeResult.expires_at` de Mercado Pago es `created_date` + `expiration_time` de su respuesta, en
+  UTC; es el que usa RN-CHG-09.
+- Q-503 a): la duración por defecto del vencimiento la aplica este módulo, con un solo valor del Hub (`PT15M`, salvo
+  que su `/clarify` elija otro), al guardar el cobro en `creating` (RN-CHG-05), y la reusa en los reintentos; no hay
+  un valor por integración.
+- Q-504 a): este módulo le pasa a `find_charge` desde cuándo buscar, `since`: el momento en que guardó el cobro en
+  `creating`. Responde la primera de las variantes de Mercado Pago "a confirmar con S-001" del párrafo anterior
+  (Q-306): MP busca por `external_reference`, pero solo entre dos fechas. La de las devoluciones dentro de la orden
+  (Q-305) espera la segunda mitad de S-001.
+
 Pendientes para `/clarify` de este módulo (surgidos al aplicar SPEC-03; no se deciden acá):
 - Qué hace el poller después de `ProviderUnknown(reason=invalid_provider_response)`: seguir consultando o llevar el cobro a `needs_review` (RN-CHG-10).
 - Qué monto pasa a `refund` cuando `POST …/refund/` llega sin `amount` (RF-CHG-04), ya que el motor exige siempre un monto explícito (RN-CHG-13).
@@ -177,3 +192,4 @@ Se completa al generar `tasks.md`.
 | 0.2.0 | 2026-12-04 | Alineado con el contrato del motor (SPEC-03 *Designed*). RN-CHG-05: recuperación por RN-ENG-11 (misma clave y cuerpo; `find_charge` primero si la clave pudo expirar; `get_charge` con `provider_ref`) y `ProviderUnknown` no `retryable`, camino por clase. RN-CHG-07: el evento es aviso y se confirma con `get_charge`. RN-CHG-08: compara con el monto y la moneda que reporta el proveedor. RN-CHG-09: usa `ChargeResult.expires_at` del proveedor. RN-CHG-10: el poller no cambia el cobro ante `ProviderUnknown(invalid_provider_response)`. RN-CHG-13: monto explícito siempre y devolución confirmada con `get_charge`; RN-CHG-14 en consecuencia. RF-CHG-01: pasa `pos_ref` y `description` sin PII. §12: `ProviderUnknown` y `ContractValueError`. §16: decisiones de 03 que sigue, variantes de S-001 y tres pendientes para `/clarify`. Sigue *Draft* | Diseño de SPEC-03 (Q-303 a Q-307, Q-313, Q-325 a Q-327), decisiones del dueño del 2026-12-04 |
 | 0.2.1 | 2026-12-08 | RN-CHG-13: si el monto devuelto que informa el proveedor difiere del pedido, se registra el monto real y se alerta. §16: un pendiente nuevo para `/clarify`. Sigue *Draft* | Decisión del dueño del 2026-12-08 (Q-331 de `specs/03-integrations-engine/clarifications.md`) |
 | 0.2.2 | 2026-12-08 | RN-CHG-05: si `find_charge` encuentra varios cobros con la misma referencia, se alerta y no se crea otro; §12 y AC-CHG-12 exceptúan ese caso. §16: un pendiente nuevo para `/clarify`. Sigue *Draft* | Decisión del dueño del 2026-12-08 (Q-333 de `specs/03-integrations-engine/clarifications.md`) |
+| 0.2.3 | 2026-12-29 | §16: puntero a las decisiones de la parte 1 del `/clarify` de SPEC-05 (Q-501 b), Q-502 a), Q-503 a) y Q-504 a)) como insumo del `/clarify` de este módulo. Sin cambios de reglas, requisitos ni criterios. Sigue *Draft* | Decisiones del dueño del 2026-12-29 (`specs/05-mercadopago-adapter/clarifications.md`) |
