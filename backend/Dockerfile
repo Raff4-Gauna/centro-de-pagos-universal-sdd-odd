@@ -9,7 +9,7 @@
 
 FROM ghcr.io/astral-sh/uv:0.14.0@sha256:63f073253f2826c7776cfd6072c08003422c4ada0ed87c7edc734ad2358f2c7f AS uv
 
-FROM python:3.12.16-slim-trixie@sha256:e695ab189fa2d082b1c61c69a6b888a5adeca61ceeccad107b1ed2a125721a9e AS builder
+FROM python:3.15.3-slim-trixie@sha256:0f67aa500f18586fe4e9bb124c4431661e28e5254fddab76027fc8b8fc751b8a AS builder
 COPY --from=uv /uv /uvx /usr/local/bin/
 # Bytecode compiled at install; real copies, not hard links from the cache; the image's Python only.
 ENV UV_COMPILE_BYTECODE=1 \
@@ -35,7 +35,7 @@ COPY . .
 EXPOSE 8000
 CMD ["gunicorn", "-c", "config/gunicorn.conf.py", "--reload", "--reload-engine", "poll", "config.wsgi"]
 
-FROM python:3.12.16-slim-trixie@sha256:e695ab189fa2d082b1c61c69a6b888a5adeca61ceeccad107b1ed2a125721a9e AS runtime
+FROM python:3.15.3-slim-trixie@sha256:0f67aa500f18586fe4e9bb124c4431661e28e5254fddab76027fc8b8fc751b8a AS runtime
 RUN groupadd --system --gid 10001 app \
     && useradd --system --uid 10001 --gid app --no-create-home --shell /usr/sbin/nologin app
 # manage.py inside the container uses prod, like wsgi.py and celery.py (T-PLT-08 review N-5).
